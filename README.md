@@ -4,7 +4,7 @@ Pearl is a **Zig 0.17 + GTK4 desktop shell built exclusively for Aqueous**, with
 
 Pearl's initial design and implementation used **spec-driven development**. Written specifications defined the product's behavior, visual direction, architecture and acceptance criteria before implementation. Those specifications guided AI-assisted implementation and verification, keeping the work tied to explicit requirements and testable outcomes.
 
-Version **0.3.6** removes periodic DDC brightness polling that caused frame drops during gaming. Brightness now refreshes on demand and on hardware changes, with targeted writes and safe idle-dim restoration. It retains the libddcutil startup fix and bundles Phyto, Dome and Coral **0.1.1** with refreshed Arch and Devario packaging. It includes live Pearl theme following in Dome, updated Settings pages, the local launcher assistant with Bing RSS search by default, floating islands, a dock and migration tooling. Release acceptance is pending the physical, real-login, accessibility and license gates in [RELEASE.md](docs/RELEASE.md).
+Version **0.6.0** brings adaptive sync (VRR) into Pearl Settings, adds a Windows 10 bar preset and click-to-minimize for focused dock icons, and fixes the server-side decoration crash when windows snap. It bundles Phyto **0.1.4** with a Properties dialog and permission editing, one-click tar.xz archives and live folder refreshes, Dome **0.1.3** with combined AMD video activity and ordered GPU temperature labels, and Coral **0.1.2**. Release acceptance is pending the physical, real-login, accessibility and license gates in [RELEASE.md](docs/RELEASE.md).
 
 The pinned Zig 0.17.1 stack has generated
 layer-shell/session-lock bindings, an application lifecycle, compiled GTK
