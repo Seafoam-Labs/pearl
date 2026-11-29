@@ -15,8 +15,8 @@ const style = @import("chooser/style.zig");
 const preferences = @import("chooser/state.zig");
 const previews = @import("previews").api;
 const attributes = "standard::*,time::modified,time::modified-usec,access::can-read,access::can-write,etag::value,id::file";
-const accepted_response = @intFromEnum(gtk.ResponseType.accept);
-const cancelled_response = @intFromEnum(gtk.ResponseType.cancel);
+const accepted_response = @backingInt(gtk.ResponseType.accept);
+const cancelled_response = @backingInt(gtk.ResponseType.cancel);
 const Chooser = struct {
     dialog: *gtk.Dialog,
     action: gtk.FileChooserAction,
@@ -376,7 +376,7 @@ fn crumbLabel(display: [*:0]const u8, buf: *[(crumb_max - 1) * 4 + 4:0]u8) [:0]c
     @memcpy(buf[0..cut], text[0..cut]);
     @memcpy(buf[cut..][0..3], "…");
     buf[cut + 3] = 0;
-    return buf[0..cut + 3 :0];
+    return buf[0 .. cut + 3 :0];
 }
 fn breadcrumbs(s: *Chooser, folder: *gio.File) void {
     while (s.breadcrumbs_box.getFirstChild()) |child| cast(gtk.Box, s.breadcrumbs_box).remove(child);
@@ -487,7 +487,7 @@ fn placesRefresh(s: *Chooser) void {
     defer u.unref(home);
     addPlace(s, "Home", home);
     for (0..8) |i| {
-        if (glib.getUserSpecialDir(@enumFromInt(i))) |path| {
+        if (glib.getUserSpecialDir(@fromBackingInt(@intCast(i)))) |path| {
             const f = gio.File.newForPath(path);
             defer u.unref(f);
             const base = f.getBasename();
@@ -696,7 +696,7 @@ fn validated(source: ?*object.Object, result: *gio.AsyncResult, data: ?*anyopaqu
         return;
     }
     const saving = s.action == .save or s.batch.items.len > 0;
-    const missing = if (err) |e| e.matches(gio.ioErrorQuark(), @intFromEnum(gio.IOErrorEnum.not_found)) != 0 else false;
+    const missing = if (err) |e| e.matches(gio.ioErrorQuark(), @backingInt(gio.IOErrorEnum.not_found)) != 0 else false;
     if (info == null and !(saving and missing)) {
         validationFail(v, "The selected file is no longer accessible. Refresh the location and try again.");
         return;
@@ -1076,6 +1076,10 @@ pub fn create(title: [*:0]const u8, action: gtk.FileChooserAction) callconv(.c) 
     s.places = gtk.Box.new(.vertical, 4).as(gtk.Widget);
     s.places_scroll = gtk.ScrolledWindow.new().as(gtk.Widget);
     cast(gtk.ScrolledWindow, s.places_scroll).setChild(s.places);
+    // Place labels set hexpand so they fill their button; without an explicit
+    // flag here that expand bubbles up and the sidebar splits the window width
+    // with the file grid instead of honoring its bounded size request.
+    s.places_scroll.setHexpand(0);
     s.places_scroll.setSizeRequest(150, -1);
     u.append(s.panes, s.places_scroll);
     const home = gio.File.newForPath(glib.getHomeDir());
@@ -1256,7 +1260,7 @@ pub fn getFile(d: *gtk.Dialog) callconv(.c) ?*gio.File {
     return if (state(d).accepted) |files| u.modelItem(gio.File, files, 0) else null;
 }
 fn invalid(err: ?*?*glib.Error, text: [*:0]const u8) c_int {
-    glib.setErrorLiteral(@ptrCast(err), gio.ioErrorQuark(), @intFromEnum(gio.IOErrorEnum.invalid_argument), text);
+    glib.setErrorLiteral(@ptrCast(err), gio.ioErrorQuark(), @backingInt(gio.IOErrorEnum.invalid_argument), text);
     return 0;
 }
 pub fn setBatch(d: *gtk.Dialog, names: *glib.Variant, err: ?*?*glib.Error) callconv(.c) c_int {
@@ -1359,15 +1363,15 @@ fn asyncResponse(dialog: *gtk.Dialog, response: c_int, task: *gio.Task) callconv
     if (u.data(anyopaque, dialog, "pearl-async-done") != null) return;
     u.setData(dialog, "pearl-async-done", @ptrFromInt(1));
     if (response == accepted_response) {
-        if (getFiles(dialog)) |files| task.returnPointer(files, &u.unrefData) else task.returnNewError(gio.ioErrorQuark(), @intFromEnum(gio.IOErrorEnum.failed), "No selection");
-    } else task.returnNewError(gio.ioErrorQuark(), @intFromEnum(gio.IOErrorEnum.cancelled), "Selection cancelled");
+        if (getFiles(dialog)) |files| task.returnPointer(files, &u.unrefData) else task.returnNewError(gio.ioErrorQuark(), @backingInt(gio.IOErrorEnum.failed), "No selection");
+    } else task.returnNewError(gio.ioErrorQuark(), @backingInt(gio.IOErrorEnum.cancelled), "Selection cancelled");
     cast(gtk.Window, dialog).destroy();
     u.unref(task);
 }
 fn asyncDestroyed(dialog: W, task: *gio.Task) callconv(.c) void {
     if (u.data(anyopaque, dialog, "pearl-async-done") != null) return;
     u.setData(dialog, "pearl-async-done", @ptrFromInt(1));
-    task.returnNewError(gio.ioErrorQuark(), @intFromEnum(gio.IOErrorEnum.cancelled), "Parent window closed");
+    task.returnNewError(gio.ioErrorQuark(), @backingInt(gio.IOErrorEnum.cancelled), "Parent window closed");
     u.unref(task);
 }
 fn asyncParentDestroyed(_: W, dialog: *gtk.Dialog) callconv(.c) void {
@@ -1377,7 +1381,7 @@ fn asyncOpen(parent: ?*gtk.Window, action: gtk.FileChooserAction, multiple: c_in
     const d = create(if (action == .save) @import("i18n").dtr("pearl-files", "Save document") else @import("i18n").dtr("pearl-files", "Open files"), action);
     const app = gio.Application.getDefault();
     const id = if (app) |application| application.getApplicationId() else null;
-    const state_key = u.fmt("first-party/{s}/{d}", .{ id orelse "Pearl", @intFromEnum(action) });
+    const state_key = u.fmt("first-party/{s}/{d}", .{ id orelse "Pearl", @backingInt(action) });
     defer a.free(state_key);
     setStateKey(d, state_key);
     const w = cast(gtk.Window, d);

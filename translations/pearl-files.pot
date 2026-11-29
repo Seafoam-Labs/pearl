@@ -23,7 +23,7 @@ msgstr ""
 msgid "Could not create that folder. Check its name and permissions."
 msgstr ""
 
-#: src/files/chooser.zig:1124
+#: src/files/chooser.zig:1128
 msgid "Filename"
 msgstr ""
 
@@ -47,7 +47,7 @@ msgstr ""
 msgid "Open"
 msgstr ""
 
-#: src/files/chooser.zig:1377
+#: src/files/chooser.zig:1381
 msgid "Open files"
 msgstr ""
 
@@ -59,15 +59,15 @@ msgstr ""
 msgid "Requested by {0}"
 msgstr ""
 
-#: src/files/chooser.zig:1145 src/portal/file_chooser.zig:154
+#: src/files/chooser.zig:1149 src/portal/file_chooser.zig:154
 msgid "Save"
 msgstr ""
 
-#: src/files/chooser.zig:1377
+#: src/files/chooser.zig:1381
 msgid "Save document"
 msgstr ""
 
-#: src/files/chooser.zig:1145
+#: src/files/chooser.zig:1149
 msgid "Select"
 msgstr ""
 
