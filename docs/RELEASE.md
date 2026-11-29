@@ -1,5 +1,7 @@
 # Release candidate and acceptance
 
+The step-by-step release process is in [RELEASE_PROCESS.md](RELEASE_PROCESS.md).
+
 Qt/Darkly integration is opt-in at runtime. Stable/Git packages build separate
 Qt probes, declare QtEngine/application-only Darkly optional dependencies, and install the direct-login
 and UWSM environment hooks without activating management. The shell remains a
