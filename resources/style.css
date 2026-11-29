@@ -19,7 +19,9 @@
 .pearl-root.$scope button.pearl-icon { min-width: 24px; min-height: 24px; padding: 8px; }
 .pearl-root.$scope button.pearl-pill { min-width: 20px; padding: 5px 10px; }
 .pearl-root.$scope button.pearl-tile { border-radius: 16px; padding: 12px; }
-.pearl-root.$scope button.pearl-tile:checked .pearl-secondary { color: $on_primary$; }
+/* Checked fills paint $primary$, so inner secondary text must take the
+   on-primary contrast role instead of the surface secondary role. */
+.pearl-root.$scope button:checked:not(:disabled) .pearl-secondary, .pearl-root.$scope button:checked:not(:disabled) .pearl-subtitle { color: $on_primary$; }
 .pearl-root.$scope .pearl-row { padding: 8px 0; }
 .pearl-root.$scope flowboxchild { padding: 0; background: transparent; }
 .pearl-root.$scope entry, .pearl-root.$scope searchentry { background: $low$; color: $text$; border: 1px solid $outline$; border-radius: 999px; padding: 10px 14px; box-shadow: none; min-width: 0; }
