@@ -69,5 +69,9 @@
     <file>icons/scalable/actions/pearl-sleep-symbolic.svg</file>
     <file>icons/scalable/actions/pearl-screen-reader-symbolic.svg</file>
     <file>icons/scalable/actions/pearl-scheduler-symbolic.svg</file>
+    <file>icons/scalable/actions/pearl-about-symbolic.svg</file>
+    <file>icons/scalable/actions/pearl-link-repository-symbolic.svg</file>
+    <file>icons/scalable/actions/pearl-link-chat-symbolic.svg</file>
+    <file>icons/scalable/actions/pearl-link-heart-symbolic.svg</file>
   </gresource>
 </gresources>

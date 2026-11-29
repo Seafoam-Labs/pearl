@@ -41,6 +41,7 @@ test {
     _ = @import("settings/options.zig");
     _ = @import("settings/protocol.zig");
     _ = @import("settings/search_index.zig");
+    _ = @import("settings/system_info.zig");
     _ = @import("config/dms_import.zig");
     _ = @import("desktop/dock_policy.zig");
     _ = @import("services/clipboard_policy.zig");
