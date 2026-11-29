@@ -10,7 +10,7 @@ RELEASE_TARGETS = (
     'test-services', 'test-connectivity', 'test-session-services', 'test-preferences',
     'test-aqueous-settings', 'test-capture-master', 'test-security', 'test-lock',
     'test-clipboard-capture', 'test-dock-islands', 'test-settings-boundary',
-    'test-settings-app', 'test-settings-appearance', 'test-settings-services',
+    'test-settings-app', 'test-settings-about', 'test-settings-appearance', 'test-settings-services',
     'test-settings-devices', 'test-settings-integration', 'test-settings-presentation',
     'test-release',
 )

@@ -16,6 +16,7 @@ pub const Route = enum {
     aqueous,
     advanced,
     plugins,
+    about,
 
     pub fn id(self: Route) [:0]const u8 {
         return @tagName(self);
@@ -37,13 +38,14 @@ pub const Route = enum {
             .aqueous => @import("i18n").mark("Aqueous"),
             .advanced => @import("i18n").mark("Advanced"),
             .plugins => @import("i18n").mark("Plugins"),
+            .about => @import("i18n").mark("About"),
         };
     }
 
     pub fn isCompact(self: Route) bool {
         return switch (self) {
             .overview, .network, .bluetooth, .sound, .power => true,
-            .appearance, .assistant, .bar, .notifications, .system, .startup, .aqueous, .advanced, .plugins => false,
+            .appearance, .assistant, .bar, .notifications, .system, .startup, .aqueous, .advanced, .plugins, .about => false,
         };
     }
 };
@@ -108,6 +110,7 @@ pub const entries = [_]Entry{
     .{ .target = .{ .page = .startup }, .group = .system, .keywords = "autostart login applications" },
     .{ .target = .{ .page = .advanced }, .group = .system, .keywords = "json raw toml configuration draft" },
     .{ .target = .{ .page = .plugins }, .group = .system, .keywords = "extension addons" },
+    .{ .target = .{ .page = .about }, .group = .system, .keywords = "about distro distribution hardware kernel driver graphics mesa nvidia version logo donate support" },
 };
 
 /// Substring search with an already-lowercased needle; haystack case is folded

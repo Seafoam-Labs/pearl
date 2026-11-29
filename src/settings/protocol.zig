@@ -40,6 +40,8 @@ pub const Capabilities = struct {
     night_light: bool = false,
     notification_filters: bool = false,
     power_settings: bool = false,
+    /// Release of the shell process hosting this settings server.
+    pearl_version: []const u8 = "",
 };
 pub const Request = struct {
     settings: u32,
