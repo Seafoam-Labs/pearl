@@ -907,6 +907,32 @@
     "options": []
   },
   {
+    "id": "test-settings-about",
+    "description": "Verify the About page, navigation shortcuts and live system facts",
+    "groups": [
+      "integration"
+    ],
+    "cwd": ".",
+    "targets": [
+      "test-settings-about"
+    ],
+    "capabilities": [
+      "zig",
+      "native",
+      "session",
+      "aqueous",
+      "native-input"
+    ],
+    "fixture": "production",
+    "output": "directory",
+    "timeout": 900,
+    "sources": [
+      "tests/integration/test_settings_about.py"
+    ],
+    "args": [],
+    "options": []
+  },
+  {
     "id": "test-settings-appearance",
     "description": "Verify real standalone Appearance editing, shared drafts and save lifecycle",
     "groups": [
