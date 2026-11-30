@@ -485,7 +485,7 @@ fn setup(_: *gtk.SignalListItemFactory, item_object: *object.Object, data: ?*any
     const item = object.ext.cast(gtk.ListItem, item_object).?;
     const kind: Column = @fromBackingInt(@intCast(@intFromPtr(data)));
     if (kind == .grid or kind == .name) {
-        const row = u.box(if (kind == .grid) .vertical else .horizontal, if (kind == .grid) 10 else 12, if (kind == .grid) "file-card" else "file-name");
+        const row = u.box(if (kind == .grid) .vertical else .horizontal, if (kind == .grid) 6 else 12, if (kind == .grid) "file-card" else "file-name");
         const visual = preview.Slot.create(if (kind == .grid) .grid else .list);
         row.append(visual.root.as(gtk.Widget));
         const text = u.label("", null);

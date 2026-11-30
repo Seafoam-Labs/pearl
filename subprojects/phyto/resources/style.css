@@ -18,11 +18,11 @@
  * the 12px separator stays a comfortable drag target. */
 .phyto-root paned > separator { min-width: 12px; background: transparent; background-image: none; border: none; box-shadow: none; }
 .phyto-root .tabs { padding: 4px 8px 0; border-bottom: 1px solid alpha(currentColor, 0.12); }
-.phyto-root .tab { border-radius: 8px 8px 0 0; min-height: 26px; font-size: 12px; border-bottom: 2px solid transparent; }
+.phyto-root .tab { border-radius: 8px 8px 0 0; min-height: 26px; font-size: 13px; border-bottom: 2px solid transparent; }
 .phyto-root .files-grid { padding: 16px 8px; }
 .phyto-root gridview > child { border-radius: 12px; margin: 4px; padding: 0; }
 .phyto-root .file-card { padding: 12px 4px; min-height: 100px; }
-.phyto-root .file-card label { font-size: 12px; }
+.phyto-root .file-card label { font-size: 14px; }
 .phyto-root .file-name { padding: 8px 0; }
 .phyto-root columnview { border-radius: 0 0 12px 12px; }
 .phyto-root columnview row { min-height: 44px; }
@@ -30,10 +30,11 @@
 .phyto-root columnview header { font-size: 12px; }
 .phyto-root .details { border-radius: 12px; }
 .phyto-root .details-body { padding: 16px; }
+.phyto-root .details .secondary { font-size: 13px; }
 .phyto-root .details-body > box:first-child button { min-height: 16px; min-width: 16px; padding: 4px; }
 .phyto-root .details-art { padding: 24px; margin: 8px 0; border-radius: 12px; }
 .phyto-root .file-title { font-weight: 600; }
-.phyto-root .metadata { margin-bottom: 4px; font-size: 12px; }
+.phyto-root .metadata { margin-bottom: 4px; font-size: 13px; }
 .phyto-root .secondary { font-size: 12px; }
 .phyto-root .status { padding: 4px 24px 12px; font-size: 12px; }
 .phyto-root .search-row { margin: 4px 16px 8px; }
