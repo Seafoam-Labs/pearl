@@ -22,7 +22,7 @@
 .phyto-root .files-grid { padding: 16px 8px; }
 .phyto-root gridview > child { border-radius: 12px; margin: 4px; padding: 0; }
 .phyto-root .file-card { padding: 12px 4px; min-height: 100px; }
-.phyto-root .file-card label { font-size: 13px; }
+.phyto-root .file-card label { font-size: 14px; }
 .phyto-root .file-name { padding: 8px 0; }
 .phyto-root columnview { border-radius: 0 0 12px 12px; }
 .phyto-root columnview row { min-height: 44px; }
