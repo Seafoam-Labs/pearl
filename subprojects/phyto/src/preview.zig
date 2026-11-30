@@ -63,7 +63,7 @@ pub const Slot = struct {
         root.setHhomogeneous(0);
         root.setVhomogeneous(0);
         root.as(gtk.Widget).addCssClass("preview-slot");
-        const icon = u.image("text-x-generic-symbolic", if (mode == .list) 20 else 48);
+        const icon = u.image("text-x-generic-symbolic", if (mode == .list) 20 else 64);
         _ = root.addNamed(icon.as(gtk.Widget), "icon");
         const picture = gtk.Picture.new();
         picture.setContentFit(.contain);

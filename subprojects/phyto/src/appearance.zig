@@ -69,7 +69,8 @@ pub const Appearance = struct {
         defer a.free(font);
         const motion: []const u8 = if (self.reduced_motion) try std.fmt.allocPrint(a, ".phyto-root.{s} * {{ transition-duration: 0ms; animation-duration: 0ms; }}", .{scope}) else "";
         defer if (self.reduced_motion) a.free(motion);
-        return std.fmt.allocPrintSentinel(a, "{s}\n.phyto-root.{s} {{ font-family: {s}; font-size: {d}pt; }}\n{s}", .{ base, scope, font, self.font_size, motion }, 0);
+        // Pearl's committed font_size is in px (see src/config/service.zig); pt would render ~33% larger.
+        return std.fmt.allocPrintSentinel(a, "{s}\n.phyto-root.{s} {{ font-family: {s}; font-size: {d}px; }}\n{s}", .{ base, scope, font, self.font_size, motion }, 0);
     }
     fn paint(self: *Appearance) void {
         const display = gdk.Display.getDefault() orelse return;
@@ -179,7 +180,7 @@ test "committed palette, font and motion render into the phyto sheet" {
     defer a.free(css);
     try std.testing.expect(std.mem.indexOf(u8, css, ".phyto-root.dark") != null);
     try std.testing.expect(std.mem.indexOf(u8, css, "background: #00ff00") != null);
-    try std.testing.expect(std.mem.indexOf(u8, css, "font-size: 16pt") != null);
+    try std.testing.expect(std.mem.indexOf(u8, css, "font-size: 16px") != null);
     try std.testing.expect(std.mem.indexOf(u8, css, "transition-duration: 0ms") != null);
     try std.testing.expect(std.mem.indexOf(u8, css, "$scope") == null);
     self.snapshot_gtk = true;
@@ -192,7 +193,7 @@ test "committed palette, font and motion render into the phyto sheet" {
     defer a.free(light);
     try std.testing.expect(std.mem.indexOf(u8, light, ".phyto-root.light") != null);
     try std.testing.expect(std.mem.indexOf(u8, light, "#6750a4") != null);
-    try std.testing.expect(std.mem.indexOf(u8, light, "font-size:") == null or std.mem.indexOf(u8, light, "16pt") == null);
+    try std.testing.expect(std.mem.indexOf(u8, light, "font-size:") == null or std.mem.indexOf(u8, light, "16px") == null);
     self.mode = .follow_pearl;
     self.revision = 1;
     self.palette.primary = "bad";
