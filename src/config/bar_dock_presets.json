@@ -72,15 +72,15 @@
       "running_apps_per_window": false
     },
     "widgets": {
-      "left": ["launcher", "dock"],
+      "left": ["launcher", "overview", "dock"],
       "center": [],
-      "right": ["weather", "media", "tray", "audio", "network", "battery", "notifications", "control", "clock"]
+      "right": ["tray", "battery", "network", "audio", "control", "clipboard", "clock", "notifications"]
     },
     "dock": {
       "enabled": false,
       "edge": "bottom",
       "mode": "always",
-      "icon_size": 32,
+      "icon_size": 24,
       "margin": 4,
       "opacity_sync": true
     }
