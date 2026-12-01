@@ -1,1 +1,1 @@
-button:hover { background-color: $primary_container$; color: $on_container$; }
+button:hover { background-color: var(--pearl-primary-container); color: var(--pearl-on-container); }

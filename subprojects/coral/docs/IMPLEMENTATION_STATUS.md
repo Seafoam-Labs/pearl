@@ -51,8 +51,9 @@ normalize internal text while retaining original BOM/newline metadata.
 | C4 | Pearl/native appearance, responsive chrome, control labels, launcher/metadata/icon, documentation | Native dark/light/narrow/scaled captures, desktop-entry/AppStream validation and integration report |
 
 GTK 4.22.5, GtkSourceView 5.20.0, Enchant 2.8.21, Zig 0.16.0 and the local
-Hunspell provider were used. GTK 4.12 is the API floor because Coral uses
-`gtk_css_provider_load_from_string`; file dialogs require GTK 4.10. GtkSourceView
+Hunspell provider were used. GTK 4.16 is the floor because the Pearl theme sheet
+uses CSS custom properties (`var(--pearl-*)`); Coral also uses
+`gtk_css_provider_load_from_string` (4.12) and file dialogs (4.10). GtkSourceView
 5 and Enchant 2 provide the other used APIs. Minimum versions are not yet
 qualified on older distribution images.
 

@@ -71,8 +71,8 @@ pub const View = struct {
             return;
         }
         const css = theme.scopedCss(a,
-            \\.settings-window .$scope .appearance-mini-surface { background: $container$; color: $text$; }
-            \\.settings-window .$scope .appearance-mini-selection { background: $primary$; color: $on_primary$; }
+            \\.settings-window .$scope .appearance-mini-surface { background: var(--pearl-container); color: var(--pearl-text); }
+            \\.settings-window .$scope .appearance-mini-selection { background: var(--pearl-primary); color: var(--pearl-on-primary); }
         , "appearance-desktop-preview", colors orelse theme.dark) catch return;
         defer a.free(css);
         self.provider.loadFromString(css);

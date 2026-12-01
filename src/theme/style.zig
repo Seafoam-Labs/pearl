@@ -28,7 +28,7 @@ pub fn tokenCss(a: std.mem.Allocator, t: Tokens, reduced: bool) ![]const u8 {
     if (t.padding_x) |v| try appendPrint(a, &out, ".pearl-root.$scope:not(.pearl-compact) .pearl-card {{ padding-left: {d}px; padding-right: {d}px; }}\n", .{ v, v });
     if (t.padding_y) |v| try appendPrint(a, &out, ".pearl-root.$scope:not(.pearl-compact) .pearl-card {{ padding-top: {d}px; padding-bottom: {d}px; }}\n", .{ v, v });
     if (t.title_scale_percent) |v| try appendPrint(a, &out, ".pearl-root.$scope .pearl-card-title {{ font-size: {d}%; }}\n", .{v});
-    if (t.shadow) |s| try appendPrint(a, &out, ".pearl-root.$scope .pearl-card, .pearl-root.$scope .settings-card {{ box-shadow: {d}px {d}px {d}px {d}px alpha($surface$, 0.{d:0>2}); }}\n", .{ s.x, s.y, s.blur, s.spread, s.opacity_percent });
+    if (t.shadow) |s| try appendPrint(a, &out, ".pearl-root.$scope .pearl-card, .pearl-root.$scope .settings-card {{ box-shadow: {d}px {d}px {d}px {d}px alpha(var(--pearl-surface), 0.{d:0>2}); }}\n", .{ s.x, s.y, s.blur, s.spread, s.opacity_percent });
     if (t.motion_ms) |v| try appendPrint(a, &out, ".pearl-root.$scope button {{ transition-duration: {d}ms; }}\n", .{if (reduced) @as(u16, 0) else v});
     return out.toOwnedSlice(a);
 }
@@ -126,7 +126,7 @@ pub fn compileWithImages(a: std.mem.Allocator, source: []const u8, images: anyty
             if (one(key, &.{ "color", "background-color", "border-color" })) {
                 var valid = @import("../config/preferences.zig").hex(value);
                 inline for (@typeInfo(@import("theme.zig").Palette).@"struct".field_names) |field| {
-                    if (std.mem.eql(u8, value, "$" ++ field ++ "$")) valid = true;
+                    if (std.mem.eql(u8, value, "$" ++ field ++ "$") or std.mem.eql(u8, value, "var(" ++ comptime @import("theme.zig").cssVar(field) ++ ")")) valid = true;
                 }
                 if (!valid) return error.InvalidThemeCssColor;
             } else if (one(key, &.{ "border-radius", "border-width" })) {
@@ -174,6 +174,8 @@ test "community CSS constructs scope for every selector and rejects global/asset
     const a = arena.allocator();
     const sheet = try compile(a, "button:hover, entry { color: $text$; border-radius: 4px; }");
     try std.testing.expect(std.mem.indexOf(u8, sheet, ",.pearl-root.$scope entry") != null);
+    try std.testing.expect(std.mem.indexOf(u8, try compile(a, "button { color: var(--pearl-on-primary); }"), "color:var(--pearl-on-primary);") != null);
+    try std.testing.expectError(error.InvalidThemeCssColor, compile(a, "button { color: var(--other); }"));
     for ([_][]const u8{ "*{color:#ffffff}", "button{background-color:url(x)}", "@import 'x';", "button{opacity:0}", "button{border-radius:33px}", "button, window{color:#ffffff}" }) |bad| {
         if (compile(a, bad)) |_| return error.ExpectedRejection else |_| {}
     }

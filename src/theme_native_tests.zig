@@ -13,7 +13,13 @@ fn ruleColor(sheet: []const u8, marker: []const u8) ?[]const u8 {
     const close = std.mem.indexOfScalarPos(u8, sheet, open, '}') orelse return null;
     const decl = std.mem.trim(u8, sheet[open + 1 .. close], " ");
     if (!std.mem.startsWith(u8, decl, "color:")) return null;
-    return std.mem.trim(u8, decl["color:".len..], " ;");
+    const value = std.mem.trim(u8, decl["color:".len..], " ;");
+    if (!std.mem.startsWith(u8, value, "var(") or !std.mem.endsWith(u8, value, ")")) return value;
+    var key: [64]u8 = undefined;
+    const binding = std.fmt.bufPrint(&key, "{s}:", .{value["var(".len .. value.len - 1]}) catch return null;
+    const at = std.mem.indexOf(u8, sheet, binding) orelse return null;
+    const end = std.mem.indexOfScalarPos(u8, sheet, at, ';') orelse return null;
+    return std.mem.trim(u8, sheet[at + binding.len .. end], " ");
 }
 
 test "checked button fills keep secondary text on the on-primary contrast role" {

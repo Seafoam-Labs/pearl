@@ -180,7 +180,7 @@ pub const View = struct {
             return;
         };
         const palette = if (self.variant.getSelected() == 1) doc.light else doc.dark;
-        const template = std.fmt.allocPrint(alloc, "{s}\n{s}\n.pearl-root.$scope.pearl-card {{ background: $surface$; color: $text$; }}", .{ @embedFile("settings_base_style"), @import("../theme/palette_resolver.zig").shellCss(alloc, doc, self.variant.getSelected() == 1) catch return }) catch return;
+        const template = std.fmt.allocPrint(alloc, "{s}\n{s}\n.pearl-root.$scope.pearl-card {{ background: var(--pearl-surface); color: var(--pearl-text); }}", .{ @embedFile("settings_base_style"), @import("../theme/palette_resolver.zig").shellCss(alloc, doc, self.variant.getSelected() == 1) catch return }) catch return;
         self.provider.loadFromString(@import("../theme/theme.zig").scopedCss(alloc, template, "pearl-palette-editor-preview", palette) catch return);
         self.status.setText(@import("i18n").dtr("pearl", "Valid palette · preview only until Save palette."));
         const authored = if (self.variant.getSelected() == 1) doc.source.light orelse doc.source.dark.? else doc.source.dark orelse doc.source.light.?;

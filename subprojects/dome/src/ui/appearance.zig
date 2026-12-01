@@ -126,7 +126,8 @@ test "committed colors and styles map to Dome without retaining snapshot slices"
     var s: shared.Snapshot = .{ .palette = shared.theme.light, .variant = .light, .font = "Sans", .font_size = 16, .style_tokens = .{ .card_radius = 18 }, .reduced_motion = true };
     const css = try render(a, s);
     defer a.free(css);
-    try std.testing.expect(std.mem.indexOf(u8, css, ".dome-root.pearl { background: #fdf7ff") != null);
+    try std.testing.expect(std.mem.indexOf(u8, css, ".dome-root.pearl { background: var(--pearl-surface)") != null);
+    try std.testing.expect(std.mem.indexOf(u8, css, "--pearl-surface: #fdf7ff;") != null);
     try std.testing.expect(std.mem.indexOf(u8, css, "border-radius: 18px") != null);
     try std.testing.expect(std.mem.indexOf(u8, css, "font-size: 16pt") != null);
     try std.testing.expect(std.mem.indexOf(u8, css, "transition-duration: 0ms") != null);
