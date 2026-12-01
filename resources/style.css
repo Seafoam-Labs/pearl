@@ -40,6 +40,14 @@
 .pearl-root.$scope listview row { padding: 0; border-radius: 12px; margin: 2px 3px; }
 .pearl-root.$scope listview row:hover { background: $high$; }
 .pearl-root.$scope listview row:selected { background: $primary_container$; color: $on_container$; }
+/* Slim pill rail with an accent thumb; idle overlay bars keep the rail instead of a hairline. */
+.pearl-root.$scope scrollbar { background: none; border: 0; box-shadow: none; }
+.pearl-root.$scope scrollbar trough { background: alpha($text$, 0.08); border: 0; border-radius: 999px; min-width: 10px; min-height: 10px; margin: 2px; }
+.pearl-root.$scope scrollbar slider { background: alpha($primary$, 0.45); border: 0; border-radius: 999px; min-width: 6px; min-height: 6px; margin: 2px; }
+.pearl-root.$scope scrollbar slider:hover { background: alpha($primary$, 0.7); }
+.pearl-root.$scope scrollbar slider:active { background: alpha($primary$, 0.85); }
+.pearl-root.$scope scrollbar.overlay-indicator:not(.dragging):not(.hovering) trough { background: alpha($text$, 0.06); }
+.pearl-root.$scope scrollbar.overlay-indicator:not(.dragging):not(.hovering) slider { min-width: 6px; min-height: 6px; margin: 2px; background: alpha($primary$, 0.35); }
 /* The scroller clips at its own edge, so reserve the room a row focus ring
    needs beyond its margin or the first and last rings lose a side. */
 .pearl-root.$scope .pearl-launcher-list { padding: 2px 1px; }
