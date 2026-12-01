@@ -48,6 +48,7 @@ test {
     _ = @import("lock/conversation.zig");
     _ = @import("services/idle_policy.zig");
     _ = @import("services/power_presentation.zig");
+    _ = @import("desktop/text.zig");
     _ = @import("config/power_patch.zig");
     _ = @import("services/session_environment.zig");
     _ = @import("config/aqueous_model.zig");
