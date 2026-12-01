@@ -1,0 +1,21 @@
+{
+  "status": "passed",
+  "checks": {
+    "emoji-toggle-opens-centered-categorized-picker": true,
+    "emoji-search-enter-copies-and-closes": true,
+    "emoji-recents-persist-to-private-state": true,
+    "emoji-search-spans-categories": true,
+    "emoji-recent-category-promotes-copied-emoji": true,
+    "emoji-category-browsing-by-pointer": true,
+    "emoji-pointer-click-copies-exact-sequence": true,
+    "emoji-skin-tone-selector-substitutes-variants": true,
+    "emoji-empty-search-hint-and-escape": true,
+    "emoji-toggle-arbitration": true
+  },
+  "binaries": {
+    "pearl": "cda427c0f46aeaf795686503481487987e69fbbb7ed9d3bafb8b701895826eda",
+    "ctl": "47a54ef6cfc46cd41822797d44270cbf8bee77dd9b05dddf2c5e286debb7bf24",
+    "locker": "3531eb232ae73f844ea643a8f79a8c50acca21295976ed735bd635bee650aeae",
+    "pam_module": "51c0183624e9561e84ed6e461266b40c4d8b1553d184b0d0b32dafec131dc75e"
+  }
+}

@@ -1,10 +1,13 @@
 {
   "status": "failed",
-  "checks": {},
-  "binaries": {
-    "settings": "a94282ee6779c8657b57454e8e8d769360685754e926be42f44e97b14c7a7a6e",
-    "pearl": "f5b63f7a1090d3252add05649119254a0ea657e76ec37278a019b3c46119eb01",
-    "ctl": "d0cf90494656c15cf3a5fcab13ee2a72d6042a84d638a8719598da235cf2eaa5"
+  "checks": {
+    "launcher-choice-removal-apply-discard-and-retained-pins": true,
+    "opening-is-read-only-and-unavailable-plugin-is-retained": true
   },
-  "error": "Build the T00 Aqueous test binary first, or pass --aqueous: /home/caro/Projects/pearl/.cache/aqueous-zig17-e32ab7f/bin/aqueous"
+  "binaries": {
+    "settings": "4c5dcdacde99845abf9f4b797ca7d97a6db78710218ffac66a6acd4df4154763",
+    "pearl": "15bde6805c8b4bfd5bddd47289765598b8be1da9880908f64ed0748d567be426",
+    "ctl": "d9957daa9bd7e097ae178dadf2bff18ce808366198dc2986b46e24d1d1a83549"
+  },
+  "error": "private session condition timed out"
 }

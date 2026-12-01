@@ -59,11 +59,11 @@ msgstr ""
 msgid ", minimized"
 msgstr ""
 
-#: src/desktop/bar.zig:731
+#: src/desktop/bar.zig:732
 msgid "-"
 msgstr ""
 
-#: src/desktop/bar.zig:727
+#: src/desktop/bar.zig:728
 msgid "..."
 msgstr ""
 
@@ -182,7 +182,7 @@ msgstr ""
 msgid "About this system"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1093
+#: src/ui/surfaces/manager.zig:1098
 msgid "About {0} h {1} min left"
 msgstr ""
 
@@ -232,6 +232,10 @@ msgstr ""
 
 #: src/desktop/aqueous_display_setup.zig:188
 msgid "Active."
+msgstr ""
+
+#: src/desktop/emoji.zig:53
+msgid "Activities"
 msgstr ""
 
 #: src/ui/components/network.zig:490
@@ -488,6 +492,10 @@ msgstr ""
 msgid "An empty GTK theme name follows the system."
 msgstr ""
 
+#: src/desktop/emoji.zig:50
+msgid "Animals & Nature"
+msgstr ""
+
 #: src/settings/power_view.zig:198
 msgid "Animate the screen at the turn-off timeout instead of blanking immediately"
 msgstr ""
@@ -735,7 +743,7 @@ msgstr ""
 msgid "Attach bar to screen edge"
 msgstr ""
 
-#: src/desktop/bar.zig:704 src/desktop/services.zig:116
+#: src/desktop/bar.zig:705 src/desktop/services.zig:116
 msgid "Audio unavailable"
 msgstr ""
 
@@ -930,7 +938,7 @@ msgstr ""
 msgid "Battery service unavailable"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1083
+#: src/ui/surfaces/manager.zig:1088
 msgid "Battery very low"
 msgstr ""
 
@@ -993,11 +1001,11 @@ msgstr ""
 msgid "Bluetooth PIN or passkey"
 msgstr ""
 
-#: src/desktop/bar.zig:774
+#: src/desktop/bar.zig:775
 msgid "Bluetooth off"
 msgstr ""
 
-#: src/desktop/bar.zig:774
+#: src/desktop/bar.zig:775
 msgid "Bluetooth on"
 msgstr ""
 
@@ -1005,7 +1013,7 @@ msgstr ""
 msgid "Bluetooth pairing"
 msgstr ""
 
-#: src/desktop/bar.zig:774
+#: src/desktop/bar.zig:775
 msgid "Bluetooth unavailable"
 msgstr ""
 
@@ -1298,7 +1306,7 @@ msgctxt "aqueous.input.repeat_rate.description"
 msgid "Characters per second; zero disables repeat."
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1100
+#: src/ui/surfaces/manager.zig:1105
 msgid "Charge is running low."
 msgstr ""
 
@@ -1504,6 +1512,10 @@ msgstr ""
 
 #: src/desktop/clipboard_capture.zig:348
 msgid "Clipboard image preview"
+msgstr ""
+
+#: src/desktop/emoji.zig:272
+msgid "Clipboard is locked"
 msgstr ""
 
 #: src/settings/bar_view.zig:1199
@@ -1730,7 +1742,7 @@ msgstr ""
 msgid "Connect and manage your wireless devices."
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1096
+#: src/ui/surfaces/manager.zig:1101
 msgid "Connect power now to avoid losing unsaved work."
 msgstr ""
 
@@ -1750,7 +1762,7 @@ msgstr ""
 msgid "Connect to"
 msgstr ""
 
-#: src/ui/i18n.zig:18 src/desktop/bar.zig:761 src/ui/components/network.zig:298 src/ui/components/network.zig:488
+#: src/ui/i18n.zig:18 src/desktop/bar.zig:762 src/ui/components/network.zig:298 src/ui/components/network.zig:488
 msgid "Connected"
 msgstr ""
 
@@ -1778,7 +1790,7 @@ msgstr ""
 msgid "Connecting to your Pearl session…"
 msgstr ""
 
-#: src/desktop/bar.zig:761 src/ui/components/network.zig:298 src/ui/components/network.zig:494
+#: src/desktop/bar.zig:762 src/ui/components/network.zig:298 src/ui/components/network.zig:494
 msgid "Connecting…"
 msgstr ""
 
@@ -1837,6 +1849,10 @@ msgstr ""
 
 #: src/desktop/clipboard_capture.zig:432
 msgid "Copy text or a PNG image to start. History is cleared when locking."
+msgstr ""
+
+#: src/desktop/emoji.zig:272
+msgid "Copy unavailable. Try again."
 msgstr ""
 
 #: src/settings/preferences_view.zig:293
@@ -1939,7 +1955,7 @@ msgstr ""
 msgid "Critical"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1084
+#: src/ui/surfaces/manager.zig:1089
 msgid "Critical battery level"
 msgstr ""
 
@@ -2001,7 +2017,7 @@ msgctxt "aqueous.desktop.cursor.theme.label"
 msgid "Cursor theme"
 msgstr ""
 
-#: src/desktop/bar.zig:730 src/settings/power_view.zig:214 src/settings/scheduler_view.zig:183
+#: src/desktop/bar.zig:731 src/settings/power_view.zig:214 src/settings/scheduler_view.zig:183
 msgid "Custom"
 msgstr ""
 
@@ -2061,19 +2077,19 @@ msgstr ""
 msgid "Cycle windows"
 msgstr ""
 
-#: src/desktop/bar.zig:671
+#: src/desktop/bar.zig:672
 msgid "Cycle windows across all workspaces and displays"
 msgstr ""
 
-#: src/desktop/bar.zig:671
+#: src/desktop/bar.zig:672
 msgid "Cycle windows on this workspace"
 msgstr ""
 
-#: src/desktop/bar.zig:671
+#: src/desktop/bar.zig:672
 msgid "Cycle windows requires updated Aqueous"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1841
+#: src/ui/surfaces/manager.zig:1845
 msgid "Cycle →"
 msgstr ""
 
@@ -2093,6 +2109,10 @@ msgstr ""
 msgid "Dark"
 msgstr ""
 
+#: src/desktop/emoji.zig:30
+msgid "Dark skin tone"
+msgstr ""
+
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.blur.vibrancy_darkness.label"
 msgid "Dark-area vibrancy"
@@ -2110,7 +2130,7 @@ msgstr ""
 msgid "December"
 msgstr ""
 
-#: src/desktop/bar.zig:726 src/services/scheduling.zig:330
+#: src/desktop/bar.zig:727 src/services/scheduling.zig:330
 msgid "Default"
 msgstr ""
 
@@ -2133,6 +2153,10 @@ msgstr ""
 
 #: src/desktop/settings.zig:103
 msgid "Default layout for every output. Connector overrides are available in Advanced."
+msgstr ""
+
+#: src/desktop/emoji.zig:31
+msgid "Default skin tone"
 msgstr ""
 
 #: src/desktop/settings.zig:91
@@ -2187,7 +2211,7 @@ msgstr ""
 msgid "Design review"
 msgstr ""
 
-#: src/desktop/bar.zig:796 src/desktop/bar.zig:797
+#: src/desktop/bar.zig:797 src/desktop/bar.zig:798
 msgid "Desktop"
 msgstr ""
 
@@ -2660,6 +2684,14 @@ msgstr ""
 msgid "Embedding model license"
 msgstr ""
 
+#: src/desktop/bar.zig:458 src/desktop/emoji.zig:110
+msgid "Emoji"
+msgstr ""
+
+#: src/desktop/emoji.zig:294
+msgid "Emoji you copy will appear here"
+msgstr ""
+
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.input.mouse.middle_emulation.description"
 msgid "Emulate a middle button chord."
@@ -2839,7 +2871,7 @@ msgstr ""
 msgid "Fahrenheit (°F)"
 msgstr ""
 
-#: src/desktop/bar.zig:729
+#: src/desktop/bar.zig:730
 msgid "Failed"
 msgstr ""
 
@@ -2857,7 +2889,7 @@ msgstr ""
 msgid "February"
 msgstr ""
 
-#: src/desktop/bar.zig:789 src/desktop/weather_view.zig:35
+#: src/desktop/bar.zig:790 src/desktop/weather_view.zig:35
 msgid "Fetching weather…"
 msgstr ""
 
@@ -2919,6 +2951,10 @@ msgstr ""
 
 #: src/settings/plugins_view.zig:164
 msgid "First page"
+msgstr ""
+
+#: src/desktop/emoji.zig:56
+msgid "Flags"
 msgstr ""
 
 #: src/config/aqueous_presentation.zig:68
@@ -3013,6 +3049,10 @@ msgstr ""
 
 #: src/config/aqueous_presentation.zig:50
 msgid "Fonts and cursor"
+msgstr ""
+
+#: src/desktop/emoji.zig:51
+msgid "Food & Drink"
 msgstr ""
 
 #: src/config/aqueous_presentation.zig:56
@@ -3629,7 +3669,7 @@ msgstr ""
 msgid "Layout behavior"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:3085
+#: src/ui/surfaces/manager.zig:3083
 msgid "Layout change unavailable"
 msgstr ""
 
@@ -3768,6 +3808,10 @@ msgstr ""
 msgid "Light"
 msgstr ""
 
+#: src/desktop/emoji.zig:26
+msgid "Light skin tone"
+msgstr ""
+
 #: src/ui/components/network.zig:458
 msgid "Limited connection"
 msgstr ""
@@ -3865,7 +3909,7 @@ msgstr ""
 msgid "Low"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1082
+#: src/ui/surfaces/manager.zig:1087
 msgid "Low battery"
 msgstr ""
 
@@ -4052,6 +4096,18 @@ msgstr ""
 msgid "Media controls"
 msgstr ""
 
+#: src/desktop/emoji.zig:28
+msgid "Medium skin tone"
+msgstr ""
+
+#: src/desktop/emoji.zig:29
+msgid "Medium-dark skin tone"
+msgstr ""
+
+#: src/desktop/emoji.zig:27
+msgid "Medium-light skin tone"
+msgstr ""
+
 #: src/settings/about_view.zig:64 src/settings/window.zig:959
 msgid "Memory"
 msgstr ""
@@ -4208,7 +4264,7 @@ msgstr ""
 msgid "Mute"
 msgstr ""
 
-#: src/desktop/bar.zig:698 src/ui/surfaces/osd.zig:19 src/ui/surfaces/osd.zig:81
+#: src/desktop/bar.zig:699 src/ui/surfaces/osd.zig:19 src/ui/surfaces/osd.zig:81
 msgid "Muted"
 msgstr ""
 
@@ -4266,7 +4322,7 @@ msgstr ""
 msgid "Network settings"
 msgstr ""
 
-#: src/desktop/bar.zig:761
+#: src/desktop/bar.zig:762
 msgid "Network unavailable"
 msgstr ""
 
@@ -4407,6 +4463,10 @@ msgstr ""
 msgid "No matching applications."
 msgstr ""
 
+#: src/desktop/emoji.zig:294
+msgid "No matching emoji"
+msgstr ""
+
 #: src/desktop/clipboard_capture.zig:432
 msgid "No matching entries"
 msgstr ""
@@ -4427,11 +4487,11 @@ msgstr ""
 msgid "No open applications"
 msgstr ""
 
-#: src/desktop/bar.zig:671
+#: src/desktop/bar.zig:672
 msgid "No open windows"
 msgstr ""
 
-#: src/desktop/bar.zig:671
+#: src/desktop/bar.zig:672
 msgid "No open windows on this workspace"
 msgstr ""
 
@@ -4553,6 +4613,10 @@ msgctxt "aqueous.layout.master_count.description"
 msgid "Number of windows in the master area."
 msgstr ""
 
+#: src/desktop/emoji.zig:54
+msgid "Objects"
+msgstr ""
+
 #: src/settings/power_view.zig:196
 msgid "Ocean Fall"
 msgstr ""
@@ -4561,7 +4625,7 @@ msgstr ""
 msgid "October"
 msgstr ""
 
-#: src/ui/i18n.zig:22 src/desktop/bar.zig:759 src/settings/editor.zig:819 src/settings/power_view.zig:125 src/settings/power_view.zig:196 src/settings/preferences_view.zig:519
+#: src/ui/i18n.zig:22 src/desktop/bar.zig:760 src/settings/editor.zig:819 src/settings/power_view.zig:125 src/settings/power_view.zig:196 src/settings/preferences_view.zig:519
 msgid "Off"
 msgstr ""
 
@@ -4581,7 +4645,7 @@ msgstr ""
 msgid "Offline · showing cached repository metadata"
 msgstr ""
 
-#: src/ui/i18n.zig:23 src/desktop/bar.zig:759 src/settings/preferences_view.zig:519
+#: src/ui/i18n.zig:23 src/desktop/bar.zig:760 src/settings/preferences_view.zig:519
 msgid "On"
 msgstr ""
 
@@ -4626,7 +4690,7 @@ msgstr ""
 msgid "Only when a fullscreen app is running"
 msgstr ""
 
-#: src/desktop/bar.zig:671
+#: src/desktop/bar.zig:672
 msgid "Only window on this workspace"
 msgstr ""
 
@@ -4652,11 +4716,11 @@ msgstr ""
 msgid "Open Advanced"
 msgstr ""
 
-#: src/desktop/bar.zig:774
+#: src/desktop/bar.zig:775
 msgid "Open Bluetooth controls"
 msgstr ""
 
-#: src/desktop/bar.zig:737
+#: src/desktop/bar.zig:738
 msgid "Open CPU scheduler profiles"
 msgstr ""
 
@@ -4664,11 +4728,11 @@ msgstr ""
 msgid "Open Desktop folder"
 msgstr ""
 
-#: src/desktop/bar.zig:761
+#: src/desktop/bar.zig:762
 msgid "Open Network controls"
 msgstr ""
 
-#: src/desktop/bar.zig:719
+#: src/desktop/bar.zig:720
 msgid "Open Power controls"
 msgstr ""
 
@@ -4676,7 +4740,7 @@ msgstr ""
 msgid "Open Qt appearance settings…"
 msgstr ""
 
-#: src/desktop/bar.zig:704
+#: src/desktop/bar.zig:705
 msgid "Open Sound controls"
 msgstr ""
 
@@ -4714,7 +4778,7 @@ msgctxt "aqueous.layout.options.reverse-dwindle.split_focused.description"
 msgid "Open new windows by splitting the focused window along its longer side instead of the last window."
 msgstr ""
 
-#: src/desktop/bar.zig:459
+#: src/desktop/bar.zig:460
 msgid "Open settings Overview"
 msgstr ""
 
@@ -4722,7 +4786,7 @@ msgstr ""
 msgid "Open terminal"
 msgstr ""
 
-#: src/desktop/bar.zig:778
+#: src/desktop/bar.zig:779
 msgid "Open weather forecast"
 msgstr ""
 
@@ -4778,7 +4842,7 @@ msgstr ""
 msgid "Orientation"
 msgstr ""
 
-#: src/settings/profiles_view.zig:79
+#: src/desktop/emoji.zig:57 src/settings/profiles_view.zig:79
 msgid "Other"
 msgstr ""
 
@@ -4924,7 +4988,7 @@ msgstr ""
 msgid "Pause automatic idle"
 msgstr ""
 
-#: src/core/application.zig:179 src/ui/surfaces/manager.zig:1635
+#: src/core/application.zig:179 src/ui/surfaces/manager.zig:1637
 msgid "Pearl"
 msgstr ""
 
@@ -5062,6 +5126,10 @@ msgstr ""
 
 #: src/desktop/settings.zig:69
 msgid "Pearl's native lock screen uses your shell theme. Zero disables an automatic timeout. Suspend must follow the lock timeout; Pearl waits for verified lock acquisition."
+msgstr ""
+
+#: src/desktop/emoji.zig:49
+msgid "People & Body"
 msgstr ""
 
 #: src/desktop/services.zig:206 src/settings/power_view.zig:159
@@ -5337,7 +5405,7 @@ msgstr ""
 msgid "Preview only · committed appearance is unchanged. To select a package, choose Use theme, then Apply & save."
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1840
+#: src/ui/surfaces/manager.zig:1844
 msgid "Previous"
 msgstr ""
 
@@ -5492,6 +5560,10 @@ msgstr ""
 
 #: src/settings/plugins_view.zig:599
 msgid "Receive coarse activity notifications. No typed text, key identities or pointer positions are exposed."
+msgstr ""
+
+#: src/desktop/emoji.zig:122
+msgid "Recent"
 msgstr ""
 
 #: src/desktop/aqueous_settings.zig:972
@@ -6162,6 +6234,10 @@ msgstr ""
 
 #: src/settings/themes_view.zig:81
 msgid "Search community themes"
+msgstr ""
+
+#: src/desktop/emoji.zig:87
+msgid "Search emoji"
 msgstr ""
 
 #: src/settings/bar_view.zig:660
@@ -7087,6 +7163,10 @@ msgstr ""
 msgid "Slideshow on · path, fit and timing"
 msgstr ""
 
+#: src/desktop/emoji.zig:48
+msgid "Smileys & Emotion"
+msgstr ""
+
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.float.snap_gap.label"
 msgid "Snap gap"
@@ -7237,7 +7317,7 @@ msgstr ""
 msgid "Stop the current answer?"
 msgstr ""
 
-#: src/desktop/bar.zig:728
+#: src/desktop/bar.zig:729
 msgid "Stopped"
 msgstr ""
 
@@ -7292,7 +7372,7 @@ msgstr ""
 msgid "Switch dark / light"
 msgstr ""
 
-#: src/desktop/bar.zig:530
+#: src/desktop/bar.zig:531
 msgid "Switch keyboard layout"
 msgstr ""
 
@@ -7310,6 +7390,10 @@ msgstr ""
 
 #: src/config/aqueous_presentation.zig:67
 msgid "Switch workspaces and move windows"
+msgstr ""
+
+#: src/desktop/emoji.zig:55
+msgid "Symbols"
 msgstr ""
 
 #: src/settings/greeter_sync.zig:369
@@ -7465,11 +7549,11 @@ msgstr ""
 msgid "The default profiles could not be restored."
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1609
+#: src/ui/surfaces/manager.zig:1611
 msgid "The desktop action could not be completed."
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1605
+#: src/ui/surfaces/manager.zig:1607
 msgid "The desktop action could not be confirmed."
 msgstr ""
 
@@ -7811,6 +7895,10 @@ msgstr ""
 msgid "Transparent"
 msgstr ""
 
+#: src/desktop/emoji.zig:52
+msgid "Travel & Places"
+msgstr ""
+
 #: src/desktop/connectivity.zig:260
 msgid "Trust device"
 msgstr ""
@@ -7946,7 +8034,7 @@ msgid "Usage: pearl-settings [--page PAGE] [--section AQUEOUS_SECTION]\n\nPages:
 msgstr ""
 
 #: src/cli/options.zig:181
-msgid "Usage: pearlctl status | report | quit | lock\n       pearlctl assistant status|show|stop|clear|release|cancel\n       pearlctl semantic status|index|stop|delete\n       pearlctl night-light status|on|off|toggle|resume|retry\n       pearlctl clipboard status|show|toggle|clear\n       pearlctl clipboard select|delete --generation ENTRY_ID\n       pearlctl migrate dms --input SETTINGS [--session-file SESSION] [--base PEARL_JSON] [--bundle NEW_DIRECTORY]\n       pearlctl preferences apply --revision N --file PREFERENCES_JSON\n       pearlctl dock show|hide [--output ID]\n       pearlctl dock pin|unpin --text DESKTOP_ID [--output ID]\n       pearlctl capture status|show|cancel\n       pearlctl wm action --text ACTION_JSON\n       pearlctl apps launch --text browser|files|terminal|mail|editor|music|video\n       Launches the session's default application for the category.\n       pearlctl capture windows [--offset N]\n       pearlctl capture window --text TOPLEVEL_ID\n       pearlctl capture output [--output ID]\n       pearlctl capture region --text X,Y,WIDTH,HEIGHT [--output ID]\n       pearlctl capture copy --generation N\n       pearlctl capture save --generation N [--path /absolute/new.png]\n       pearlctl lifecycle status\n       pearlctl lifecycle action --text lock|suspend|hibernate|logout|cancel|inhibit|uninhibit\n       pearlctl lifecycle action --text confirm --generation N\n       pearlctl aqueous show [--section SECTION] (legacy --text SECTION accepted)\n       pearlctl aqueous status|refresh|validate|apply|discard|rebase|reload\n       pearlctl aqueous keep|revert\n       pearlctl aqueous record --text FIELD_ID\n       pearlctl aqueous draft --text JSON\n       pearlctl settings show [--page PAGE] [--section AQUEOUS_SECTION] [--output ID]\n       Settings pages: overview, appearance, network, bluetooth, sound, power,\n                       bar, notifications, defaults, session, aqueous, advanced\n       Aqueous sections: appearance, layouts, input, keybinds, rules, displays\n                       (advanced opens the shared Advanced page)\n       Repeated settings launches activate the window; they never toggle it closed.\n       pearlctl plugins refresh\n       pearlctl plugins list [--offset N]\n       pearlctl plugins inspect|reload --path ID\n       pearlctl plugins enable --path ID --text PACKAGE_SHA256 --revision N\n       pearlctl plugins disable --path ID --revision N\n       pearlctl preferences status|reload\n       pearlctl preferences apply --revision N --text JSON\n       pearlctl popup show|toggle [--output ID]\n       pearlctl popup hide\n       pearlctl bar set --output ID --edge top|right|bottom|left --size 32..160\n       pearlctl frame set --output ID --edge EDGE --size 0..160\n       pearlctl osd show --text TEXT [--output ID] [--duration 100..10000]\n\n       pearlctl launcher show|hide|toggle [--output ID]\n       pearlctl control-center show|toggle [--output ID] [--page PAGE]\n       PAGE: overview (default), sound, network, bluetooth, power\n       Opens the compact flyout. Toggle closes the same page or switches to another.\n       Status popup.page reports its route; invalid pages leave the flyout unchanged.\n       pearlctl window-switcher next|previous|dismiss [--output ID]\n         Cycle all workspaces/displays on updated Aqueous; output anchors the switcher.\n       pearlctl running-apps show [--output ID]\n       pearlctl desktop focus [--output ID]\n       pearlctl calendar toggle [--output ID]\n       pearlctl overview toggle [--output ID]\n       pearlctl layout get|set --output ID [--layout NAME]\n       pearlctl bar groups --output ID --left ITEMS --center ITEMS --right ITEMS\n       ITEMS: comma-separated launcher,workspaces,title,clock,keyboard,overview,control,audio,battery,network,bluetooth,notifications,media,tray,clipboard\n       Also clock:ID for instances defined in the output's effective bar.clocks preferences.\n\n       pearlctl notifications|media|tray toggle [--output ID]\n       pearlctl session status [--offset N]\n       pearlctl session action --command COMMAND [--generation N] [--notification ID]\n                               [--position MICROSECONDS] [--menu-id ID --revision N] [--text ACTION_KEY]\n       See docs/SESSION_SERVICES.md for commands and identity fields.\n\n       pearlctl connectivity status [--offset N]\n       pearlctl connectivity action --service network|bluetooth --action ACTION --generation N [--path PATH]\n       pearlctl services status [--offset N]\n       pearlctl audio set --kind sink|source|playback|recording [--generation N --device ID]\n                          [--volume 0..100] [--mute true|false] [--default true] [--target ID]\n       pearlctl brightness set --percent 0..100 [--output NAME_OR_DEVICE_ID]\n       pearlctl brightness adjust --delta -100..100 [--output NAME_OR_DEVICE_ID]\n       pearlctl profile set --profile power-saver|balanced|performance\n\n       pearlctl report: write a bounded support report (environment, status,\n       recent journal lines) to ~/.local/state/pearl/report-*.log and print\n       its path. Contents and retention: docs/LOGGING.md.\n\nUses the current AQUEOUS_SOCKET, WAYLAND_DISPLAY and XDG_RUNTIME_DIR.\nOutput IDs come from `pearlctl status`. Replies are Pearl control v1 JSON.\n\nAny command also accepts --log-level error|warning|info|debug and\n--log-scopes LIST (all, or comma-separated scopes; ~scope excludes one).\n"
+msgid "Usage: pearlctl status | report | quit | lock\n       pearlctl assistant status|show|stop|clear|release|cancel\n       pearlctl semantic status|index|stop|delete\n       pearlctl night-light status|on|off|toggle|resume|retry\n       pearlctl clipboard status|show|toggle|clear\n       pearlctl clipboard select|delete --generation ENTRY_ID\n       pearlctl emoji show|toggle [--output ID]\n       pearlctl migrate dms --input SETTINGS [--session-file SESSION] [--base PEARL_JSON] [--bundle NEW_DIRECTORY]\n       pearlctl preferences apply --revision N --file PREFERENCES_JSON\n       pearlctl dock show|hide [--output ID]\n       pearlctl dock pin|unpin --text DESKTOP_ID [--output ID]\n       pearlctl capture status|show|cancel\n       pearlctl wm action --text ACTION_JSON\n       pearlctl apps launch --text browser|files|terminal|mail|editor|music|video\n       Launches the session's default application for the category.\n       pearlctl capture windows [--offset N]\n       pearlctl capture window --text TOPLEVEL_ID\n       pearlctl capture output [--output ID]\n       pearlctl capture region --text X,Y,WIDTH,HEIGHT [--output ID]\n       pearlctl capture copy --generation N\n       pearlctl capture save --generation N [--path /absolute/new.png]\n       pearlctl lifecycle status\n       pearlctl lifecycle action --text lock|suspend|hibernate|logout|cancel|inhibit|uninhibit\n       pearlctl lifecycle action --text confirm --generation N\n       pearlctl aqueous show [--section SECTION] (legacy --text SECTION accepted)\n       pearlctl aqueous status|refresh|validate|apply|discard|rebase|reload\n       pearlctl aqueous keep|revert\n       pearlctl aqueous record --text FIELD_ID\n       pearlctl aqueous draft --text JSON\n       pearlctl settings show [--page PAGE] [--section AQUEOUS_SECTION] [--output ID]\n       Settings pages: overview, appearance, network, bluetooth, sound, power,\n                       bar, notifications, defaults, session, aqueous, advanced\n       Aqueous sections: appearance, layouts, input, keybinds, rules, displays\n                       (advanced opens the shared Advanced page)\n       Repeated settings launches activate the window; they never toggle it closed.\n       pearlctl plugins refresh\n       pearlctl plugins list [--offset N]\n       pearlctl plugins inspect|reload --path ID\n       pearlctl plugins enable --path ID --text PACKAGE_SHA256 --revision N\n       pearlctl plugins disable --path ID --revision N\n       pearlctl preferences status|reload\n       pearlctl preferences apply --revision N --text JSON\n       pearlctl popup show|toggle [--output ID]\n       pearlctl popup hide\n       pearlctl bar set --output ID --edge top|right|bottom|left --size 32..160\n       pearlctl frame set --output ID --edge EDGE --size 0..160\n       pearlctl osd show --text TEXT [--output ID] [--duration 100..10000]\n\n       pearlctl launcher show|hide|toggle [--output ID]\n       pearlctl control-center show|toggle [--output ID] [--page PAGE]\n       PAGE: overview (default), sound, network, bluetooth, power\n       Opens the compact flyout. Toggle closes the same page or switches to another.\n       Status popup.page reports its route; invalid pages leave the flyout unchanged.\n       pearlctl window-switcher next|previous|dismiss [--output ID]\n         Cycle all workspaces/displays on updated Aqueous; output anchors the switcher.\n       pearlctl running-apps show [--output ID]\n       pearlctl desktop focus [--output ID]\n       pearlctl calendar toggle [--output ID]\n       pearlctl overview toggle [--output ID]\n       pearlctl layout get|set --output ID [--layout NAME]\n       pearlctl bar groups --output ID --left ITEMS --center ITEMS --right ITEMS\n       ITEMS: comma-separated launcher,workspaces,title,clock,keyboard,overview,control,audio,battery,network,bluetooth,notifications,media,tray,clipboard\n       Also clock:ID for instances defined in the output's effective bar.clocks preferences.\n\n       pearlctl notifications|media|tray toggle [--output ID]\n       pearlctl session status [--offset N]\n       pearlctl session action --command COMMAND [--generation N] [--notification ID]\n                               [--position MICROSECONDS] [--menu-id ID --revision N] [--text ACTION_KEY]\n       See docs/SESSION_SERVICES.md for commands and identity fields.\n\n       pearlctl connectivity status [--offset N]\n       pearlctl connectivity action --service network|bluetooth --action ACTION --generation N [--path PATH]\n       pearlctl services status [--offset N]\n       pearlctl audio set --kind sink|source|playback|recording [--generation N --device ID]\n                          [--volume 0..100] [--mute true|false] [--default true] [--target ID]\n       pearlctl brightness set --percent 0..100 [--output NAME_OR_DEVICE_ID]\n       pearlctl brightness adjust --delta -100..100 [--output NAME_OR_DEVICE_ID]\n       pearlctl profile set --profile power-saver|balanced|performance\n\n       pearlctl report: write a bounded support report (environment, status,\n       recent journal lines) to ~/.local/state/pearl/report-*.log and print\n       its path. Contents and retention: docs/LOGGING.md.\n\nUses the current AQUEOUS_SOCKET, WAYLAND_DISPLAY and XDG_RUNTIME_DIR.\nOutput IDs come from `pearlctl status`. Replies are Pearl control v1 JSON.\n\nAny command also accepts --log-level error|warning|info|debug and\n--log-scopes LIST (all, or comma-separated scopes; ~scope excludes one).\n"
 msgstr ""
 
 #: src/settings/assistant_view.zig:166
@@ -8190,7 +8278,7 @@ msgstr ""
 msgid "Waits for pending Aqueous edits. Turning off keeps the last colors; GTK mode pauses synchronization."
 msgstr ""
 
-#: src/desktop/bar.zig:458 src/desktop/wallpapers.zig:60 src/settings/preferences_view.zig:197
+#: src/desktop/bar.zig:459 src/desktop/wallpapers.zig:60 src/settings/preferences_view.zig:197
 msgid "Wallpaper"
 msgstr ""
 
@@ -8242,7 +8330,7 @@ msgstr ""
 msgid "Weather location search"
 msgstr ""
 
-#: src/desktop/bar.zig:789 src/desktop/weather_view.zig:35
+#: src/desktop/bar.zig:790 src/desktop/weather_view.zig:35
 msgid "Weather unavailable"
 msgstr ""
 
@@ -8276,7 +8364,7 @@ msgctxt "aqueous.decoration.renderer.description"
 msgid "Who draws server-side window decorations: the compositor's built-in borders, or the Pearl shell's themed titlebars. Pearl must be running for shell rendering; otherwise borders remain."
 msgstr ""
 
-#: src/ui/i18n.zig:17 src/desktop/bar.zig:759 src/desktop/connectivity.zig:75 src/ui/components/network.zig:89 src/ui/components/network.zig:92
+#: src/ui/i18n.zig:17 src/desktop/bar.zig:760 src/desktop/connectivity.zig:75 src/ui/components/network.zig:89 src/ui/components/network.zig:92
 msgid "Wi-Fi"
 msgstr ""
 
@@ -8288,11 +8376,11 @@ msgstr ""
 msgid "Wi-Fi is turned off. Turn it on to find nearby networks."
 msgstr ""
 
-#: src/desktop/bar.zig:761
+#: src/desktop/bar.zig:762
 msgid "Wi-Fi off"
 msgstr ""
 
-#: src/desktop/bar.zig:761
+#: src/desktop/bar.zig:762
 msgid "Wi-Fi on"
 msgstr ""
 
@@ -8398,7 +8486,7 @@ msgstr ""
 msgid "Working…"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1922
+#: src/ui/surfaces/manager.zig:1926
 msgid "Workspace"
 msgstr ""
 
@@ -8600,7 +8688,7 @@ msgctxt "aqueous.desktop.font.width.option"
 msgid "condensed"
 msgstr ""
 
-#: src/desktop/bar.zig:774
+#: src/desktop/bar.zig:775
 msgid "connected"
 msgstr ""
 
@@ -9896,7 +9984,7 @@ msgstr ""
 msgid "{0} with its own defaults"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1099
+#: src/ui/surfaces/manager.zig:1104
 msgid "{0} {1}"
 msgstr ""
 
@@ -9908,7 +9996,7 @@ msgstr ""
 msgid "{0} {1}{2}{3}"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1104
+#: src/ui/surfaces/manager.zig:1109
 msgid "{0} · {1}%"
 msgstr ""
 
@@ -9916,11 +10004,11 @@ msgstr ""
 msgid "{0} — {1} {2}, all workspaces{3}{4}"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1091
+#: src/ui/surfaces/manager.zig:1096
 msgid "{0}% charge remaining"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1091
+#: src/ui/surfaces/manager.zig:1096
 msgid "{0}% remaining · about {1} h {2} min left"
 msgstr ""
 
@@ -9933,7 +10021,7 @@ msgstr ""
 msgid "×"
 msgstr ""
 
-#: src/desktop/bar.zig:698 src/desktop/bar.zig:710 src/desktop/bar.zig:759 src/desktop/bar.zig:769 src/desktop/bar.zig:788 src/desktop/clock_view.zig:69 src/desktop/resource_view.zig:275
+#: src/desktop/bar.zig:699 src/desktop/bar.zig:711 src/desktop/bar.zig:760 src/desktop/bar.zig:770 src/desktop/bar.zig:789 src/desktop/clock_view.zig:69 src/desktop/resource_view.zig:275
 msgid "—"
 msgstr ""
 
@@ -9945,7 +10033,7 @@ msgstr ""
 msgid "•••"
 msgstr ""
 
-#: src/desktop/bar.zig:759 src/desktop/bar.zig:788
+#: src/desktop/bar.zig:760 src/desktop/bar.zig:789
 msgid "…"
 msgstr ""
 

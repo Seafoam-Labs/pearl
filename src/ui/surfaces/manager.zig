@@ -76,6 +76,7 @@ const Surface = struct {
     tray: ?*@import("../../desktop/tray.zig").View = null,
     aqueous_settings: ?*@import("../../desktop/aqueous_settings.zig").View = null,
     clipboard_capture: ?*@import("../../desktop/clipboard_capture.zig").View = null,
+    emoji: ?*@import("../../desktop/emoji.zig").View = null,
     settings: ?*@import("../../desktop/settings.zig").View = null,
     wallpaper_stack: ?*gtk.Stack = null,
     wallpaper_overlay: ?*gtk.Overlay = null,
@@ -109,6 +110,7 @@ const Surface = struct {
         if (self.launcher_picker) |view| view.destroy();
         if (self.running_apps) |view| view.destroy();
         if (self.clipboard_capture) |view| view.destroy();
+        if (self.emoji) |view| view.destroy();
         if (self.control) |control| control.destroy();
         if (self.calendar) |view| view.destroy();
         if (self.wallpapers) |view| view.destroy();
@@ -177,6 +179,7 @@ pub const Manager = struct {
     /// At most one crop editor, modal over whichever surface opened it.
     crop: ?*Crop.Window = null,
     pane: Bar.Pane = .launcher,
+    emoji_recents: @import("../../desktop/emoji_model.zig").Recents = .{},
     picker_request: ?LauncherPicker.Request = null,
     settings_page: ?navigation.Route = null,
     owner_probe: if (@import("build_options").test_hooks) @import("../../desktop/settings_owner_probe.zig").Probe else void = if (@import("build_options").test_hooks) .{} else {},
@@ -249,6 +252,8 @@ pub const Manager = struct {
     }
     pub fn start(self: *Manager) !void {
         if (layer.isSupported() == 0) return error.LayerShellUnavailable;
+        @import("../../desktop/emoji_model.zig").selectLanguage(@import("i18n").effectiveLanguage());
+        @import("../../desktop/emoji_state.zig").load(&self.emoji_recents);
         self.index = .{ .app = self.app.as(gio.Application), .context = self, .changed = appsChanged };
         self.effects = try native.Effects.init(self.display);
         self.running = true;
@@ -1667,6 +1672,7 @@ pub const Manager = struct {
             if (s.launcher_picker) |view| view.destroy();
             if (s.running_apps) |view| view.destroy();
             if (s.clipboard_capture) |view| view.destroy();
+            if (s.emoji) |view| view.destroy();
             if (s.control) |panel_control| panel_control.destroy();
             if (s.calendar) |view| view.destroy();
             if (s.wallpapers) |view| view.destroy();
@@ -1796,6 +1802,7 @@ pub const Manager = struct {
                         s.tray.?.update();
                     },
                     .clipboard_capture => s.clipboard_capture = try @import("../../desktop/clipboard_capture.zig").View.create(panel, &self.clipboard, &self.capture, s, captureRequested, dismissSurface),
+                    .emoji => s.emoji = try @import("../../desktop/emoji.zig").View.create(panel, &self.clipboard, &self.emoji_recents, s, dismissSurface),
                     .scheduling => s.scheduling = try @import("../../desktop/scheduling.zig").View.create(panel, &self.scheduling, s, editSchedulingProfiles),
                     .control => {
                         if (self.client.model.get(.output, output.id)) |entity| self.power.preferOutput(entity.name);
@@ -2083,6 +2090,7 @@ pub const Manager = struct {
         if (self.popup.?.running_apps) |view| view.focus();
         if (self.popup.?.launcher_picker) |view| _ = view.search.as(gtk.Widget).grabFocus();
         if (self.popup.?.clipboard_capture) |view| view.focus();
+        if (self.popup.?.emoji) |view| view.focus();
         if (self.popup.?.launcher) |launcher| {
             if (self.popup.?.window.as(gtk.Widget).getFrameClock()) |clock| launcher.observeFrame(clock);
             _ = launcher.search.as(gtk.Widget).grabFocus();
@@ -2098,8 +2106,8 @@ pub const Manager = struct {
         const settings = self.pane == .settings or self.pane == .aqueous_settings;
         const network_controls = self.pane == .control and (if (s.control) |panel| panel.page == .network else false);
         // Keybind panes are centered regardless of the popup placement preference.
-        const centered = (prefs.placement == .centered and self.pane != .tray) or launcher or self.pane == .clipboard_capture;
-        var width = @min(@as(i32, if (launcher) 620 else if (settings) 700 else if (self.pane == .control or self.pane == .clipboard_capture) 600 else if (self.pane == .wallpapers or self.pane == .resources) 640 else 440), prefs.max_width);
+        const centered = (prefs.placement == .centered and self.pane != .tray) or launcher or self.pane == .clipboard_capture or self.pane == .emoji;
+        var width = @min(@as(i32, if (launcher) 620 else if (settings) 700 else if (self.pane == .control or self.pane == .clipboard_capture) 600 else if (self.pane == .emoji) 520 else if (self.pane == .wallpapers or self.pane == .resources) 640 else 440), prefs.max_width);
         var height = @min(@as(i32, if (launcher) 600 else if (settings) 720 else if (self.pane == .calendar) 480 else if (self.pane == .resources) 280 else 560), prefs.max_height);
         if (network_controls) {
             width = @min(@as(i32, 408), prefs.max_width);
@@ -2363,6 +2371,11 @@ pub const Manager = struct {
             const view = popup.clipboard_capture orelse return error.Unavailable;
             return view.testReport(alloc, popup.window.as(gtk.Widget));
         }
+        if (@import("build_options").test_hooks and request.op == .aqueous_status and std.mem.eql(u8, request.text orelse "", "test-emoji")) {
+            const popup = self.popup orelse return error.Unavailable;
+            const view = popup.emoji orelse return error.Unavailable;
+            return view.testReport(alloc, popup.window.as(gtk.Widget));
+        }
         if (@import("build_options").test_hooks and request.op == .aqueous_status and std.mem.eql(u8, request.text orelse "", "test-launcher-picker")) {
             const popup = self.popup orelse return error.Unavailable;
             const view = popup.launcher_picker orelse return error.Unavailable;
@@ -2497,6 +2510,7 @@ pub const Manager = struct {
                 try self.showPane(try self.selected(request.output), .clipboard_capture);
                 if (request.op == .capture_show) self.popup.?.clipboard_capture.?.showCapture();
             },
+            .emoji_show => try self.showPane(try self.selected(request.output), .emoji),
             .clipboard_clear => self.clipboard.clear(),
             .clipboard_select => try self.clipboard.select(request.generation.?),
             .clipboard_delete => try self.clipboard.delete(request.generation.?),
@@ -2610,11 +2624,12 @@ pub const Manager = struct {
                 self.index.remember(id);
                 return "{\"launched\":true}";
             },
-            .notifications_toggle, .media_toggle, .tray_toggle, .clipboard_toggle => {
+            .notifications_toggle, .media_toggle, .tray_toggle, .clipboard_toggle, .emoji_toggle => {
                 const pane: Bar.Pane = switch (request.op) {
                     .notifications_toggle => .notifications,
                     .media_toggle => .media,
                     .clipboard_toggle => .clipboard_capture,
+                    .emoji_toggle => .emoji,
                     else => .tray,
                 };
                 const output = try self.selected(request.output);
