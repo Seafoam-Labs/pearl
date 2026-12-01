@@ -154,13 +154,28 @@ Pearl. The implementation uses Zig 0.16.0 and the pinned Ghostty GTK/GIO binding
 ## Standalone editor
 
 **Bar & dock → Layout presets** starts the bar and dock from a shipped layout —
-**macOS** (slim top bar, always-visible bottom dock) and **Windows** (bottom
-taskbar with the applications strip in the bar). A preset rewrites only the bar
+**macOS** (slim top bar, always-visible bottom dock), **Windows 11** (bottom
+taskbar with the applications strip centered in the bar) and **Windows 10**
+(bottom taskbar with launcher and applications on the left). A preset rewrites only the bar
 and dock settings it names and their widgets; everything else — other
 preferences, per-display overrides, pinned applications and widget data such as
 the weather location and custom clocks — is left exactly as it was. Installed
 plugin widgets and custom clock references keep their place in the group they
 were in.
+
+The Windows 10 preset does not change compositor settings. On Aqueous, the
+optional [window behavior example](aqueous-windows-10.example.json) enables
+Pearl titlebars for apps that request server-side decorations, removes the
+floating snap gap and edge resistance, and maximizes windows dragged to the
+top edge. It does not change window corner radius or select a window layout.
+
+To try it, finish any existing Aqueous draft first. Copy `result.generation`
+from `pearlctl aqueous status` in your current session and replace
+`COPY_CURRENT_GENERATION` in the example. Paste the result into **Advanced →
+Aqueous draft request JSON**, choose **Validate**, and review the changes before
+**Apply & save**. If validation reports a stale generation or unsupported
+fields, leave it unapplied and review the current settings. See
+[Aqueous settings](AQUEOUS_SETTINGS.md#cli-and-verification) for CLI commands.
 
 Each preset tile shows a small clickable preview of the layout; clicking the
 image opens it large in a modal window, while clicking the rest of the tile

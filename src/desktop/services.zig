@@ -7,6 +7,7 @@ const Power = @import("../services/power.zig").Power;
 const w = @import("../ui/components/widgets.zig");
 const tr = @import("text.zig").tr;
 const chargeState = @import("text.zig").chargeState;
+const chargeEstimate = @import("text.zig").chargeEstimate;
 const presentation = @import("../services/power_presentation.zig");
 const log = std.log.scoped(.desktop);
 const a = std.heap.c_allocator;
@@ -244,7 +245,10 @@ pub const PowerView = struct {
             std.mem.printSentinel(&buffer, "{d:.0}% · {s}", .{ n, chargeState(power.battery_state) }, 0) catch chargeState(power.battery_state)
         else
             std.mem.printSentinel(&buffer, "{s} · {s}", .{ @import("i18n").dtr("pearl", "Charge unavailable"), chargeState(power.battery_state) }, 0) catch "Battery";
-        self.power_status.setText(battery);
+        var estimate_buffer: [128]u8 = undefined;
+        var detail: [1024]u8 = undefined;
+        const estimate = chargeEstimate(power.battery_state, power.time_to_empty, power.time_to_full, &estimate_buffer);
+        self.power_status.setText(if (estimate) |e| std.mem.printSentinel(&detail, "{s}\n{s}", .{ battery, e }, 0) catch battery else battery);
         self.brightness_view.?.update();
         self.profile_status.setText(if (!power.profiles[0] and !power.profiles[1] and !power.profiles[2]) @import("i18n").dtr("pearl", "Power profiles unavailable") else @import("i18n").dtr("pearl", "Power profile"));
         for (self.profiles, 0..) |button, i| {

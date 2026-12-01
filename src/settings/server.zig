@@ -63,7 +63,7 @@ pub const Server = struct {
             defer info.unref();
             if (info.getAttributeUint32("unix::uid") != std.os.linux.getuid() or info.getAttributeUint32("unix::mode") & 0o170000 != 0o140000) return error.UnsafeEndpoint;
             if (file.delete(null, &err) == 0) return error.UnsafeEndpoint;
-        } else if (err.?.matches(gio.ioErrorQuark(), @intFromEnum(gio.IOErrorEnum.not_found)) == 0) return error.UnsafeEndpoint;
+        } else if (err.?.matches(gio.ioErrorQuark(), @backingInt(gio.IOErrorEnum.not_found)) == 0) return error.UnsafeEndpoint;
         if (err) |v| {
             v.free();
             err = null;
@@ -312,7 +312,7 @@ const Slot = struct {
                 .display = self.owner.display,
                 .epoch = self.owner.epoch[0..],
                 .language = @import("i18n").sessionLanguages(),
-                .capabilities = protocol.Capabilities{ .power_settings = if (self.owner.backend) |backend| backend.live != null else false, .notification_filters = self.owner.backend != null, .launcher_icon = if (self.owner.backend) |backend| if (backend.live) |live| live.launcher_icon_retry != null else false else false, .night_light = if (self.owner.backend) |backend| if (backend.live) |live| live.night_light != null else false else false, .bar_widgets = if (self.owner.backend) |backend| backend.live != null else false, .community_themes = self.owner.backend != null, .theme_assets = self.owner.backend != null, .application_profiles = self.owner.backend != null, .application_profiles_version = 2, .committed_appearance = self.owner.appearance != null, .page_snapshots = self.owner.backend != null, .pearl_draft = self.owner.backend != null, .aqueous_draft = if (self.owner.backend) |backend| backend.aqueous != null else false, .display_preview = if (self.owner.backend) |backend| backend.aqueous != null else false, .live_controls = if (self.owner.backend) |backend| backend.live != null else false, .prompts = if (self.owner.backend) |backend| backend.live != null else false },
+                .capabilities = protocol.Capabilities{ .power_settings = if (self.owner.backend) |backend| backend.live != null else false, .notification_filters = self.owner.backend != null, .launcher_icon = if (self.owner.backend) |backend| if (backend.live) |live| live.launcher_icon_retry != null else false else false, .night_light = if (self.owner.backend) |backend| if (backend.live) |live| live.night_light != null else false else false, .bar_widgets = if (self.owner.backend) |backend| backend.live != null else false, .community_themes = self.owner.backend != null, .theme_assets = self.owner.backend != null, .application_profiles = self.owner.backend != null, .application_profiles_version = 2, .committed_appearance = self.owner.appearance != null, .page_snapshots = self.owner.backend != null, .pearl_draft = self.owner.backend != null, .aqueous_draft = if (self.owner.backend) |backend| backend.aqueous != null else false, .display_preview = if (self.owner.backend) |backend| backend.aqueous != null else false, .live_controls = if (self.owner.backend) |backend| backend.live != null else false, .prompts = if (self.owner.backend) |backend| backend.live != null else false, .pearl_version = @import("../version.zig").string },
                 .appearance = if (self.owner.appearance) |get| @as(?@import("appearance.zig").Snapshot, get(self.owner.appearance_context.?)) else null,
                 .limits = limits,
             },

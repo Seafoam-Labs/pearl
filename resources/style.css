@@ -19,7 +19,9 @@
 .pearl-root.$scope button.pearl-icon { min-width: 24px; min-height: 24px; padding: 8px; }
 .pearl-root.$scope button.pearl-pill { min-width: 20px; padding: 5px 10px; }
 .pearl-root.$scope button.pearl-tile { border-radius: 16px; padding: 12px; }
-.pearl-root.$scope button.pearl-tile:checked .pearl-secondary { color: $on_primary$; }
+/* Checked fills paint $primary$, so inner secondary text must take the
+   on-primary contrast role instead of the surface secondary role. */
+.pearl-root.$scope button:checked:not(:disabled) .pearl-secondary, .pearl-root.$scope button:checked:not(:disabled) .pearl-subtitle { color: $on_primary$; }
 .pearl-root.$scope .pearl-row { padding: 8px 0; }
 .pearl-root.$scope flowboxchild { padding: 0; background: transparent; }
 .pearl-root.$scope entry, .pearl-root.$scope searchentry { background: $low$; color: $text$; border: 1px solid $outline$; border-radius: 999px; padding: 10px 14px; box-shadow: none; min-width: 0; }
@@ -41,6 +43,14 @@
 /* Dropdown popups reuse these zero-padding rows; without inset their labels
    sit flush against the rounded row backgrounds and the popover corners. */
 .pearl-root.$scope popover listview row { padding: 8px 10px; }
+/* Slim pill rail with an accent thumb; idle overlay bars keep the rail instead of a hairline. */
+.pearl-root.$scope scrollbar { background: none; border: 0; box-shadow: none; }
+.pearl-root.$scope scrollbar trough { background: alpha($text$, 0.08); border: 0; border-radius: 999px; min-width: 10px; min-height: 10px; margin: 2px; }
+.pearl-root.$scope scrollbar slider { background: alpha($primary$, 0.45); border: 0; border-radius: 999px; min-width: 6px; min-height: 6px; margin: 2px; }
+.pearl-root.$scope scrollbar slider:hover { background: alpha($primary$, 0.7); }
+.pearl-root.$scope scrollbar slider:active { background: alpha($primary$, 0.85); }
+.pearl-root.$scope scrollbar.overlay-indicator:not(.dragging):not(.hovering) trough { background: alpha($text$, 0.06); }
+.pearl-root.$scope scrollbar.overlay-indicator:not(.dragging):not(.hovering) slider { min-width: 6px; min-height: 6px; margin: 2px; background: alpha($primary$, 0.35); }
 /* The scroller clips at its own edge, so reserve the room a row focus ring
    needs beyond its margin or the first and last rings lose a side. */
 .pearl-root.$scope .pearl-launcher-list { padding: 2px 1px; }

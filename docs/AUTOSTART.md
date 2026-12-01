@@ -8,7 +8,9 @@ directories, so entries configured in Pearl are honored by other sessions
 
 - User entries: `$XDG_CONFIG_HOME/autostart/*.desktop` (usually
   `~/.config/autostart`).
-- System entries: `/etc/xdg/autostart/*.desktop`.
+- System entries: `autostart/*.desktop` under each `$XDG_CONFIG_DIRS` folder
+  (usually `/etc/xdg/autostart`). When several folders hold the same file
+  name, the earliest folder wins.
 - A user file with the same base name **masks** the system entry, matching
   the XDG autostart specification.
 

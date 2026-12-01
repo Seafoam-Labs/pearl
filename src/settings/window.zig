@@ -17,6 +17,7 @@ const count = std.enums.values(nav.Route).len;
 const Page = struct { scroll: *gtk.ScrolledWindow, body: *gtk.Widget, focus: ?*gtk.Widget = null };
 const navigation_count = nav.entries.len;
 const Link = struct { owner: *Window, target: nav.Target, button: *gtk.ToggleButton };
+const Shortcut = struct { owner: *Window, url: ?[:0]const u8 = null, target: ?nav.Target = null };
 const SearchLink = struct { owner: *Window, index: usize };
 const ResultLink = struct { owner: *Window, copy: usize, hit: usize };
 const max_search_hits = 64;
@@ -52,6 +53,7 @@ pub const Window = struct {
     autostart_view: ?*@import("autostart_view.zig").View = null,
     default_apps_view: ?*@import("default_apps_view.zig").View = null,
     plugins_view: ?*@import("plugins_view.zig").View = null,
+    about_view: ?*@import("about_view.zig").View = null,
     notification_filters: ?*@import("notification_filters_view.zig").View = null,
     preferences_view: ?*@import("preferences_view.zig").View = null,
     assistant_view: ?*@import("assistant_view.zig").View = null,
@@ -87,6 +89,7 @@ pub const Window = struct {
     pearl_reveal_tries: u8 = 0,
     pages: [count]Page = undefined,
     links: [2 * navigation_count]Link = undefined,
+    shortcut_buttons: [2][4]*gtk.Button = undefined,
     target: nav.Target = .{},
     arena: std.heap.ArenaAllocator,
     css: *gtk.CssProvider,
@@ -142,8 +145,9 @@ pub const Window = struct {
         const layout = w.row(0);
         layout.as(gtk.Widget).setVexpand(1);
         const sidebar = gtk.ScrolledWindow.new();
-        // The navigation box pins its search box; the inner list scrolls.
-        sidebar.setPolicy(.never, .never);
+        // The navigation box pins its search box; the inner list scrolls. The
+        // outer scroll only engages when the whole shell exceeds the viewport.
+        sidebar.setPolicy(.never, .automatic);
         sidebar.as(gtk.Widget).setSizeRequest(220, -1);
         sidebar.as(gtk.Widget).setHexpand(0);
         sidebar.as(gtk.Widget).addCssClass("settings-sidebar");
@@ -151,7 +155,7 @@ pub const Window = struct {
         // The first surface allocation reveals the sidebar on wide windows.
         sidebar.as(gtk.Widget).setVisible(0);
         const popup_scroll = gtk.ScrolledWindow.new();
-        popup_scroll.setPolicy(.never, .never);
+        popup_scroll.setPolicy(.never, .automatic);
         popup_scroll.as(gtk.Widget).setSizeRequest(240, -1);
         popover.setChild(popup_scroll.as(gtk.Widget));
         layout.append(sidebar.as(gtk.Widget));
@@ -246,9 +250,8 @@ pub const Window = struct {
         }
         self.* = .{ .aqueous = aqueous, .aqueous_footer = aqueous_footer, .review_button = review_button, .window = win, .root = root, .sidebar = sidebar, .sections = sections, .popover = popover, .popup_scroll = popup_scroll, .heading = heading, .heading_anchor = page_header.as(gtk.Widget), .subtitle = subtitle, .stack = stack, .footer = footer, .footer_text = footer_text, .save = save, .discard = discard, .merge_button = merge_button, .actions = actions, .draft_badge = draft_badge, .editor = editor, .saved_button = saved_button, .retry_button = retry_button, .status = status, .display_count = display_count, .arena = .init(a), .results_arena = .init(a), .context = context, .retry = retry, .close = close, .fixture = fixture, .narrow = true, .css = gtk.CssProvider.new(), .native_css = gtk.CssProvider.new(), .font_css = gtk.CssProvider.new() };
         errdefer self.destroy();
-        const navbox = self.navigation(0);
-        sidebar.setChild(navbox.as(gtk.Widget));
-        popup_scroll.setChild(self.navigation(1).as(gtk.Widget));
+        sidebar.setChild(self.navigationShell(0).as(gtk.Widget));
+        popup_scroll.setChild(self.navigationShell(1).as(gtk.Widget));
         for (self.nav_scrolls, 0..) |scroll, i| {
             self.navigation_signals[i] = gtk.Adjustment.signals.changed.connect(scroll.getVadjustment(), *Window, navigationAllocated, self, .{});
         }
@@ -299,6 +302,11 @@ pub const Window = struct {
             const body = object.ext.cast(gtk.Box, self.pages[@backingInt(nav.Route.plugins)].body).?;
             while (body.as(gtk.Widget).getFirstChild()) |child| body.remove(child);
             self.plugins_view = try @import("plugins_view.zig").View.create(body, editor, self, invalidatePageFocus);
+        }
+        if (!fixture) {
+            const body = object.ext.cast(gtk.Box, self.pages[@backingInt(nav.Route.about)].body).?;
+            while (body.as(gtk.Widget).getFirstChild()) |child| body.remove(child);
+            self.about_view = try @import("about_view.zig").View.create(body);
         }
         if (!fixture) {
             const body = object.ext.cast(gtk.Box, self.pages[@backingInt(nav.Route.system)].body).?;
@@ -422,6 +430,7 @@ pub const Window = struct {
         if (self.default_apps_view) |view| view.destroy();
         self.default_apps_view = null;
         if (self.plugins_view) |view| view.destroy();
+        if (self.about_view) |view| view.destroy();
         for (self.live_pages) |page| if (page) |view| view.destroy();
         for (self.preference_pages) |page| if (page) |view| view.destroy();
         if (self.preferences_view) |view| view.destroy();
@@ -463,6 +472,7 @@ pub const Window = struct {
             .aqueous => @import("i18n").dtr("pearl", "Configure your compositor by section."),
             .plugins => @import("i18n").dtr("pearl", "Manage installed plugins, permissions and placement."),
             .advanced => @import("i18n").dtr("pearl", "Review the complete Pearl preferences document."),
+            .about => @import("i18n").dtr("pearl", "Your distribution, hardware and shell versions."),
         };
     }
     fn icon(route: nav.Route) [:0]const u8 {
@@ -478,6 +488,7 @@ pub const Window = struct {
             .notifications => "pearl-notifications-symbolic",
             .startup, .defaults => "pearl-application-x-executable-symbolic",
             .system, .advanced, .plugins => "pearl-emblem-system-symbolic",
+            .about => "pearl-about-symbolic",
         };
     }
     fn sectionTitle(_: *Window, index: usize) [:0]const u8 {
@@ -561,12 +572,53 @@ pub const Window = struct {
         list.append(empty.as(gtk.Widget));
         const scroll = gtk.ScrolledWindow.new();
         scroll.setPolicy(.never, .automatic);
+        scroll.setOverlayScrolling(0);
         scroll.setPropagateNaturalHeight(0);
         scroll.as(gtk.Widget).setVexpand(1);
         scroll.setChild(list.as(gtk.Widget));
         self.nav_scrolls[index] = scroll;
         box.append(scroll.as(gtk.Widget));
         return box;
+    }
+    /// The shortcut row lives outside the navigation box so it stays pinned to
+    /// the sidebar bottom instead of riding along with the scrolling list.
+    fn navigationShell(self: *Window, index: usize) *gtk.Box {
+        const shell = w.column(0);
+        shell.as(gtk.Widget).setVexpand(1);
+        shell.append(self.navigation(index).as(gtk.Widget));
+        shell.append(self.shortcuts(index).as(gtk.Widget));
+        return shell;
+    }
+    /// Project links plus the About destination, pinned under the scrolling
+    /// navigation in both the sidebar and the narrow sections popover.
+    fn shortcuts(self: *Window, index: usize) *gtk.Box {
+        const row = w.row(18);
+        row.as(gtk.Widget).addCssClass("settings-links");
+        row.as(gtk.Widget).setHalign(.center);
+        row.as(gtk.Widget).setHexpand(0);
+        const about = @import("about_view.zig");
+        for ([_]struct { symbol: [:0]const u8, tip: [:0]const u8, url: ?[:0]const u8, target: ?nav.Target }{
+            .{ .symbol = "pearl-link-repository-symbolic", .tip = @import("i18n").dtr("pearl", "GitHub"), .url = about.links.repository, .target = null },
+            .{ .symbol = "pearl-link-chat-symbolic", .tip = @import("i18n").dtr("pearl", "Community chat"), .url = about.links.chat, .target = null },
+            .{ .symbol = "pearl-link-heart-symbolic", .tip = @import("i18n").dtr("pearl", "Support on Patreon"), .url = about.links.donate, .target = null },
+            .{ .symbol = "pearl-about-symbolic", .tip = @import("i18n").dtr("pearl", "About this system"), .url = null, .target = .{ .page = .about } },
+        }, 0..) |entry, i| {
+            const button = w.iconButton(entry.symbol, entry.tip);
+            button.as(gtk.Widget).addCssClass("settings-link-item");
+            const shortcut = self.arena.allocator().create(Shortcut) catch unreachable;
+            shortcut.* = .{ .owner = self, .url = entry.url, .target = entry.target };
+            _ = gtk.Button.signals.clicked.connect(button, *Shortcut, shortcutClicked, shortcut, .{});
+            self.shortcut_buttons[index][i] = button;
+            row.append(button.as(gtk.Widget));
+        }
+        return row;
+    }
+    fn shortcutClicked(_: *gtk.Button, shortcut: *Shortcut) callconv(.c) void {
+        if (shortcut.url) |url| {
+            _ = gio.AppInfo.launchDefaultForUri(url, null, null);
+            return;
+        }
+        if (shortcut.target) |target| shortcut.owner.requestSelect(target, true);
     }
     fn searchChanged(_: *gtk.Editable, link: *SearchLink) callconv(.c) void {
         const self = link.owner;
@@ -898,6 +950,17 @@ pub const Window = struct {
                 self.sampleRow(self.card(body), "Brightness", @import("i18n").dtr("pearl", "Built-in display"), value("72%"));
                 self.sampleRow(self.card(body), "Session & lock", @import("i18n").dtr("pearl", "Automatic locking and sleep"), value("Open settings"));
             },
+            .about => {
+                const header = self.card(body);
+                header.append(w.label(@import("i18n").dtr("pearl", "Example Linux"), "pearl-title").as(gtk.Widget));
+                const facts = self.card(body);
+                self.sampleRow(facts, @import("i18n").dtr("pearl", "Kernel"), null, value("6.12.0-example"));
+                self.sampleRow(facts, @import("i18n").dtr("pearl", "Processor"), null, value("Example CPU 8-Core · 16 threads"));
+                self.sampleRow(facts, @import("i18n").dtr("pearl", "Memory"), null, value("15.6 GiB"));
+                self.sampleRow(facts, @import("i18n").dtr("pearl", "Graphics driver"), null, value("Mesa 25.0.7"));
+                self.sampleRow(facts, @import("i18n").dtr("pearl", "Pearl shell"), null, value(@import("../version.zig").string));
+                self.sampleRow(facts, @import("i18n").dtr("pearl", "Aqueous compositor"), null, value("1.2.1"));
+            },
             else => {
                 const card_ = self.card(body);
                 card_.append(w.label(self.title(route), "settings-row-title").as(gtk.Widget));
@@ -950,6 +1013,9 @@ pub const Window = struct {
         self.heading_anchor.setVisible(@intFromBool(target.page != .defaults));
         self.pages[@backingInt(target.page)].body.setMarginTop(if (target.page == .defaults) 24 else 0);
         self.subtitle.setText(if (target.page == .aqueous) sectionDescription(self.aqueous_section) else self.description(target.page));
+        // The About body opens with the distribution identity card; a second
+        // "About" heading above it would only duplicate it.
+        self.heading_anchor.setVisible(@intFromBool(target.page != .about));
         self.stack.setVisibleChildName(target.page.id());
         if (target.page == .defaults) if (self.default_apps_view) |view| view.update();
         self.popover.popdown();
@@ -967,6 +1033,9 @@ pub const Window = struct {
         self.save.as(gtk.Widget).getParent().?.setVisible(@intFromBool(preference));
         self.save.as(gtk.Widget).setSensitive(0);
         self.discard.as(gtk.Widget).setSensitive(0);
+        // About is read-only: no draft actions and no immediacy notice belong
+        // in its footer, so the chrome collapses entirely.
+        self.footer.as(gtk.Widget).setVisible(@intFromBool(target.page != .about));
         self.footer_text.setText(if (self.fixture) (if (preference) @import("i18n").dtr("pearl", "Pearl preferences · Preview only") else @import("i18n").dtr("pearl", "Preview only · Sample devices")) else @import("i18n").dtr("pearl", "Pearl preferences are managed by your session."));
         self.heading.as(gtk.Accessible).announce(heading, .medium);
         if (!self.fixture) self.editingChanged();
@@ -1078,6 +1147,9 @@ pub const Window = struct {
             };
             if (!self.changing and (self.target.page == .aqueous or self.target.page == .advanced) and self.restore_id == 0 and self.restore_tick == 0 and self.popover.as(gtk.Widget).getVisible() == 0) self.scheduleRestore(true);
         }
+    }
+    pub fn setShellVersion(self: *Window, version: []const u8) void {
+        if (self.about_view) |view| view.setShellVersion(version);
     }
     pub fn connection(self: *Window, connected: bool, err: ?anyerror) void {
         self.connected = connected;
@@ -1521,6 +1593,8 @@ pub const Window = struct {
             const item = &self.links[(if (self.narrow) @as(usize, navigation_count) else 0) + i];
             link.* = .{ .page = item.target.page, .section = item.target.section, .visible = item.button.as(gtk.Widget).getVisible() != 0, .focused = self.window.getFocus() == item.button.as(gtk.Widget), .active = item.button.getActive() != 0, .bounds = self.bounds(item.button.as(gtk.Widget)) };
         }
+        var shortcut_bounds: [4]@TypeOf(self.bounds(self.heading.as(gtk.Widget))) = undefined;
+        for (&shortcut_bounds, 0..) |*rect, i| rect.* = self.bounds(self.shortcut_buttons[if (self.narrow) @as(usize, 1) else 0][i].as(gtk.Widget));
         const ResultProbe = struct { id: []const u8, label: []const u8, route: nav.Route, section: ?[]const u8, kind: search_index.Kind, focused: bool, bounds: @TypeOf(self.bounds(self.heading.as(gtk.Widget))) };
         var search_results: std.ArrayList(ResultProbe) = .empty;
         defer search_results.deinit(alloc);
@@ -1728,7 +1802,7 @@ pub const Window = struct {
                 bar_groups[i] = std.mem.span(label.getText());
             };
         };
-        return std.json.Stringify.valueAlloc(alloc, .{ .plugins = plugins_state, .assistant_state = if (self.assistant_view) |view| view.diagnostic() else null, .window_rules = if (self.aqueous_view) |view| if (view.rules_view) |rules| try rules.diagnostic(alloc) else null else null, .notification_filters = if (self.notification_filters) |view| try view.diagnostic(alloc) else null, .launcher_icon_picker = if (self.preference_pages[0]) |view| if (view.bar) |bar| bar.picker != null else false else false, .bar_groups = bar_groups, .links = links, .controls = controls.items, .editor = editor_state, .theme_busy = self.editor.theme_busy, .theme_status = if (self.preferences_view) |view| std.mem.span(view.themes.status.getText()) else "", .service_prompt = if (self.live_pages[@backingInt(self.target.page)]) |view| view.prompt != null else false, .aqueous = .{ .online = self.aqueous.online, .ready = self.aqueous.ready, .recovery = self.aqueous.recovery, .dirty = self.aqueous.dirty, .version = self.aqueous.version, .revision = self.aqueous.server_revision, .backend_version = self.aqueous.server_version, .mode = self.aqueous.mode, .phase = self.aqueous.phase, .busy = self.aqueous.job != null, .receipt_pending = self.aqueous.pending_receipt, .recording = self.aqueous.recording, .shared_focus = if (self.aqueous_view) |view| view.sharedFocus() else "", .shared_review = if (self.aqueous_view) |view| view.shared_dialog != null else false, .display_changes = if (self.aqueous_view) |view| view.display_changes else 0, .display_blocked = if (self.aqueous_view) |view| view.display_blocked else false, .fields = if (self.aqueous_view) |view| view.editors.items.len else 0, .err = if (self.aqueous.err) |err| @errorName(err) else null, .detail = std.mem.sliceTo(&self.aqueous.detail, 0) }, .greeter_sync_status = if (self.preferences_view) |view| std.mem.span(view.greeter_sync.status.getText()) else "", .footer_text = std.mem.span(self.footer_text.getText()), .widget_focus = @import("../desktop/aqueous_settings.zig").ViewFor(@import("aqueous_editor.zig").Editor).focusName(self.window), .focus = focus_name, .active = self.window.isActive() != 0, .key_events = self.key_events, .header_bounds = self.bounds(self.heading.as(gtk.Widget)), .footer_bounds = self.bounds(self.footer.as(gtk.Widget)), .body_bounds = self.bounds(page.scroll.as(gtk.Widget)), .retry_bounds = self.bounds(self.retry_button.as(gtk.Widget)), .navigation_bounds = self.bounds((if (self.narrow) self.popup_scroll else self.sidebar).as(gtk.Widget)), .sections_bounds = self.bounds(self.sections.as(gtk.Widget)), .nav_search = std.mem.sliceTo(&self.nav_search, 0), .search_results = search_results.items, .search_bounds = self.bounds(search_entry), .search_focused = focus == search_entry or (focus != null and focus.?.isAncestor(search_entry) != 0), .pid = std.os.linux.getpid(), .page = self.target.page, .section = self.target.section, .connected = self.connected, .fixture = self.fixture, .narrow = self.narrow, .width = self.window.as(gtk.Widget).getWidth(), .height = self.window.as(gtk.Widget).getHeight(), .visible = self.window.as(gtk.Widget).getVisible() != 0, .scroll = page.scroll.getVadjustment().getValue(), .heading = std.mem.span(self.heading.getText()), .status = std.mem.span(self.status.getText()), .style = self.style_mode, .appearance_updates = self.appearance_updates, .activation_contexts = self.activation_contexts, .sections_open = self.popover.as(gtk.Widget).getVisible() != 0 }, .{});
+        return std.json.Stringify.valueAlloc(alloc, .{ .plugins = plugins_state, .assistant_state = if (self.assistant_view) |view| view.diagnostic() else null, .window_rules = if (self.aqueous_view) |view| if (view.rules_view) |rules| try rules.diagnostic(alloc) else null else null, .notification_filters = if (self.notification_filters) |view| try view.diagnostic(alloc) else null, .launcher_icon_picker = if (self.preference_pages[0]) |view| if (view.bar) |bar| bar.picker != null else false else false, .bar_groups = bar_groups, .links = links, .shortcuts = shortcut_bounds, .controls = controls.items, .editor = editor_state, .theme_busy = self.editor.theme_busy, .theme_status = if (self.preferences_view) |view| std.mem.span(view.themes.status.getText()) else "", .service_prompt = if (self.live_pages[@backingInt(self.target.page)]) |view| view.prompt != null else false, .aqueous = .{ .online = self.aqueous.online, .ready = self.aqueous.ready, .recovery = self.aqueous.recovery, .dirty = self.aqueous.dirty, .version = self.aqueous.version, .revision = self.aqueous.server_revision, .backend_version = self.aqueous.server_version, .mode = self.aqueous.mode, .phase = self.aqueous.phase, .busy = self.aqueous.job != null, .receipt_pending = self.aqueous.pending_receipt, .recording = self.aqueous.recording, .shared_focus = if (self.aqueous_view) |view| view.sharedFocus() else "", .shared_review = if (self.aqueous_view) |view| view.shared_dialog != null else false, .display_changes = if (self.aqueous_view) |view| view.display_changes else 0, .display_blocked = if (self.aqueous_view) |view| view.display_blocked else false, .fields = if (self.aqueous_view) |view| view.editors.items.len else 0, .err = if (self.aqueous.err) |err| @errorName(err) else null, .detail = std.mem.sliceTo(&self.aqueous.detail, 0) }, .greeter_sync_status = if (self.preferences_view) |view| std.mem.span(view.greeter_sync.status.getText()) else "", .footer_text = std.mem.span(self.footer_text.getText()), .widget_focus = @import("../desktop/aqueous_settings.zig").ViewFor(@import("aqueous_editor.zig").Editor).focusName(self.window), .focus = focus_name, .active = self.window.isActive() != 0, .key_events = self.key_events, .header_bounds = self.bounds(if (self.heading_anchor.getVisible() != 0) self.heading.as(gtk.Widget) else self.stack.as(gtk.Widget)), .footer_bounds = self.bounds(self.footer.as(gtk.Widget)), .body_bounds = self.bounds(page.scroll.as(gtk.Widget)), .retry_bounds = self.bounds(self.retry_button.as(gtk.Widget)), .navigation_bounds = self.bounds(self.nav_scrolls[if (self.narrow) @as(usize, 1) else 0].as(gtk.Widget)), .sections_bounds = self.bounds(self.sections.as(gtk.Widget)), .nav_search = std.mem.sliceTo(&self.nav_search, 0), .search_results = search_results.items, .search_bounds = self.bounds(search_entry), .search_focused = focus == search_entry or (focus != null and focus.?.isAncestor(search_entry) != 0), .pid = std.os.linux.getpid(), .page = self.target.page, .section = self.target.section, .connected = self.connected, .fixture = self.fixture, .narrow = self.narrow, .width = self.window.as(gtk.Widget).getWidth(), .height = self.window.as(gtk.Widget).getHeight(), .visible = self.window.as(gtk.Widget).getVisible() != 0, .scroll = page.scroll.getVadjustment().getValue(), .heading = std.mem.span(self.heading.getText()), .status = std.mem.span(self.status.getText()), .style = self.style_mode, .appearance_updates = self.appearance_updates, .activation_contexts = self.activation_contexts, .sections_open = self.popover.as(gtk.Widget).getVisible() != 0 }, .{});
     }
 };
 fn schedulerChanged(context: *anyopaque) void {

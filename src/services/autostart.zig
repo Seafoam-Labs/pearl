@@ -1,6 +1,7 @@
 //! XDG autostart directories: the session launch run and managed edits from
 //! Settings. The user directory (~/.config/autostart) is authoritative; a user
-//! file with the same base name masks its /etc/xdg/autostart counterpart, and
+//! file with the same base name masks its counterpart in the system directories
+//! (autostart under each $XDG_CONFIG_DIRS entry, earlier ones first), and
 //! disabling or removing a system entry writes such a mask, the same way
 //! gnome-session and Plasma treat these directories.
 const std = @import("std");
@@ -16,6 +17,7 @@ const a = std.heap.c_allocator;
 
 const Monitor = struct { monitor: ?*gio.FileMonitor = null, signal: c_ulong = 0 };
 const Job = struct { service: *Service, display: *gdk.Display, path: [:0]const u8, source: c_uint = 0 };
+const max_system_roots = 8;
 
 pub const Service = struct {
     app: *gio.Application,
@@ -25,8 +27,9 @@ pub const Service = struct {
     arena: std.heap.ArenaAllocator = .init(a),
     entries: []policy.Entry = &.{},
     user_root: ?[:0]const u8 = null,
-    system_root: ?[:0]const u8 = null,
-    monitors: [2]Monitor = .{ .{}, .{} },
+    /// In precedence order; the first directory holding a file name wins.
+    system_roots: [max_system_roots]?[:0]const u8 = @splat(null),
+    monitors: [1 + max_system_roots]Monitor = @splat(.{}),
     debounce: c_uint = 0,
     /// Pending delayed launches, cancelled by stop() so a freed Service is
     /// never dereferenced by a late timeout.
@@ -37,12 +40,15 @@ pub const Service = struct {
     pub fn start(self: *Service) !void {
         if (self.started) return;
         self.user_root = try environmentRoot("PEARL_TEST_AUTOSTART_USER", try userDefault());
-        self.system_root = try environmentRoot("PEARL_TEST_AUTOSTART_SYSTEM", try a.dupeSentinel(u8, "/etc/xdg/autostart", 0));
+        try self.loadSystemRoots();
         self.started = true;
         // The user directory must exist to be watched; entries are added to it.
         _ = glib.mkdirWithParents(self.user_root.?, 0o755);
         self.scan();
-        for ([2]?[:0]const u8{ self.user_root, self.system_root }, 0..) |optional, i| {
+        var roots: [1 + max_system_roots]?[:0]const u8 = undefined;
+        roots[0] = self.user_root;
+        @memcpy(roots[1..], &self.system_roots);
+        for (roots, 0..) |optional, i| {
             const path = optional orelse continue;
             var err: ?*glib.Error = null;
             const file = gio.File.newForPath(path.ptr);
@@ -76,9 +82,11 @@ pub const Service = struct {
             slot.* = .{};
         }
         if (self.user_root) |path| a.free(path);
-        if (self.system_root) |path| a.free(path);
+        for (&self.system_roots) |*slot| {
+            if (slot.*) |path| a.free(path);
+            slot.* = null;
+        }
         self.user_root = null;
-        self.system_root = null;
         _ = self.arena.reset(.free_all);
         self.entries = &.{};
     }
@@ -125,7 +133,7 @@ pub const Service = struct {
         var arena = std.heap.ArenaAllocator.init(a);
         defer arena.deinit();
         const alloc = arena.allocator();
-        const source_root = if (entry.source == .user) self.user_root orelse return error.Unavailable else self.system_root orelse return error.Unavailable;
+        const source_root = if (entry.source == .user) self.user_root orelse return error.Unavailable else self.systemRoot(file) orelse return error.Unavailable;
         const source = try self.read(alloc, source_root, file);
         const text = try policy.setHidden(alloc, source, !enabled);
         try self.write(try userPath(self, alloc, file), text);
@@ -143,7 +151,7 @@ pub const Service = struct {
         if (entry.source == .user) {
             if (std.c.unlink(path) != 0) return error.Unavailable;
         } else {
-            const source = try self.read(alloc, self.system_root orelse return error.Unavailable, file);
+            const source = try self.read(alloc, self.systemRoot(file) orelse return error.Unavailable, file);
             try self.write(path, try policy.setHidden(alloc, source, true));
         }
         self.refresh();
@@ -166,7 +174,7 @@ pub const Service = struct {
         var launched: usize = 0;
         for (self.entries) |entry| {
             if (!policy.launchable(entry, desktops, tryExecFound)) continue;
-            const root = if (entry.source == .user) self.user_root orelse continue else self.system_root orelse continue;
+            const root = if (entry.source == .user) self.user_root orelse continue else self.systemRoot(entry.file) orelse continue;
             const path = full(alloc, root, entry.file) catch continue;
             if (entry.delay > 0) {
                 const job = a.create(Job) catch continue;
@@ -202,12 +210,43 @@ pub const Service = struct {
         var list: std.ArrayList(policy.Entry) = .empty;
         var masked: std.ArrayList([]const u8) = .empty;
         scanDir(tio, alloc, self.user_root orelse return, .user, &list, null);
-        scanDir(tio, alloc, self.system_root orelse "", .system, &list, &masked);
+        for (self.system_roots) |optional| scanDir(tio, alloc, optional orelse continue, .system, &list, &masked);
         for (masked.items) |file| for (list.items) |*entry| {
             if (entry.source == .user and std.mem.eql(u8, entry.file, file)) entry.masks_system = true;
         };
         policy.sort(list.items);
         self.entries = list.toOwnedSlice(alloc) catch &.{};
+    }
+
+    fn loadSystemRoots(self: *Service) !void {
+        if (@import("build_options").test_hooks) if (glib.getenv("PEARL_TEST_AUTOSTART_SYSTEM")) |raw| {
+            self.system_roots[0] = try a.dupeSentinel(u8, std.mem.span(raw), 0);
+            return;
+        };
+        const dirs: [*:null]const ?[*:0]const u8 = @ptrCast(glib.getSystemConfigDirs());
+        var count: usize = 0;
+        errdefer for (self.system_roots[0..count]) |*slot| {
+            a.free(slot.*.?);
+            slot.* = null;
+        };
+        for (std.mem.span(dirs)) |raw| {
+            const dir = std.mem.span(raw.?);
+            if (dir.len == 0 or dir.len > 4096) continue;
+            if (count == max_system_roots) break;
+            self.system_roots[count] = try std.fmt.allocPrintSentinel(a, "{s}/autostart", .{dir}, 0);
+            count += 1;
+        }
+    }
+
+    /// The system directory a scanned entry came from: the first that has it.
+    fn systemRoot(self: *const Service, file: []const u8) ?[:0]const u8 {
+        for (self.system_roots) |optional| {
+            const root = optional orelse continue;
+            const path = full(a, root, file) catch continue;
+            defer a.free(path);
+            if (glib.fileTest(path, .{ .exists = true }) != 0) return root;
+        }
+        return null;
     }
 
     fn read(self: *Service, alloc: std.mem.Allocator, root_path: [:0]const u8, file: []const u8) ![]const u8 {

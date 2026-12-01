@@ -22,6 +22,7 @@ pub fn build(b: *std.Build) void {
     for ([_][]const u8{ "gtk4", "gdk4", "gio2", "giounix2", "glib2", "gobject2", "pango1", "gdkpixbuf2", "graphene1", "gsk4" }) |name| module.addImport(name, bindings.module(name));
     module.addAnonymousImport("style", .{ .root_source_file = b.path("resources/style.css") });
     module.addAnonymousImport("theme_style", .{ .root_source_file = b.path("resources/theme.css") });
+    module.addAnonymousImport("trash_full_icon", .{ .root_source_file = b.path("resources/phyto-trash-full-symbolic.svg") });
     module.addImport("appearance_client", appearance);
     module.addOptions("build_options", options);
     module.linkSystemLibrary("gtk4", .{ .use_pkg_config = .yes });
@@ -87,6 +88,7 @@ pub fn build(b: *std.Build) void {
     for ([_][]const u8{ "gtk4", "gdk4", "gio2", "giounix2", "glib2", "gobject2", "pango1", "gdkpixbuf2", "graphene1", "gsk4" }) |name| test_module.addImport(name, bindings.module(name));
     test_module.addAnonymousImport("style", .{ .root_source_file = b.path("resources/style.css") });
     test_module.addAnonymousImport("theme_style", .{ .root_source_file = b.path("resources/theme.css") });
+    test_module.addAnonymousImport("trash_full_icon", .{ .root_source_file = b.path("resources/phyto-trash-full-symbolic.svg") });
     test_module.addImport("appearance_client", appearance);
     const test_options = b.addOptions();
     test_options.addOption(bool, "test_hooks", true);

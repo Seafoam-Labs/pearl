@@ -77,6 +77,7 @@ const App = struct {
                     return;
                 };
                 self.window.?.connection(true, null);
+                self.window.?.setShellVersion(self.client.capabilities.pearl_version);
                 self.editor.connected(self.window.?.target);
                 if (!self.fixture and !self.aqueous.online and self.aqueous.transport.phase == .idle) self.aqueous.connect(self.identity.?.session);
                 if (snapshot) |p| self.window.?.style(p) catch |err| log.err("event=settings-style-error error={s}", .{@errorName(err)});

@@ -4,6 +4,18 @@ const builtin = @import("builtin");
 
 var pearl_version: *std.Build.Module = undefined;
 
+/// Unpackaged checkouts report their tag distance so About shows a real
+/// identity instead of 0.0.0-dev; packaging and CI still override it.
+fn gitDescribe(b: *std.Build) ?[]const u8 {
+    const stdout = switch (b.runFallible(&.{ "git", "describe", "--tags", "--always", "--dirty" }, .{})) {
+        .success => |text| text,
+        else => return null,
+    };
+    const trimmed = std.mem.trim(u8, stdout, " \t\r\n");
+    if (trimmed.len == 0) return null;
+    return if (trimmed[0] == 'v' and trimmed.len > 1 and std.ascii.isDigit(trimmed[1])) trimmed[1..] else trimmed;
+}
+
 pub fn build(b: *std.Build) void {
     defer @import("pearl_ffi").attach(b, b.path("bindings/c"));
     @import("packaging/assistant/build.zig").add(b);
@@ -20,7 +32,7 @@ pub fn build(b: *std.Build) void {
     // The version is not tracked in source; packaging passes -Dversion=$pkgver
     // and CI exports PEARL_VERSION from the release tag.
     const release_version = b.option([]const u8, "version", "Release version reported by Pearl binaries") orelse
-        b.graph.environ_map.get("PEARL_VERSION") orelse "0.0.0-dev";
+        b.graph.environ_map.get("PEARL_VERSION") orelse gitDescribe(b) orelse "0.0.0-dev";
     const version_options = b.addOptions();
     version_options.addOption([]const u8, "string", release_version);
     pearl_version = version_options.createModule();
@@ -168,6 +180,8 @@ pub fn build(b: *std.Build) void {
     native_options.addOption(bool, "test_hooks", true);
     theme_native_module.addOptions("build_options", native_options);
     theme_native_module.addAnonymousImport("matugen_fixture", .{ .root_source_file = b.path("tests/fixtures/community/render-data/matugen-4.2.json") });
+    theme_native_module.addAnonymousImport("settings_base_style", .{ .root_source_file = b.path("resources/style.css") });
+    theme_native_module.addAnonymousImport("settings_colors", .{ .root_source_file = b.path("resources/settings.css") });
     const theme_native_test = b.addRunArtifact(b.addTest(.{ .root_module = theme_native_module }));
     theme_native_test.setCwd(b.path("."));
     theme_native_test.setEnvironmentVariable("XDG_CACHE_HOME", b.pathJoin(&.{ b.root.toString(b.allocator) catch @panic("OOM"), ".cache/profile-tests" }));
@@ -583,6 +597,15 @@ pub fn build(b: *std.Build) void {
     settings_window_test.addPassthruArgs();
     b.step("test-settings-app", "Report standalone window, activation and presentation diagnostics (non-blocking)").dependOn(&settings_window_test.step);
 
+    const settings_about = b.addSystemCommand(&.{ "python3", "tests/integration/test_settings_about.py", "--settings" });
+    settings_about.addArtifactArg(settings_test_app);
+    settings_about.addArg("--pearl");
+    settings_about.addArtifactArg(app);
+    settings_about.addArg("--ctl");
+    settings_about.addArtifactArg(ctl);
+    settings_about.addPassthruArgs();
+    b.step("test-settings-about", "Verify the About page, navigation shortcuts and live system facts in private Aqueous").dependOn(&settings_about.step);
+
     const settings_appearance = b.addSystemCommand(&.{ "python3", "tests/integration/test_settings_appearance.py", "--settings" });
     settings_appearance.addArtifactArg(settings_test_app);
     settings_appearance.addArg("--pearl");
@@ -798,6 +821,7 @@ pub fn build(b: *std.Build) void {
     const standalone_acceptance = b.step("test-settings-acceptance", "Run complete standalone Settings acceptance and affected private regressions");
     standalone_acceptance.dependOn(&b.addRunArtifact(pure).step);
     standalone_acceptance.dependOn(&settings_acceptance.step);
+    standalone_acceptance.dependOn(&settings_about.step);
 
     const settings_presentation = b.addSystemCommand(&.{ "python3", "tests/integration/test_settings_presentation.py", "--settings" });
     settings_presentation.addArtifactArg(settings_test_app);

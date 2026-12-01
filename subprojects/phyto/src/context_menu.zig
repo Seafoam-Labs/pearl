@@ -298,7 +298,10 @@ pub const Menu = struct {
             .copy_other, .move_other => self.owner.split and !f.busy and count > 0 and !f.trash,
             .link => f.local and count > 0 and !f.trash and !f.busy,
             .restore, .restore_to => rules.enabled(f, .restore),
-            .empty_trash => f.trash and !f.busy and (self.owner.findTab(c.tab_id).?.selection.as(gio.ListModel).getNItems() > 0),
+            .empty_trash => !f.busy and (if (f.trash)
+                self.owner.findTab(c.tab_id).?.selection.as(gio.ListModel).getNItems() > 0
+            else
+                place and c.targetIsTrash() and (if (c.items.items[0].info) |i| i.getAttributeUint32("trash::item-count") > 0 else true)),
             .undo => !f.busy and self.owner.operations.undo_stack.items.len > 0,
             .redo => !f.busy and self.owner.operations.redo_stack.items.len > 0,
             .open_with => count > 0 and !f.all_directories and !f.trash,
@@ -403,6 +406,11 @@ pub const Menu = struct {
                 if (self.allowed(c, .eject)) self.add(edit, @import("i18n").dtr("phyto", "Eject"), .eject) else if (self.allowed(c, .unmount)) self.add(edit, @import("i18n").dtr("phyto", "Unmount"), .unmount);
             }
             self.section(menu, edit);
+            if (c.targetIsTrash()) {
+                const trash_part = gio.Menu.new();
+                self.add(trash_part, @import("i18n").dtr("phyto", "Empty Trash…"), .empty_trash);
+                self.section(menu, trash_part);
+            }
             self.add(menu, @import("i18n").dtr("phyto", "Properties"), .properties);
         } else if (f.trash) {
             const restore = gio.Menu.new();
