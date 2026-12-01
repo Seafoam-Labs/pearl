@@ -11,6 +11,7 @@ const sched_profiles = @import("../services/sched_profiles.zig");
 const w = @import("../ui/components/widgets.zig");
 const tr = @import("text.zig").tr;
 const chargeState = @import("text.zig").chargeState;
+const chargeEstimate = @import("text.zig").chargeEstimate;
 const presentation = @import("../services/power_presentation.zig");
 const network_presentation = @import("../services/network_presentation.zig");
 const a = std.heap.c_allocator;
@@ -712,8 +713,10 @@ pub const Bar = struct {
             // Sticky presence: a transient UPower loss keeps the indicator, and a
             // machine that never reported a battery still never grows one.
             widget.setVisible(@intFromBool(power.battery_observed));
-            var detail: [192]u8 = undefined;
-            serviceName(widget, @import("i18n").dtr("pearl", "Open Power controls"), std.mem.printSentinel(&detail, "{s} · {s}", .{ std.mem.span(label.getText()), chargeState(power.battery_state) }, 0) catch "");
+            var detail: [320]u8 = undefined;
+            var estimate_buffer: [128]u8 = undefined;
+            const estimate = chargeEstimate(power.battery_state, power.time_to_empty, power.time_to_full, &estimate_buffer);
+            serviceName(widget, @import("i18n").dtr("pearl", "Open Power controls"), if (estimate) |e| std.mem.printSentinel(&detail, "{s} · {s} · {s}", .{ std.mem.span(label.getText()), chargeState(power.battery_state), e }, 0) catch "" else std.mem.printSentinel(&detail, "{s} · {s}", .{ std.mem.span(label.getText()), chargeState(power.battery_state) }, 0) catch "");
         }
         if (self.scheduler_label) |label| {
             const service = self.scheduling_service;
