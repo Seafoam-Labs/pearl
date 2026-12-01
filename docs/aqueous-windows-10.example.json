@@ -1,0 +1,23 @@
+{
+  "protocol": 1,
+  "expected_generation": "COPY_CURRENT_GENERATION",
+  "changes": [
+    {
+      "id": "decoration.renderer",
+      "value": "shell"
+    },
+    {
+      "id": "layout.options.float.snap_gap",
+      "value": 0
+    },
+    {
+      "id": "layout.options.float.top_edge_maximize",
+      "value": true
+    },
+    {
+      "id": "layout.options.float.resistance",
+      "value": 0
+    }
+  ],
+  "raw_files": {}
+}

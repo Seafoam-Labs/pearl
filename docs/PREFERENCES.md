@@ -163,6 +163,20 @@ the weather location and custom clocks — is left exactly as it was. Installed
 plugin widgets and custom clock references keep their place in the group they
 were in.
 
+The Windows 10 preset does not change compositor settings. On Aqueous, the
+optional [window behavior example](aqueous-windows-10.example.json) enables
+Pearl titlebars for apps that request server-side decorations, removes the
+floating snap gap and edge resistance, and maximizes windows dragged to the
+top edge. It does not change window corner radius or select a window layout.
+
+To try it, finish any existing Aqueous draft first. Copy `result.generation`
+from `pearlctl aqueous status` in your current session and replace
+`COPY_CURRENT_GENERATION` in the example. Paste the result into **Advanced →
+Aqueous draft request JSON**, choose **Validate**, and review the changes before
+**Apply & save**. If validation reports a stale generation or unsupported
+fields, leave it unapplied and review the current settings. See
+[Aqueous settings](AQUEOUS_SETTINGS.md#cli-and-verification) for CLI commands.
+
 Each preset tile shows a small clickable preview of the layout; clicking the
 image opens it large in a modal window, while clicking the rest of the tile
 selects the preset. The `preview` field in `src/config/bar_dock_presets.json`
