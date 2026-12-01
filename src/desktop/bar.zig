@@ -965,7 +965,8 @@ pub const Bar = struct {
         const ClockReport = struct { reference: []const u8, timezone: []const u8, time: []const u8, detail: []const u8, available: bool };
         var clock_reports: std.ArrayList(ClockReport) = .empty;
         for (self.clock_views.items) |view| try clock_reports.append(alloc, .{ .reference = view.reference, .timezone = view.definition.timezone, .time = std.mem.span(view.label.getText()), .detail = std.mem.span(view.button.as(gtk.Widget).getTooltipText() orelse ""), .available = view.zone != null });
-        return std.json.Stringify.valueAlloc(alloc, .{ .items = items.items, .clocks = clock_reports.items, .background_opacity = self.background_opacity, .background_color = self.background_color, .keyboard_mode = keyboard_mode, .launcher_icon = self.launcher_icon.selection, .launcher_icon_loading = self.launcher_icon.job != null, .launcher_icon_failed = self.launcher_icon.failed, .workspace_mode = self.workspace_mode, .workspace_ids = workspace_ids.items }, .{});
+        const dock_indicators: []const @import("dock.zig").Dock.ProbeRect = if (self.dock_widget) |dock| try dock.indicatorProbe(alloc, self.host.as(gtk.Widget)) else &.{};
+        return std.json.Stringify.valueAlloc(alloc, .{ .items = items.items, .clocks = clock_reports.items, .dock_indicators = dock_indicators, .background_opacity = self.background_opacity, .background_color = self.background_color, .keyboard_mode = keyboard_mode, .launcher_icon = self.launcher_icon.selection, .launcher_icon_loading = self.launcher_icon.job != null, .launcher_icon_failed = self.launcher_icon.failed, .workspace_mode = self.workspace_mode, .workspace_ids = workspace_ids.items }, .{});
     }
     fn secondaryClicked(gesture: *gtk.GestureClick, _: c_int, _: f64, _: f64, data: *Button) callconv(.c) void {
         _ = gesture.as(gtk.Gesture).setState(.claimed);

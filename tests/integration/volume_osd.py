@@ -95,7 +95,8 @@ def exercise(s, binary, pearl, power, command, checks, spike):
         ctl(s, binary, 'bar', 'set', '--output', output['id'], '--edge', 'bottom', '--size', '52')
         set_volume(44)
         capture(s, 'volume-bottom-bar', output['connector'])
-        ctl(s, binary, 'bar', 'set', '--output', output['id'], '--edge', output['bar_edge'], '--size', str(output['bar_size']))
+        # bar_size is the measured surface; floating adds a 4px edge gap.
+        ctl(s, binary, 'bar', 'set', '--output', output['id'], '--edge', output['bar_edge'], '--size', str(output['bar_size'] - (0 if original['bar']['attached'] else 4)))
         checks['volume-light-dark-gtk-and-bottom-bar-visuals'] = True
         eventually_status(s, binary, lambda v: not v['osd'])
 

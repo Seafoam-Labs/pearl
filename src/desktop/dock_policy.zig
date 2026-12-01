@@ -43,6 +43,13 @@ pub fn indicator(alloc: std.mem.Allocator, windows: usize, focused: bool, minimi
     if (windows > 0 or elsewhere > 0) return "•";
     return "";
 }
+/// Icon size for the bar-embedded strip: the configured size clamped so the
+/// icon plus the measured strip chrome fits the bar's inner cross thickness.
+/// Callers subtract the floating panel's margins before passing `inner`.
+pub fn embeddedIconSize(configured: u8, inner: i32, chrome: i32) u8 {
+    const fit = @min(64, @max(16, inner - chrome));
+    return @intCast(@min(@as(i32, configured), fit));
+}
 /// Left-clicking a focused single-window app minimizes it (KDE-style);
 /// multi-window groups keep their cycling/chooser behavior.
 pub fn minimizeOnClick(windows: usize, focused: bool, can_minimize: bool) bool {
@@ -109,6 +116,18 @@ test "dock hiding gates override interaction and keep non-obscured output visibl
     try t.expectError(error.InvalidDock, validate(.{ .icon_size = 90 }));
     try t.expect((Config{}).opacity_sync);
     try t.expectError(error.InvalidBarOpacity, validate(.{ .background_opacity = .{ .percent = 101 } }));
+}
+
+test "embedded dock icons clamp to the inner bar thickness" {
+    const t = std.testing;
+    try t.expectEqual(@as(u8, 31), embeddedIconSize(40, 46, 15));
+    // A floating panel loses 4px per side, so the same bar fits smaller icons.
+    try t.expectEqual(@as(u8, 23), embeddedIconSize(40, 38, 15));
+    try t.expectEqual(@as(u8, 23), embeddedIconSize(24, 38, 15));
+    try t.expectEqual(@as(u8, 16), embeddedIconSize(40, 24, 15));
+    try t.expectEqual(@as(u8, 64), embeddedIconSize(64, 100, 15));
+    // Indicators off: only padding remains, so icons grow back.
+    try t.expectEqual(@as(u8, 33), embeddedIconSize(40, 38, 5));
 }
 
 test "left click minimizes only a focused single-window app that supports it" {

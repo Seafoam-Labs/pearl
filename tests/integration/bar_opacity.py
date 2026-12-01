@@ -62,7 +62,7 @@ def verify(s, args, base, first, report):
                 current = next(o for o in status(s, args.ctl)['outputs'] if o['id'] == first['id'])
                 image = capture(s, f'opacity-{name}-{islands}-{percent}', first['connector'])
                 images[percent] = image
-                rects = [r for r in current['island_rects'] if r] if islands else [dict(x=4, y=4, width=image.width-8, height=current['bar_size']-8)]
+                rects = [r for r in current['island_rects'] if r] if islands else [dict(x=4, y=4, width=image.width-8, height=current['bar_size']-4)]
                 if islands and len(rects) > 1:
                     gap = int((rects[0]['x'] + rects[0]['width'] + rects[1]['x']) / 2)
                     assert image.getpixel((gap, current['bar_size']//2)) == wallpaper

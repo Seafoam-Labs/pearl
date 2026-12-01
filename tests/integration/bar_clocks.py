@@ -170,7 +170,9 @@ def verify_layout(s, args, base, first, report):
             assert {'clock', 'clock:london', 'clock:tokyo', 'launcher'} <= items.keys()
             assert all(items[name]['rect']['width'] > 0 for name in ('clock', 'clock:london', 'clock:tokyo'))
             if edge in ('left', 'right'):
-                assert all(item['rect']['width'] <= prefs['bar']['size'] - 8 for item in items.values()), items
+                # The panel keeps the configured thickness; the floating gap
+                # lives outside it, in the surface.
+                assert all(item['rect']['width'] <= prefs['bar']['size'] for item in items.values()), items
             capture(s, 'clocks-' + edge + ('-islands' if islands else '-continuous'), first['connector'])
             report['cases'].append(dict(name='clocks-' + edge, islands=islands, clocks=value['clocks']))
     # Long labels and large text must leave primary controls reachable on a narrow output.
