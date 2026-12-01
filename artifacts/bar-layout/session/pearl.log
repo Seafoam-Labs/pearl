@@ -1,45 +1,516 @@
-info(pearl): event=aqueous-availability state=connecting
-info(pearl): event=ready mode=session
-info: event=blur-capability available=false
-info(pearl): event=aqueous-availability state=subscribing
-info(pearl): event=aqueous-availability state=ready
-info: event=output-mapped id=1 connector=HEADLESS-2 scale=1
-info: event=output-mapped id=2 connector=HEADLESS-1 scale=1
-info(pearl): event=control-ready session=cd696386492b0ca719e9a0231a9faa84
-info: event=app-index-ready entries=158 truncated=false
-info: event=preferences-applied revision=0 mode=static cache=false
-info: event=preferences-applied revision=1 mode=static cache=false
-info: event=preferences-applied revision=2 mode=static cache=false
-info: event=preferences-applied revision=3 mode=static cache=false
-info: event=preferences-applied revision=4 mode=static cache=false
-info: event=preferences-applied revision=5 mode=static cache=false
-info: event=preferences-applied revision=6 mode=static cache=false
-info: event=preferences-applied revision=7 mode=static cache=false
-info: event=preferences-applied revision=8 mode=static cache=false
-info: event=preferences-applied revision=9 mode=gtk cache=false
-info: event=preferences-applied revision=10 mode=gtk cache=false
-info: event=preferences-applied revision=11 mode=gtk cache=false
-info: event=preferences-applied revision=12 mode=gtk cache=false
-info: event=preferences-applied revision=13 mode=static cache=false
-info: event=preferences-applied revision=14 mode=static cache=false
-info: event=preferences-applied revision=15 mode=static cache=false
-info: event=preferences-applied revision=16 mode=static cache=false
-info: event=preferences-applied revision=17 mode=gtk cache=false
-info: event=preferences-applied revision=18 mode=gtk cache=false
-info: event=preferences-applied revision=19 mode=gtk cache=false
-info: event=preferences-applied revision=20 mode=gtk cache=false
-info: event=preferences-applied revision=21 mode=static cache=false
-info: event=popup-opened output=1
-info: event=session-focus target=other
-info: event=services-focus target=other
-info: event=connectivity-focus target=other
-info: event=popup-closed
-info: event=popup-opened output=1
-info: event=session-focus target=other
-info: event=services-focus target=other
-info: event=connectivity-focus target=other
-info: event=popup-closed
-info(pearl): event=stopping reason=control-quit pending=false
-info(pearl): event=aqueous-availability state=stopped
-info(pearl): event=cleanup pending=false watched_objects=0
-info(pearl): event=stopped
+ts=2026-12-01T22:17:17Z pid=239010 info(platform): event=background-effect-owner owner=gtk gtk=4.24.1
+ts=2026-12-01T22:17:17Z pid=239010 info(desktop): event=steam-library-sync games=0 created=0 removed=0
+ts=2026-12-01T22:17:17Z pid=239010 info(platform): event=blur-capability available=false
+ts=2026-12-01T22:17:17Z pid=239010 info(services): event=sched-profile-systemd result=polling
+ts=2026-12-01T22:17:17Z pid=239010 info(pearl): event=aqueous-availability state=connecting
+ts=2026-12-01T22:17:17Z pid=239010 info(pearl): event=ready mode=session
+ts=2026-12-01T22:17:17Z pid=239010 info(desktop): event=app-index-ready entries=83 truncated=false
+ts=2026-12-01T22:17:17Z pid=239010 warning(services): event=sched-profile-systemd step=unit result=failed
+ts=2026-12-01T22:17:17Z pid=239010 debug(aqueous): event=ipc-request op=hello
+ts=2026-12-01T22:17:17Z pid=239010 debug(aqueous): event=ipc-request op=hello
+ts=2026-12-01T22:17:17Z pid=239010 debug(aqueous): event=ipc-response op=hello
+ts=2026-12-01T22:17:17Z pid=239010 debug(aqueous): event=ipc-response op=hello
+ts=2026-12-01T22:17:17Z pid=239010 info(pearl): event=aqueous-availability state=subscribing
+ts=2026-12-01T22:17:17Z pid=239010 debug(aqueous): event=ipc-request op=subscribe
+ts=2026-12-01T22:17:17Z pid=239010 debug(aqueous): event=ipc-response op=subscribe
+ts=2026-12-01T22:17:17Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:17Z pid=239010 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to connect to system scope bus via local transport: No such file or directory"
+ts=2026-12-01T22:17:17Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:17Z pid=239010 info(pearl): event=aqueous-availability state=ready
+ts=2026-12-01T22:17:17Z pid=239010 info(services): event=autostart-run entries=0 launched=0
+ts=2026-12-01T22:17:17Z pid=239010 info(ui): event=output-mapped id=1 connector=HEADLESS-2 scale=1 renderer=GskCairoRenderer gpu_agreement=unverified session_hash=bc39590edb1976e4
+ts=2026-12-01T22:17:17Z pid=239010 info(ui): event=output-mapped id=2 connector=HEADLESS-1 scale=1 renderer=GskCairoRenderer gpu_agreement=unverified session_hash=bc39590edb1976e4
+ts=2026-12-01T22:17:17Z pid=239010 info(pearl): event=settings-backend-ready session_hash=bc39590edb1976e4
+ts=2026-12-01T22:17:17Z pid=239010 info(pearl): event=control-ready session_hash=bc39590edb1976e4
+ts=2026-12-01T22:17:17Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:17Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:17Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:17Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:17Z pid=239010 info(desktop): event=app-index-ready entries=83 truncated=false
+ts=2026-12-01T22:17:17Z pid=239010 info(config): event=preferences-applied revision=1 mode=static cache=false
+ts=2026-12-01T22:17:17Z pid=239010 info(config): event=wallpaper-applications-applied generation=5 elapsed_us=16049 success=true
+ts=2026-12-01T22:17:17Z pid=239010 info(desktop): event=app-index-ready entries=83 truncated=false
+ts=2026-12-01T22:17:18Z pid=239010 info(config): event=preferences-applied revision=2 mode=static cache=false
+ts=2026-12-01T22:17:18Z pid=239010 info(config): event=wallpaper-applications-applied generation=6 elapsed_us=74228 success=true
+ts=2026-12-01T22:17:18Z pid=239010 info(config): event=preferences-applied revision=3 mode=static cache=false
+ts=2026-12-01T22:17:18Z pid=239010 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to connect to system scope bus via local transport: No such file or directory"
+ts=2026-12-01T22:17:18Z pid=239010 info(config): event=wallpaper-applications-applied generation=8 elapsed_us=76615 success=true
+ts=2026-12-01T22:17:19Z pid=239010 info(config): event=preferences-applied revision=4 mode=static cache=false
+ts=2026-12-01T22:17:19Z pid=239010 info(config): event=wallpaper-applications-applied generation=10 elapsed_us=75049 success=true
+ts=2026-12-01T22:17:19Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:19Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:19Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:19Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:19Z pid=239010 info(config): event=preferences-applied revision=5 mode=static cache=false
+ts=2026-12-01T22:17:19Z pid=239010 info(config): event=wallpaper-applications-applied generation=12 elapsed_us=74411 success=true
+ts=2026-12-01T22:17:20Z pid=239010 info(config): event=preferences-applied revision=6 mode=static cache=false
+ts=2026-12-01T22:17:20Z pid=239010 info(config): event=wallpaper-applications-applied generation=14 elapsed_us=76615 success=true
+ts=2026-12-01T22:17:20Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:20Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:20Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:20Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:20Z pid=239010 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to connect to system scope bus via local transport: No such file or directory"
+ts=2026-12-01T22:17:21Z pid=239010 info(config): event=preferences-applied revision=7 mode=static cache=false
+ts=2026-12-01T22:17:21Z pid=239010 info(config): event=wallpaper-applications-applied generation=16 elapsed_us=74949 success=true
+ts=2026-12-01T22:17:21Z pid=239010 info(config): event=preferences-applied revision=8 mode=static cache=false
+ts=2026-12-01T22:17:21Z pid=239010 info(config): event=wallpaper-applications-applied generation=18 elapsed_us=73279 success=true
+ts=2026-12-01T22:17:21Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:21Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:21Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:21Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:22Z pid=239010 info(config): event=preferences-applied revision=9 mode=static cache=false
+ts=2026-12-01T22:17:22Z pid=239010 info(config): event=wallpaper-applications-applied generation=20 elapsed_us=74815 success=true
+ts=2026-12-01T22:17:22Z pid=239010 warning(services): event=sched-profile-systemd step=unit result=failed
+ts=2026-12-01T22:17:23Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:23Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:23Z pid=239010 info(config): event=preferences-applied revision=10 mode=static cache=false
+ts=2026-12-01T22:17:23Z pid=239010 info(config): event=wallpaper-applications-applied generation=22 elapsed_us=75348 success=true
+ts=2026-12-01T22:17:23Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:23Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:23Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:23Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:23Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:23Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:23Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:23Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:23Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:23Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:23Z pid=239010 info(config): event=preferences-applied revision=11 mode=static cache=false
+ts=2026-12-01T22:17:23Z pid=239010 info(config): event=wallpaper-applications-applied generation=24 elapsed_us=75363 success=true
+ts=2026-12-01T22:17:24Z pid=239010 info(config): event=preferences-applied revision=12 mode=static cache=false
+ts=2026-12-01T22:17:24Z pid=239010 info(config): event=wallpaper-applications-applied generation=26 elapsed_us=83541 success=true
+ts=2026-12-01T22:17:24Z pid=239010 info(config): event=preferences-applied revision=13 mode=static cache=false
+ts=2026-12-01T22:17:24Z pid=239010 info(config): event=wallpaper-applications-applied generation=28 elapsed_us=82541 success=true
+ts=2026-12-01T22:17:24Z pid=239010 debug(ui): event=popup-close-reason reason=show-pane
+ts=2026-12-01T22:17:24Z pid=239010 debug(ui): event=popup-opened output=1
+ts=2026-12-01T22:17:24Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:24Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:24Z pid=239010 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to connect to system scope bus via local transport: No such file or directory"
+ts=2026-12-01T22:17:24Z pid=239010 debug(ui): event=popup-close-reason reason=pane-toggle
+ts=2026-12-01T22:17:24Z pid=239010 debug(ui): event=popup-closed
+ts=2026-12-01T22:17:24Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:24Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:24Z pid=239010 debug(ui): event=popup-close-reason reason=show-pane
+ts=2026-12-01T22:17:24Z pid=239010 debug(ui): event=popup-opened output=1
+ts=2026-12-01T22:17:24Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:24Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:25Z pid=239010 debug(ui): event=popup-close-reason reason=pane-toggle
+ts=2026-12-01T22:17:25Z pid=239010 debug(ui): event=popup-closed
+ts=2026-12-01T22:17:25Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:25Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:25Z pid=239010 info(config): event=preferences-applied revision=14 mode=static cache=false
+ts=2026-12-01T22:17:25Z pid=239010 info(config): event=wallpaper-applications-applied generation=30 elapsed_us=83122 success=true
+ts=2026-12-01T22:17:25Z pid=239010 info(config): event=preferences-applied revision=15 mode=static cache=false
+ts=2026-12-01T22:17:25Z pid=239010 info(config): event=wallpaper-applications-applied generation=32 elapsed_us=74227 success=true
+ts=2026-12-01T22:17:26Z pid=239010 info(config): event=preferences-applied revision=16 mode=static cache=false
+ts=2026-12-01T22:17:26Z pid=239010 info(config): event=wallpaper-applications-applied generation=34 elapsed_us=75091 success=true
+ts=2026-12-01T22:17:26Z pid=239010 info(config): event=preferences-applied revision=17 mode=static cache=false
+ts=2026-12-01T22:17:26Z pid=239010 info(config): event=wallpaper-applications-applied generation=36 elapsed_us=89340 success=true
+ts=2026-12-01T22:17:27Z pid=239010 info(config): event=preferences-applied revision=18 mode=static cache=false
+ts=2026-12-01T22:17:27Z pid=239010 info(config): event=wallpaper-applications-applied generation=38 elapsed_us=114583 success=true
+ts=2026-12-01T22:17:27Z pid=239010 warning(services): event=sched-profile-systemd step=unit result=failed
+ts=2026-12-01T22:17:27Z pid=239010 info(config): event=preferences-applied revision=19 mode=static cache=false
+ts=2026-12-01T22:17:27Z pid=239010 info(config): event=wallpaper-applications-applied generation=40 elapsed_us=99243 success=true
+ts=2026-12-01T22:17:28Z pid=239010 info(config): event=preferences-applied revision=20 mode=static cache=false
+ts=2026-12-01T22:17:28Z pid=239010 info(config): event=wallpaper-applications-applied generation=42 elapsed_us=115098 success=true
+ts=2026-12-01T22:17:28Z pid=239010 info(config): event=preferences-applied revision=21 mode=static cache=false
+ts=2026-12-01T22:17:29Z pid=239010 info(config): event=wallpaper-applications-applied generation=47 elapsed_us=26374 success=true
+ts=2026-12-01T22:17:29Z pid=239010 info(config): event=preferences-applied revision=22 mode=static cache=false
+ts=2026-12-01T22:17:29Z pid=239010 info(config): event=wallpaper-applications-applied generation=48 elapsed_us=112578 success=true
+ts=2026-12-01T22:17:30Z pid=239010 info(config): event=preferences-applied revision=23 mode=static cache=false
+ts=2026-12-01T22:17:30Z pid=239010 info(config): event=wallpaper-applications-applied generation=50 elapsed_us=118626 success=true
+ts=2026-12-01T22:17:30Z pid=239010 info(config): event=preferences-applied revision=24 mode=static cache=false
+ts=2026-12-01T22:17:30Z pid=239010 info(config): event=wallpaper-applications-applied generation=52 elapsed_us=117978 success=true
+ts=2026-12-01T22:17:31Z pid=239010 info(config): event=preferences-applied revision=25 mode=static cache=false
+ts=2026-12-01T22:17:31Z pid=239010 info(config): event=wallpaper-applications-applied generation=54 elapsed_us=78239 success=true
+ts=2026-12-01T22:17:31Z pid=239010 info(config): event=preferences-applied revision=26 mode=static cache=false
+ts=2026-12-01T22:17:31Z pid=239010 info(config): event=wallpaper-applications-applied generation=56 elapsed_us=76768 success=true
+ts=2026-12-01T22:17:32Z pid=239010 info(config): event=preferences-applied revision=27 mode=gtk cache=false
+ts=2026-12-01T22:17:32Z pid=239010 info(config): event=wallpaper-applications-applied generation=58 elapsed_us=54813 success=false
+ts=2026-12-01T22:17:32Z pid=239010 info(config): event=preferences-applied revision=28 mode=gtk cache=false
+ts=2026-12-01T22:17:32Z pid=239010 info(config): event=wallpaper-applications-applied generation=60 elapsed_us=40309 success=false
+ts=2026-12-01T22:17:32Z pid=239010 warning(services): event=sched-profile-systemd step=unit result=failed
+ts=2026-12-01T22:17:32Z pid=239010 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to connect to system scope bus via local transport: No such file or directory"
+ts=2026-12-01T22:17:33Z pid=239010 info(config): event=preferences-applied revision=29 mode=gtk cache=false
+ts=2026-12-01T22:17:33Z pid=239010 info(config): event=wallpaper-applications-applied generation=62 elapsed_us=40555 success=false
+ts=2026-12-01T22:17:33Z pid=239010 info(config): event=preferences-applied revision=30 mode=gtk cache=false
+ts=2026-12-01T22:17:33Z pid=239010 info(config): event=wallpaper-applications-applied generation=64 elapsed_us=40031 success=false
+ts=2026-12-01T22:17:34Z pid=239010 info(config): event=preferences-applied revision=31 mode=gtk cache=false
+ts=2026-12-01T22:17:34Z pid=239010 info(config): event=wallpaper-applications-applied generation=66 elapsed_us=41175 success=false
+ts=2026-12-01T22:17:34Z pid=239010 info(config): event=preferences-applied revision=32 mode=gtk cache=false
+ts=2026-12-01T22:17:34Z pid=239010 info(config): event=wallpaper-applications-applied generation=68 elapsed_us=58097 success=false
+ts=2026-12-01T22:17:35Z pid=239010 info(config): event=preferences-applied revision=33 mode=package cache=false
+ts=2026-12-01T22:17:35Z pid=239010 info(config): event=wallpaper-applications-applied generation=70 elapsed_us=93356 success=false
+ts=2026-12-01T22:17:35Z pid=239010 info(config): event=preferences-applied revision=34 mode=package cache=false
+ts=2026-12-01T22:17:35Z pid=239010 info(config): event=wallpaper-applications-applied generation=72 elapsed_us=67873 success=false
+ts=2026-12-01T22:17:36Z pid=239010 info(config): event=preferences-applied revision=35 mode=package cache=false
+ts=2026-12-01T22:17:36Z pid=239010 info(config): event=wallpaper-applications-applied generation=74 elapsed_us=67668 success=false
+ts=2026-12-01T22:17:36Z pid=239010 info(config): event=preferences-applied revision=36 mode=package cache=false
+ts=2026-12-01T22:17:36Z pid=239010 info(config): event=wallpaper-applications-applied generation=76 elapsed_us=70986 success=false
+ts=2026-12-01T22:17:37Z pid=239010 info(config): event=preferences-applied revision=37 mode=package cache=false
+ts=2026-12-01T22:17:37Z pid=239010 info(config): event=wallpaper-applications-applied generation=78 elapsed_us=67942 success=false
+ts=2026-12-01T22:17:37Z pid=239010 warning(services): event=sched-profile-systemd step=unit result=failed
+ts=2026-12-01T22:17:37Z pid=239010 info(config): event=preferences-applied revision=38 mode=package cache=false
+ts=2026-12-01T22:17:37Z pid=239010 info(config): event=wallpaper-applications-applied generation=80 elapsed_us=71736 success=false
+ts=2026-12-01T22:17:38Z pid=239010 info(config): event=preferences-applied revision=39 mode=static cache=false
+ts=2026-12-01T22:17:38Z pid=239010 info(config): event=wallpaper-applications-applied generation=82 elapsed_us=165868 success=true
+ts=2026-12-01T22:17:38Z pid=239010 info(config): event=preferences-applied revision=40 mode=static cache=false
+ts=2026-12-01T22:17:38Z pid=239010 info(config): event=wallpaper-applications-applied generation=84 elapsed_us=89580 success=true
+ts=2026-12-01T22:17:38Z pid=239010 info(config): event=preferences-applied revision=41 mode=static cache=false
+ts=2026-12-01T22:17:38Z pid=239010 info(config): event=wallpaper-applications-applied generation=86 elapsed_us=79127 success=true
+ts=2026-12-01T22:17:40Z pid=239010 info(config): event=preferences-applied revision=42 mode=static cache=false
+ts=2026-12-01T22:17:40Z pid=239010 info(config): event=wallpaper-applications-applied generation=88 elapsed_us=74336 success=true
+ts=2026-12-01T22:17:41Z pid=239010 info(config): event=preferences-applied revision=43 mode=static cache=false
+ts=2026-12-01T22:17:41Z pid=239010 info(config): event=wallpaper-applications-applied generation=90 elapsed_us=75587 success=true
+ts=2026-12-01T22:17:41Z pid=239010 info(config): event=preferences-applied revision=44 mode=static cache=false
+ts=2026-12-01T22:17:41Z pid=239010 info(config): event=wallpaper-applications-applied generation=92 elapsed_us=83252 success=true
+ts=2026-12-01T22:17:41Z pid=239010 info(config): event=preferences-applied revision=45 mode=static cache=false
+ts=2026-12-01T22:17:41Z pid=239010 info(config): event=wallpaper-applications-applied generation=94 elapsed_us=82991 success=true
+ts=2026-12-01T22:17:42Z pid=239010 info(config): event=preferences-applied revision=46 mode=static cache=false
+ts=2026-12-01T22:17:42Z pid=239010 info(config): event=wallpaper-applications-applied generation=96 elapsed_us=82979 success=true
+ts=2026-12-01T22:17:42Z pid=239010 info(config): event=preferences-applied revision=47 mode=static cache=false
+ts=2026-12-01T22:17:42Z pid=239010 info(config): event=wallpaper-applications-applied generation=98 elapsed_us=83803 success=true
+ts=2026-12-01T22:17:42Z pid=239010 info(config): event=preferences-applied revision=48 mode=static cache=false
+ts=2026-12-01T22:17:42Z pid=239010 info(config): event=wallpaper-applications-applied generation=100 elapsed_us=84907 success=true
+ts=2026-12-01T22:17:42Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:42Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:42Z pid=239010 warning(services): event=sched-profile-systemd step=unit result=failed
+ts=2026-12-01T22:17:43Z pid=239010 info(config): event=preferences-applied revision=49 mode=static cache=false
+ts=2026-12-01T22:17:43Z pid=239010 info(config): event=wallpaper-applications-applied generation=102 elapsed_us=80495 success=true
+ts=2026-12-01T22:17:43Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:43Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:43Z pid=239010 info(config): event=preferences-applied revision=50 mode=static cache=false
+ts=2026-12-01T22:17:43Z pid=239010 info(config): event=wallpaper-applications-applied generation=104 elapsed_us=74536 success=true
+ts=2026-12-01T22:17:43Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:43Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:44Z pid=239010 info(config): event=preferences-applied revision=51 mode=static cache=false
+ts=2026-12-01T22:17:44Z pid=239010 info(config): event=wallpaper-applications-applied generation=106 elapsed_us=75044 success=true
+ts=2026-12-01T22:17:44Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:44Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:44Z pid=239010 info(config): event=preferences-applied revision=52 mode=static cache=false
+ts=2026-12-01T22:17:44Z pid=239010 info(config): event=wallpaper-applications-applied generation=108 elapsed_us=74250 success=true
+ts=2026-12-01T22:17:44Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:44Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:45Z pid=239010 info(config): event=preferences-applied revision=53 mode=static cache=false
+ts=2026-12-01T22:17:45Z pid=239010 info(config): event=wallpaper-applications-applied generation=110 elapsed_us=74828 success=true
+ts=2026-12-01T22:17:45Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:45Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:46Z pid=239010 info(config): event=preferences-applied revision=54 mode=static cache=false
+ts=2026-12-01T22:17:46Z pid=239010 info(config): event=wallpaper-applications-applied generation=112 elapsed_us=74631 success=true
+ts=2026-12-01T22:17:46Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:46Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:46Z pid=239010 info(config): event=preferences-applied revision=55 mode=static cache=false
+ts=2026-12-01T22:17:46Z pid=239010 info(config): event=wallpaper-applications-applied generation=114 elapsed_us=74059 success=true
+ts=2026-12-01T22:17:46Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:46Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:47Z pid=239010 info(config): event=preferences-applied revision=56 mode=gtk cache=false
+ts=2026-12-01T22:17:47Z pid=239010 info(config): event=wallpaper-applications-applied generation=116 elapsed_us=63025 success=false
+ts=2026-12-01T22:17:47Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:47Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:47Z pid=239010 warning(services): event=sched-profile-systemd step=unit result=failed
+ts=2026-12-01T22:17:47Z pid=239010 info(config): event=preferences-applied revision=57 mode=gtk cache=false
+ts=2026-12-01T22:17:47Z pid=239010 info(config): event=wallpaper-applications-applied generation=118 elapsed_us=48033 success=false
+ts=2026-12-01T22:17:47Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:47Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:48Z pid=239010 info(config): event=preferences-applied revision=58 mode=gtk cache=false
+ts=2026-12-01T22:17:48Z pid=239010 info(config): event=wallpaper-applications-applied generation=120 elapsed_us=47633 success=false
+ts=2026-12-01T22:17:48Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:48Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:48Z pid=239010 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to connect to system scope bus via local transport: No such file or directory"
+ts=2026-12-01T22:17:49Z pid=239010 info(config): event=preferences-applied revision=59 mode=gtk cache=false
+ts=2026-12-01T22:17:49Z pid=239010 info(config): event=wallpaper-applications-applied generation=122 elapsed_us=47734 success=false
+ts=2026-12-01T22:17:49Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:49Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:49Z pid=239010 info(config): event=preferences-applied revision=60 mode=static cache=false
+ts=2026-12-01T22:17:49Z pid=239010 info(config): event=wallpaper-applications-applied generation=124 elapsed_us=79657 success=true
+ts=2026-12-01T22:17:49Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:49Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:50Z pid=239010 info(config): event=preferences-applied revision=61 mode=static cache=false
+ts=2026-12-01T22:17:50Z pid=239010 info(config): event=wallpaper-applications-applied generation=126 elapsed_us=74939 success=true
+ts=2026-12-01T22:17:50Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:50Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:50Z pid=239010 info(config): event=preferences-applied revision=62 mode=static cache=false
+ts=2026-12-01T22:17:50Z pid=239010 info(config): event=wallpaper-applications-applied generation=128 elapsed_us=75705 success=true
+ts=2026-12-01T22:17:50Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:50Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:51Z pid=239010 info(config): event=preferences-applied revision=63 mode=static cache=false
+ts=2026-12-01T22:17:51Z pid=239010 info(config): event=wallpaper-applications-applied generation=130 elapsed_us=74934 success=true
+ts=2026-12-01T22:17:51Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:51Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:52Z pid=239010 info(config): event=preferences-applied revision=64 mode=gtk cache=false
+ts=2026-12-01T22:17:52Z pid=239010 info(config): event=wallpaper-applications-applied generation=132 elapsed_us=66439 success=false
+ts=2026-12-01T22:17:52Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:52Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:52Z pid=239010 info(config): event=preferences-applied revision=65 mode=gtk cache=false
+ts=2026-12-01T22:17:52Z pid=239010 warning(services): event=sched-profile-systemd step=unit result=failed
+ts=2026-12-01T22:17:52Z pid=239010 info(config): event=wallpaper-applications-applied generation=134 elapsed_us=48051 success=false
+ts=2026-12-01T22:17:52Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:52Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:53Z pid=239010 info(config): event=preferences-applied revision=66 mode=gtk cache=false
+ts=2026-12-01T22:17:53Z pid=239010 info(config): event=wallpaper-applications-applied generation=136 elapsed_us=49135 success=false
+ts=2026-12-01T22:17:53Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:53Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:53Z pid=239010 info(config): event=preferences-applied revision=67 mode=gtk cache=false
+ts=2026-12-01T22:17:53Z pid=239010 info(config): event=wallpaper-applications-applied generation=138 elapsed_us=47363 success=false
+ts=2026-12-01T22:17:53Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:53Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:54Z pid=239010 info(config): event=preferences-applied revision=68 mode=static cache=false
+ts=2026-12-01T22:17:54Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:54Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:54Z pid=239010 info(config): event=wallpaper-applications-applied generation=140 elapsed_us=80289 success=true
+ts=2026-12-01T22:17:54Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:54Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:54Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:54Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:54Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:54Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:54Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:54Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:55Z pid=239010 info(config): event=preferences-applied revision=69 mode=static cache=false
+ts=2026-12-01T22:17:55Z pid=239010 info(config): event=wallpaper-applications-applied generation=142 elapsed_us=75030 success=true
+ts=2026-12-01T22:17:55Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:55Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:55Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:55Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:55Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:55Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:55Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:55Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:55Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:55Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:55Z pid=239010 info(config): event=preferences-applied revision=70 mode=static cache=false
+ts=2026-12-01T22:17:55Z pid=239010 info(config): event=wallpaper-applications-applied generation=144 elapsed_us=74469 success=true
+ts=2026-12-01T22:17:55Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:55Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:55Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:55Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:55Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:55Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:55Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:55Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:55Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:55Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:56Z pid=239010 info(config): event=preferences-applied revision=71 mode=static cache=false
+ts=2026-12-01T22:17:56Z pid=239010 info(config): event=wallpaper-applications-applied generation=146 elapsed_us=79170 success=true
+ts=2026-12-01T22:17:56Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:56Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:56Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:56Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:56Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:56Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:56Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:56Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:56Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:56Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:56Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:56Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:56Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:56Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:57Z pid=239010 info(config): event=preferences-applied revision=72 mode=static cache=false
+ts=2026-12-01T22:17:57Z pid=239010 info(config): event=wallpaper-applications-applied generation=148 elapsed_us=74691 success=true
+ts=2026-12-01T22:17:57Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:57Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:57Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:57Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:57Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:57Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:57Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:57Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:57Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:57Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:57Z pid=239010 warning(services): event=sched-profile-systemd step=unit result=failed
+ts=2026-12-01T22:17:57Z pid=239010 info(config): event=preferences-applied revision=73 mode=static cache=false
+ts=2026-12-01T22:17:57Z pid=239010 info(config): event=wallpaper-applications-applied generation=150 elapsed_us=74068 success=true
+ts=2026-12-01T22:17:57Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:57Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:57Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:57Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:57Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:57Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:57Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:57Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:57Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:57Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:58Z pid=239010 info(config): event=preferences-applied revision=74 mode=static cache=false
+ts=2026-12-01T22:17:58Z pid=239010 info(config): event=wallpaper-applications-applied generation=152 elapsed_us=74950 success=true
+ts=2026-12-01T22:17:58Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:58Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:58Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:58Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:58Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:58Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:58Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:58Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:58Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:58Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:58Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:58Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:58Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:58Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:59Z pid=239010 info(config): event=preferences-applied revision=75 mode=static cache=false
+ts=2026-12-01T22:17:59Z pid=239010 info(config): event=wallpaper-applications-applied generation=154 elapsed_us=74252 success=true
+ts=2026-12-01T22:17:59Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:59Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:59Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:59Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:59Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:59Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:59Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:59Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:59Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:59Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:59Z pid=239010 info(config): event=preferences-applied revision=76 mode=static cache=false
+ts=2026-12-01T22:17:59Z pid=239010 info(config): event=wallpaper-applications-applied generation=156 elapsed_us=74187 success=true
+ts=2026-12-01T22:17:59Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:59Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:59Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:59Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:59Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:59Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:59Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:59Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:17:59Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:17:59Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:00Z pid=239010 info(config): event=preferences-applied revision=77 mode=static cache=false
+ts=2026-12-01T22:18:00Z pid=239010 info(config): event=wallpaper-applications-applied generation=158 elapsed_us=73992 success=true
+ts=2026-12-01T22:18:00Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:00Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:00Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:00Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:00Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:00Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:00Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:00Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:00Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:00Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:00Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:00Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:00Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:00Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:01Z pid=239010 info(config): event=preferences-applied revision=78 mode=static cache=false
+ts=2026-12-01T22:18:01Z pid=239010 info(config): event=wallpaper-applications-applied generation=160 elapsed_us=74020 success=true
+ts=2026-12-01T22:18:01Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:01Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:01Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:01Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:01Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:01Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:01Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:01Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:01Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:01Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:01Z pid=239010 info(config): event=preferences-applied revision=79 mode=static cache=false
+ts=2026-12-01T22:18:01Z pid=239010 info(config): event=wallpaper-applications-applied generation=162 elapsed_us=74366 success=true
+ts=2026-12-01T22:18:01Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:01Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:01Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:01Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:01Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:01Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:01Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:01Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:01Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:01Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:02Z pid=239010 info(config): event=preferences-applied revision=80 mode=static cache=false
+ts=2026-12-01T22:18:02Z pid=239010 info(config): event=wallpaper-applications-applied generation=164 elapsed_us=74475 success=true
+ts=2026-12-01T22:18:02Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:02Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:02Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:02Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:02Z pid=239010 warning(services): event=sched-profile-systemd step=unit result=failed
+ts=2026-12-01T22:18:02Z pid=239010 debug(aqueous): event=ipc-request op=command
+ts=2026-12-01T22:18:02Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:02Z pid=239010 debug(aqueous): event=ipc-response op=command
+ts=2026-12-01T22:18:02Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:03Z pid=239010 info(config): event=preferences-applied revision=81 mode=static cache=false
+ts=2026-12-01T22:18:03Z pid=239010 info(config): event=wallpaper-applications-applied generation=166 elapsed_us=83965 success=true
+ts=2026-12-01T22:18:03Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:03Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:03Z pid=239010 info(config): event=preferences-applied revision=82 mode=static cache=false
+ts=2026-12-01T22:18:03Z pid=239010 info(config): event=wallpaper-applications-applied generation=168 elapsed_us=83673 success=true
+ts=2026-12-01T22:18:03Z pid=239010 info(config): event=preferences-applied revision=83 mode=static cache=false
+ts=2026-12-01T22:18:03Z pid=239010 info(config): event=wallpaper-applications-applied generation=170 elapsed_us=83078 success=true
+ts=2026-12-01T22:18:03Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:03Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:03Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:03Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:03Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:03Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:03Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:03Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:03Z pid=239010 info(config): event=preferences-applied revision=84 mode=static cache=false
+ts=2026-12-01T22:18:03Z pid=239010 info(config): event=wallpaper-applications-applied generation=172 elapsed_us=82654 success=true
+ts=2026-12-01T22:18:04Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:04Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:04Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:04Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:04Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:04Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:04Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:04Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:04Z pid=239010 info(config): event=preferences-applied revision=85 mode=static cache=false
+ts=2026-12-01T22:18:04Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:04Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:04Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:04Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:04Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:04Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:04Z pid=239010 info(config): event=wallpaper-applications-applied generation=174 elapsed_us=162657 success=true
+ts=2026-12-01T22:18:04Z pid=239010 info(config): event=preferences-applied revision=86 mode=static cache=false
+ts=2026-12-01T22:18:04Z pid=239010 info(config): event=wallpaper-applications-applied generation=176 elapsed_us=85922 success=true
+ts=2026-12-01T22:18:04Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:04Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:04Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:04Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:04Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:04Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:04Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:04Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:04Z pid=239010 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to connect to system scope bus via local transport: No such file or directory"
+ts=2026-12-01T22:18:04Z pid=239010 info(config): event=preferences-applied revision=87 mode=static cache=false
+ts=2026-12-01T22:18:04Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:04Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:04Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:04Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:04Z pid=239010 info(config): event=wallpaper-applications-applied generation=178 elapsed_us=146720 success=true
+ts=2026-12-01T22:18:05Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:05Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:05Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:05Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:06Z pid=239010 debug(ui): event=popup-close-reason reason=show-pane
+ts=2026-12-01T22:18:06Z pid=239010 debug(ui): event=popup-opened output=1
+ts=2026-12-01T22:18:06Z pid=239010 info(desktop): event=settings-focus target=body
+ts=2026-12-01T22:18:06Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:06Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:06Z pid=239010 info(desktop): event=settings-focus target=heading
+ts=2026-12-01T22:18:06Z pid=239010 debug(ui): event=popup-close-reason reason=popup-hide
+ts=2026-12-01T22:18:06Z pid=239010 debug(ui): event=popup-closed
+ts=2026-12-01T22:18:06Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:06Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:06Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:06Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:07Z pid=239010 debug(ui): event=popup-close-reason reason=show-pane
+ts=2026-12-01T22:18:07Z pid=239010 debug(ui): event=popup-opened output=1
+ts=2026-12-01T22:18:07Z pid=239010 info(desktop): event=settings-focus target=body
+ts=2026-12-01T22:18:07Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:07Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:07Z pid=239010 info(desktop): event=settings-focus target=heading
+ts=2026-12-01T22:18:07Z pid=239010 debug(ui): event=popup-close-reason reason=popup-hide
+ts=2026-12-01T22:18:07Z pid=239010 debug(ui): event=popup-closed
+ts=2026-12-01T22:18:07Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:07Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:07Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:07Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:07Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:07Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:07Z pid=239010 warning(services): event=sched-profile-systemd step=unit result=failed
+ts=2026-12-01T22:18:08Z pid=239010 info(config): event=preferences-applied revision=88 mode=static cache=false
+ts=2026-12-01T22:18:08Z pid=239010 info(config): event=wallpaper-applications-applied generation=180 elapsed_us=75315 success=true
+ts=2026-12-01T22:18:08Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:08Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:08Z pid=239010 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T22:18:08Z pid=239010 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T22:18:08Z pid=239010 info(pearl): event=stopping reason=control-quit pending=false
+ts=2026-12-01T22:18:08Z pid=239010 info(pearl): event=aqueous-availability state=stopped
+ts=2026-12-01T22:18:08Z pid=239010 info(pearl): event=cleanup pending=false watched_objects=0
+ts=2026-12-01T22:18:08Z pid=239010 info(pearl): event=stopped

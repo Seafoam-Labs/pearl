@@ -485,8 +485,26 @@ pub fn build(b: *std.Build) void {
     steam_library_module.linkSystemLibrary("gio-2.0", .{ .use_pkg_config = .yes });
     const steam_library_tests = b.addRunArtifact(b.addTest(.{ .root_module = steam_library_module }));
     b.step("test-steam-library", "Verify Steam library scanning, shortcut generation and stale-entry pruning").dependOn(&steam_library_tests.step);
+    const emoji_data_tool = b.addExecutable(.{ .name = "pearl-emoji-data", .root_module = b.createModule(.{ .root_source_file = b.path("src/emoji_data_tool.zig"), .target = b.graph.host, .optimize = .safe }) });
+    const emoji_data_step = b.step("emoji-data", "Regenerate the emoji tables from the vendored Unicode/CLDR data");
+    for ([_][]const u8{ "en", "de" }) |locale| {
+        const run = b.addRunArtifact(emoji_data_tool);
+        if (!std.mem.eql(u8, locale, "en")) run.addArg(locale);
+        run.setCwd(b.path("."));
+        run.has_side_effects = true;
+        emoji_data_step.dependOn(&run.step);
+    }
+    const emoji_license = b.addInstallFile(b.path("resources/emoji/LICENSE.txt"), "share/licenses/pearl/Unicode-Emoji-LICENSE.txt");
+    b.getInstallStep().dependOn(&emoji_license.step);
+    const emoji_state_module = createModule(b, .{ .root_source_file = b.path("src/desktop/emoji_state.zig"), .target = target, .optimize = optimize, .link_libc = true });
+    emoji_state_module.addImport("glib2", bindings.module("glib2"));
+    emoji_state_module.linkSystemLibrary("glib-2.0", .{ .use_pkg_config = .yes });
+    const emoji_state_tests = b.addRunArtifact(b.addTest(.{ .root_module = emoji_state_module }));
+    b.step("test-emoji-state", "Verify emoji recents persistence round-trip and corrupt-state recovery").dependOn(&emoji_state_tests.step);
+
     const test_step = b.step("test", "Run model and Unicode policy tests without GTK or a compositor");
     test_step.dependOn(&b.addRunArtifact(pure).step);
+    test_step.dependOn(&emoji_state_tests.step);
     test_step.dependOn(&filter_tests.step);
     test_step.dependOn(&catalog_watch.step);
     test_step.dependOn(&steam_library_tests.step);
@@ -913,6 +931,16 @@ pub fn build(b: *std.Build) void {
     clipboard_tests.addArtifactArg(clipboard_fixture);
     clipboard_tests.addPassthruArgs();
     b.step("test-clipboard-capture", "Verify native clipboard privacy, ownership and output screenshots on private Aqueous").dependOn(&clipboard_tests.step);
+    const emoji_tests = b.addSystemCommand(&.{ "python3", "tests/integration/test_emoji_picker.py", "--pearl" });
+    emoji_tests.addArtifactArg(integration_app);
+    emoji_tests.addArg("--ctl");
+    emoji_tests.addArtifactArg(ctl);
+    emoji_tests.addArg("--locker");
+    emoji_tests.addArtifactArg(test_locker);
+    emoji_tests.addArg("--pam-module");
+    emoji_tests.addArtifactArg(pam_fixture);
+    emoji_tests.addPassthruArgs();
+    b.step("test-emoji-picker", "Verify the native emoji picker search, categories, recents and copy on private Aqueous").dependOn(&emoji_tests.step);
     const calculator_tests = b.addSystemCommand(&.{ "python3", "tests/integration/test_launcher_calculator.py" });
     for ([_][]const u8{ "--pearl", "--ctl", "--locker", "--pam-module", "--producer" }, [_]*std.Build.Step.Compile{ integration_app, ctl, test_locker, pam_fixture, clipboard_fixture }) |flag, binary| {
         calculator_tests.addArg(flag);

@@ -1,20 +1,61 @@
-info(pearl): event=aqueous-availability state=connecting
-info(pearl): event=ready mode=session
-info: event=blur-capability available=false
-info(pearl): event=aqueous-availability state=subscribing
-info(pearl): event=aqueous-availability state=ready
-info: event=output-mapped id=1 connector=HEADLESS-2 scale=1
-info: event=output-mapped id=2 connector=HEADLESS-1 scale=1
-info(pearl): event=settings-backend-ready session=a3352e5da3895c3fee5092353faf8cb1
-info(pearl): event=control-ready session=a3352e5da3895c3fee5092353faf8cb1
-info: event=app-index-ready entries=160 truncated=false
-info: event=preferences-applied revision=0 mode=static cache=false
-info: event=preferences-applied revision=1 mode=static cache=false
-info: event=preferences-applied revision=2 mode=static cache=false
-info: event=preferences-applied revision=3 mode=static cache=false
-info: event=preferences-applied revision=4 mode=static cache=false
-info: event=preferences-applied revision=5 mode=static cache=false
-info(pearl): event=stopping reason=control-quit pending=false
-info(pearl): event=aqueous-availability state=stopped
-info(pearl): event=cleanup pending=false watched_objects=0
-info(pearl): event=stopped
+ts=2026-12-01T21:54:47Z pid=194787 info(platform): event=background-effect-owner owner=gtk gtk=4.24.1
+ts=2026-12-01T21:54:47Z pid=194787 info(desktop): event=steam-library-sync games=0 created=0 removed=0
+ts=2026-12-01T21:54:47Z pid=194787 info(platform): event=blur-capability available=false
+ts=2026-12-01T21:54:47Z pid=194787 info(services): event=sched-profile-systemd result=polling
+ts=2026-12-01T21:54:47Z pid=194787 info(pearl): event=aqueous-availability state=connecting
+ts=2026-12-01T21:54:47Z pid=194787 info(pearl): event=ready mode=session
+ts=2026-12-01T21:54:47Z pid=194787 info(desktop): event=app-index-ready entries=83 truncated=false
+ts=2026-12-01T21:54:47Z pid=194787 warning(services): event=sched-profile-systemd step=unit result=failed
+ts=2026-12-01T21:54:47Z pid=194787 debug(aqueous): event=ipc-request op=hello
+ts=2026-12-01T21:54:47Z pid=194787 debug(aqueous): event=ipc-request op=hello
+ts=2026-12-01T21:54:47Z pid=194787 debug(aqueous): event=ipc-response op=hello
+ts=2026-12-01T21:54:47Z pid=194787 debug(aqueous): event=ipc-response op=hello
+ts=2026-12-01T21:54:47Z pid=194787 info(pearl): event=aqueous-availability state=subscribing
+ts=2026-12-01T21:54:47Z pid=194787 debug(aqueous): event=ipc-request op=subscribe
+ts=2026-12-01T21:54:47Z pid=194787 debug(aqueous): event=ipc-response op=subscribe
+ts=2026-12-01T21:54:47Z pid=194787 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T21:54:47Z pid=194787 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to connect to system scope bus via local transport: No such file or directory"
+ts=2026-12-01T21:54:47Z pid=194787 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T21:54:47Z pid=194787 info(pearl): event=aqueous-availability state=ready
+ts=2026-12-01T21:54:47Z pid=194787 info(services): event=autostart-run entries=0 launched=0
+ts=2026-12-01T21:54:47Z pid=194787 info(ui): event=output-mapped id=1 connector=HEADLESS-2 scale=1 renderer=GskCairoRenderer gpu_agreement=unverified session_hash=b582cac77f01f081
+ts=2026-12-01T21:54:47Z pid=194787 info(ui): event=output-mapped id=2 connector=HEADLESS-1 scale=1 renderer=GskCairoRenderer gpu_agreement=unverified session_hash=b582cac77f01f081
+ts=2026-12-01T21:54:47Z pid=194787 info(pearl): event=settings-backend-ready session_hash=b582cac77f01f081
+ts=2026-12-01T21:54:47Z pid=194787 info(pearl): event=control-ready session_hash=b582cac77f01f081
+ts=2026-12-01T21:54:47Z pid=194787 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T21:54:47Z pid=194787 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T21:54:47Z pid=194787 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T21:54:47Z pid=194787 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T21:54:48Z pid=194787 info(desktop): event=app-index-ready entries=83 truncated=false
+ts=2026-12-01T21:54:48Z pid=194787 info(config): event=preferences-applied revision=1 mode=static cache=false
+ts=2026-12-01T21:54:48Z pid=194787 info(config): event=wallpaper-applications-applied generation=5 elapsed_us=16912 success=true
+ts=2026-12-01T21:54:48Z pid=194787 info(desktop): event=app-index-ready entries=83 truncated=false
+ts=2026-12-01T21:54:48Z pid=194787 info(config): event=preferences-applied revision=2 mode=static cache=false
+ts=2026-12-01T21:54:48Z pid=194787 info(config): event=wallpaper-applications-applied generation=6 elapsed_us=74628 success=true
+ts=2026-12-01T21:54:49Z pid=194787 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to connect to system scope bus via local transport: No such file or directory"
+ts=2026-12-01T21:54:49Z pid=194787 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T21:54:49Z pid=194787 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T21:54:51Z pid=194787 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to connect to system scope bus via local transport: No such file or directory"
+ts=2026-12-01T21:54:51Z pid=194787 info(config): event=preferences-applied revision=3 mode=static cache=false
+ts=2026-12-01T21:54:51Z pid=194787 info(config): event=wallpaper-applications-applied generation=8 elapsed_us=84278 success=true
+ts=2026-12-01T21:54:52Z pid=194787 info(config): event=preferences-applied revision=4 mode=static cache=false
+ts=2026-12-01T21:54:52Z pid=194787 info(config): event=wallpaper-applications-applied generation=10 elapsed_us=84483 success=true
+ts=2026-12-01T21:54:53Z pid=194787 warning(services): event=sched-profile-systemd step=unit result=failed
+ts=2026-12-01T21:54:53Z pid=194787 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T21:54:53Z pid=194787 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T21:54:53Z pid=194787 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T21:54:53Z pid=194787 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T21:54:55Z pid=194787 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to connect to system scope bus via local transport: No such file or directory"
+ts=2026-12-01T21:54:55Z pid=194787 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T21:54:55Z pid=194787 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T21:54:55Z pid=194787 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T21:54:55Z pid=194787 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T21:54:58Z pid=194787 warning(services): event=sched-profile-systemd step=unit result=failed
+ts=2026-12-01T21:55:03Z pid=194787 warning(services): event=sched-profile-systemd step=unit result=failed
+ts=2026-12-01T21:55:03Z pid=194787 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to connect to system scope bus via local transport: No such file or directory"
+ts=2026-12-01T21:55:06Z pid=194787 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-01T21:55:06Z pid=194787 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-01T21:55:06Z pid=194787 info(pearl): event=stopping reason=signal pending=false
+ts=2026-12-01T21:55:06Z pid=194787 info(pearl): event=aqueous-availability state=stopped
+ts=2026-12-01T21:55:06Z pid=194787 info(pearl): event=cleanup pending=false watched_objects=0
+ts=2026-12-01T21:55:06Z pid=194787 info(pearl): event=stopped

@@ -70,6 +70,7 @@ widget's own options are edited in **Pearl Settings → Bar & dock**.
 | `notifications` | Notifications | — |
 | `tray` | System tray | — |
 | `clipboard` | Clipboard | — |
+| `emoji` | Emoji | — (see [EMOJI_PICKER.md](EMOJI_PICKER.md)) |
 | `keyboard` | Keyboard layout | — |
 | `wallpaper` | Wallpaper | — |
 | `scheduler` | CPU Scheduler | — |
