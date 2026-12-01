@@ -1,4 +1,6 @@
 .settings-window { border-radius: 16px; }
+/* Square corners when maximized, fullscreen or tiled; this sheet overrides the theme's own rule. */
+.settings-window.maximized, .settings-window.fullscreen, .settings-window.tiled, .settings-window.tiled-top, .settings-window.tiled-bottom, .settings-window.tiled-left, .settings-window.tiled-right { border-radius: 0; }
 .settings-window headerbar { min-height: 50px; padding: 0 12px; }
 .settings-brand { font-size: 13px; font-weight: 600; }
 .settings-pearl { font-size: 22px; color: #d0bcff; }
@@ -55,6 +57,13 @@
 .settings-window.pearl-gtk .settings-footer { border-top: 1px solid alpha(currentColor, 0.15); }
 
 .settings-window headerbar button { border-radius: 9px; min-width: 24px; min-height: 24px; padding: 5px; background: transparent; }
+/* Show window-control icons that themes like Breeze hide, and pin sizes so the buttons stay 34px round. */
+.settings-window headerbar > windowhandle > box { padding-top: 8px; padding-bottom: 8px; }
+.settings-window headerbar > windowhandle > box > box > *, .settings-window headerbar > windowhandle > box > box > menubutton > button { margin-top: 0; margin-bottom: 0; }
+.settings-window headerbar windowcontrols { border-spacing: 6px; }
+.settings-window.pearl-root headerbar.titlebar windowcontrols button { min-width: 24px; min-height: 24px; padding: 4px; border: 1px solid transparent; margin: 0; }
+.settings-window.pearl-root headerbar.titlebar menubutton > button { padding-top: 4px; padding-bottom: 4px; }
+.settings-window headerbar windowcontrols button image { color: inherit; padding: 0; margin: 0; min-width: 16px; min-height: 16px; }
 
 /* The display editor follows the approved arrangement / selected screen / position layout. */
 .settings-window .display-arrangement { border-radius: 16px; padding: 20px; }
