@@ -563,6 +563,7 @@ pub const Window = struct {
         list.append(empty.as(gtk.Widget));
         const scroll = gtk.ScrolledWindow.new();
         scroll.setPolicy(.never, .automatic);
+        scroll.setOverlayScrolling(0);
         scroll.setPropagateNaturalHeight(0);
         scroll.as(gtk.Widget).setVexpand(1);
         scroll.setChild(list.as(gtk.Widget));
