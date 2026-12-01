@@ -20,7 +20,7 @@ const default_radius: u8 = 14;
 const clocks = @import("clock_policy.zig");
 const Clock = @import("clock_view.zig").View;
 const Running = @import("running_apps.zig");
-pub const Pane = enum { launcher_picker, running_apps, clipboard_capture, aqueous_settings, settings, launcher, calendar, control, notifications, media, tray, wallpapers, resources, scheduling, weather };
+pub const Pane = enum { launcher_picker, running_apps, clipboard_capture, emoji, aqueous_settings, settings, launcher, calendar, control, notifications, media, tray, wallpapers, resources, scheduling, weather };
 pub const Event = union(enum) { running_apps: Running.Event, pane: Pane, settings: @import("settings_navigation.zig").Route, workspace: []const u8, keyboard, overview, window_switcher, toggle_theme };
 const Button = struct { owner: *Bar, event: Event, id: ?[]u8 = null };
 /// Manager wiring the optional `dock` widget needs to behave like the
@@ -455,6 +455,7 @@ pub const Bar = struct {
                     .window_switcher => (try self.makeButton(.window_switcher, "pearl-window-switcher-symbolic", @import("i18n").dtr("pearl", "Cycle windows"), false)).as(gtk.Widget),
                     .overview => (try self.makeButton(.overview, "pearl-view-grid-symbolic", @import("i18n").dtr("pearl", "Overview"), false)).as(gtk.Widget),
                     .clipboard => (try self.makeButton(.{ .pane = .clipboard_capture }, "pearl-edit-copy-symbolic", @import("i18n").dtr("pearl", "Clipboard & capture"), false)).as(gtk.Widget),
+                    .emoji => (try self.makeButton(.{ .pane = .emoji }, "pearl-face-smile-symbolic", @import("i18n").dtr("pearl", "Emoji"), false)).as(gtk.Widget),
                     .wallpaper => (try self.makeButton(.{ .pane = .wallpapers }, "pearl-image-symbolic", @import("i18n").dtr("pearl", "Wallpaper"), false)).as(gtk.Widget),
                     .control => (try self.makeButton(.{ .settings = .overview }, "pearl-emblem-system-symbolic", @import("i18n").dtr("pearl", "Open settings Overview"), false)).as(gtk.Widget),
                     .theme => blk: {

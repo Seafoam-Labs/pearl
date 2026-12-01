@@ -26,6 +26,7 @@ pub fn metadata(item: policy.Item) Metadata {
         .media => .{ .name = "Media", .description = "Playback and track information", .icon = "pearl-media-symbolic" },
         .tray => .{ .name = "System tray", .description = "Background application icons", .icon = "pearl-view-grid-symbolic" },
         .clipboard => .{ .name = "Clipboard", .description = "Recent copied items", .icon = "pearl-edit-copy-symbolic" },
+        .emoji => .{ .name = "Emoji", .description = "Pick and copy emoji", .icon = "pearl-face-smile-symbolic" },
         .wallpaper => .{ .name = "Wallpaper", .description = "Browse a folder and set the wallpaper", .icon = "pearl-image-symbolic" },
         .scheduler => .{ .name = "CPU Scheduler", .description = "CPU scheduler profile (sched_ext)", .icon = "pearl-scheduler-symbolic" },
         .weather => .{ .name = "Weather", .description = "Current temperature and conditions for your location", .icon = "pearl-weather-clear-symbolic" },

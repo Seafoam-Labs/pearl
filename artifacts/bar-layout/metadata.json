@@ -2,6 +2,261 @@
   "status": "passed",
   "cases": [
     {
+      "name": "clocks-top",
+      "islands": false,
+      "clocks": [
+        {
+          "reference": "clock",
+          "timezone": "local",
+          "time": "17:17",
+          "detail": "System local time \u00b7 local \u00b7 Tuesday, 01 December 2026 \u00b7 17:17 \u00b7 UTC-05:00 \u00b7 Open local calendar",
+          "available": true
+        },
+        {
+          "reference": "clock:london",
+          "timezone": "Europe/London",
+          "time": "22:17",
+          "detail": "London \u00b7 Europe/London \u00b7 Tuesday, 01 December 2026 \u00b7 22:17 \u00b7 UTC+00:00 \u00b7 Open local calendar",
+          "available": true
+        },
+        {
+          "reference": "clock:tokyo",
+          "timezone": "Asia/Tokyo",
+          "time": "07:17",
+          "detail": "Tokyo \u00b7 Asia/Tokyo \u00b7 Wednesday, 02 December 2026 \u00b7 07:17 \u00b7 UTC+09:00 \u00b7 Open local calendar",
+          "available": true
+        }
+      ]
+    },
+    {
+      "name": "clocks-top",
+      "islands": true,
+      "clocks": [
+        {
+          "reference": "clock",
+          "timezone": "local",
+          "time": "17:17",
+          "detail": "System local time \u00b7 local \u00b7 Tuesday, 01 December 2026 \u00b7 17:17 \u00b7 UTC-05:00 \u00b7 Open local calendar",
+          "available": true
+        },
+        {
+          "reference": "clock:london",
+          "timezone": "Europe/London",
+          "time": "22:17",
+          "detail": "London \u00b7 Europe/London \u00b7 Tuesday, 01 December 2026 \u00b7 22:17 \u00b7 UTC+00:00 \u00b7 Open local calendar",
+          "available": true
+        },
+        {
+          "reference": "clock:tokyo",
+          "timezone": "Asia/Tokyo",
+          "time": "07:17",
+          "detail": "Tokyo \u00b7 Asia/Tokyo \u00b7 Wednesday, 02 December 2026 \u00b7 07:17 \u00b7 UTC+09:00 \u00b7 Open local calendar",
+          "available": true
+        }
+      ]
+    },
+    {
+      "name": "clocks-bottom",
+      "islands": false,
+      "clocks": [
+        {
+          "reference": "clock",
+          "timezone": "local",
+          "time": "17:17",
+          "detail": "System local time \u00b7 local \u00b7 Tuesday, 01 December 2026 \u00b7 17:17 \u00b7 UTC-05:00 \u00b7 Open local calendar",
+          "available": true
+        },
+        {
+          "reference": "clock:london",
+          "timezone": "Europe/London",
+          "time": "22:17",
+          "detail": "London \u00b7 Europe/London \u00b7 Tuesday, 01 December 2026 \u00b7 22:17 \u00b7 UTC+00:00 \u00b7 Open local calendar",
+          "available": true
+        },
+        {
+          "reference": "clock:tokyo",
+          "timezone": "Asia/Tokyo",
+          "time": "07:17",
+          "detail": "Tokyo \u00b7 Asia/Tokyo \u00b7 Wednesday, 02 December 2026 \u00b7 07:17 \u00b7 UTC+09:00 \u00b7 Open local calendar",
+          "available": true
+        }
+      ]
+    },
+    {
+      "name": "clocks-bottom",
+      "islands": true,
+      "clocks": [
+        {
+          "reference": "clock",
+          "timezone": "local",
+          "time": "17:17",
+          "detail": "System local time \u00b7 local \u00b7 Tuesday, 01 December 2026 \u00b7 17:17 \u00b7 UTC-05:00 \u00b7 Open local calendar",
+          "available": true
+        },
+        {
+          "reference": "clock:london",
+          "timezone": "Europe/London",
+          "time": "22:17",
+          "detail": "London \u00b7 Europe/London \u00b7 Tuesday, 01 December 2026 \u00b7 22:17 \u00b7 UTC+00:00 \u00b7 Open local calendar",
+          "available": true
+        },
+        {
+          "reference": "clock:tokyo",
+          "timezone": "Asia/Tokyo",
+          "time": "07:17",
+          "detail": "Tokyo \u00b7 Asia/Tokyo \u00b7 Wednesday, 02 December 2026 \u00b7 07:17 \u00b7 UTC+09:00 \u00b7 Open local calendar",
+          "available": true
+        }
+      ]
+    },
+    {
+      "name": "clocks-left",
+      "islands": false,
+      "clocks": [
+        {
+          "reference": "clock",
+          "timezone": "local",
+          "time": "17\n17",
+          "detail": "System local time \u00b7 local \u00b7 Tuesday, 01 December 2026 \u00b7 17:17 \u00b7 UTC-05:00 \u00b7 Open local calendar",
+          "available": true
+        },
+        {
+          "reference": "clock:london",
+          "timezone": "Europe/London",
+          "time": "22\n17",
+          "detail": "London \u00b7 Europe/London \u00b7 Tuesday, 01 December 2026 \u00b7 22:17 \u00b7 UTC+00:00 \u00b7 Open local calendar",
+          "available": true
+        },
+        {
+          "reference": "clock:tokyo",
+          "timezone": "Asia/Tokyo",
+          "time": "07\n17",
+          "detail": "Tokyo \u00b7 Asia/Tokyo \u00b7 Wednesday, 02 December 2026 \u00b7 07:17 \u00b7 UTC+09:00 \u00b7 Open local calendar",
+          "available": true
+        }
+      ]
+    },
+    {
+      "name": "clocks-left",
+      "islands": true,
+      "clocks": [
+        {
+          "reference": "clock",
+          "timezone": "local",
+          "time": "17\n17",
+          "detail": "System local time \u00b7 local \u00b7 Tuesday, 01 December 2026 \u00b7 17:17 \u00b7 UTC-05:00 \u00b7 Open local calendar",
+          "available": true
+        },
+        {
+          "reference": "clock:london",
+          "timezone": "Europe/London",
+          "time": "22\n17",
+          "detail": "London \u00b7 Europe/London \u00b7 Tuesday, 01 December 2026 \u00b7 22:17 \u00b7 UTC+00:00 \u00b7 Open local calendar",
+          "available": true
+        },
+        {
+          "reference": "clock:tokyo",
+          "timezone": "Asia/Tokyo",
+          "time": "07\n17",
+          "detail": "Tokyo \u00b7 Asia/Tokyo \u00b7 Wednesday, 02 December 2026 \u00b7 07:17 \u00b7 UTC+09:00 \u00b7 Open local calendar",
+          "available": true
+        }
+      ]
+    },
+    {
+      "name": "clocks-right",
+      "islands": false,
+      "clocks": [
+        {
+          "reference": "clock",
+          "timezone": "local",
+          "time": "17\n17",
+          "detail": "System local time \u00b7 local \u00b7 Tuesday, 01 December 2026 \u00b7 17:17 \u00b7 UTC-05:00 \u00b7 Open local calendar",
+          "available": true
+        },
+        {
+          "reference": "clock:london",
+          "timezone": "Europe/London",
+          "time": "22\n17",
+          "detail": "London \u00b7 Europe/London \u00b7 Tuesday, 01 December 2026 \u00b7 22:17 \u00b7 UTC+00:00 \u00b7 Open local calendar",
+          "available": true
+        },
+        {
+          "reference": "clock:tokyo",
+          "timezone": "Asia/Tokyo",
+          "time": "07\n17",
+          "detail": "Tokyo \u00b7 Asia/Tokyo \u00b7 Wednesday, 02 December 2026 \u00b7 07:17 \u00b7 UTC+09:00 \u00b7 Open local calendar",
+          "available": true
+        }
+      ]
+    },
+    {
+      "name": "clocks-right",
+      "islands": true,
+      "clocks": [
+        {
+          "reference": "clock",
+          "timezone": "local",
+          "time": "17\n17",
+          "detail": "System local time \u00b7 local \u00b7 Tuesday, 01 December 2026 \u00b7 17:17 \u00b7 UTC-05:00 \u00b7 Open local calendar",
+          "available": true
+        },
+        {
+          "reference": "clock:london",
+          "timezone": "Europe/London",
+          "time": "22\n17",
+          "detail": "London \u00b7 Europe/London \u00b7 Tuesday, 01 December 2026 \u00b7 22:17 \u00b7 UTC+00:00 \u00b7 Open local calendar",
+          "available": true
+        },
+        {
+          "reference": "clock:tokyo",
+          "timezone": "Asia/Tokyo",
+          "time": "07\n17",
+          "detail": "Tokyo \u00b7 Asia/Tokyo \u00b7 Wednesday, 02 December 2026 \u00b7 07:17 \u00b7 UTC+09:00 \u00b7 Open local calendar",
+          "available": true
+        }
+      ]
+    },
+    {
+      "name": "clocks-narrow-large-text-long-labels"
+    },
+    {
+      "name": "clocks-live-definition-changes-unavailable-zone-output-isolation-calendar"
+    },
+    {
+      "name": "opacity-dark-False-pixels-and-foreground"
+    },
+    {
+      "name": "opacity-dark-True-pixels-and-foreground"
+    },
+    {
+      "name": "opacity-light-False-pixels-and-foreground"
+    },
+    {
+      "name": "opacity-light-True-pixels-and-foreground"
+    },
+    {
+      "name": "opacity-gtk-named-False-pixels-and-foreground"
+    },
+    {
+      "name": "opacity-gtk-named-True-pixels-and-foreground"
+    },
+    {
+      "name": "opacity-package-False-pixels-and-foreground"
+    },
+    {
+      "name": "opacity-package-True-pixels-and-foreground"
+    },
+    {
+      "name": "opacity-independent-displays-and-automatic-override-default"
+    },
+    {
+      "name": "opacity-missing-system-gtk-color-falls-back-to-dark-and-light-palettes"
+    },
+    {
+      "name": "launcher-icon-missing-corrupt-oversized-animated-fallback"
+    },
+    {
       "name": "static-True-14-48-left",
       "bar_size": 48,
       "widgets": {
@@ -90,16 +345,6 @@
             }
           ]
         },
-        "clock": {
-          "name": "clock",
-          "rect": {
-            "x": 1,
-            "y": 341,
-            "width": 38,
-            "height": 39
-          },
-          "parts": []
-        },
         "keyboard": {
           "name": "keyboard",
           "rect": {
@@ -124,22 +369,22 @@
           "name": "audio",
           "rect": {
             "x": 1,
-            "y": 473,
+            "y": 479,
             "width": 38,
-            "height": 36
+            "height": 34
           },
           "parts": [
             {
               "x": 1,
-              "y": 473,
+              "y": 479,
               "width": 38,
               "height": 20
             },
             {
               "x": 1,
-              "y": 493,
+              "y": 499,
               "width": 38,
-              "height": 16
+              "height": 14
             }
           ]
         },
@@ -147,22 +392,22 @@
           "name": "network",
           "rect": {
             "x": 1,
-            "y": 519,
+            "y": 523,
             "width": 38,
-            "height": 36
+            "height": 34
           },
           "parts": [
             {
               "x": 1,
-              "y": 519,
+              "y": 523,
               "width": 38,
               "height": 20
             },
             {
               "x": 1,
-              "y": 539,
+              "y": 543,
               "width": 38,
-              "height": 16
+              "height": 14
             }
           ]
         },
@@ -170,22 +415,22 @@
           "name": "notifications",
           "rect": {
             "x": 1,
-            "y": 565,
+            "y": 567,
             "width": 38,
-            "height": 36
+            "height": 34
           },
           "parts": [
             {
               "x": 1,
-              "y": 565,
+              "y": 567,
               "width": 38,
               "height": 20
             },
             {
               "x": 1,
-              "y": 585,
+              "y": 587,
               "width": 38,
-              "height": 16
+              "height": 14
             }
           ]
         },
@@ -193,14 +438,14 @@
           "name": "media",
           "rect": {
             "x": 1,
-            "y": 435,
+            "y": 441,
             "width": 38,
             "height": 24
           },
           "parts": [
             {
               "x": 1,
-              "y": 435,
+              "y": 441,
               "width": 38,
               "height": 20
             }
@@ -210,11 +455,34 @@
           "name": "tray",
           "rect": {
             "x": 0,
-            "y": 466,
+            "y": 472,
             "width": 40,
             "height": 0
           },
           "parts": []
+        },
+        "clock": {
+          "name": "clock",
+          "rect": {
+            "x": 1,
+            "y": 341,
+            "width": 38,
+            "height": 77
+          },
+          "parts": [
+            {
+              "x": 1,
+              "y": 341,
+              "width": 38,
+              "height": 41
+            },
+            {
+              "x": 1,
+              "y": 384,
+              "width": 38,
+              "height": 34
+            }
+          ]
         }
       }
     },
@@ -307,16 +575,6 @@
             }
           ]
         },
-        "clock": {
-          "name": "clock",
-          "rect": {
-            "x": 1,
-            "y": 341,
-            "width": 38,
-            "height": 39
-          },
-          "parts": []
-        },
         "keyboard": {
           "name": "keyboard",
           "rect": {
@@ -341,22 +599,22 @@
           "name": "audio",
           "rect": {
             "x": 1,
-            "y": 473,
+            "y": 479,
             "width": 38,
-            "height": 36
+            "height": 34
           },
           "parts": [
             {
               "x": 1,
-              "y": 473,
+              "y": 479,
               "width": 38,
               "height": 20
             },
             {
               "x": 1,
-              "y": 493,
+              "y": 499,
               "width": 38,
-              "height": 16
+              "height": 14
             }
           ]
         },
@@ -364,22 +622,22 @@
           "name": "network",
           "rect": {
             "x": 1,
-            "y": 519,
+            "y": 523,
             "width": 38,
-            "height": 36
+            "height": 34
           },
           "parts": [
             {
               "x": 1,
-              "y": 519,
+              "y": 523,
               "width": 38,
               "height": 20
             },
             {
               "x": 1,
-              "y": 539,
+              "y": 543,
               "width": 38,
-              "height": 16
+              "height": 14
             }
           ]
         },
@@ -387,22 +645,22 @@
           "name": "notifications",
           "rect": {
             "x": 1,
-            "y": 565,
+            "y": 567,
             "width": 38,
-            "height": 36
+            "height": 34
           },
           "parts": [
             {
               "x": 1,
-              "y": 565,
+              "y": 567,
               "width": 38,
               "height": 20
             },
             {
               "x": 1,
-              "y": 585,
+              "y": 587,
               "width": 38,
-              "height": 16
+              "height": 14
             }
           ]
         },
@@ -410,14 +668,14 @@
           "name": "media",
           "rect": {
             "x": 1,
-            "y": 435,
+            "y": 441,
             "width": 38,
             "height": 24
           },
           "parts": [
             {
               "x": 1,
-              "y": 435,
+              "y": 441,
               "width": 38,
               "height": 20
             }
@@ -427,11 +685,34 @@
           "name": "tray",
           "rect": {
             "x": 0,
-            "y": 466,
+            "y": 472,
             "width": 40,
             "height": 0
           },
           "parts": []
+        },
+        "clock": {
+          "name": "clock",
+          "rect": {
+            "x": 1,
+            "y": 341,
+            "width": 38,
+            "height": 77
+          },
+          "parts": [
+            {
+              "x": 1,
+              "y": 341,
+              "width": 38,
+              "height": 41
+            },
+            {
+              "x": 1,
+              "y": 384,
+              "width": 38,
+              "height": 34
+            }
+          ]
         }
       }
     },
@@ -442,7 +723,7 @@
         "clipboard": {
           "name": "clipboard",
           "rect": {
-            "x": 1079,
+            "x": 1075,
             "y": 3,
             "width": 24,
             "height": 34
@@ -534,22 +815,12 @@
           },
           "parts": []
         },
-        "clock": {
-          "name": "clock",
-          "rect": {
-            "x": 588,
-            "y": 3,
-            "width": 97,
-            "height": 34
-          },
-          "parts": []
-        },
         "keyboard": {
           "name": "keyboard",
           "rect": {
-            "x": 1129,
+            "x": 1125,
             "y": 3,
-            "width": 78,
+            "width": 82,
             "height": 34
           },
           "parts": []
@@ -567,20 +838,20 @@
         "audio": {
           "name": "audio",
           "rect": {
-            "x": 884,
+            "x": 880,
             "y": 3,
             "width": 38,
             "height": 34
           },
           "parts": [
             {
-              "x": 884,
+              "x": 880,
               "y": 3,
               "width": 20,
               "height": 34
             },
             {
-              "x": 908,
+              "x": 904,
               "y": 3,
               "width": 14,
               "height": 34
@@ -590,20 +861,20 @@
         "network": {
           "name": "network",
           "rect": {
-            "x": 952,
+            "x": 948,
             "y": 3,
             "width": 38,
             "height": 34
           },
           "parts": [
             {
-              "x": 952,
+              "x": 948,
               "y": 3,
               "width": 20,
               "height": 34
             },
             {
-              "x": 976,
+              "x": 972,
               "y": 3,
               "width": 14,
               "height": 34
@@ -613,20 +884,20 @@
         "notifications": {
           "name": "notifications",
           "rect": {
-            "x": 1020,
+            "x": 1016,
             "y": 3,
             "width": 33,
             "height": 34
           },
           "parts": [
             {
-              "x": 1020,
+              "x": 1016,
               "y": 3,
               "width": 20,
               "height": 34
             },
             {
-              "x": 1044,
+              "x": 1040,
               "y": 3,
               "width": 9,
               "height": 34
@@ -636,20 +907,20 @@
         "media": {
           "name": "media",
           "rect": {
-            "x": 826,
+            "x": 822,
             "y": 3,
             "width": 24,
             "height": 34
           },
           "parts": [
             {
-              "x": 826,
+              "x": 822,
               "y": 3,
               "width": 20,
               "height": 34
             },
             {
-              "x": 850,
+              "x": 846,
               "y": 3,
               "width": 0,
               "height": 34
@@ -659,12 +930,35 @@
         "tray": {
           "name": "tray",
           "rect": {
-            "x": 867,
+            "x": 863,
             "y": 0,
             "width": 0,
             "height": 40
           },
           "parts": []
+        },
+        "clock": {
+          "name": "clock",
+          "rect": {
+            "x": 578,
+            "y": 3,
+            "width": 117,
+            "height": 34
+          },
+          "parts": [
+            {
+              "x": 578,
+              "y": 3,
+              "width": 82,
+              "height": 34
+            },
+            {
+              "x": 664,
+              "y": 3,
+              "width": 31,
+              "height": 34
+            }
+          ]
         }
       }
     },
@@ -675,7 +969,7 @@
         "clipboard": {
           "name": "clipboard",
           "rect": {
-            "x": 1079,
+            "x": 1075,
             "y": 3,
             "width": 24,
             "height": 34
@@ -767,22 +1061,12 @@
           },
           "parts": []
         },
-        "clock": {
-          "name": "clock",
-          "rect": {
-            "x": 588,
-            "y": 3,
-            "width": 97,
-            "height": 34
-          },
-          "parts": []
-        },
         "keyboard": {
           "name": "keyboard",
           "rect": {
-            "x": 1129,
+            "x": 1125,
             "y": 3,
-            "width": 78,
+            "width": 82,
             "height": 34
           },
           "parts": []
@@ -800,20 +1084,20 @@
         "audio": {
           "name": "audio",
           "rect": {
-            "x": 884,
+            "x": 880,
             "y": 3,
             "width": 38,
             "height": 34
           },
           "parts": [
             {
-              "x": 884,
+              "x": 880,
               "y": 3,
               "width": 20,
               "height": 34
             },
             {
-              "x": 908,
+              "x": 904,
               "y": 3,
               "width": 14,
               "height": 34
@@ -823,20 +1107,20 @@
         "network": {
           "name": "network",
           "rect": {
-            "x": 952,
+            "x": 948,
             "y": 3,
             "width": 38,
             "height": 34
           },
           "parts": [
             {
-              "x": 952,
+              "x": 948,
               "y": 3,
               "width": 20,
               "height": 34
             },
             {
-              "x": 976,
+              "x": 972,
               "y": 3,
               "width": 14,
               "height": 34
@@ -846,20 +1130,20 @@
         "notifications": {
           "name": "notifications",
           "rect": {
-            "x": 1020,
+            "x": 1016,
             "y": 3,
             "width": 33,
             "height": 34
           },
           "parts": [
             {
-              "x": 1020,
+              "x": 1016,
               "y": 3,
               "width": 20,
               "height": 34
             },
             {
-              "x": 1044,
+              "x": 1040,
               "y": 3,
               "width": 9,
               "height": 34
@@ -869,20 +1153,20 @@
         "media": {
           "name": "media",
           "rect": {
-            "x": 826,
+            "x": 822,
             "y": 3,
             "width": 24,
             "height": 34
           },
           "parts": [
             {
-              "x": 826,
+              "x": 822,
               "y": 3,
               "width": 20,
               "height": 34
             },
             {
-              "x": 850,
+              "x": 846,
               "y": 3,
               "width": 0,
               "height": 34
@@ -892,12 +1176,35 @@
         "tray": {
           "name": "tray",
           "rect": {
-            "x": 867,
+            "x": 863,
             "y": 0,
             "width": 0,
             "height": 40
           },
           "parts": []
+        },
+        "clock": {
+          "name": "clock",
+          "rect": {
+            "x": 578,
+            "y": 3,
+            "width": 117,
+            "height": 34
+          },
+          "parts": [
+            {
+              "x": 578,
+              "y": 3,
+              "width": 82,
+              "height": 34
+            },
+            {
+              "x": 664,
+              "y": 3,
+              "width": 31,
+              "height": 34
+            }
+          ]
         }
       }
     },
@@ -990,16 +1297,6 @@
             }
           ]
         },
-        "clock": {
-          "name": "clock",
-          "rect": {
-            "x": 1,
-            "y": 331,
-            "width": 38,
-            "height": 39
-          },
-          "parts": []
-        },
         "keyboard": {
           "name": "keyboard",
           "rect": {
@@ -1024,22 +1321,22 @@
           "name": "audio",
           "rect": {
             "x": 1,
-            "y": 467,
+            "y": 473,
             "width": 38,
-            "height": 36
+            "height": 34
           },
           "parts": [
             {
               "x": 1,
-              "y": 467,
+              "y": 473,
               "width": 38,
               "height": 20
             },
             {
               "x": 1,
-              "y": 487,
+              "y": 493,
               "width": 38,
-              "height": 16
+              "height": 14
             }
           ]
         },
@@ -1047,22 +1344,22 @@
           "name": "network",
           "rect": {
             "x": 1,
-            "y": 513,
+            "y": 517,
             "width": 38,
-            "height": 36
+            "height": 34
           },
           "parts": [
             {
               "x": 1,
-              "y": 513,
+              "y": 517,
               "width": 38,
               "height": 20
             },
             {
               "x": 1,
-              "y": 533,
+              "y": 537,
               "width": 38,
-              "height": 16
+              "height": 14
             }
           ]
         },
@@ -1070,22 +1367,22 @@
           "name": "notifications",
           "rect": {
             "x": 1,
-            "y": 559,
+            "y": 561,
             "width": 38,
-            "height": 36
+            "height": 34
           },
           "parts": [
             {
               "x": 1,
-              "y": 559,
+              "y": 561,
               "width": 38,
               "height": 20
             },
             {
               "x": 1,
-              "y": 579,
+              "y": 581,
               "width": 38,
-              "height": 16
+              "height": 14
             }
           ]
         },
@@ -1093,14 +1390,14 @@
           "name": "media",
           "rect": {
             "x": 1,
-            "y": 429,
+            "y": 435,
             "width": 38,
             "height": 24
           },
           "parts": [
             {
               "x": 1,
-              "y": 429,
+              "y": 435,
               "width": 38,
               "height": 20
             }
@@ -1110,11 +1407,34 @@
           "name": "tray",
           "rect": {
             "x": 0,
-            "y": 460,
+            "y": 466,
             "width": 40,
             "height": 0
           },
           "parts": []
+        },
+        "clock": {
+          "name": "clock",
+          "rect": {
+            "x": 1,
+            "y": 323,
+            "width": 38,
+            "height": 77
+          },
+          "parts": [
+            {
+              "x": 1,
+              "y": 323,
+              "width": 38,
+              "height": 41
+            },
+            {
+              "x": 1,
+              "y": 366,
+              "width": 38,
+              "height": 34
+            }
+          ]
         }
       }
     },
@@ -1207,16 +1527,6 @@
             }
           ]
         },
-        "clock": {
-          "name": "clock",
-          "rect": {
-            "x": 1,
-            "y": 331,
-            "width": 38,
-            "height": 39
-          },
-          "parts": []
-        },
         "keyboard": {
           "name": "keyboard",
           "rect": {
@@ -1241,22 +1551,22 @@
           "name": "audio",
           "rect": {
             "x": 1,
-            "y": 467,
+            "y": 473,
             "width": 38,
-            "height": 36
+            "height": 34
           },
           "parts": [
             {
               "x": 1,
-              "y": 467,
+              "y": 473,
               "width": 38,
               "height": 20
             },
             {
               "x": 1,
-              "y": 487,
+              "y": 493,
               "width": 38,
-              "height": 16
+              "height": 14
             }
           ]
         },
@@ -1264,22 +1574,22 @@
           "name": "network",
           "rect": {
             "x": 1,
-            "y": 513,
+            "y": 517,
             "width": 38,
-            "height": 36
+            "height": 34
           },
           "parts": [
             {
               "x": 1,
-              "y": 513,
+              "y": 517,
               "width": 38,
               "height": 20
             },
             {
               "x": 1,
-              "y": 533,
+              "y": 537,
               "width": 38,
-              "height": 16
+              "height": 14
             }
           ]
         },
@@ -1287,22 +1597,22 @@
           "name": "notifications",
           "rect": {
             "x": 1,
-            "y": 559,
+            "y": 561,
             "width": 38,
-            "height": 36
+            "height": 34
           },
           "parts": [
             {
               "x": 1,
-              "y": 559,
+              "y": 561,
               "width": 38,
               "height": 20
             },
             {
               "x": 1,
-              "y": 579,
+              "y": 581,
               "width": 38,
-              "height": 16
+              "height": 14
             }
           ]
         },
@@ -1310,14 +1620,14 @@
           "name": "media",
           "rect": {
             "x": 1,
-            "y": 429,
+            "y": 435,
             "width": 38,
             "height": 24
           },
           "parts": [
             {
               "x": 1,
-              "y": 429,
+              "y": 435,
               "width": 38,
               "height": 20
             }
@@ -1327,11 +1637,34 @@
           "name": "tray",
           "rect": {
             "x": 0,
-            "y": 460,
+            "y": 466,
             "width": 40,
             "height": 0
           },
           "parts": []
+        },
+        "clock": {
+          "name": "clock",
+          "rect": {
+            "x": 1,
+            "y": 323,
+            "width": 38,
+            "height": 77
+          },
+          "parts": [
+            {
+              "x": 1,
+              "y": 323,
+              "width": 38,
+              "height": 41
+            },
+            {
+              "x": 1,
+              "y": 366,
+              "width": 38,
+              "height": 34
+            }
+          ]
         }
       }
     },
@@ -1342,7 +1675,7 @@
         "clipboard": {
           "name": "clipboard",
           "rect": {
-            "x": 1073,
+            "x": 1069,
             "y": 3,
             "width": 24,
             "height": 34
@@ -1429,27 +1762,17 @@
           "rect": {
             "x": 488,
             "y": 0,
-            "width": 81,
+            "width": 71,
             "height": 40
-          },
-          "parts": []
-        },
-        "clock": {
-          "name": "clock",
-          "rect": {
-            "x": 582,
-            "y": 3,
-            "width": 97,
-            "height": 34
           },
           "parts": []
         },
         "keyboard": {
           "name": "keyboard",
           "rect": {
-            "x": 1123,
+            "x": 1119,
             "y": 3,
-            "width": 78,
+            "width": 82,
             "height": 34
           },
           "parts": []
@@ -1467,20 +1790,20 @@
         "audio": {
           "name": "audio",
           "rect": {
-            "x": 878,
+            "x": 874,
             "y": 3,
             "width": 38,
             "height": 34
           },
           "parts": [
             {
-              "x": 878,
+              "x": 874,
               "y": 3,
               "width": 20,
               "height": 34
             },
             {
-              "x": 902,
+              "x": 898,
               "y": 3,
               "width": 14,
               "height": 34
@@ -1490,20 +1813,20 @@
         "network": {
           "name": "network",
           "rect": {
-            "x": 946,
+            "x": 942,
             "y": 3,
             "width": 38,
             "height": 34
           },
           "parts": [
             {
-              "x": 946,
+              "x": 942,
               "y": 3,
               "width": 20,
               "height": 34
             },
             {
-              "x": 970,
+              "x": 966,
               "y": 3,
               "width": 14,
               "height": 34
@@ -1513,20 +1836,20 @@
         "notifications": {
           "name": "notifications",
           "rect": {
-            "x": 1014,
+            "x": 1010,
             "y": 3,
             "width": 33,
             "height": 34
           },
           "parts": [
             {
-              "x": 1014,
+              "x": 1010,
               "y": 3,
               "width": 20,
               "height": 34
             },
             {
-              "x": 1038,
+              "x": 1034,
               "y": 3,
               "width": 9,
               "height": 34
@@ -1536,20 +1859,20 @@
         "media": {
           "name": "media",
           "rect": {
-            "x": 820,
+            "x": 816,
             "y": 3,
             "width": 24,
             "height": 34
           },
           "parts": [
             {
-              "x": 820,
+              "x": 816,
               "y": 3,
               "width": 20,
               "height": 34
             },
             {
-              "x": 844,
+              "x": 840,
               "y": 3,
               "width": 0,
               "height": 34
@@ -1559,12 +1882,35 @@
         "tray": {
           "name": "tray",
           "rect": {
-            "x": 861,
+            "x": 857,
             "y": 0,
             "width": 0,
             "height": 40
           },
           "parts": []
+        },
+        "clock": {
+          "name": "clock",
+          "rect": {
+            "x": 572,
+            "y": 3,
+            "width": 117,
+            "height": 34
+          },
+          "parts": [
+            {
+              "x": 572,
+              "y": 3,
+              "width": 82,
+              "height": 34
+            },
+            {
+              "x": 658,
+              "y": 3,
+              "width": 31,
+              "height": 34
+            }
+          ]
         }
       }
     },
@@ -1575,7 +1921,7 @@
         "clipboard": {
           "name": "clipboard",
           "rect": {
-            "x": 1073,
+            "x": 1069,
             "y": 3,
             "width": 24,
             "height": 34
@@ -1662,27 +2008,17 @@
           "rect": {
             "x": 488,
             "y": 0,
-            "width": 81,
+            "width": 71,
             "height": 40
-          },
-          "parts": []
-        },
-        "clock": {
-          "name": "clock",
-          "rect": {
-            "x": 582,
-            "y": 3,
-            "width": 97,
-            "height": 34
           },
           "parts": []
         },
         "keyboard": {
           "name": "keyboard",
           "rect": {
-            "x": 1123,
+            "x": 1119,
             "y": 3,
-            "width": 78,
+            "width": 82,
             "height": 34
           },
           "parts": []
@@ -1700,20 +2036,20 @@
         "audio": {
           "name": "audio",
           "rect": {
-            "x": 878,
+            "x": 874,
             "y": 3,
             "width": 38,
             "height": 34
           },
           "parts": [
             {
-              "x": 878,
+              "x": 874,
               "y": 3,
               "width": 20,
               "height": 34
             },
             {
-              "x": 902,
+              "x": 898,
               "y": 3,
               "width": 14,
               "height": 34
@@ -1723,20 +2059,20 @@
         "network": {
           "name": "network",
           "rect": {
-            "x": 946,
+            "x": 942,
             "y": 3,
             "width": 38,
             "height": 34
           },
           "parts": [
             {
-              "x": 946,
+              "x": 942,
               "y": 3,
               "width": 20,
               "height": 34
             },
             {
-              "x": 970,
+              "x": 966,
               "y": 3,
               "width": 14,
               "height": 34
@@ -1746,20 +2082,20 @@
         "notifications": {
           "name": "notifications",
           "rect": {
-            "x": 1014,
+            "x": 1010,
             "y": 3,
             "width": 33,
             "height": 34
           },
           "parts": [
             {
-              "x": 1014,
+              "x": 1010,
               "y": 3,
               "width": 20,
               "height": 34
             },
             {
-              "x": 1038,
+              "x": 1034,
               "y": 3,
               "width": 9,
               "height": 34
@@ -1769,20 +2105,20 @@
         "media": {
           "name": "media",
           "rect": {
-            "x": 820,
+            "x": 816,
             "y": 3,
             "width": 24,
             "height": 34
           },
           "parts": [
             {
-              "x": 820,
+              "x": 816,
               "y": 3,
               "width": 20,
               "height": 34
             },
             {
-              "x": 844,
+              "x": 840,
               "y": 3,
               "width": 0,
               "height": 34
@@ -1792,12 +2128,35 @@
         "tray": {
           "name": "tray",
           "rect": {
-            "x": 861,
+            "x": 857,
             "y": 0,
             "width": 0,
             "height": 40
           },
           "parts": []
+        },
+        "clock": {
+          "name": "clock",
+          "rect": {
+            "x": 572,
+            "y": 3,
+            "width": 117,
+            "height": 34
+          },
+          "parts": [
+            {
+              "x": 572,
+              "y": 3,
+              "width": 82,
+              "height": 34
+            },
+            {
+              "x": 658,
+              "y": 3,
+              "width": 31,
+              "height": 34
+            }
+          ]
         }
       }
     },
@@ -1809,7 +2168,7 @@
           "name": "clipboard",
           "rect": {
             "x": 1,
-            "y": 611,
+            "y": 613,
             "width": 38,
             "height": 24
           },
@@ -1890,21 +2249,11 @@
             }
           ]
         },
-        "clock": {
-          "name": "clock",
-          "rect": {
-            "x": 1,
-            "y": 341,
-            "width": 38,
-            "height": 36
-          },
-          "parts": []
-        },
         "keyboard": {
           "name": "keyboard",
           "rect": {
             "x": 1,
-            "y": 645,
+            "y": 647,
             "width": 38,
             "height": 24
           },
@@ -1914,7 +2263,7 @@
           "name": "control",
           "rect": {
             "x": 1,
-            "y": 679,
+            "y": 681,
             "width": 38,
             "height": 24
           },
@@ -1924,20 +2273,20 @@
           "name": "audio",
           "rect": {
             "x": 1,
-            "y": 476,
+            "y": 478,
             "width": 38,
             "height": 35
           },
           "parts": [
             {
               "x": 1,
-              "y": 476,
+              "y": 478,
               "width": 38,
               "height": 20
             },
             {
               "x": 1,
-              "y": 496,
+              "y": 498,
               "width": 38,
               "height": 15
             }
@@ -1947,20 +2296,20 @@
           "name": "network",
           "rect": {
             "x": 1,
-            "y": 521,
+            "y": 523,
             "width": 38,
             "height": 35
           },
           "parts": [
             {
               "x": 1,
-              "y": 521,
+              "y": 523,
               "width": 38,
               "height": 20
             },
             {
               "x": 1,
-              "y": 541,
+              "y": 543,
               "width": 38,
               "height": 15
             }
@@ -1970,20 +2319,20 @@
           "name": "notifications",
           "rect": {
             "x": 1,
-            "y": 566,
+            "y": 568,
             "width": 38,
             "height": 35
           },
           "parts": [
             {
               "x": 1,
-              "y": 566,
+              "y": 568,
               "width": 38,
               "height": 20
             },
             {
               "x": 1,
-              "y": 586,
+              "y": 588,
               "width": 38,
               "height": 15
             }
@@ -1993,14 +2342,14 @@
           "name": "media",
           "rect": {
             "x": 1,
-            "y": 438,
+            "y": 440,
             "width": 38,
             "height": 24
           },
           "parts": [
             {
               "x": 1,
-              "y": 438,
+              "y": 440,
               "width": 38,
               "height": 20
             }
@@ -2010,11 +2359,34 @@
           "name": "tray",
           "rect": {
             "x": 0,
-            "y": 469,
+            "y": 471,
             "width": 40,
             "height": 0
           },
           "parts": []
+        },
+        "clock": {
+          "name": "clock",
+          "rect": {
+            "x": 1,
+            "y": 341,
+            "width": 38,
+            "height": 81
+          },
+          "parts": [
+            {
+              "x": 1,
+              "y": 341,
+              "width": 38,
+              "height": 43
+            },
+            {
+              "x": 1,
+              "y": 386,
+              "width": 38,
+              "height": 36
+            }
+          ]
         }
       }
     },
@@ -2026,7 +2398,7 @@
           "name": "clipboard",
           "rect": {
             "x": 1,
-            "y": 611,
+            "y": 613,
             "width": 38,
             "height": 24
           },
@@ -2107,21 +2479,11 @@
             }
           ]
         },
-        "clock": {
-          "name": "clock",
-          "rect": {
-            "x": 1,
-            "y": 341,
-            "width": 38,
-            "height": 36
-          },
-          "parts": []
-        },
         "keyboard": {
           "name": "keyboard",
           "rect": {
             "x": 1,
-            "y": 645,
+            "y": 647,
             "width": 38,
             "height": 24
           },
@@ -2131,7 +2493,7 @@
           "name": "control",
           "rect": {
             "x": 1,
-            "y": 679,
+            "y": 681,
             "width": 38,
             "height": 24
           },
@@ -2141,20 +2503,20 @@
           "name": "audio",
           "rect": {
             "x": 1,
-            "y": 476,
+            "y": 478,
             "width": 38,
             "height": 35
           },
           "parts": [
             {
               "x": 1,
-              "y": 476,
+              "y": 478,
               "width": 38,
               "height": 20
             },
             {
               "x": 1,
-              "y": 496,
+              "y": 498,
               "width": 38,
               "height": 15
             }
@@ -2164,20 +2526,20 @@
           "name": "network",
           "rect": {
             "x": 1,
-            "y": 521,
+            "y": 523,
             "width": 38,
             "height": 35
           },
           "parts": [
             {
               "x": 1,
-              "y": 521,
+              "y": 523,
               "width": 38,
               "height": 20
             },
             {
               "x": 1,
-              "y": 541,
+              "y": 543,
               "width": 38,
               "height": 15
             }
@@ -2187,20 +2549,20 @@
           "name": "notifications",
           "rect": {
             "x": 1,
-            "y": 566,
+            "y": 568,
             "width": 38,
             "height": 35
           },
           "parts": [
             {
               "x": 1,
-              "y": 566,
+              "y": 568,
               "width": 38,
               "height": 20
             },
             {
               "x": 1,
-              "y": 586,
+              "y": 588,
               "width": 38,
               "height": 15
             }
@@ -2210,14 +2572,14 @@
           "name": "media",
           "rect": {
             "x": 1,
-            "y": 438,
+            "y": 440,
             "width": 38,
             "height": 24
           },
           "parts": [
             {
               "x": 1,
-              "y": 438,
+              "y": 440,
               "width": 38,
               "height": 20
             }
@@ -2227,11 +2589,34 @@
           "name": "tray",
           "rect": {
             "x": 0,
-            "y": 469,
+            "y": 471,
             "width": 40,
             "height": 0
           },
           "parts": []
+        },
+        "clock": {
+          "name": "clock",
+          "rect": {
+            "x": 1,
+            "y": 341,
+            "width": 38,
+            "height": 81
+          },
+          "parts": [
+            {
+              "x": 1,
+              "y": 341,
+              "width": 38,
+              "height": 43
+            },
+            {
+              "x": 1,
+              "y": 386,
+              "width": 38,
+              "height": 36
+            }
+          ]
         }
       }
     },
@@ -2334,16 +2719,6 @@
           },
           "parts": []
         },
-        "clock": {
-          "name": "clock",
-          "rect": {
-            "x": 586,
-            "y": 3,
-            "width": 101,
-            "height": 34
-          },
-          "parts": []
-        },
         "keyboard": {
           "name": "keyboard",
           "rect": {
@@ -2465,6 +2840,29 @@
             "height": 40
           },
           "parts": []
+        },
+        "clock": {
+          "name": "clock",
+          "rect": {
+            "x": 575,
+            "y": 3,
+            "width": 122,
+            "height": 34
+          },
+          "parts": [
+            {
+              "x": 575,
+              "y": 3,
+              "width": 85,
+              "height": 34
+            },
+            {
+              "x": 664,
+              "y": 3,
+              "width": 33,
+              "height": 34
+            }
+          ]
         }
       }
     },
@@ -2567,16 +2965,6 @@
           },
           "parts": []
         },
-        "clock": {
-          "name": "clock",
-          "rect": {
-            "x": 586,
-            "y": 3,
-            "width": 101,
-            "height": 34
-          },
-          "parts": []
-        },
         "keyboard": {
           "name": "keyboard",
           "rect": {
@@ -2698,6 +3086,29 @@
             "height": 40
           },
           "parts": []
+        },
+        "clock": {
+          "name": "clock",
+          "rect": {
+            "x": 575,
+            "y": 3,
+            "width": 122,
+            "height": 34
+          },
+          "parts": [
+            {
+              "x": 575,
+              "y": 3,
+              "width": 85,
+              "height": 34
+            },
+            {
+              "x": 664,
+              "y": 3,
+              "width": 33,
+              "height": 34
+            }
+          ]
         }
       }
     },
@@ -2709,7 +3120,7 @@
           "name": "clipboard",
           "rect": {
             "x": 1,
-            "y": 644,
+            "y": 666,
             "width": 38,
             "height": 24
           },
@@ -2731,82 +3142,72 @@
             "x": 0,
             "y": 40,
             "width": 40,
-            "height": 322
+            "height": 295
           },
           "parts": [
             {
               "x": 1,
               "y": 43,
               "width": 38,
-              "height": 28
+              "height": 25
             },
             {
               "x": 1,
-              "y": 79,
+              "y": 76,
               "width": 38,
-              "height": 28
+              "height": 25
             },
             {
               "x": 1,
-              "y": 115,
+              "y": 109,
               "width": 38,
-              "height": 28
+              "height": 25
             },
             {
               "x": 1,
-              "y": 151,
+              "y": 142,
               "width": 38,
-              "height": 28
+              "height": 25
             },
             {
               "x": 1,
-              "y": 187,
+              "y": 175,
               "width": 38,
-              "height": 28
+              "height": 25
             },
             {
               "x": 1,
-              "y": 223,
+              "y": 208,
               "width": 38,
-              "height": 28
+              "height": 25
             },
             {
               "x": 1,
-              "y": 259,
+              "y": 241,
               "width": 38,
-              "height": 28
+              "height": 25
             },
             {
               "x": 1,
-              "y": 295,
+              "y": 274,
               "width": 38,
-              "height": 28
+              "height": 25
             },
             {
               "x": 1,
-              "y": 331,
+              "y": 307,
               "width": 38,
-              "height": 28
+              "height": 25
             }
           ]
-        },
-        "clock": {
-          "name": "clock",
-          "rect": {
-            "x": 1,
-            "y": 377,
-            "width": 38,
-            "height": 55
-          },
-          "parts": []
         },
         "keyboard": {
           "name": "keyboard",
           "rect": {
             "x": 1,
-            "y": 678,
+            "y": 700,
             "width": 38,
-            "height": 28
+            "height": 25
           },
           "parts": []
         },
@@ -2814,7 +3215,7 @@
           "name": "control",
           "rect": {
             "x": 1,
-            "y": 716,
+            "y": 735,
             "width": 38,
             "height": 24
           },
@@ -2824,22 +3225,22 @@
           "name": "audio",
           "rect": {
             "x": 1,
-            "y": 488,
+            "y": 516,
             "width": 38,
-            "height": 42
+            "height": 40
           },
           "parts": [
             {
               "x": 1,
-              "y": 488,
+              "y": 516,
               "width": 38,
               "height": 20
             },
             {
               "x": 1,
-              "y": 508,
+              "y": 536,
               "width": 38,
-              "height": 22
+              "height": 20
             }
           ]
         },
@@ -2847,22 +3248,22 @@
           "name": "network",
           "rect": {
             "x": 1,
-            "y": 540,
+            "y": 566,
             "width": 38,
-            "height": 42
+            "height": 40
           },
           "parts": [
             {
               "x": 1,
-              "y": 540,
+              "y": 566,
               "width": 38,
               "height": 20
             },
             {
               "x": 1,
-              "y": 560,
+              "y": 586,
               "width": 38,
-              "height": 22
+              "height": 20
             }
           ]
         },
@@ -2870,22 +3271,22 @@
           "name": "notifications",
           "rect": {
             "x": 1,
-            "y": 592,
+            "y": 616,
             "width": 38,
-            "height": 42
+            "height": 40
           },
           "parts": [
             {
               "x": 1,
-              "y": 592,
+              "y": 616,
               "width": 38,
               "height": 20
             },
             {
               "x": 1,
-              "y": 612,
+              "y": 636,
               "width": 38,
-              "height": 22
+              "height": 20
             }
           ]
         },
@@ -2893,14 +3294,14 @@
           "name": "media",
           "rect": {
             "x": 1,
-            "y": 450,
+            "y": 478,
             "width": 38,
             "height": 24
           },
           "parts": [
             {
               "x": 1,
-              "y": 450,
+              "y": 478,
               "width": 38,
               "height": 20
             }
@@ -2910,11 +3311,34 @@
           "name": "tray",
           "rect": {
             "x": 0,
-            "y": 481,
+            "y": 509,
             "width": 40,
             "height": 0
           },
           "parts": []
+        },
+        "clock": {
+          "name": "clock",
+          "rect": {
+            "x": 1,
+            "y": 350,
+            "width": 38,
+            "height": 110
+          },
+          "parts": [
+            {
+              "x": 1,
+              "y": 350,
+              "width": 38,
+              "height": 59
+            },
+            {
+              "x": 1,
+              "y": 411,
+              "width": 38,
+              "height": 49
+            }
+          ]
         }
       }
     },
@@ -2926,7 +3350,7 @@
           "name": "clipboard",
           "rect": {
             "x": 1,
-            "y": 644,
+            "y": 666,
             "width": 38,
             "height": 24
           },
@@ -2948,82 +3372,72 @@
             "x": 0,
             "y": 40,
             "width": 40,
-            "height": 322
+            "height": 295
           },
           "parts": [
             {
               "x": 1,
               "y": 43,
               "width": 38,
-              "height": 28
+              "height": 25
             },
             {
               "x": 1,
-              "y": 79,
+              "y": 76,
               "width": 38,
-              "height": 28
+              "height": 25
             },
             {
               "x": 1,
-              "y": 115,
+              "y": 109,
               "width": 38,
-              "height": 28
+              "height": 25
             },
             {
               "x": 1,
-              "y": 151,
+              "y": 142,
               "width": 38,
-              "height": 28
+              "height": 25
             },
             {
               "x": 1,
-              "y": 187,
+              "y": 175,
               "width": 38,
-              "height": 28
+              "height": 25
             },
             {
               "x": 1,
-              "y": 223,
+              "y": 208,
               "width": 38,
-              "height": 28
+              "height": 25
             },
             {
               "x": 1,
-              "y": 259,
+              "y": 241,
               "width": 38,
-              "height": 28
+              "height": 25
             },
             {
               "x": 1,
-              "y": 295,
+              "y": 274,
               "width": 38,
-              "height": 28
+              "height": 25
             },
             {
               "x": 1,
-              "y": 331,
+              "y": 307,
               "width": 38,
-              "height": 28
+              "height": 25
             }
           ]
-        },
-        "clock": {
-          "name": "clock",
-          "rect": {
-            "x": 1,
-            "y": 377,
-            "width": 38,
-            "height": 55
-          },
-          "parts": []
         },
         "keyboard": {
           "name": "keyboard",
           "rect": {
             "x": 1,
-            "y": 678,
+            "y": 700,
             "width": 38,
-            "height": 28
+            "height": 25
           },
           "parts": []
         },
@@ -3031,7 +3445,7 @@
           "name": "control",
           "rect": {
             "x": 1,
-            "y": 716,
+            "y": 735,
             "width": 38,
             "height": 24
           },
@@ -3041,22 +3455,22 @@
           "name": "audio",
           "rect": {
             "x": 1,
-            "y": 488,
+            "y": 516,
             "width": 38,
-            "height": 42
+            "height": 40
           },
           "parts": [
             {
               "x": 1,
-              "y": 488,
+              "y": 516,
               "width": 38,
               "height": 20
             },
             {
               "x": 1,
-              "y": 508,
+              "y": 536,
               "width": 38,
-              "height": 22
+              "height": 20
             }
           ]
         },
@@ -3064,22 +3478,22 @@
           "name": "network",
           "rect": {
             "x": 1,
-            "y": 540,
+            "y": 566,
             "width": 38,
-            "height": 42
+            "height": 40
           },
           "parts": [
             {
               "x": 1,
-              "y": 540,
+              "y": 566,
               "width": 38,
               "height": 20
             },
             {
               "x": 1,
-              "y": 560,
+              "y": 586,
               "width": 38,
-              "height": 22
+              "height": 20
             }
           ]
         },
@@ -3087,22 +3501,22 @@
           "name": "notifications",
           "rect": {
             "x": 1,
-            "y": 592,
+            "y": 616,
             "width": 38,
-            "height": 42
+            "height": 40
           },
           "parts": [
             {
               "x": 1,
-              "y": 592,
+              "y": 616,
               "width": 38,
               "height": 20
             },
             {
               "x": 1,
-              "y": 612,
+              "y": 636,
               "width": 38,
-              "height": 22
+              "height": 20
             }
           ]
         },
@@ -3110,14 +3524,14 @@
           "name": "media",
           "rect": {
             "x": 1,
-            "y": 450,
+            "y": 478,
             "width": 38,
             "height": 24
           },
           "parts": [
             {
               "x": 1,
-              "y": 450,
+              "y": 478,
               "width": 38,
               "height": 20
             }
@@ -3127,11 +3541,34 @@
           "name": "tray",
           "rect": {
             "x": 0,
-            "y": 481,
+            "y": 509,
             "width": 40,
             "height": 0
           },
           "parts": []
+        },
+        "clock": {
+          "name": "clock",
+          "rect": {
+            "x": 1,
+            "y": 350,
+            "width": 38,
+            "height": 110
+          },
+          "parts": [
+            {
+              "x": 1,
+              "y": 350,
+              "width": 38,
+              "height": 59
+            },
+            {
+              "x": 1,
+              "y": 411,
+              "width": 38,
+              "height": 49
+            }
+          ]
         }
       }
     },
@@ -3142,7 +3579,7 @@
         "clipboard": {
           "name": "clipboard",
           "rect": {
-            "x": 1046,
+            "x": 1040,
             "y": 3,
             "width": 24,
             "height": 34
@@ -3229,27 +3666,17 @@
           "rect": {
             "x": 494,
             "y": 0,
-            "width": 78,
+            "width": 79,
             "height": 40
-          },
-          "parts": []
-        },
-        "clock": {
-          "name": "clock",
-          "rect": {
-            "x": 597,
-            "y": 3,
-            "width": 138,
-            "height": 34
           },
           "parts": []
         },
         "keyboard": {
           "name": "keyboard",
           "rect": {
-            "x": 1096,
+            "x": 1090,
             "y": 3,
-            "width": 111,
+            "width": 117,
             "height": 34
           },
           "parts": []
@@ -3267,20 +3694,20 @@
         "audio": {
           "name": "audio",
           "rect": {
-            "x": 836,
+            "x": 829,
             "y": 3,
             "width": 44,
             "height": 34
           },
           "parts": [
             {
-              "x": 836,
+              "x": 829,
               "y": 3,
               "width": 20,
               "height": 34
             },
             {
-              "x": 860,
+              "x": 853,
               "y": 3,
               "width": 20,
               "height": 34
@@ -3290,20 +3717,20 @@
         "network": {
           "name": "network",
           "rect": {
-            "x": 910,
+            "x": 903,
             "y": 3,
             "width": 44,
             "height": 34
           },
           "parts": [
             {
-              "x": 910,
+              "x": 903,
               "y": 3,
               "width": 20,
               "height": 34
             },
             {
-              "x": 934,
+              "x": 927,
               "y": 3,
               "width": 20,
               "height": 34
@@ -3313,22 +3740,22 @@
         "notifications": {
           "name": "notifications",
           "rect": {
-            "x": 984,
+            "x": 977,
             "y": 3,
-            "width": 36,
+            "width": 37,
             "height": 34
           },
           "parts": [
             {
-              "x": 984,
+              "x": 977,
               "y": 3,
               "width": 20,
               "height": 34
             },
             {
-              "x": 1008,
+              "x": 1001,
               "y": 3,
-              "width": 12,
+              "width": 13,
               "height": 34
             }
           ]
@@ -3336,20 +3763,20 @@
         "media": {
           "name": "media",
           "rect": {
-            "x": 778,
+            "x": 771,
             "y": 3,
             "width": 24,
             "height": 34
           },
           "parts": [
             {
-              "x": 778,
+              "x": 771,
               "y": 3,
               "width": 20,
               "height": 34
             },
             {
-              "x": 802,
+              "x": 795,
               "y": 3,
               "width": 0,
               "height": 34
@@ -3359,12 +3786,35 @@
         "tray": {
           "name": "tray",
           "rect": {
-            "x": 819,
+            "x": 812,
             "y": 0,
             "width": 0,
             "height": 40
           },
           "parts": []
+        },
+        "clock": {
+          "name": "clock",
+          "rect": {
+            "x": 598,
+            "y": 3,
+            "width": 164,
+            "height": 34
+          },
+          "parts": [
+            {
+              "x": 598,
+              "y": 3,
+              "width": 116,
+              "height": 34
+            },
+            {
+              "x": 718,
+              "y": 3,
+              "width": 44,
+              "height": 34
+            }
+          ]
         }
       }
     },
@@ -3375,7 +3825,7 @@
         "clipboard": {
           "name": "clipboard",
           "rect": {
-            "x": 1046,
+            "x": 1040,
             "y": 3,
             "width": 24,
             "height": 34
@@ -3462,27 +3912,17 @@
           "rect": {
             "x": 494,
             "y": 0,
-            "width": 78,
+            "width": 79,
             "height": 40
-          },
-          "parts": []
-        },
-        "clock": {
-          "name": "clock",
-          "rect": {
-            "x": 597,
-            "y": 3,
-            "width": 138,
-            "height": 34
           },
           "parts": []
         },
         "keyboard": {
           "name": "keyboard",
           "rect": {
-            "x": 1096,
+            "x": 1090,
             "y": 3,
-            "width": 111,
+            "width": 117,
             "height": 34
           },
           "parts": []
@@ -3500,20 +3940,20 @@
         "audio": {
           "name": "audio",
           "rect": {
-            "x": 836,
+            "x": 829,
             "y": 3,
             "width": 44,
             "height": 34
           },
           "parts": [
             {
-              "x": 836,
+              "x": 829,
               "y": 3,
               "width": 20,
               "height": 34
             },
             {
-              "x": 860,
+              "x": 853,
               "y": 3,
               "width": 20,
               "height": 34
@@ -3523,20 +3963,20 @@
         "network": {
           "name": "network",
           "rect": {
-            "x": 910,
+            "x": 903,
             "y": 3,
             "width": 44,
             "height": 34
           },
           "parts": [
             {
-              "x": 910,
+              "x": 903,
               "y": 3,
               "width": 20,
               "height": 34
             },
             {
-              "x": 934,
+              "x": 927,
               "y": 3,
               "width": 20,
               "height": 34
@@ -3546,22 +3986,22 @@
         "notifications": {
           "name": "notifications",
           "rect": {
-            "x": 984,
+            "x": 977,
             "y": 3,
-            "width": 36,
+            "width": 37,
             "height": 34
           },
           "parts": [
             {
-              "x": 984,
+              "x": 977,
               "y": 3,
               "width": 20,
               "height": 34
             },
             {
-              "x": 1008,
+              "x": 1001,
               "y": 3,
-              "width": 12,
+              "width": 13,
               "height": 34
             }
           ]
@@ -3569,20 +4009,20 @@
         "media": {
           "name": "media",
           "rect": {
-            "x": 778,
+            "x": 771,
             "y": 3,
             "width": 24,
             "height": 34
           },
           "parts": [
             {
-              "x": 778,
+              "x": 771,
               "y": 3,
               "width": 20,
               "height": 34
             },
             {
-              "x": 802,
+              "x": 795,
               "y": 3,
               "width": 0,
               "height": 34
@@ -3592,12 +4032,35 @@
         "tray": {
           "name": "tray",
           "rect": {
-            "x": 819,
+            "x": 812,
             "y": 0,
             "width": 0,
             "height": 40
           },
           "parts": []
+        },
+        "clock": {
+          "name": "clock",
+          "rect": {
+            "x": 598,
+            "y": 3,
+            "width": 164,
+            "height": 34
+          },
+          "parts": [
+            {
+              "x": 598,
+              "y": 3,
+              "width": 116,
+              "height": 34
+            },
+            {
+              "x": 718,
+              "y": 3,
+              "width": 44,
+              "height": 34
+            }
+          ]
         }
       }
     },
@@ -3609,7 +4072,7 @@
           "name": "clipboard",
           "rect": {
             "x": 1,
-            "y": 604,
+            "y": 636,
             "width": 54,
             "height": 24
           },
@@ -3690,21 +4153,11 @@
             }
           ]
         },
-        "clock": {
-          "name": "clock",
-          "rect": {
-            "x": 1,
-            "y": 332,
-            "width": 54,
-            "height": 49
-          },
-          "parts": []
-        },
         "keyboard": {
           "name": "keyboard",
           "rect": {
             "x": 1,
-            "y": 638,
+            "y": 670,
             "width": 54,
             "height": 25
           },
@@ -3714,7 +4167,7 @@
           "name": "control",
           "rect": {
             "x": 1,
-            "y": 673,
+            "y": 705,
             "width": 54,
             "height": 24
           },
@@ -3724,20 +4177,20 @@
           "name": "audio",
           "rect": {
             "x": 1,
-            "y": 454,
+            "y": 486,
             "width": 54,
             "height": 40
           },
           "parts": [
             {
               "x": 1,
-              "y": 454,
+              "y": 486,
               "width": 54,
               "height": 20
             },
             {
               "x": 1,
-              "y": 474,
+              "y": 506,
               "width": 54,
               "height": 20
             }
@@ -3747,20 +4200,20 @@
           "name": "network",
           "rect": {
             "x": 1,
-            "y": 504,
+            "y": 536,
             "width": 54,
             "height": 40
           },
           "parts": [
             {
               "x": 1,
-              "y": 504,
+              "y": 536,
               "width": 54,
               "height": 20
             },
             {
               "x": 1,
-              "y": 524,
+              "y": 556,
               "width": 54,
               "height": 20
             }
@@ -3770,20 +4223,20 @@
           "name": "notifications",
           "rect": {
             "x": 1,
-            "y": 554,
+            "y": 586,
             "width": 54,
             "height": 40
           },
           "parts": [
             {
               "x": 1,
-              "y": 554,
+              "y": 586,
               "width": 54,
               "height": 20
             },
             {
               "x": 1,
-              "y": 574,
+              "y": 606,
               "width": 54,
               "height": 20
             }
@@ -3793,14 +4246,14 @@
           "name": "media",
           "rect": {
             "x": 1,
-            "y": 416,
+            "y": 448,
             "width": 54,
             "height": 24
           },
           "parts": [
             {
               "x": 1,
-              "y": 416,
+              "y": 448,
               "width": 54,
               "height": 20
             }
@@ -3810,11 +4263,34 @@
           "name": "tray",
           "rect": {
             "x": 0,
-            "y": 447,
+            "y": 479,
             "width": 56,
             "height": 0
           },
           "parts": []
+        },
+        "clock": {
+          "name": "clock",
+          "rect": {
+            "x": 1,
+            "y": 332,
+            "width": 54,
+            "height": 110
+          },
+          "parts": [
+            {
+              "x": 1,
+              "y": 332,
+              "width": 54,
+              "height": 59
+            },
+            {
+              "x": 1,
+              "y": 393,
+              "width": 54,
+              "height": 49
+            }
+          ]
         }
       }
     },
@@ -3826,7 +4302,7 @@
           "name": "clipboard",
           "rect": {
             "x": 1,
-            "y": 604,
+            "y": 636,
             "width": 54,
             "height": 24
           },
@@ -3907,21 +4383,11 @@
             }
           ]
         },
-        "clock": {
-          "name": "clock",
-          "rect": {
-            "x": 1,
-            "y": 332,
-            "width": 54,
-            "height": 49
-          },
-          "parts": []
-        },
         "keyboard": {
           "name": "keyboard",
           "rect": {
             "x": 1,
-            "y": 638,
+            "y": 670,
             "width": 54,
             "height": 25
           },
@@ -3931,7 +4397,7 @@
           "name": "control",
           "rect": {
             "x": 1,
-            "y": 673,
+            "y": 705,
             "width": 54,
             "height": 24
           },
@@ -3941,20 +4407,20 @@
           "name": "audio",
           "rect": {
             "x": 1,
-            "y": 454,
+            "y": 486,
             "width": 54,
             "height": 40
           },
           "parts": [
             {
               "x": 1,
-              "y": 454,
+              "y": 486,
               "width": 54,
               "height": 20
             },
             {
               "x": 1,
-              "y": 474,
+              "y": 506,
               "width": 54,
               "height": 20
             }
@@ -3964,20 +4430,20 @@
           "name": "network",
           "rect": {
             "x": 1,
-            "y": 504,
+            "y": 536,
             "width": 54,
             "height": 40
           },
           "parts": [
             {
               "x": 1,
-              "y": 504,
+              "y": 536,
               "width": 54,
               "height": 20
             },
             {
               "x": 1,
-              "y": 524,
+              "y": 556,
               "width": 54,
               "height": 20
             }
@@ -3987,20 +4453,20 @@
           "name": "notifications",
           "rect": {
             "x": 1,
-            "y": 554,
+            "y": 586,
             "width": 54,
             "height": 40
           },
           "parts": [
             {
               "x": 1,
-              "y": 554,
+              "y": 586,
               "width": 54,
               "height": 20
             },
             {
               "x": 1,
-              "y": 574,
+              "y": 606,
               "width": 54,
               "height": 20
             }
@@ -4010,14 +4476,14 @@
           "name": "media",
           "rect": {
             "x": 1,
-            "y": 416,
+            "y": 448,
             "width": 54,
             "height": 24
           },
           "parts": [
             {
               "x": 1,
-              "y": 416,
+              "y": 448,
               "width": 54,
               "height": 20
             }
@@ -4027,11 +4493,34 @@
           "name": "tray",
           "rect": {
             "x": 0,
-            "y": 447,
+            "y": 479,
             "width": 56,
             "height": 0
           },
           "parts": []
+        },
+        "clock": {
+          "name": "clock",
+          "rect": {
+            "x": 1,
+            "y": 332,
+            "width": 54,
+            "height": 110
+          },
+          "parts": [
+            {
+              "x": 1,
+              "y": 332,
+              "width": 54,
+              "height": 59
+            },
+            {
+              "x": 1,
+              "y": 393,
+              "width": 54,
+              "height": 49
+            }
+          ]
         }
       }
     },
@@ -4129,18 +4618,8 @@
           "rect": {
             "x": 380,
             "y": 0,
-            "width": 173,
+            "width": 159,
             "height": 56
-          },
-          "parts": []
-        },
-        "clock": {
-          "name": "clock",
-          "rect": {
-            "x": 562,
-            "y": 3,
-            "width": 137,
-            "height": 50
           },
           "parts": []
         },
@@ -4265,6 +4744,29 @@
             "height": 56
           },
           "parts": []
+        },
+        "clock": {
+          "name": "clock",
+          "rect": {
+            "x": 548,
+            "y": 3,
+            "width": 164,
+            "height": 50
+          },
+          "parts": [
+            {
+              "x": 548,
+              "y": 3,
+              "width": 116,
+              "height": 50
+            },
+            {
+              "x": 668,
+              "y": 3,
+              "width": 44,
+              "height": 50
+            }
+          ]
         }
       }
     },
@@ -4362,18 +4864,8 @@
           "rect": {
             "x": 380,
             "y": 0,
-            "width": 173,
+            "width": 159,
             "height": 56
-          },
-          "parts": []
-        },
-        "clock": {
-          "name": "clock",
-          "rect": {
-            "x": 562,
-            "y": 3,
-            "width": 137,
-            "height": 50
           },
           "parts": []
         },
@@ -4498,8 +4990,168 @@
             "height": 56
           },
           "parts": []
+        },
+        "clock": {
+          "name": "clock",
+          "rect": {
+            "x": 548,
+            "y": 3,
+            "width": 164,
+            "height": 50
+          },
+          "parts": [
+            {
+              "x": 548,
+              "y": 3,
+              "width": 116,
+              "height": 50
+            },
+            {
+              "x": 668,
+              "y": 3,
+              "width": 44,
+              "height": 50
+            }
+          ]
         }
       }
+    },
+    {
+      "name": "workspace-small-top",
+      "workspace_ids": [
+        "4",
+        "5",
+        "6"
+      ]
+    },
+    {
+      "name": "workspace-medium-top",
+      "workspace_ids": [
+        "3",
+        "4",
+        "5",
+        "6",
+        "7"
+      ]
+    },
+    {
+      "name": "workspace-large-top",
+      "workspace_ids": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ]
+    },
+    {
+      "name": "workspace-small-bottom",
+      "workspace_ids": [
+        "4",
+        "5",
+        "6"
+      ]
+    },
+    {
+      "name": "workspace-medium-bottom",
+      "workspace_ids": [
+        "3",
+        "4",
+        "5",
+        "6",
+        "7"
+      ]
+    },
+    {
+      "name": "workspace-large-bottom",
+      "workspace_ids": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ]
+    },
+    {
+      "name": "workspace-small-left",
+      "workspace_ids": [
+        "4",
+        "5",
+        "6"
+      ]
+    },
+    {
+      "name": "workspace-medium-left",
+      "workspace_ids": [
+        "3",
+        "4",
+        "5",
+        "6",
+        "7"
+      ]
+    },
+    {
+      "name": "workspace-large-left",
+      "workspace_ids": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ]
+    },
+    {
+      "name": "workspace-small-right",
+      "workspace_ids": [
+        "4",
+        "5",
+        "6"
+      ]
+    },
+    {
+      "name": "workspace-medium-right",
+      "workspace_ids": [
+        "3",
+        "4",
+        "5",
+        "6",
+        "7"
+      ]
+    },
+    {
+      "name": "workspace-large-right",
+      "workspace_ids": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ]
+    },
+    {
+      "name": "filtered-click-and-independent-display-icon-overrides"
+    },
+    {
+      "name": "workspace-mode-persists-after-shell-restart-at-mixed-scale"
     }
+  ],
+  "limitations": [
+    "Icon output hotplug requires --icon-hotplug; pinned Aqueous asserts in OutputManager.validateConfigCoordinates when disabling a head."
   ]
 }
