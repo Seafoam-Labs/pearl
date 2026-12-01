@@ -7,15 +7,15 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: subprojects/phyto/src/operations.zig:481
+#: subprojects/phyto/src/operations.zig:483
 msgid "A file with this name already exists"
 msgstr ""
 
-#: subprojects/phyto/src/window.zig:898
+#: subprojects/phyto/src/window.zig:967
 msgid "Access"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:478
+#: subprojects/phyto/src/context_menu.zig:486
 msgid "Add bookmark"
 msgstr ""
 
@@ -27,7 +27,7 @@ msgstr ""
 msgid "Add connection…"
 msgstr ""
 
-#: subprojects/phyto/src/window.zig:124
+#: subprojects/phyto/src/window.zig:126
 msgid "Back · Alt+Left"
 msgstr ""
 
@@ -40,11 +40,11 @@ msgctxt "desktop.description"
 msgid "Browse files with Pearl"
 msgstr ""
 
-#: subprojects/phyto/src/dnd.zig:811 subprojects/phyto/src/network_ui.zig:100 subprojects/phyto/src/platform/notifications.zig:310 subprojects/phyto/src/window.zig:1501 subprojects/phyto/src/window.zig:1546
+#: subprojects/phyto/src/dnd.zig:811 subprojects/phyto/src/network_ui.zig:100 subprojects/phyto/src/platform/notifications.zig:310 subprojects/phyto/src/window.zig:1581 subprojects/phyto/src/window.zig:1626
 msgid "Cancel"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:368
+#: subprojects/phyto/src/context_menu.zig:371
 msgid "Cancel connection"
 msgstr ""
 
@@ -52,7 +52,7 @@ msgstr ""
 msgid "Cannot open this folder"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:527
+#: subprojects/phyto/src/context_menu.zig:535
 msgid "Choose folder…"
 msgstr ""
 
@@ -60,23 +60,23 @@ msgstr ""
 msgid "Close"
 msgstr ""
 
-#: subprojects/phyto/src/window.zig:857
+#: subprojects/phyto/src/window.zig:926
 msgid "Close details"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:384
+#: subprojects/phyto/src/context_menu.zig:387
 msgid "Close other tabs"
 msgstr ""
 
-#: subprojects/phyto/src/window.zig:178
+#: subprojects/phyto/src/window.zig:180
 msgid "Close search"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:383
+#: subprojects/phyto/src/context_menu.zig:386
 msgid "Close tab"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:481
+#: subprojects/phyto/src/context_menu.zig:489
 msgid "Compress…"
 msgstr ""
 
@@ -84,7 +84,7 @@ msgstr ""
 msgid "Connect"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:367
+#: subprojects/phyto/src/context_menu.zig:370
 msgid "Connect / Open"
 msgstr ""
 
@@ -96,11 +96,11 @@ msgstr ""
 msgid "Connection settings"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:370 subprojects/phyto/src/network_ui.zig:58
+#: subprojects/phyto/src/context_menu.zig:373 subprojects/phyto/src/network_ui.zig:58
 msgid "Connection settings…"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:463
+#: subprojects/phyto/src/context_menu.zig:471
 msgid "Copy"
 msgstr ""
 
@@ -108,15 +108,15 @@ msgstr ""
 msgid "Copy here"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:394
+#: subprojects/phyto/src/context_menu.zig:397
 msgid "Copy location"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:528
+#: subprojects/phyto/src/context_menu.zig:536
 msgid "Copy to"
 msgstr ""
 
-#: subprojects/phyto/src/window.zig:1597
+#: subprojects/phyto/src/window.zig:1677
 msgid "Could not open file"
 msgstr ""
 
@@ -128,35 +128,35 @@ msgstr ""
 msgid "Create a folder, or choose another location."
 msgstr ""
 
-#: subprojects/phyto/src/window.zig:176
+#: subprojects/phyto/src/window.zig:178
 msgid "Current folder"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:462
+#: subprojects/phyto/src/context_menu.zig:470
 msgid "Cut"
 msgstr ""
 
-#: subprojects/phyto/src/window.zig:458 subprojects/phyto/src/window.zig:482
+#: subprojects/phyto/src/window.zig:467 subprojects/phyto/src/window.zig:491
 msgid "DEVICES"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:412 subprojects/phyto/src/context_menu.zig:489
+#: subprojects/phyto/src/context_menu.zig:420 subprojects/phyto/src/context_menu.zig:497
 msgid "Delete permanently…"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:507
+#: subprojects/phyto/src/context_menu.zig:515
 msgid "Descending"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:500
+#: subprojects/phyto/src/context_menu.zig:508
 msgid "Detailed list"
 msgstr ""
 
-#: subprojects/phyto/src/window.zig:158
+#: subprojects/phyto/src/window.zig:160
 msgid "Detailed list · Ctrl+2"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:369 subprojects/phyto/src/network_ui.zig:103
+#: subprojects/phyto/src/context_menu.zig:372 subprojects/phyto/src/network_ui.zig:103
 msgid "Disconnect"
 msgstr ""
 
@@ -164,23 +164,23 @@ msgstr ""
 msgid "Drop files"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:473
+#: subprojects/phyto/src/context_menu.zig:481
 msgid "Duplicate"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:375
+#: subprojects/phyto/src/context_menu.zig:378
 msgid "Duplicate tab"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:403
+#: subprojects/phyto/src/context_menu.zig:406
 msgid "Eject"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:413 subprojects/phyto/src/window.zig:145
+#: subprojects/phyto/src/context_menu.zig:411 subprojects/phyto/src/context_menu.zig:421 subprojects/phyto/src/window.zig:147
 msgid "Empty Trash…"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:421
+#: subprojects/phyto/src/context_menu.zig:429
 msgid "Empty document…"
 msgstr ""
 
@@ -188,39 +188,39 @@ msgstr ""
 msgid "Enter a name without /; . and .. are not allowed."
 msgstr ""
 
-#: subprojects/phyto/src/window.zig:1569 subprojects/phyto/src/window.zig:1578
+#: subprojects/phyto/src/window.zig:1649 subprojects/phyto/src/window.zig:1658
 msgid "Executable file"
 msgstr ""
 
-#: subprojects/phyto/src/window.zig:1484
+#: subprojects/phyto/src/window.zig:1564
 msgid "Extract archive?"
 msgstr ""
 
-#: subprojects/phyto/src/window.zig:1502
+#: subprojects/phyto/src/window.zig:1582
 msgid "Extract here"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:483
+#: subprojects/phyto/src/context_menu.zig:491
 msgid "Extract…"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:476
+#: subprojects/phyto/src/context_menu.zig:484
 msgid "Favorite"
 msgstr ""
 
-#: subprojects/phyto/src/window.zig:719
+#: subprojects/phyto/src/window.zig:788
 msgid "Favorite is unavailable"
 msgstr ""
 
-#: subprojects/phyto/src/window.zig:412
+#: subprojects/phyto/src/window.zig:421
 msgid "File System"
 msgstr ""
 
-#: subprojects/phyto/src/window.zig:854
+#: subprojects/phyto/src/window.zig:923
 msgid "File details"
 msgstr ""
 
-#: subprojects/phyto/src/window.zig:162
+#: subprojects/phyto/src/window.zig:164
 msgid "File details · Alt+Enter"
 msgstr ""
 
@@ -228,15 +228,15 @@ msgstr ""
 msgid "File is unreadable or has been removed."
 msgstr ""
 
-#: subprojects/phyto/src/operations.zig:481 subprojects/phyto/src/window.zig:152
+#: subprojects/phyto/src/operations.zig:483 subprojects/phyto/src/window.zig:154
 msgid "File operations"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:722
+#: subprojects/phyto/src/context_menu.zig:730
 msgid "File view options"
 msgstr ""
 
-#: subprojects/phyto/src/window.zig:94
+#: subprojects/phyto/src/window.zig:96
 msgid "Files"
 msgstr ""
 
@@ -248,11 +248,11 @@ msgstr ""
 msgid "Folder"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:508
+#: subprojects/phyto/src/context_menu.zig:516
 msgid "Folders first"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:458
+#: subprojects/phyto/src/context_menu.zig:466
 msgid "Follow link to original"
 msgstr ""
 
@@ -260,7 +260,7 @@ msgstr ""
 msgid "Forget connection?"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:371
+#: subprojects/phyto/src/context_menu.zig:374
 msgid "Forget connection…"
 msgstr ""
 
@@ -268,7 +268,7 @@ msgstr ""
 msgid "Forget…"
 msgstr ""
 
-#: subprojects/phyto/src/window.zig:125
+#: subprojects/phyto/src/window.zig:127
 msgid "Forward · Alt+Right"
 msgstr ""
 
@@ -276,31 +276,31 @@ msgstr ""
 msgid "Group"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:740
+#: subprojects/phyto/src/context_menu.zig:748
 msgid "Hidden places (check to show again)"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:400
+#: subprojects/phyto/src/context_menu.zig:403
 msgid "Hide from Places"
 msgstr ""
 
-#: subprojects/phyto/src/window.zig:127 subprojects/phyto/src/window.zig:133 subprojects/phyto/src/window.zig:400
+#: subprojects/phyto/src/window.zig:129 subprojects/phyto/src/window.zig:135 subprojects/phyto/src/window.zig:409
 msgid "Home"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:499
+#: subprojects/phyto/src/context_menu.zig:507
 msgid "Icon view"
 msgstr ""
 
-#: subprojects/phyto/src/window.zig:157
+#: subprojects/phyto/src/window.zig:159
 msgid "Icon view · Ctrl+1"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:753
+#: subprojects/phyto/src/context_menu.zig:761
 msgid "Image size limit (MiB)"
 msgstr ""
 
-#: subprojects/phyto/src/window.zig:409
+#: subprojects/phyto/src/window.zig:418
 msgid "LOCATIONS"
 msgstr ""
 
@@ -308,19 +308,19 @@ msgstr ""
 msgid "Link here"
 msgstr ""
 
-#: subprojects/phyto/src/tab.zig:301 subprojects/phyto/src/window.zig:215
+#: subprojects/phyto/src/tab.zig:301 subprojects/phyto/src/window.zig:217
 msgid "Loading folder…"
 msgstr ""
 
-#: subprojects/phyto/src/platform/applications.zig:324 subprojects/phyto/src/window.zig:881
+#: subprojects/phyto/src/platform/applications.zig:324 subprojects/phyto/src/window.zig:950
 msgid "Location"
 msgstr ""
 
-#: subprojects/phyto/src/window.zig:1547
+#: subprojects/phyto/src/window.zig:1627
 msgid "Make executable and run"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:474
+#: subprojects/phyto/src/context_menu.zig:482
 msgid "Make link"
 msgstr ""
 
@@ -328,15 +328,15 @@ msgstr ""
 msgid "Mode:"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:506 subprojects/phyto/src/platform/applications.zig:329 subprojects/phyto/src/window.zig:897
+#: subprojects/phyto/src/context_menu.zig:514 subprojects/phyto/src/platform/applications.zig:329 subprojects/phyto/src/window.zig:966
 msgid "Modified"
 msgstr ""
 
-#: subprojects/phyto/src/window.zig:167
+#: subprojects/phyto/src/window.zig:169
 msgid "More options"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:402
+#: subprojects/phyto/src/context_menu.zig:405
 msgid "Mount"
 msgstr ""
 
@@ -344,23 +344,23 @@ msgstr ""
 msgid "Move here"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:378
+#: subprojects/phyto/src/context_menu.zig:381
 msgid "Move tab left"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:379
+#: subprojects/phyto/src/context_menu.zig:382
 msgid "Move tab right"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:528
+#: subprojects/phyto/src/context_menu.zig:536
 msgid "Move to"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:488
+#: subprojects/phyto/src/context_menu.zig:496
 msgid "Move to Trash…"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:380
+#: subprojects/phyto/src/context_menu.zig:383
 msgid "Move to other pane"
 msgstr ""
 
@@ -368,27 +368,27 @@ msgstr ""
 msgid "NETWORK DEVICES"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:503
+#: subprojects/phyto/src/context_menu.zig:511
 msgid "Name"
 msgstr ""
 
-#: subprojects/phyto/src/window.zig:415
+#: subprojects/phyto/src/window.zig:424
 msgid "Network"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:423
+#: subprojects/phyto/src/context_menu.zig:431
 msgid "New document"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:419
+#: subprojects/phyto/src/context_menu.zig:427
 msgid "New folder…"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:374
+#: subprojects/phyto/src/context_menu.zig:377
 msgid "New tab"
 msgstr ""
 
-#: subprojects/phyto/src/window.zig:344
+#: subprojects/phyto/src/window.zig:351
 msgid "New tab · Ctrl+T"
 msgstr ""
 
@@ -400,35 +400,35 @@ msgstr ""
 msgid "No preview is available for this file type."
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:388 subprojects/phyto/src/network_ui.zig:100 subprojects/phyto/src/preview.zig:252
+#: subprojects/phyto/src/context_menu.zig:391 subprojects/phyto/src/network_ui.zig:100 subprojects/phyto/src/preview.zig:252
 msgid "Open"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:484
+#: subprojects/phyto/src/context_menu.zig:492
 msgid "Open as administrator"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:459
+#: subprojects/phyto/src/context_menu.zig:467
 msgid "Open containing folder"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:389 subprojects/phyto/src/context_menu.zig:442
+#: subprojects/phyto/src/context_menu.zig:392 subprojects/phyto/src/context_menu.zig:450
 msgid "Open in new tab"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:390 subprojects/phyto/src/context_menu.zig:443
+#: subprojects/phyto/src/context_menu.zig:393 subprojects/phyto/src/context_menu.zig:451
 msgid "Open in new window"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:391 subprojects/phyto/src/context_menu.zig:430 subprojects/phyto/src/context_menu.zig:444
+#: subprojects/phyto/src/context_menu.zig:394 subprojects/phyto/src/context_menu.zig:438 subprojects/phyto/src/context_menu.zig:452
 msgid "Open in terminal"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:661
+#: subprojects/phyto/src/context_menu.zig:669
 msgid "Open selected items?"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:455
+#: subprojects/phyto/src/context_menu.zig:463
 msgid "Open with"
 msgstr ""
 
@@ -436,11 +436,11 @@ msgstr ""
 msgid "Original location"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:454
+#: subprojects/phyto/src/context_menu.zig:462
 msgid "Other application…"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:517
+#: subprojects/phyto/src/context_menu.zig:525
 msgid "Other pane"
 msgstr ""
 
@@ -448,23 +448,23 @@ msgstr ""
 msgid "Owner"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:754
+#: subprojects/phyto/src/context_menu.zig:762
 msgid "PDF limit: 50 MiB · Video limit: 2 GiB"
 msgstr ""
 
-#: subprojects/phyto/src/window.zig:399
+#: subprojects/phyto/src/window.zig:408
 msgid "PLACES"
 msgstr ""
 
-#: subprojects/phyto/src/window.zig:126
+#: subprojects/phyto/src/window.zig:128
 msgid "Parent folder · Alt+Up"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:426
+#: subprojects/phyto/src/context_menu.zig:434
 msgid "Paste"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:464
+#: subprojects/phyto/src/context_menu.zig:472
 msgid "Paste into folder"
 msgstr ""
 
@@ -472,35 +472,35 @@ msgstr ""
 msgid "Permissions"
 msgstr ""
 
-#: subprojects/phyto/src/window.zig:83 subprojects/phyto/src/window.zig:92
+#: subprojects/phyto/src/window.zig:85 subprojects/phyto/src/window.zig:94
 msgid "Phyto"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:475
+#: subprojects/phyto/src/context_menu.zig:483
 msgid "Pinned"
 msgstr ""
 
-#: subprojects/phyto/src/window.zig:113
+#: subprojects/phyto/src/window.zig:115
 msgid "Places"
 msgstr ""
 
-#: subprojects/phyto/src/window.zig:555 subprojects/phyto/src/window.zig:1433
+#: subprojects/phyto/src/window.zig:624 subprojects/phyto/src/window.zig:1513
 msgid "Preferences were not saved"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:457
+#: subprojects/phyto/src/context_menu.zig:465
 msgid "Preview"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:512
+#: subprojects/phyto/src/context_menu.zig:520
 msgid "Preview in details"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:406 subprojects/phyto/src/context_menu.zig:416 subprojects/phyto/src/context_menu.zig:435 subprojects/phyto/src/context_menu.zig:491 subprojects/phyto/src/platform/applications.zig:271 subprojects/phyto/src/window.zig:899
+#: subprojects/phyto/src/context_menu.zig:414 subprojects/phyto/src/context_menu.zig:424 subprojects/phyto/src/context_menu.zig:443 subprojects/phyto/src/context_menu.zig:499 subprojects/phyto/src/platform/applications.zig:271 subprojects/phyto/src/window.zig:968
 msgid "Properties"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:428
+#: subprojects/phyto/src/context_menu.zig:436
 msgid "Redo"
 msgstr ""
 
@@ -508,39 +508,39 @@ msgstr ""
 msgid "Refresh folder"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:398
+#: subprojects/phyto/src/context_menu.zig:401
 msgid "Remove bookmark"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:397
+#: subprojects/phyto/src/context_menu.zig:400
 msgid "Rename bookmark…"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:471
+#: subprojects/phyto/src/context_menu.zig:479
 msgid "Rename items…"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:471
+#: subprojects/phyto/src/context_menu.zig:479
 msgid "Rename…"
 msgstr ""
 
-#: subprojects/phyto/src/operations.zig:503
+#: subprojects/phyto/src/operations.zig:505
 msgid "Replace is unavailable because the existing item cannot be moved to Trash here."
 msgstr ""
 
-#: subprojects/phyto/src/operations.zig:498
+#: subprojects/phyto/src/operations.zig:500
 msgid "Replace moves the existing folder and everything in it to Trash first."
 msgstr ""
 
-#: subprojects/phyto/src/operations.zig:500
+#: subprojects/phyto/src/operations.zig:502
 msgid "Replace moves the existing item to Trash first, so you can restore it."
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:410
+#: subprojects/phyto/src/context_menu.zig:418
 msgid "Restore"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:411
+#: subprojects/phyto/src/context_menu.zig:419
 msgid "Restore to…"
 msgstr ""
 
@@ -552,15 +552,15 @@ msgstr ""
 msgid "Review…"
 msgstr ""
 
-#: subprojects/phyto/src/window.zig:1547
+#: subprojects/phyto/src/window.zig:1627
 msgid "Run"
 msgstr ""
 
-#: subprojects/phyto/src/window.zig:1530
+#: subprojects/phyto/src/window.zig:1610
 msgid "Run executable?"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:395
+#: subprojects/phyto/src/context_menu.zig:398
 msgid "Save connection…"
 msgstr ""
 
@@ -568,15 +568,15 @@ msgstr ""
 msgid "Saved connections"
 msgstr ""
 
-#: subprojects/phyto/src/window.zig:173
+#: subprojects/phyto/src/window.zig:175
 msgid "Search filenames in this folder…"
 msgstr ""
 
-#: subprojects/phyto/src/window.zig:143
+#: subprojects/phyto/src/window.zig:145
 msgid "Search this folder · Ctrl+F"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:482
+#: subprojects/phyto/src/context_menu.zig:490
 msgid "Send to tar.xz"
 msgstr ""
 
@@ -588,11 +588,11 @@ msgstr ""
 msgid "Settings…"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:510
+#: subprojects/phyto/src/context_menu.zig:518
 msgid "Show hidden files"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:511
+#: subprojects/phyto/src/context_menu.zig:519
 msgid "Show thumbnails"
 msgstr ""
 
@@ -600,23 +600,23 @@ msgstr ""
 msgid "Sign in…"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:504 subprojects/phyto/src/platform/applications.zig:314 subprojects/phyto/src/platform/applications.zig:318 subprojects/phyto/src/window.zig:885
+#: subprojects/phyto/src/context_menu.zig:512 subprojects/phyto/src/platform/applications.zig:314 subprojects/phyto/src/platform/applications.zig:318 subprojects/phyto/src/window.zig:954
 msgid "Size"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:509
+#: subprojects/phyto/src/context_menu.zig:517
 msgid "Sort by"
 msgstr ""
 
-#: subprojects/phyto/src/window.zig:154
+#: subprojects/phyto/src/window.zig:156
 msgid "Split panes · F3"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:380
+#: subprojects/phyto/src/context_menu.zig:383
 msgid "Split with this tab"
 msgstr ""
 
-#: subprojects/phyto/src/window.zig:150
+#: subprojects/phyto/src/window.zig:152
 msgid "Switch active pane · F6"
 msgstr ""
 
@@ -624,7 +624,7 @@ msgstr ""
 msgid "Symbolic link"
 msgstr ""
 
-#: subprojects/phyto/src/window.zig:310
+#: subprojects/phyto/src/window.zig:317
 msgid "Tab limit reached"
 msgstr ""
 
@@ -632,7 +632,7 @@ msgstr ""
 msgid "Target"
 msgstr ""
 
-#: subprojects/phyto/src/operations.zig:491
+#: subprojects/phyto/src/operations.zig:493
 msgid "The existing item will be kept."
 msgstr ""
 
@@ -644,11 +644,11 @@ msgstr ""
 msgid "The permissions could not be changed."
 msgstr ""
 
-#: subprojects/phyto/src/window.zig:1539
+#: subprojects/phyto/src/window.zig:1619
 msgid "This file is not marked as executable. It will be made executable and run as a program. Only run programs from sources you trust."
 msgstr ""
 
-#: subprojects/phyto/src/window.zig:1541
+#: subprojects/phyto/src/window.zig:1621
 msgid "This file will be run as a program. Only run programs from sources you trust."
 msgstr ""
 
@@ -656,11 +656,11 @@ msgstr ""
 msgid "This folder is empty"
 msgstr ""
 
-#: subprojects/phyto/src/window.zig:1496
+#: subprojects/phyto/src/window.zig:1576
 msgid "This is an archive. Extract its contents into the folder that contains it?"
 msgstr ""
 
-#: subprojects/phyto/src/window.zig:408
+#: subprojects/phyto/src/window.zig:417
 msgid "Trash"
 msgstr ""
 
@@ -668,15 +668,15 @@ msgstr ""
 msgid "Try a shorter name, or clear the search."
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:505 subprojects/phyto/src/platform/applications.zig:301 subprojects/phyto/src/platform/applications.zig:303 subprojects/phyto/src/platform/applications.zig:307 subprojects/phyto/src/window.zig:880
+#: subprojects/phyto/src/context_menu.zig:513 subprojects/phyto/src/platform/applications.zig:301 subprojects/phyto/src/platform/applications.zig:303 subprojects/phyto/src/platform/applications.zig:307 subprojects/phyto/src/window.zig:949
 msgid "Type"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:427
+#: subprojects/phyto/src/context_menu.zig:435
 msgid "Undo"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:403
+#: subprojects/phyto/src/context_menu.zig:406
 msgid "Unmount"
 msgstr ""
 
@@ -684,7 +684,7 @@ msgstr ""
 msgid "Video still"
 msgstr ""
 
-#: subprojects/phyto/src/context_menu.zig:501
+#: subprojects/phyto/src/context_menu.zig:509
 msgid "View"
 msgstr ""
 
@@ -696,7 +696,7 @@ msgstr ""
 msgid "When Phyto opens"
 msgstr ""
 
-#: subprojects/phyto/src/operations.zig:511
+#: subprojects/phyto/src/operations.zig:513
 msgid "Working…"
 msgstr ""
 

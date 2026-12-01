@@ -76,9 +76,10 @@ pub const Context = struct {
         return if (self.items.items.len == 1) self.items.items[0].file else self.directory;
     }
     pub fn isTrash(self: *const Context) bool {
-        const uri = self.directory.getUri();
-        defer u.glib.free(uri);
-        return std.mem.startsWith(u8, std.mem.span(uri), "trash:");
+        return fileIsTrash(self.directory);
+    }
+    pub fn targetIsTrash(self: *const Context) bool {
+        return fileIsTrash(self.target());
     }
     pub fn facts(self: *const Context, clipboard: bool, busy: bool) @import("core/context.zig").Facts {
         var f: @import("core/context.zig").Facts = .{ .kind = self.kind, .count = self.items.items.len, .all_directories = self.items.items.len > 0, .clipboard = clipboard, .trash = self.isTrash(), .busy = busy, .can_rename = true, .can_delete = true, .can_trash = true };
@@ -103,3 +104,8 @@ pub const Context = struct {
         return f;
     }
 };
+pub fn fileIsTrash(file: *gio.File) bool {
+    const uri = file.getUri();
+    defer u.glib.free(uri);
+    return std.mem.startsWith(u8, std.mem.span(uri), "trash:");
+}

@@ -188,16 +188,18 @@ pub const Operations = struct {
         defer description.deinit(a);
         description.appendSlice(a, if (kind == .trash) "Items that cannot be trashed will stay in place.\n\n" else "This cannot be undone.\n\n") catch unreachable;
         if (kind == .empty_trash) description.appendSlice(a, "All items currently in Trash will be permanently deleted.") catch unreachable;
-        for (c.items.items[0..@min(c.items.items.len, 8)]) |item| {
-            const path = item.file.getParseName();
-            defer glib.free(path);
-            description.appendSlice(a, std.mem.span(path)) catch unreachable;
-            description.append(a, '\n') catch unreachable;
-        }
-        if (c.items.items.len > 8) {
-            const count = u.format("… and {d} more items", .{c.items.items.len - 8});
-            defer a.free(count);
-            description.appendSlice(a, count) catch unreachable;
+        if (kind != .empty_trash) {
+            for (c.items.items[0..@min(c.items.items.len, 8)]) |item| {
+                const path = item.file.getParseName();
+                defer glib.free(path);
+                description.appendSlice(a, std.mem.span(path)) catch unreachable;
+                description.append(a, '\n') catch unreachable;
+            }
+            if (c.items.items.len > 8) {
+                const count = u.format("… and {d} more items", .{c.items.items.len - 8});
+                defer a.free(count);
+                description.appendSlice(a, count) catch unreachable;
+            }
         }
         description.append(a, 0) catch unreachable;
         const label = u.label(@ptrCast(description.items.ptr), null);
@@ -217,7 +219,7 @@ pub const Operations = struct {
         if (response == 1) {
             const j = engine.Job.create(self.confirm_kind);
             const c = &self.pending.?;
-            if (self.confirm_kind == .empty_trash) j.add(c.directory, null) else for (c.items.items) |item| j.add(item.file, null);
+            if (self.confirm_kind == .empty_trash) j.add(if (c.isTrash()) c.directory else c.target(), null) else for (c.items.items) |item| j.add(item.file, null);
             self.clearPending();
             self.start(j);
         } else self.clearPending();
@@ -563,7 +565,8 @@ fn reportable(j: *engine.Job) bool {
 
 /// User-facing batch label. Single items name the file; batches count top-level
 /// items. Undo/redo batches say so, matching the journal's vocabulary.
-fn summaryFor(j: *engine.Job, buf: []u8) []const u8 {    const gerund = switch (j.kind) {
+fn summaryFor(j: *engine.Job, buf: []u8) []const u8 {
+    const gerund = switch (j.kind) {
         .copy => "Copying",
         .move => "Moving",
         .restore => "Restoring",

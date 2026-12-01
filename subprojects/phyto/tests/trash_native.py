@@ -113,6 +113,16 @@ def main():
             def menu_item(label):
                 return next((w for w in probe()['widgets'] if w['label'] == label and w['menu']), None)
 
+            def menu_click(label):
+                row = menu_item(label)
+                assert row, label
+                rect = windows()[0]['geometry']
+                pointer(rect['x'] + row['x'] + row['width'] / 2, rect['y'] + row['y'] + row['height'] / 2)
+
+            def sidebar_trash_menu():
+                click('Trash', kind='label', button='right')
+                wait_for(lambda: probe()['context_open'] and probe()['context_kind'] == 'place')
+
             def trash_snapshot():
                 if not trash_root.exists():
                     return {}
@@ -126,6 +136,9 @@ def main():
             assert trash_button() is None
             passed('Empty Trash button hidden in an ordinary folder')
 
+            wait_for(lambda: probe()['trash_icon'] == 'user-trash-symbolic')
+            passed('Sidebar Trash icon starts empty')
+
             click('alpha.txt')
             key('a', 'ctrl')
             key('Delete')
@@ -134,6 +147,24 @@ def main():
             key('Return')
             wait_for(lambda: not (source / 'alpha.txt').exists() and not (source / 'beta.txt').exists())
             wait_for(lambda: not probe()['busy'])
+            wait_for(lambda: probe()['trash_icon'] == 'phyto-trash-full-symbolic')
+            capture('sidebar-trash-full')
+            passed('Sidebar Trash icon fills when items are trashed')
+
+            sidebar_trash_menu()
+            wait_for(lambda: (menu_item('Empty Trash…') or {}).get('sensitive'))
+            before = trash_snapshot()
+            assert len(list((trash_root / 'files').iterdir())) == 2
+            menu_click('Empty Trash…')
+            dialog_open('Empty Trash?')
+            labels = [w['label'] for w in probe()['operation_dialog_widgets']]
+            assert 'Cancel' in labels and 'Delete permanently' in labels
+            assert 'Trash' not in labels
+            key('Return')
+            dialog_closed('Empty Trash?')
+            assert trash_snapshot() == before
+            passed('Sidebar Trash menu offers Empty Trash; Cancel keeps every entry intact')
+
             navigate('trash:///')
             wait_for(lambda: probe()['count'] == 2)
             button = trash_button()
@@ -156,7 +187,7 @@ def main():
             passed('Per-item Trash actions are unchanged')
 
             for _ in range(80):
-                if probe()['focus_name'] == 'Empty Trash':
+                if probe()['focus_empty_trash']:
                     break
                 key('Tab')
             else:
@@ -208,6 +239,13 @@ def main():
             capture('trash-emptied')
             passed('Confirmed empty deletes the whole Trash regardless of selection, never outside files, and refreshes the view')
 
+            wait_for(lambda: probe()['trash_icon'] == 'user-trash-symbolic')
+            sidebar_trash_menu()
+            item = menu_item('Empty Trash…')
+            assert item and not item['sensitive']
+            key('Escape')
+            passed('Sidebar icon empties and its Empty Trash command disables after emptying')
+
             background_menu()
             item = menu_item('Empty Trash…')
             assert item and not item['sensitive']
@@ -215,12 +253,12 @@ def main():
             passed('Button and background command disabled while Trash is empty')
 
             key('t', 'ctrl')
-            wait_for(lambda: not probe()['loading'])
+            wait_for(lambda: probe()['tabs'][0] == 2 and not probe()['loading'])
             assert trash_button() and trash_button()['sensitive'] is False
             navigate(source)
             assert trash_button() is None
             key('w', 'ctrl')
-            wait_for(lambda: not probe()['loading'] and probe()['uri'].startswith('trash:'))
+            wait_for(lambda: probe()['tabs'][0] == 1 and not probe()['loading'] and probe()['uri'].startswith('trash:'))
             assert trash_button() is not None
             passed('Visibility follows the selected tab')
 
@@ -247,6 +285,15 @@ def main():
         report['status'] = 'passed'
     except Exception as e:
         report.update(status='failed', error=str(e))
+        try:
+            print('APP TAIL', json.dumps(app.lines[-30:]), flush=True)
+            print('APP POLL', app.proc.poll(), flush=True)
+        except Exception as diag:
+            print('APP TAIL FAIL', repr(diag), flush=True)
+        try:
+            print('WINDOWS', json.dumps(ipc.state()), flush=True)
+        except Exception as diag:
+            print('WINDOWS FAIL', repr(diag), flush=True)
         raise
     finally:
         (output / 'results.json').write_text(json.dumps(report, indent=2) + '\n')
