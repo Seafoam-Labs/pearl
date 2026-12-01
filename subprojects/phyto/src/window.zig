@@ -54,6 +54,8 @@ pub const Window = struct {
     details_key: ?[:0]u8 = null,
     details_measure_cancel: ?*gio.Cancellable = null,
     details_monitor: ?*gio.FileMonitor = null,
+    trash_monitor: ?*gio.FileMonitor = null,
+    trash_update_id: c_uint = 0,
     width: c_int = 1180,
     closed: bool = false,
     syncing: bool = false,
@@ -269,6 +271,11 @@ pub const Window = struct {
         menu.unref();
         self.fillPlaces(sidebar_box);
         self.fillPlaces(popup_places);
+        const trash = gio.File.newForUri("trash:///");
+        defer trash.unref();
+        self.trash_monitor = trash.monitorDirectory(.{}, null, null);
+        if (self.trash_monitor) |m| _ = gio.FileMonitor.signals.changed.connect(m, *Window, trashChanged, self, .{});
+        self.updateTrashIcon();
         _ = gtk.Entry.signals.activate.connect(path, *Window, pathEntered, self, .{});
         _ = gtk.SearchEntry.signals.search_changed.connect(search, *Window, searchChanged, self, .{});
         _ = gtk.SearchEntry.signals.stop_search.connect(search, *Window, stopSearch, self, .{});
@@ -373,13 +380,15 @@ pub const Window = struct {
         const button = gtk.Button.new();
         button.as(gtk.Widget).addCssClass("place");
         const row = u.box(.horizontal, 12, null);
-        row.append(u.image(symbol, 18).as(gtk.Widget));
+        const icon = u.image(symbol, 18);
+        row.append(icon.as(gtk.Widget));
         const caption = u.label(title, null);
         caption.as(gtk.Widget).setHexpand(1);
         row.append(caption.as(gtk.Widget));
         button.setChild(row.as(gtk.Widget));
         file.ref();
         button.as(object.Object).setDataFull("phyto-file", file, unrefFile);
+        if (@import("context.zig").fileIsTrash(file)) button.as(object.Object).setData("phyto-trash-icon", icon);
         _ = gtk.Button.signals.clicked.connect(button, *Window, placeClicked, self, .{});
         const right = gtk.GestureClick.new();
         right.as(gtk.GestureSingle).setButton(3);
@@ -540,6 +549,65 @@ pub const Window = struct {
     fn volumesChanged(_: *gio.VolumeMonitor, _: *object.Object, self: *Window) callconv(.c) void {
         if (!self.closed) self.refreshPlaces();
     }
+    fn trashChanged(_: *gio.FileMonitor, _: *gio.File, _: ?*gio.File, _: gio.FileMonitorEvent, self: *Window) callconv(.c) void {
+        // Emptying or restoring fires one event per entry; coalesce them into
+        // a single item-count query per main-loop iteration.
+        if (!self.closed and self.trash_update_id == 0) self.trash_update_id = glib.idleAdd(trashUpdateIdle, self);
+    }
+    fn trashUpdateIdle(data: ?*anyopaque) callconv(.c) c_int {
+        const self: *Window = @ptrCast(@alignCast(data.?));
+        self.trash_update_id = 0;
+        if (!self.closed) self.updateTrashIcon();
+        return 0;
+    }
+    fn updateTrashIcon(self: *Window) void {
+        const trash = gio.File.newForUri("trash:///");
+        defer trash.unref();
+        self.app.as(gio.Application).hold();
+        trash.queryInfoAsync("trash::item-count", .{}, 0, self.background_cancel, trashQueried, self);
+    }
+    /// Papirus and Adwaita both draw the "full" trash can with a closed lid;
+    /// ship an open-top can with visible rubbish through the user's hicolor
+    /// fallback theme so symbolic recoloring still applies.
+    pub fn installTrashIcon() void {
+        const dir_path = u.format("{s}/icons/hicolor/scalable/status", .{glib.getUserDataDir()});
+        defer a.free(dir_path);
+        const dir = gio.File.newForPath(dir_path);
+        defer dir.unref();
+        var err: ?*glib.Error = null;
+        if (dir.makeDirectoryWithParents(null, &err) == 0) {
+            // An existing directory is fine; anything else fails the write below.
+            if (err) |e| e.free();
+        }
+        const path = u.format("{s}/phyto-trash-full-symbolic.svg", .{dir_path});
+        defer a.free(path);
+        const file = gio.File.newForPath(path);
+        defer file.unref();
+        const data = @embedFile("trash_full_icon");
+        _ = file.replaceContents(data.ptr, data.len, null, 0, .{}, null, null, null);
+    }
+    fn trashQueried(source: ?*object.Object, result: *gio.AsyncResult, data: ?*anyopaque) callconv(.c) void {
+        const self: *Window = @ptrCast(@alignCast(data.?));
+        defer self.app.as(gio.Application).release();
+        const file: *gio.File = @ptrCast(source.?);
+        var err: ?*glib.Error = null;
+        const info = file.queryInfoFinish(result, &err);
+        defer if (err) |e| e.free();
+        defer if (info) |i| i.unref();
+        if (self.closed) return;
+        const full = if (info) |i| i.getAttributeUint32("trash::item-count") > 0 else false;
+        const symbol: [*:0]const u8 = if (full) "phyto-trash-full-symbolic" else "user-trash-symbolic";
+        const containers = [_]*gtk.Box{ self.sidebar_content, self.popup_content };
+        for (containers) |container| {
+            var child = container.as(gtk.Widget).getFirstChild();
+            while (child) |w| : (child = w.getNextSibling()) {
+                if (w.as(object.Object).getData("phyto-trash-icon")) |raw| {
+                    const icon: *gtk.Image = @ptrCast(@alignCast(raw));
+                    icon.setFromIconName(symbol);
+                }
+            }
+        }
+    }
     fn unrefObject(data: ?*anyopaque) callconv(.c) void {
         const obj: *object.Object = @ptrCast(@alignCast(data.?));
         obj.unref();
@@ -551,6 +619,7 @@ pub const Window = struct {
         self.fillPlaces(self.sidebar_content);
         u.clear(self.popup_content);
         self.fillPlaces(self.popup_content);
+        self.updateTrashIcon();
         self.queueUpdate();
         if (self.preferences.save_error) self.message(@import("i18n").dtr("phyto", "Preferences were not saved"), "The preferences file could not be written. Check the configuration directory permissions.");
     }
@@ -1382,6 +1451,7 @@ pub const Window = struct {
             .thumbnails_enabled = self.preferences.thumbnails,
             .details_preview_enabled = self.preferences.preview_details,
             .focus_name = if (self.window.getFocus()) |f| std.mem.span(f.getName()) else "none",
+            .focus_empty_trash = if (self.window.getFocus()) |f| f == self.empty_trash_button.as(gtk.Widget) else false,
             .uri = t.uri,
             .title = t.title,
             .query = t.query,
@@ -1410,6 +1480,16 @@ pub const Window = struct {
             .height = self.window.as(gtk.Widget).getHeight(),
             .details = self.details.as(gtk.Widget).getVisible() != 0,
             .sidebar = self.sidebar.as(gtk.Widget).getVisible() != 0,
+            .trash_icon = blk: {
+                var place_child = self.sidebar_content.as(gtk.Widget).getFirstChild();
+                while (place_child) |w| : (place_child = w.getNextSibling()) {
+                    if (w.as(object.Object).getData("phyto-trash-icon")) |raw| {
+                        const icon: *gtk.Image = @ptrCast(@alignCast(raw));
+                        break :blk if (icon.getIconName()) |n| std.mem.span(n) else "";
+                    }
+                }
+                break :blk "";
+            },
             .widgets = widgets.items,
             .write_capable = if (t.directory_info) |i| i.getAttributeBoolean("access::can-write") != 0 else false,
             .operation_result = self.operations.result,
@@ -1617,6 +1697,15 @@ pub const Window = struct {
             _ = m.cancel();
             m.unref();
             self.details_monitor = null;
+        }
+        if (self.trash_monitor) |m| {
+            _ = m.cancel();
+            m.unref();
+            self.trash_monitor = null;
+        }
+        if (self.trash_update_id != 0) {
+            _ = glib.Source.remove(self.trash_update_id);
+            self.trash_update_id = 0;
         }
         for (self.volume_signals) |signal| object.signalHandlerDisconnect(self.volume_monitor.as(object.Object), signal);
         self.closed = true;

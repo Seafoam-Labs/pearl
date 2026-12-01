@@ -103,6 +103,9 @@ pub fn main(init: std.process.Init) void {
     }
     initial = if (location) |path| gio.File.newForCommandlineArg(path) else gio.File.newForPath(glib.getHomeDir());
     defer initial.?.unref();
+    // GTK scans icon directories once at init; the custom full-trash icon
+    // must exist before the first lookup.
+    Window.installTrashIcon();
     // Separate instances cannot route an activation into another display/session.
     const app = gtk.Application.new("org.aqueous.Phyto", .{ .non_unique = true });
     defer app.unref();
