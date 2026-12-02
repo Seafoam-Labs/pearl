@@ -538,7 +538,7 @@ msgstr ""
 msgid "Appearance: font synchronization"
 msgstr ""
 
-#: src/desktop/apps.zig:39 src/desktop/notifications.zig:145
+#: src/desktop/apps.zig:41 src/desktop/notifications.zig:145
 msgid "Application"
 msgstr ""
 

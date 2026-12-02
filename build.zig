@@ -1043,6 +1043,12 @@ pub fn build(b: *std.Build) void {
     dock.addArtifactArg(ctl);
     dock.addPassthruArgs();
     b.step("test-dock-islands", "Verify T15 dock and island layouts in private Aqueous").dependOn(&dock.step);
+    const dock_runtime_icons = b.addSystemCommand(&.{ "python3", "tests/integration/test_dock_runtime_icons.py", "--pearl" });
+    dock_runtime_icons.addArtifactArg(integration_app);
+    dock_runtime_icons.addArg("--ctl");
+    dock_runtime_icons.addArtifactArg(ctl);
+    dock_runtime_icons.addPassthruArgs();
+    b.step("test-dock-runtime-icons", "Verify dock icons for apps installed mid-session resolve after catalog refresh").dependOn(&dock_runtime_icons.step);
     const desktop_overrides = b.addSystemCommand(&.{ "python3", "tests/integration/test_desktop_overrides.py", "--pearl" });
     desktop_overrides.addArtifactArg(integration_app);
     desktop_overrides.addArg("--ctl");
