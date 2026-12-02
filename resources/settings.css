@@ -1,9 +1,11 @@
 .settings-window.$scope { background: var(--pearl-container); color: var(--pearl-text); }
 .settings-window.$scope .settings-shell { background: var(--pearl-low); }
-/* The Pearl mark follows the palette accent instead of a fixed lavender. */
 .settings-window.$scope .settings-pearl { color: var(--pearl-primary); }
 .settings-window.$scope .settings-content { background: var(--pearl-container); border: 1px solid alpha(var(--pearl-outline), 0.25); }
 .settings-window.$scope .settings-group { color: var(--pearl-secondary); }
+.settings-window.$scope .settings-nav .settings-nav-search { background: var(--pearl-high); color: var(--pearl-text); }
+.settings-window.$scope .settings-nav .settings-nav-search:focus-within { border-color: var(--pearl-primary); }
+.settings-window.$scope .settings-nav .settings-nav-search > image { color: var(--pearl-secondary); }
 .settings-window.$scope button.settings-nav-item { background: transparent; color: var(--pearl-text); }
 .settings-window.$scope button.settings-nav-item:hover { background: var(--pearl-high); }
 .settings-window.$scope button.settings-nav-item:checked { background: var(--pearl-primary-container); color: var(--pearl-primary); }
@@ -42,8 +44,13 @@
 .settings-window.$scope .aqueous-mode:checked { background: var(--pearl-primary-container); border-color: var(--pearl-primary); }
 .settings-window.$scope .appearance-mode:focus-visible, .settings-window.$scope .assistant-mode:focus-visible,
 .settings-window.$scope .aqueous-mode:focus-visible, .settings-window.$scope .power-mode:focus-visible { outline-color: var(--pearl-primary); }
-/* Disclosure toggles open a section; they are not a selection. Open or
-   closed, they keep the card surface and text color, like GtkExpander. */
+.settings-window.$scope button.settings-nav-item image,
+.settings-window.$scope button.settings-category image { color: var(--pearl-primary); }
+.settings-window.$scope button.settings-category image.settings-chevron { color: var(--pearl-secondary); }
+.settings-window.$scope .settings-hero { background: mix(var(--pearl-high), var(--pearl-primary-container), 0.55); }
+.settings-window.$scope .settings-hero .power-percentage { color: var(--pearl-primary); }
+.settings-window.$scope button.link, .settings-window.$scope button.link label { color: var(--pearl-primary); }
+/* Disclosure toggles are not a selection. */
 .settings-window.$scope .settings-content button.settings-disclosure-toggle,
 .settings-window.$scope .settings-content button.settings-disclosure-toggle:checked { background: transparent; color: var(--pearl-text); }
 .settings-window.$scope .settings-content button.settings-disclosure-toggle:hover { background: alpha(var(--pearl-outline), 0.08); }

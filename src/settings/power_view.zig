@@ -92,6 +92,7 @@ pub const View = struct {
         const root = w.column(16);
         root.as(gtk.Widget).addCssClass("power-view");
         const battery = card();
+        battery.as(gtk.Widget).addCssClass("settings-hero");
         const percentage = w.label("", "power-percentage");
         const charge = w.label("", "settings-row-title");
         const estimate = w.label("", "pearl-secondary");

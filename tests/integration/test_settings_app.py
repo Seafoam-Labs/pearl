@@ -248,6 +248,13 @@ def main():
             checks['ordinary-minimize-maximize-reactivation-and-escape'] = True
             # Real sidebar pointer and keyboard input, with distinct selection.
             request(s, ipc, page='appearance')
+            # Selecting a page can scroll the sidebar to reveal it after the
+            # next layout; click only once the link positions have settled.
+            def settled_links():
+                first = [l['bounds'] for l in probe(s, ipc)['links']]
+                time.sleep(.2)
+                return first == [l['bounds'] for l in probe(s, ipc)['links']]
+            wait_for(settled_links)
             v = probe(s, ipc)
             sound = next(link for link in v['links'] if link['page'] == 'sound')
             click_widget(s, ipc, sound['bounds'])

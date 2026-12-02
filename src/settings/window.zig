@@ -591,7 +591,8 @@ pub const Window = struct {
         list.append(empty.as(gtk.Widget));
         const scroll = gtk.ScrolledWindow.new();
         scroll.setPolicy(.never, .automatic);
-        scroll.setOverlayScrolling(0);
+        // The list keeps a right gutter so the overlay bar sits beside the rows.
+        list.as(gtk.Widget).addCssClass("settings-nav-list");
         scroll.setPropagateNaturalHeight(0);
         scroll.as(gtk.Widget).setVexpand(1);
         scroll.setChild(list.as(gtk.Widget));
@@ -604,6 +605,9 @@ pub const Window = struct {
         brand.as(gtk.Widget).setValign(.center);
         const pearl = w.label(@import("i18n").dtr("pearl", "●"), "settings-pearl");
         pearl.as(gtk.Widget).setHexpand(0);
+        // 20 px, the width of the navigation icons below.
+        pearl.setXalign(0.5);
+        pearl.as(gtk.Widget).setSizeRequest(20, -1);
         brand.append(pearl.as(gtk.Widget));
         const brand_name = w.label(@import("i18n").dtr("pearl", "Pearl Settings"), "settings-brand");
         brand_name.as(gtk.Widget).setHexpand(0);
@@ -874,7 +878,9 @@ pub const Window = struct {
                 detail.setMaxWidthChars(32);
                 texts.append(detail.as(gtk.Widget));
                 row.append(texts.as(gtk.Widget));
-                row.append(gtk.Image.newFromIconName("pan-end-symbolic").as(gtk.Widget));
+                const chevron = gtk.Image.newFromIconName("pan-end-symbolic");
+                chevron.as(gtk.Widget).addCssClass("settings-chevron");
+                row.append(chevron.as(gtk.Widget));
                 button.setChild(row.as(gtk.Widget));
                 const link = self.arena.allocator().create(CategoryLink) catch unreachable;
                 link.* = .{ .owner = self, .target = entry.target, .button = button };

@@ -34,6 +34,7 @@ pub const View = struct {
         const header = w.column(12);
         header.as(gtk.Widget).addCssClass("settings-card");
         header.as(gtk.Widget).addCssClass("about-header");
+        header.as(gtk.Widget).addCssClass("settings-hero");
         const row = w.row(20);
         row.append(logo(alloc, id));
         const texts = w.column(6);
