@@ -250,7 +250,7 @@ pub const View = struct {
             if (total == 0) main.append(w.label(if (kind == .sink) @import("i18n").dtr("pearl", "Connect speakers or headphones to play sound.") else @import("i18n").dtr("pearl", "Connect a microphone to record sound."), "pearl-secondary").as(gtk.Widget));
             const others = total - @as(usize, if (default != null) 1 else 0);
             if (others > 0) {
-                const expander = gtk.Expander.new(try std.fmt.allocPrintSentinel(alloc, "{s} ({d})", .{ if (kind == .sink) "Other output devices" else "Other input devices", others }, 0));
+                const expander = w.expander(try std.fmt.allocPrintSentinel(alloc, "{s} ({d})", .{ if (kind == .sink) "Other output devices" else "Other input devices", others }, 0));
                 const list = w.column(16);
                 expander.setChild(list.as(gtk.Widget));
                 expander.setExpanded(@intFromBool(expanded[section] or default == null));

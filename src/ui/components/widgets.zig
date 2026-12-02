@@ -31,17 +31,20 @@ pub fn name(widget: *gtk.Widget, text: [*:0]const u8) void {
 /// The expander's arrow is an internal widget that no stylesheet selector
 /// reaches in this GTK build: type selectors on `expander` never match, and
 /// the icon node takes no positional rule. Tag it so CSS can style it.
-pub fn tagExpanderArrow(expander: *gtk.Expander, css_class: [*:0]const u8) void {
-    const title = expander.as(gtk.Widget).getFirstChild() orelse return;
+pub fn expander(title: ?[*:0]const u8) *gtk.Expander {
+    const result = gtk.Expander.new(title);
+    tagExpanderArrow(result, "settings-section-arrow");
+    return result;
+}
+pub fn tagExpanderArrow(target: *gtk.Expander, css_class: [*:0]const u8) void {
+    const title = target.as(gtk.Widget).getFirstChild() orelse return;
     const inner = title.getFirstChild() orelse return;
     const arrow = inner.getFirstChild() orelse return;
     arrow.addCssClass(css_class);
-    // Settings rows disclose with a trailing chevron. Packing follows each
-    // widget's own direction and children do not inherit it, so reversing only
-    // this box moves the arrow to the end without mirroring the heading.
+    // Reversing only this box moves the arrow to the end; children keep their direction.
     inner.setDirection(.rtl);
     // A plain-text title must fill the row so it stays at the start.
-    if (expander.getLabelWidget()) |title_widget| {
+    if (target.getLabelWidget()) |title_widget| {
         title_widget.setHexpand(1);
         if (gobject.ext.cast(gtk.Label, title_widget)) |text| text.setXalign(0);
     }

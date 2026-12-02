@@ -35,8 +35,7 @@ pub const View = struct {
     pub fn create(host: *gtk.Box, context: *anyopaque, send: *const fn (*anyopaque, cmd.Request) anyerror!void) !*View {
         const self = try a.create(View);
         self.* = .{ .root = w.column(10), .context = context, .send = send, .slug = gtk.Entry.new(), .title = gtk.Entry.new(), .variant = gtk.DropDown.newFromStrings(@ptrCast(&[_:null]?[*:0]const u8{ @import("i18n").dtr("pearl", "Dark"), @import("i18n").dtr("pearl", "Light") })), .colors = .{ gtk.Entry.new(), gtk.Entry.new(), gtk.Entry.new() }, .buffer = gtk.TextBuffer.new(null), .status = w.label(@import("i18n").dtr("pearl", "Create a palette or choose Edit colors on a local palette."), "pearl-secondary"), .details = w.label("", "pearl-secondary"), .provider = gtk.CssProvider.new(), .import_path = gtk.Entry.new(), .output = gtk.Entry.new(), .metadata = gtk.Entry.new() };
-        const expander = gtk.Expander.new("Create and edit palettes");
-        w.tagExpanderArrow(expander, "settings-section-arrow");
+        const expander = w.expander("Create and edit palettes");
         expander.setChild(self.root.as(gtk.Widget));
         host.append(expander.as(gtk.Widget));
         self.root.append(w.label(@import("i18n").dtr("pearl", "Save writes this palette file. Saved edits to an active local palette apply live. Select a new palette in the list, then Apply & save."), "pearl-secondary").as(gtk.Widget));
@@ -67,8 +66,7 @@ pub const View = struct {
             self.root.append(entry.as(gtk.Widget));
             _ = gtk.Editable.signals.changed.connect(entry.as(gtk.Editable), *View, coreChanged, self, .{});
         }
-        const advanced = gtk.Expander.new("Advanced colors and terminal palette · JSON");
-        w.tagExpanderArrow(advanced, "settings-section-arrow");
+        const advanced = w.expander("Advanced colors and terminal palette · JSON");
         for (self.colors, [_][]const u8{ "surface", "on_surface", "primary" }) |entry_, role| try self.addControl(role, entry_.as(gtk.Widget));
         const editor = gtk.TextView.newWithBuffer(self.buffer);
         editor.setMonospace(1);
@@ -98,8 +96,7 @@ pub const View = struct {
         sample.append(sample_entry.as(gtk.Widget));
         sample.append(w.label(@import("i18n").dtr("pearl", "Example error message"), "pearl-error").as(gtk.Widget));
         self.root.append(sample.as(gtk.Widget));
-        const imports = gtk.Expander.new("Import and export");
-        w.tagExpanderArrow(imports, "settings-section-arrow");
+        const imports = w.expander("Import and export");
         const box = w.column(8);
         imports.setChild(box.as(gtk.Widget));
         self.root.append(imports.as(gtk.Widget));

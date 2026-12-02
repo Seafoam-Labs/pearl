@@ -22,10 +22,9 @@ pub const View = struct {
     pub fn create(parent: *gtk.Box, editor: *Editor) !*View {
         const self = try a.create(View);
         const title = @import("i18n").dtr("pearl", "Application launchers");
-        const expander = gtk.Expander.new(null);
+        const expander = widgets.expander(null);
         expander.as(gtk.Widget).addCssClass("settings-card");
         expander.as(gtk.Widget).addCssClass("settings-section");
-        widgets.tagExpanderArrow(expander, "settings-section-arrow");
         const heading = widgets.column(5);
         heading.as(gtk.Widget).addCssClass("settings-section-heading");
         heading.append(widgets.label(title, "pearl-section-title").as(gtk.Widget));

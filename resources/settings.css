@@ -17,34 +17,40 @@
 /* Controls inside cards share one tonal field. The base button fill is var(--pearl-high),
    the card color itself, so without this, card buttons read as plain labels.
    Icon-only and flat buttons stay quiet; selected and primary keep their roles. */
-.settings-window.$scope .settings-card button:not(:checked):not(.pearl-primary):not(.image-button):not(.flat),
-.settings-window.$scope .settings-card entry,
-.settings-window.$scope .settings-card spinbutton,
-.settings-window.$scope .settings-card dropdown > button { background: mix(var(--pearl-high), var(--pearl-outline), 0.1); border: 1px solid alpha(var(--pearl-outline), 0.15); }
-.settings-window.$scope .settings-card button:hover:not(:checked):not(.pearl-primary):not(.image-button):not(.flat),
-.settings-window.$scope .settings-card dropdown > button:hover { background: mix(var(--pearl-high), var(--pearl-outline), 0.18); }
-.settings-window.$scope .settings-card button:active:not(:checked):not(.pearl-primary):not(.image-button):not(.flat) { background: mix(var(--pearl-high), var(--pearl-outline), 0.26); }
-.settings-window.$scope .settings-card button:disabled:not(:checked) { background: transparent; color: var(--pearl-secondary); border-color: alpha(var(--pearl-outline), 0.15); }
-.settings-window.$scope .settings-card spinbutton button,
-.settings-window.$scope .settings-card spinbutton button:disabled { background: transparent; border-color: transparent; }
-.settings-window.$scope .settings-card spinbutton button:hover { background: alpha(var(--pearl-outline), 0.16); }
-.settings-window.$scope .settings-card entry:focus-within, .settings-window.$scope .settings-card spinbutton:focus-within { border-color: var(--pearl-primary); }
+.settings-window.$scope .settings-card button:not(:checked):not(.pearl-primary):not(.image-button):not(.flat):not(.settings-swatch), .settings-window.$scope .power-card button:not(:checked):not(.pearl-primary):not(.image-button):not(.flat):not(.settings-swatch), .settings-window.$scope .sound-card button:not(:checked):not(.pearl-primary):not(.image-button):not(.flat):not(.settings-swatch),
+.settings-window.$scope .settings-card entry, .settings-window.$scope .power-card entry, .settings-window.$scope .sound-card entry,
+.settings-window.$scope .settings-card spinbutton, .settings-window.$scope .power-card spinbutton, .settings-window.$scope .sound-card spinbutton,
+.settings-window.$scope .settings-card dropdown > button, .settings-window.$scope .power-card dropdown > button, .settings-window.$scope .sound-card dropdown > button { background: mix(var(--pearl-high), var(--pearl-outline), 0.1); border: 1px solid alpha(var(--pearl-outline), 0.15); }
+.settings-window.$scope .settings-card dropdown > button:checked, .settings-window.$scope .power-card dropdown > button:checked, .settings-window.$scope .sound-card dropdown > button:checked { color: var(--pearl-text); }
+.settings-window.$scope .settings-card button:hover:not(:checked):not(.pearl-primary):not(.image-button):not(.flat), .settings-window.$scope .power-card button:hover:not(:checked):not(.pearl-primary):not(.image-button):not(.flat), .settings-window.$scope .sound-card button:hover:not(:checked):not(.pearl-primary):not(.image-button):not(.flat),
+.settings-window.$scope .settings-card dropdown > button:hover, .settings-window.$scope .power-card dropdown > button:hover, .settings-window.$scope .sound-card dropdown > button:hover { background: mix(var(--pearl-high), var(--pearl-outline), 0.18); }
+.settings-window.$scope .settings-card button:active:not(:checked):not(.pearl-primary):not(.image-button):not(.flat):not(.settings-swatch), .settings-window.$scope .power-card button:active:not(:checked):not(.pearl-primary):not(.image-button):not(.flat):not(.settings-swatch), .settings-window.$scope .sound-card button:active:not(:checked):not(.pearl-primary):not(.image-button):not(.flat):not(.settings-swatch) { background: mix(var(--pearl-high), var(--pearl-outline), 0.26); }
+.settings-window.$scope .settings-card button:disabled:not(:checked), .settings-window.$scope .power-card button:disabled:not(:checked), .settings-window.$scope .sound-card button:disabled:not(:checked) { background: transparent; color: var(--pearl-secondary); border-color: alpha(var(--pearl-outline), 0.15); }
+.settings-window.$scope .settings-card spinbutton button, .settings-window.$scope .power-card spinbutton button, .settings-window.$scope .sound-card spinbutton button,
+.settings-window.$scope .settings-card spinbutton button:disabled, .settings-window.$scope .power-card spinbutton button:disabled, .settings-window.$scope .sound-card spinbutton button:disabled { background: transparent; border-color: transparent; }
+.settings-window.$scope .settings-card spinbutton button:hover, .settings-window.$scope .power-card spinbutton button:hover, .settings-window.$scope .sound-card spinbutton button:hover { background: alpha(var(--pearl-outline), 0.16); }
+.settings-window.$scope .settings-card entry:focus-within, .settings-window.$scope .power-card entry:focus-within, .settings-window.$scope .sound-card entry:focus-within, .settings-window.$scope .settings-card spinbutton:focus-within, .settings-window.$scope .power-card spinbutton:focus-within, .settings-window.$scope .sound-card spinbutton:focus-within { border-color: var(--pearl-primary); }
 .settings-window.$scope .plugins-scene { background: linear-gradient(145deg, var(--pearl-primary-container), mix(var(--pearl-primary-container), var(--pearl-primary), 0.45)); }
 .settings-window.$scope .plugins-mini-surface, .settings-window.$scope .plugins-mini-window { background: var(--pearl-low); color: var(--pearl-text); }
 .settings-window.$scope .plugins-mini-selection { background: var(--pearl-primary); color: var(--pearl-on-primary); }
 .settings-window.$scope .network-card { background: var(--pearl-high); border-radius: 14px; padding: 16px; }
 .settings-window.$scope .sound-card { background: var(--pearl-high); }
 .settings-window.$scope .power-card { background: var(--pearl-high); }
-.settings-window.$scope .power-mode { background: var(--pearl-high); }
 .settings-window.$scope .power-selected { background: var(--pearl-primary-container); border-color: var(--pearl-primary); }
-.settings-window.$scope .appearance-mode:checked { background: var(--pearl-primary-container); border-color: var(--pearl-primary); }
-.settings-window.$scope .appearance-mode radio { background: var(--pearl-high); border-color: var(--pearl-outline); }
-.settings-window.$scope .appearance-mode radio:checked { background: var(--pearl-primary); }
-.settings-window.$scope .appearance-mode:focus-visible { outline-color: var(--pearl-primary); }
-.settings-window.$scope .assistant-mode:checked { background: var(--pearl-primary-container); border-color: var(--pearl-primary); }
-.settings-window.$scope .assistant-mode radio { background: var(--pearl-high); border-color: var(--pearl-outline); }
-.settings-window.$scope .assistant-mode radio:checked { background: var(--pearl-primary); }
-.settings-window.$scope .assistant-mode:focus-visible { outline-color: var(--pearl-primary); }
+.settings-window.$scope .appearance-mode:checked, .settings-window.$scope .assistant-mode:checked,
+.settings-window.$scope .aqueous-mode:checked { background: var(--pearl-primary-container); border-color: var(--pearl-primary); }
+.settings-window.$scope .appearance-mode:focus-visible, .settings-window.$scope .assistant-mode:focus-visible,
+.settings-window.$scope .aqueous-mode:focus-visible, .settings-window.$scope .power-mode:focus-visible { outline-color: var(--pearl-primary); }
+/* Disclosure toggles open a section; they are not a selection. Open or
+   closed, they keep the card surface and text color, like GtkExpander. */
+.settings-window.$scope .settings-content button.settings-disclosure-toggle,
+.settings-window.$scope .settings-content button.settings-disclosure-toggle:checked { background: transparent; color: var(--pearl-text); }
+.settings-window.$scope .settings-content button.settings-disclosure-toggle:hover { background: alpha(var(--pearl-outline), 0.08); }
+.settings-window.$scope .settings-content button.settings-disclosure-toggle:checked .pearl-secondary { color: var(--pearl-secondary); }
+.settings-window.$scope check, .settings-window.$scope radio { background: var(--pearl-high); border: 1px solid var(--pearl-outline); color: transparent; }
+.settings-window.$scope check:checked, .settings-window.$scope radio:checked,
+.settings-window.$scope check:indeterminate { background: var(--pearl-primary); border-color: var(--pearl-primary); color: var(--pearl-on-primary); }
+.settings-window.$scope check:focus-visible, .settings-window.$scope radio:focus-visible { outline: 2px solid var(--pearl-primary); outline-offset: 2px; }
 /* Mode tiles fill with var(--pearl-primary-container), so their text takes the container
    contrast roles; the base checked rule only owns var(--pearl-primary) fills. */
 .settings-window.$scope button.appearance-mode:checked:not(:disabled), .settings-window.$scope button.assistant-mode:checked:not(:disabled) { color: var(--pearl-on-container); }
@@ -54,8 +60,6 @@
 .settings-window.$scope .power-chart { color: var(--pearl-primary); }
 .settings-window.$scope .power-battery-icon block.filled { background: var(--pearl-primary); }
 .settings-window.$scope .power-battery-icon block.empty { background: mix(var(--pearl-high), var(--pearl-outline), 0.25); }
-.settings-window.$scope .power-mode radio { background: var(--pearl-high); border-color: var(--pearl-outline); }
-.settings-window.$scope .power-mode radio:checked { background: var(--pearl-primary); }
 .settings-window.$scope .power-view scale trough { background: mix(var(--pearl-high), var(--pearl-outline), 0.35); }
 .settings-window.$scope .sound-view scale trough { background: mix(var(--pearl-high), var(--pearl-outline), 0.35); }
 .settings-window.$scope .sound-view menubutton > button, .settings-window.$scope .sound-view .sound-mute { background: mix(var(--pearl-high), var(--pearl-outline), 0.12); }

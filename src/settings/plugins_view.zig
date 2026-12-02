@@ -165,7 +165,7 @@ pub const View = struct {
         controls.insert(previous.as(gtk.Widget), -1);
         const next = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Next page"));
         controls.insert(next.as(gtk.Widget), -1);
-        const discovery_section = gtk.Expander.new("Plugin discovery");
+        const discovery_section = w.expander("Plugin discovery");
         discovery_section.as(gtk.Widget).addCssClass("settings-card");
         discovery_section.as(gtk.Widget).addCssClass("plugins-discovery");
         const discovery = w.label("", "pearl-secondary");
@@ -414,6 +414,7 @@ pub const View = struct {
         const expand = gtk.ToggleButton.newWithLabel("Settings and placement");
         config.as(gtk.Widget).setSensitive(@intFromBool(info.installed));
         expand.as(gtk.Widget).addCssClass("plugins-expand");
+        expand.as(gtk.Widget).addCssClass("settings-disclosure-toggle");
         const mode = gtk.DropDown.newFromStrings(@ptrCast(&[_:null]?[*:0]const u8{ @import("i18n").dtr("pearl", "Bar"), @import("i18n").dtr("pearl", "Desktop overlay") }));
         field(placement, @import("i18n").dtr("pearl", "Placement"), mode.as(gtk.Widget));
         const overlay = toggle(placement, @import("i18n").dtr("pearl", "Allow desktop overlay"));
@@ -421,6 +422,7 @@ pub const View = struct {
         placement.append(placement_details.as(gtk.Widget));
         const diagnostic_expander = gtk.ToggleButton.newWithLabel("Package details and diagnostics");
         diagnostic_expander.as(gtk.Widget).addCssClass("plugins-expand");
+        diagnostic_expander.as(gtk.Widget).addCssClass("settings-disclosure-toggle");
         const diagnostic_details = gtk.Revealer.new();
         diagnostic_details.as(gtk.Widget).addCssClass("plugins-diagnostics");
         const diagnostics = w.label("", "pearl-secondary");

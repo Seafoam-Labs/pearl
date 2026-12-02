@@ -83,10 +83,9 @@ pub const View = struct {
         help.setWrap(1);
         host.append(help.as(gtk.Widget));
         const test_title = @import("i18n").dtr("pearl", "Test filters");
-        const expander = gtk.Expander.new(null);
+        const expander = w.expander(null);
         expander.as(gtk.Widget).addCssClass("settings-card");
         expander.as(gtk.Widget).addCssClass("settings-section");
-        w.tagExpanderArrow(expander, "settings-section-arrow");
         const expander_heading = w.column(5);
         expander_heading.as(gtk.Widget).addCssClass("settings-section-heading");
         expander_heading.append(w.label(test_title, "pearl-section-title").as(gtk.Widget));

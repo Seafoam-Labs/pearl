@@ -38,7 +38,28 @@
 .settings-form-row flowboxchild { padding: 0; }
 .settings-card.about-header { padding: 16px 20px; }
 .settings-links { padding: 10px 8px; }
+/* One type scale for every page. Page heading 2em; group headings above
+   cards and card titles 1em semibold; disclosure and form rows 1em medium;
+   descriptions 0.92em secondary. Pages do not set their own sizes. */
 .settings-row-title { font-weight: 500; }
+.settings-window .pearl-section-title,
+.settings-window .pearl-card-title,
+.settings-window .settings-card .pearl-title { font-size: 1em; font-weight: 600; letter-spacing: 0; }
+.settings-window .settings-section-heading .pearl-section-title { font-weight: 500; }
+.settings-window .settings-group-heading { font-weight: 600; margin: 18px 6px 0; }
+/* Choice tiles (theme mode, compute, power mode, layout) share one shape. */
+.settings-window .appearance-mode, .settings-window .assistant-mode,
+.settings-window .aqueous-mode, .settings-window .power-mode { padding: 14px 12px; border-radius: 12px; border: 1px solid alpha(currentColor, 0.18); }
+.settings-window .appearance-mode:focus-visible, .settings-window .assistant-mode:focus-visible,
+.settings-window .aqueous-mode:focus-visible, .settings-window .power-mode:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+.settings-window .appearance-mode radio, .settings-window .assistant-mode radio,
+.settings-window .aqueous-mode radio, .settings-window .power-mode radio { margin-right: 8px; }
+.settings-window.pearl-gtk .appearance-mode:checked, .settings-window.pearl-gtk .assistant-mode:checked,
+.settings-window.pearl-gtk .aqueous-mode:checked { background: alpha(@accent_color, 0.15); border-color: @accent_color; }
+/* Search fields in page bodies take the card control shape; the sidebar
+   search keeps its pill. */
+.settings-window:not(.pearl-gtk) .settings-body entry,
+.settings-window:not(.pearl-gtk) .settings-body searchentry { border-radius: 10px; padding: 7px 12px; }
 .settings-window .pearl-secondary { font-size: 0.92em; }
 .settings-window button.settings-value { border-radius: 10px; padding: 6px 12px; }
 .settings-footer { padding: 12px 24px; }
@@ -55,7 +76,6 @@
 .settings-draft-preview { margin: 16px 20px 0; border-radius: 12px; }
 .settings-window .settings-live-card { padding: 14px 20px; }
 .settings-window .settings-live-card > label { margin: 0; }
-.settings-window .settings-live-card > .pearl-card-title { font-size: 1em; font-weight: 500; }
 .settings-live-actions { margin-top: 8px; }
 .settings-window.settings-narrow .settings-page-header { padding: 18px 16px 16px; }
 .settings-window.settings-narrow .settings-body { padding: 0 16px 18px; }
@@ -88,7 +108,6 @@
 .settings-window .display-editor dropdown { min-width: 0; }
 .settings-window .display-editor dropdown button { padding: 6px 10px; }
 .settings-window .display-editor spinbutton { min-width: 70px; }
-.settings-window .display-editor .pearl-title { font-size: 1em; font-weight: 600; }
 .settings-window .display-selector { border-radius: 10px; padding: 8px 12px; }
 .settings-window .display-selector:checked { background: #49366b; color: #eee8f4; outline: 1px solid #d0bcff; }
 .settings-window.pearl-light .display-selector:checked { background: #e9ddfa; color: #302045; outline-color: #70509c; }
@@ -98,7 +117,6 @@
    widget is tagged `settings-section-arrow` at construction. */
 .settings-window .settings-section-arrow { margin-left: 8px; margin-right: 20px; }
 .settings-window flowboxchild { padding: 0; }
-.settings-window .display-arrangement .pearl-title { font-size: 1em; font-weight: 600; }
 .settings-window button.display-selector { border-radius: 10px; }
 .settings-window button.display-selector:checked { background: #49366b; color: #eee8f4; }
 .settings-window .display-editor .linked button { padding: 5px 8px; }
@@ -137,18 +155,13 @@
 /* Sound keeps primary volume controls visible and secondary routes in menus. */
 .settings-window .sound-card { border-radius: 14px; padding: 16px; }
 .settings-window .power-card { border-radius: 14px; padding: 18px; }
-.settings-window .power-view .pearl-section-title { font-size: 1.15em; font-weight: 600; }
-.settings-window .power-view .settings-row-title { font-weight: 600; }
 .settings-window .power-view flowboxchild { padding: 0; }
-.settings-window .power-mode { padding: 16px; border-radius: 12px; border: 1px solid alpha(currentColor, 0.15); }
 .settings-window .power-percentage { font-size: 2.4em; font-weight: 600; }
 .settings-window .power-battery-icon { min-height: 16px; }
 .settings-window .power-view scale { min-width: 60px; }
 .settings-window .power-view button { border-radius: 10px; }
 .settings-window.pearl-gtk .power-card { background: alpha(currentColor, 0.04); border: 1px solid alpha(currentColor, 0.12); }
 .settings-window.pearl-gtk .power-selected { background: alpha(@accent_color, 0.15); border-color: @accent_color; }
-.settings-window .sound-view .pearl-section-title { font-size: 1.15em; font-weight: 600; }
-.settings-window .sound-view .settings-row-title { font-weight: 600; }
 .settings-window .sound-device + .sound-device { border-top: 1px solid alpha(currentColor, 0.12); padding-top: 16px; }
 .settings-window .sound-view flowboxchild { padding: 0; }
 .settings-window .sound-view button { border-radius: 10px; min-height: 32px; }
@@ -165,19 +178,13 @@
 /* Disclosure sections share one card rhythm: the heading block sits optically
    centred, and nested cards stay flat. */
 .settings-window .settings-section-heading { margin: 12px 0 12px 20px; }
-.settings-window .settings-section-heading .pearl-section-title { font-size: 1.15em; font-weight: 600; }
 .settings-window .settings-section-heading .pearl-secondary { margin: 0; }
 .settings-window .settings-section .settings-card { background: transparent; }
 .settings-window .settings-section-body { padding: 6px 20px 18px; }
 .settings-window.settings-narrow .settings-section-body { padding: 4px 14px 14px; }
 
 /* Appearance shares the settings card rhythm and measures all rows naturally. */
-.settings-window .appearance-view .pearl-section-title { font-size: 1.15em; font-weight: 600; }
 .settings-window .appearance-modes { margin: 0 20px 12px; }
-.settings-window .appearance-mode { padding: 14px 12px; border-radius: 12px; border: 1px solid alpha(currentColor, 0.18); }
-.settings-window .appearance-mode:checked { background: alpha(@accent_color, 0.15); border-color: @accent_color; }
-.settings-window .appearance-mode:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
-.settings-window .appearance-mode radio { margin-right: 8px; }
 .settings-window .appearance-section-body { padding-bottom: 12px; }
 .settings-window .appearance-section-body > .pearl-secondary { margin-left: 20px; margin-right: 20px; }
 /* Application profiles: the card owns the horizontal inset, so form rows and
@@ -190,7 +197,6 @@
 .settings-window .profiles-actions { margin-top: 4px; }
 .settings-window .settings-section .profiles-group.settings-card { background: alpha(currentColor, 0.03); border-radius: 12px; }
 .settings-window .profiles-group .settings-section-heading { margin: 10px 0 10px 12px; }
-.settings-window .profiles-group .settings-section-heading .pearl-section-title { font-size: 1em; }
 .settings-window .profiles-group-body { padding: 0 12px 12px; }
 .settings-window.settings-narrow .profiles-card { padding: 8px 14px 14px; }
 .settings-window .appearance-wallpaper-row .settings-draft-preview { margin: 0; min-width: 96px; min-height: 60px; }
@@ -210,15 +216,12 @@
 .settings-window .appearance-stage > .appearance-preview-note { margin: 0 20px 12px; }
 .settings-window .appearance-stage > .appearance-stage-divider { margin: 8px 20px 0; }
 .settings-window .appearance-wallpaper-row { margin: 12px 20px 4px; }
-.settings-window .appearance-group-title { font-weight: 600; margin: 18px 6px 0; }
 .settings-window .appearance-stage .appearance-section.settings-card,
 .settings-window .appearance-group .appearance-section.settings-card { background: transparent; border: none; border-radius: 0; }
 .settings-window .appearance-group > .appearance-section + .appearance-section,
 .settings-window .appearance-group > .settings-form-row + .appearance-section { border-top: 1px solid alpha(currentColor, 0.1); }
 .settings-window .appearance-stage .settings-section-heading,
 .settings-window .appearance-group .settings-section-heading { margin: 10px 0 10px 20px; }
-.settings-window .appearance-stage .settings-section-heading .pearl-section-title,
-.settings-window .appearance-group .settings-section-heading .pearl-section-title { font-size: 1em; font-weight: 500; }
 .settings-window.settings-narrow .appearance-preview-layout { margin: 14px 14px 8px; }
 .settings-window.settings-narrow .appearance-stage > .appearance-mode-hint,
 .settings-window.settings-narrow .appearance-stage > .appearance-preview-note { margin-left: 14px; margin-right: 14px; }
@@ -236,18 +239,12 @@
 /* Assistant shares the native settings rhythm; forms and actions wrap naturally. */
 .settings-window .assistant-card { padding: 20px; border-radius: 16px; }
 .settings-window .assistant-card > label { margin: 0; }
-.settings-window .assistant-view .pearl-section-title { font-size: 1.15em; font-weight: 600; }
-.settings-window .assistant-view .settings-row-title { font-weight: 600; }
 .settings-window .assistant-section-body { padding: 0 20px 20px; }
 .settings-window .assistant-card .assistant-section { background: transparent; }
 .settings-window .assistant-card .assistant-section-body { padding-left: 0; padding-right: 0; }
 .settings-window .assistant-view flowboxchild { padding: 0; }
 .settings-window .assistant-view button { min-height: 32px; border-radius: 10px; }
 .settings-window .assistant-view dropdown { min-width: 0; }
-.settings-window .assistant-mode { padding: 14px 12px; border-radius: 12px; border: 1px solid alpha(currentColor, 0.18); }
-.settings-window .assistant-mode:checked { background: alpha(@accent_color, 0.15); border-color: @accent_color; }
-.settings-window .assistant-mode:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
-.settings-window .assistant-mode radio { margin-right: 8px; }
 .settings-window.settings-narrow .assistant-card { padding: 14px; }
 .settings-window.settings-narrow .assistant-section-body { padding: 0 14px 14px; }
 .settings-window.pearl-gtk .assistant-card { background: alpha(currentColor, 0.04); border: 1px solid alpha(currentColor, 0.12); }
@@ -255,18 +252,12 @@
 /* Aqueous uses the same cards and disclosure rhythm as Appearance. */
 .settings-window .aqueous-card { padding: 20px; border-radius: 16px; }
 .settings-window .aqueous-card > label { margin: 0; }
-.settings-window .aqueous-view .pearl-section-title { font-size: 1.15em; font-weight: 600; }
-.settings-window .aqueous-view .settings-row-title { font-weight: 600; }
 .settings-window .aqueous-field + .aqueous-field { border-top: 1px solid alpha(currentColor, 0.09); padding-top: 12px; }
 .settings-window .aqueous-view flowboxchild { padding: 0; }
 .settings-window .aqueous-view button { min-height: 32px; border-radius: 10px; }
 .settings-window .aqueous-view dropdown, .settings-window .aqueous-view entry { min-width: 0; }
 .settings-window .aqueous-view .aqueous-disclosure { padding: 0; background: transparent; border: none; box-shadow: none; }
 .settings-window .aqueous-disclosure:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
-.settings-window .aqueous-mode { padding: 14px 12px; border-radius: 12px; border: 1px solid alpha(currentColor, 0.18); }
-.settings-window .aqueous-mode:checked { background: alpha(@accent_color, 0.15); border-color: @accent_color; }
-.settings-window .aqueous-mode:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
-.settings-window .aqueous-mode radio { margin-right: 8px; }
 .settings-window .aqueous-preview { border-radius: 12px; }
 .settings-window .aqueous-search { margin-bottom: 4px; }
 .settings-window.settings-narrow .aqueous-card { padding: 14px; }

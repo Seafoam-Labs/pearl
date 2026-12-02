@@ -164,7 +164,7 @@ pub const View = struct {
         layout.wrapChoice(device);
         formRow(gpu_options, @import("i18n").dtr("pearl", "GPU device"), device.as(gtk.Widget));
         const fallback = toggle(gpu_options, @import("i18n").dtr("pearl", "Use CPU if the selected GPU is unavailable"));
-        const advanced = gtk.Expander.new("Advanced memory and layer offload");
+        const advanced = w.expander("Advanced memory and layer offload");
         const advanced_body = w.column(8);
         const layers = number(advanced_body, @import("i18n").dtr("pearl", "GPU layers (0 = automatic)"), 0, 1024, 1);
         const gpu_memory = number(advanced_body, @import("i18n").dtr("pearl", "GPU memory target MiB (0 = automatic)"), 0, 1048576, 128);

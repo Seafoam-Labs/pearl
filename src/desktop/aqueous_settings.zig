@@ -556,6 +556,7 @@ pub fn ViewFor(comptime ClientType: type) type {
         pub fn inventory(self: *Self, box: *gtk.Box, value: m.Value, key: []const u8, title: []const u8) !void {
             const disclosure = w.column(4);
             const button = gtk.ToggleButton.new();
+            button.as(gtk.Widget).addCssClass("settings-disclosure-toggle");
             button.as(gtk.Button).setChild(w.label(self.z(title), null).as(gtk.Widget));
             w.name(button.as(gtk.Widget), self.z(title));
             const label = w.label(self.z(try std.json.Stringify.valueAlloc(self.arena.allocator(), m.get(value, key), .{ .whitespace = .indent_2 })), "pearl-secondary");

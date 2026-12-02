@@ -42,10 +42,9 @@ pub const View = struct {
             if (dock_start or std.mem.eql(u8, spec.path, "popup.dismiss_outside")) {
                 if (dock_start) self.bar = try @import("bar_view.zig").View.create(host, editor, context, invalidate);
                 const title: [:0]const u8 = if (dock_start) "Dock" else "Flyouts";
-                const expander = gtk.Expander.new(null);
+                const expander = w.expander(null);
                 expander.as(gtk.Widget).addCssClass("settings-card");
                 expander.as(gtk.Widget).addCssClass("settings-section");
-                w.tagExpanderArrow(expander, "settings-section-arrow");
                 const heading = w.column(5);
                 heading.as(gtk.Widget).addCssClass("settings-section-heading");
                 heading.append(w.label(title, "pearl-section-title").as(gtk.Widget));
@@ -161,10 +160,9 @@ pub const View = struct {
         if (connectors.items.len == 0) return;
         // Collapsed like the Dock and Flyouts sections; the bar fields card
         // stays compact when the user has nothing to switch off.
-        const expander = gtk.Expander.new(null);
+        const expander = w.expander(null);
         expander.as(gtk.Widget).addCssClass("settings-card");
         expander.as(gtk.Widget).addCssClass("settings-section");
-        w.tagExpanderArrow(expander, "settings-section-arrow");
         const heading = w.column(5);
         heading.as(gtk.Widget).addCssClass("settings-section-heading");
         heading.append(w.label(@import("i18n").dtr("pearl", "Bar displays"), "pearl-section-title").as(gtk.Widget));

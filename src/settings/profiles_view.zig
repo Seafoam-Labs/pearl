@@ -153,11 +153,10 @@ pub const View = struct {
     const Disclosure = struct { expander: *gtk.Expander, body: *gtk.Box };
     /// Nested disclosure sharing the settings section chrome inside the card.
     fn disclosure(root: *gtk.Box, title: [*:0]const u8, summary: [*:0]const u8) !Disclosure {
-        const expander = gtk.Expander.new(null);
+        const expander = w.expander(null);
         expander.as(gtk.Widget).addCssClass("settings-card");
         expander.as(gtk.Widget).addCssClass("settings-section");
         expander.as(gtk.Widget).addCssClass("profiles-group");
-        w.tagExpanderArrow(expander, "settings-section-arrow");
         const heading = w.column(5);
         heading.as(gtk.Widget).addCssClass("settings-section-heading");
         heading.append(w.label(title, "pearl-section-title").as(gtk.Widget));

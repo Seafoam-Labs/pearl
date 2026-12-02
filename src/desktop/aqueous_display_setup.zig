@@ -489,7 +489,7 @@ pub fn For(comptime View: type) type {
             }
             const position_help = w.label("", "pearl-secondary");
             position.append(position_help.as(gtk.Widget));
-            const exact = gtk.Expander.new("Exact position");
+            const exact = w.expander("Exact position");
             exact.setExpanded(@intFromBool(view.display_exact));
             position.append(exact.as(gtk.Widget));
             const exact_box = w.column(10);
@@ -503,7 +503,7 @@ pub fn For(comptime View: type) type {
             field(xy[1], @import("i18n").dtr("pearl", "Vertical (Y)"), y.as(gtk.Widget));
             const warning = w.label("", "pearl-secondary");
             box.append(warning.as(gtk.Widget));
-            const more = gtk.Expander.new("More display options");
+            const more = w.expander("More display options");
             more.setExpanded(@intFromBool(view.display_more));
             box.append(more.as(gtk.Widget));
             const advanced = w.card();
@@ -554,7 +554,7 @@ pub fn For(comptime View: type) type {
             // Native drawing callbacks must be detached before the view arena is reset.
             view.display_canvas = canvas;
             view.display_advanced_box = advanced;
-            const declarations = gtk.Expander.new("Display declarations, profiles and custom settings");
+            const declarations = w.expander("Display declarations, profiles and custom settings");
             advanced.append(declarations.as(gtk.Widget));
             const details = w.column(12);
             declarations.setChild(details.as(gtk.Widget));

@@ -84,12 +84,11 @@ pub const View = struct {
         w.name(self.search.as(gtk.Widget), @import("i18n").dtr("pearl", "Search community themes"));
         root.append(self.search.as(gtk.Widget));
         _ = gtk.Editable.signals.changed.connect(self.search.as(gtk.Editable), *View, searched, self, .{});
-        const sources = gtk.Expander.new(null);
+        const sources = w.expander(null);
         sources.setLabelWidget(w.label(@import("i18n").dtr("pearl", "Community repositories and local archives"), null).as(gtk.Widget));
         const box = w.column(8);
         sources.setChild(box.as(gtk.Widget));
         root.append(sources.as(gtk.Widget));
-        w.tagExpanderArrow(sources, "settings-section-arrow");
         for ([_]*gtk.Entry{ self.source_id, self.source_name, self.source_url, self.archive_path }, [_][:0]const u8{ "Repository ID", "Repository name", "GitHub repository or HTTPS index URL", "Local .tar.gz archive path" }) |control, title| {
             control.setPlaceholderText(title);
             w.name(control.as(gtk.Widget), title);

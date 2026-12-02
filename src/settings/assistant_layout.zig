@@ -9,11 +9,10 @@ pub const Section = struct {
     body: *gtk.Box,
     summary: *gtk.Label,
     pub fn create(host: *gtk.Box, title: [:0]const u8, description: [:0]const u8) Section {
-        const expander = gtk.Expander.new(null);
+        const expander = w.expander(null);
         expander.as(gtk.Widget).addCssClass("settings-card");
         expander.as(gtk.Widget).addCssClass("assistant-section");
         expander.as(gtk.Widget).addCssClass("settings-section");
-        w.tagExpanderArrow(expander, "settings-section-arrow");
         const heading = w.column(5);
         heading.as(gtk.Widget).addCssClass("settings-section-heading");
         heading.append(w.label(title, "pearl-section-title").as(gtk.Widget));

@@ -15,12 +15,12 @@ pub const Section = struct {
     box: *gtk.Box,
     body: *gtk.Box,
     button: ?*gtk.ToggleButton = null,
-    arrow: ?*gtk.Label = null,
+    arrow: ?*gtk.Image = null,
     fn changed(button: *gtk.ToggleButton, self: *Section) callconv(.c) void {
         const active = button.getActive() != 0;
         if (!self.state.filtering) self.state.expanded[@backingInt(self.id)] = active;
         self.body.as(gtk.Widget).setVisible(@intFromBool(active));
-        self.arrow.?.setText(if (active) @import("i18n").dtr("pearl", "⌄") else @import("i18n").dtr("pearl", "›"));
+        self.arrow.?.setFromIconName(if (active) "pan-down-symbolic" else "pan-end-symbolic");
         button.as(gtk.Accessible).updateState(.expanded, @as(c_int, @intFromBool(active)), @as(c_int, -1));
     }
     pub fn reveal(self: *Section) void {
@@ -128,10 +128,12 @@ pub fn For(comptime View: type) type {
             if (spec.collapsed) {
                 const toggle = gtk.ToggleButton.new();
                 toggle.as(gtk.Widget).addCssClass("aqueous-disclosure");
+                toggle.as(gtk.Widget).addCssClass("settings-disclosure-toggle");
+                toggle.as(gtk.Widget).addCssClass("flat");
                 const row = w.row(12);
                 row.append(heading.as(gtk.Widget));
-                const arrow = w.label(@import("i18n").dtr("pearl", "›"), null);
-                arrow.as(gtk.Widget).setHexpand(0);
+                const arrow = gtk.Image.newFromIconName("pan-end-symbolic");
+                arrow.as(gtk.Widget).setValign(.center);
                 row.append(arrow.as(gtk.Widget));
                 toggle.as(gtk.Button).setChild(row.as(gtk.Widget));
                 w.name(toggle.as(gtk.Widget), title(view, id));

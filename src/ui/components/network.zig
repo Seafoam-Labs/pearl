@@ -124,10 +124,9 @@ pub const View = struct {
         root.append(more.as(gtk.Widget));
         root.append(sections[2].as(gtk.Widget));
         const saved_title = @import("i18n").dtr("pearl", "Saved networks");
-        const saved = gtk.Expander.new(null);
+        const saved = w.expander(null);
         saved.as(gtk.Widget).addCssClass("settings-card");
         saved.as(gtk.Widget).addCssClass("settings-section");
-        w.tagExpanderArrow(saved, "settings-section-arrow");
         const saved_heading = w.column(5);
         saved_heading.as(gtk.Widget).addCssClass("settings-section-heading");
         saved_heading.append(w.label(saved_title, "pearl-section-title").as(gtk.Widget));

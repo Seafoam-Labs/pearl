@@ -19,11 +19,10 @@ pub const Section = struct {
     body: *gtk.Box,
     summary: *gtk.Label,
     fn create(host: *gtk.Box, title: [:0]const u8, description: [:0]const u8) Section {
-        const expander = gtk.Expander.new(null);
+        const expander = w.expander(null);
         expander.as(gtk.Widget).addCssClass("settings-card");
         expander.as(gtk.Widget).addCssClass("appearance-section");
         expander.as(gtk.Widget).addCssClass("settings-section");
-        w.tagExpanderArrow(expander, "settings-section-arrow");
         const heading = w.column(5);
         heading.as(gtk.Widget).addCssClass("settings-section-heading");
         heading.append(w.label(title, "pearl-section-title").as(gtk.Widget));
@@ -1211,10 +1210,8 @@ fn card(host: *gtk.Box) *gtk.Box {
     host.append(box.as(gtk.Widget));
     return box;
 }
-/// A titled list: the heading sits outside one card whose rows are divided by
-/// hairlines, so secondary settings read as one quiet block.
 fn group(host: *gtk.Box, title: [:0]const u8) *gtk.Box {
-    const heading = w.label(title, "appearance-group-title");
+    const heading = w.label(title, "settings-group-heading");
     host.append(heading.as(gtk.Widget));
     const box = card(host);
     box.as(gtk.Widget).addCssClass("appearance-group");

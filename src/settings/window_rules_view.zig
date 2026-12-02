@@ -170,7 +170,7 @@ pub fn For(comptime Parent: type) type {
                 }
             }
             text(host, "Save rule stages an Aqueous draft. Apply & save saves all pending Aqueous changes. Moving a rule is a separate transaction; apply or discard it before making other edits.", "pearl-secondary");
-            const tester = gtk.Expander.new("Test window");
+            const tester = w.expander("Test window");
             const test_body = w.column(8);
             text(test_body, "Testing requires an Aqueous helper and Pearl backend that expose authoritative window-rule testing. This session does not offer it. Validate checks the draft without creating or moving a window.", "pearl-secondary");
             tester.setChild(test_body.as(gtk.Widget));

@@ -37,10 +37,9 @@ pub const View = struct {
         self.* = .{ .editor = editor, .root = undefined, .status = undefined, .tiles = &.{}, .bindings = &.{} };
         const alloc = self.arena.allocator();
         // A collapsed section like Bar displays: no dead space until opened.
-        const expander = gtk.Expander.new(null);
+        const expander = w.expander(null);
         expander.as(gtk.Widget).addCssClass("settings-card");
         expander.as(gtk.Widget).addCssClass("settings-section");
-        w.tagExpanderArrow(expander, "settings-section-arrow");
         const heading = w.column(5);
         heading.as(gtk.Widget).addCssClass("settings-section-heading");
         heading.append(w.label(i18n.dtr("pearl", "Layout presets"), "pearl-section-title").as(gtk.Widget));
