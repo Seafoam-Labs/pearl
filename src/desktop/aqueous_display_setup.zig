@@ -632,11 +632,7 @@ pub fn For(comptime View: type) type {
             const other_index = f.relativeIndex();
             const old_rect = f.heads[f.selected].rect;
             const other_rect = f.heads[other_index].rect;
-            const start = if (old_side < 2) old_rect.y else old_rect.x;
-            const end = start + (if (old_side < 2) old_rect.height else old_rect.width);
-            const ref_start = if (old_side < 2) other_rect.y else other_rect.x;
-            const ref_end = ref_start + (if (old_side < 2) other_rect.height else other_rect.width);
-            const alignment: ?usize = if (@abs(start - ref_start) < 1) 0 else if (@abs(end - ref_end) < 1) 2 else if (@abs(start + end - ref_start - ref_end) < 2) 1 else null;
+            const alignment = old_rect.alignment(other_rect, old_side);
             switch (b.key) {
                 .enabled => try f.stage("enabled", .{ .bool = f.enabled.getActive() != 0 }),
                 .hdr => {
@@ -684,11 +680,53 @@ pub fn For(comptime View: type) type {
                     try f.stage("sdr_white_level", if (white == 0) .null else .{ .float = white });
                 },
             }
-            if ((b.key == .scale or b.key == .transform or b.key == .resolution or b.key == .refresh) and old_side < 4 and other_index != f.selected and alignment != null) {
-                var rect = model.geometry(f.base, f.draft, f.output());
-                rect.place(other_rect, old_side, alignment.?);
-                try f.position(rect, true);
+            if (b.key == .scale or b.key == .transform or b.key == .resolution or b.key == .refresh) {
+                try reflow(f, other_index, old_side, alignment);
             }
+        }
+        /// After a size-affecting edit, keep the edited display abutting its
+        /// reference, then cascade the new geometry through every display that
+        /// abutted a moved one so a whole row stays arranged instead of stranding
+        /// the far neighbour overlapping (which would disable Apply).
+        fn reflow(f: *Form, reference: usize, old_side: usize, alignment: ?usize) !void {
+            if (f.loading or f.view.client.job != null or f.view.client.conflict()) return;
+            const heads = try f.arrangement();
+            const olds = try f.arrangement();
+            const anchored = old_side < 4 and reference != f.selected and alignment != null;
+            var rect = model.geometry(f.base, f.draft, f.output());
+            if (anchored) rect.place(olds[reference].rect, old_side, alignment.?);
+            heads[f.selected].rect = rect;
+            const anchor = if (anchored) reference else f.selected;
+            const moved = try f.alloc().alloc(bool, heads.len);
+            @memset(moved, false);
+            moved[f.selected] = heads[f.selected].enabled;
+            for (0..heads.len) |_| {
+                var progress = false;
+                for (heads, 0..) |*head, i| {
+                    if (i == anchor or !head.enabled or moved[i]) continue;
+                    if (m.str(model.value(f.base, f.draft, head.output, "mirror_of")).len != 0) continue;
+                    for (olds, 0..) |anchor_old, j| {
+                        if (!moved[j] or i == j or !heads[j].enabled) continue;
+                        if (m.str(model.value(f.base, f.draft, heads[j].output, "mirror_of")).len != 0) continue;
+                        const side = olds[i].rect.side(anchor_old.rect);
+                        if (side == 4) continue;
+                        const align_idx = olds[i].rect.alignment(anchor_old.rect, side) orelse continue;
+                        head.rect.place(heads[j].rect, side, align_idx);
+                        moved[i] = true;
+                        progress = true;
+                        break;
+                    }
+                }
+                if (!progress) break;
+            }
+            var any = false;
+            for (heads, olds) |head, old| if (head.rect.x != old.rect.x or head.rect.y != old.rect.y) {
+                any = true;
+                break;
+            };
+            if (!any) return;
+            const bytes = try model.stageArrangement(f.alloc(), f.base, f.view.client.draft orelse try f.view.client.emptyDraft(f.alloc()), heads, true);
+            try f.publish(bytes);
         }
         fn place(f: *Form, alignment: usize) !void {
             const other = f.relativeIndex();

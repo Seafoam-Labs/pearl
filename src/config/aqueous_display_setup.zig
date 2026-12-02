@@ -18,17 +18,36 @@ pub const Rect = struct {
     pub fn overlaps(s: Rect, t: Rect) bool {
         return @min(s.x + s.width, t.x + t.width) > @max(s.x, t.x) and @min(s.y + s.height, t.y + t.height) > @max(s.y, t.y);
     }
-    pub fn place(s: *Rect, t: Rect, side: usize, alignment: usize) void {
-        const factor: f64 = switch (alignment) {
+    /// Which edge of `t` does `s` abut: 0 left, 1 right, 2 above, 3 below, 4 custom.
+    pub fn side(s: Rect, t: Rect) usize {
+        if (@abs(s.x + s.width - t.x) < 1) return 0;
+        if (@abs(s.x - t.x - t.width) < 1) return 1;
+        if (@abs(s.y + s.height - t.y) < 1) return 2;
+        if (@abs(s.y - t.y - t.height) < 1) return 3;
+        return 4;
+    }
+    /// Edge alignment of `s` against `t` on the given side: 0 start, 1 center, 2 end.
+    pub fn alignment(s: Rect, t: Rect, against: usize) ?usize {
+        const start = if (against < 2) s.y else s.x;
+        const end = start + (if (against < 2) s.height else s.width);
+        const ref_start = if (against < 2) t.y else t.x;
+        const ref_end = ref_start + (if (against < 2) t.height else t.width);
+        if (@abs(start - ref_start) < 1) return 0;
+        if (@abs(end - ref_end) < 1) return 2;
+        if (@abs(start + end - ref_start - ref_end) < 2) return 1;
+        return null;
+    }
+    pub fn place(s: *Rect, t: Rect, against: usize, align_idx: usize) void {
+        const factor: f64 = switch (align_idx) {
             0 => 0,
             2 => 1,
             else => 0.5,
         };
-        if (side < 2) {
-            s.x = if (side == 0) t.x - s.width else t.x + t.width;
+        if (against < 2) {
+            s.x = if (against == 0) t.x - s.width else t.x + t.width;
             s.y = @round(t.y + (t.height - s.height) * factor);
         } else {
-            s.y = if (side == 2) t.y - s.height else t.y + t.height;
+            s.y = if (against == 2) t.y - s.height else t.y + t.height;
             s.x = @round(t.x + (t.width - s.width) * factor);
         }
     }
@@ -139,7 +158,10 @@ fn dimensions(mode: m.Value, scale_value: f64, transform: []const u8, x: f64, y:
     if (!std.math.isFinite(width) or width <= 0 or width > 100000) width = 1920;
     if (!std.math.isFinite(height) or height <= 0 or height > 100000) height = 1080;
     if (std.mem.endsWith(u8, transform, "90") or std.mem.endsWith(u8, transform, "270")) std.mem.swap(f64, &width, &height);
-    return .{ .x = x, .y = y, .width = @max(1, width / scale), .height = @max(1, height / scale) };
+    // The compositor works in whole logical pixels (wlr_output_effective_resolution
+    // truncates width/scale). Model the same integers so abutting displays never
+    // appear to overlap by a fraction of a pixel after positions are rounded.
+    return .{ .x = x, .y = y, .width = @max(1, @trunc(width / scale)), .height = @max(1, @trunc(height / scale)) };
 }
 pub fn modeText(a: A, mode: m.Value) ![]const u8 {
     if (mode == .string) return mode.string;
@@ -412,6 +434,25 @@ test "canonical geometry uses fractional scale and reflected portrait transforms
     try std.testing.expectEqual(@as(f64, -100), r.x);
     try std.testing.expectEqual(@as(f64, 1152), r.width);
     try std.testing.expectEqual(@as(f64, 2048), r.height);
+}
+
+test "fractional logical sizes truncate like the compositor so abutting heads never overlap" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    // 2560x1440 at 75% is 3413.33... logical pixels; wlroots truncates to 3413.
+    const v = try m.parse(arena.allocator(), "{\"x\":0,\"y\":0,\"mode\":{\"width\":2560,\"height\":1440},\"scale\":0.75}", 1024);
+    const left = resolvedGeometry(v);
+    try std.testing.expectEqual(@as(f64, 3413), left.width);
+    try std.testing.expectEqual(@as(f64, 1920), left.height);
+    var right = left;
+    right.x = left.x + left.width;
+    try std.testing.expect(!left.overlaps(right));
+    try std.testing.expectEqual(@as(usize, 1), right.side(left));
+    try std.testing.expectEqual(@as(?usize, 0), right.alignment(left, 1));
+    // A rounded staged position must still abut, not overlap by a sub-pixel sliver.
+    var arranged = left;
+    arranged.x = @round(left.x + left.width);
+    try std.testing.expect(!left.overlaps(arranged));
 }
 
 test "primary transfer clears competing declarations and preserves other display edits" {
