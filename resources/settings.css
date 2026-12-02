@@ -14,6 +14,21 @@
 .settings-window.$scope button.settings-link-item:hover { background: var(--pearl-high); color: var(--pearl-text); }
 .settings-window.$scope .about-value { color: var(--pearl-secondary); }
 .settings-window.$scope .settings-card, .settings-window.$scope button.settings-category { background: var(--pearl-high); }
+/* Controls inside cards share one tonal field. The base button fill is var(--pearl-high),
+   the card color itself, so without this, card buttons read as plain labels.
+   Icon-only and flat buttons stay quiet; selected and primary keep their roles. */
+.settings-window.$scope .settings-card button:not(:checked):not(.pearl-primary):not(.image-button):not(.flat),
+.settings-window.$scope .settings-card entry,
+.settings-window.$scope .settings-card spinbutton,
+.settings-window.$scope .settings-card dropdown > button { background: mix(var(--pearl-high), var(--pearl-outline), 0.1); border: 1px solid alpha(var(--pearl-outline), 0.15); }
+.settings-window.$scope .settings-card button:hover:not(:checked):not(.pearl-primary):not(.image-button):not(.flat),
+.settings-window.$scope .settings-card dropdown > button:hover { background: mix(var(--pearl-high), var(--pearl-outline), 0.18); }
+.settings-window.$scope .settings-card button:active:not(:checked):not(.pearl-primary):not(.image-button):not(.flat) { background: mix(var(--pearl-high), var(--pearl-outline), 0.26); }
+.settings-window.$scope .settings-card button:disabled:not(:checked) { background: transparent; color: var(--pearl-secondary); border-color: alpha(var(--pearl-outline), 0.15); }
+.settings-window.$scope .settings-card spinbutton button,
+.settings-window.$scope .settings-card spinbutton button:disabled { background: transparent; border-color: transparent; }
+.settings-window.$scope .settings-card spinbutton button:hover { background: alpha(var(--pearl-outline), 0.16); }
+.settings-window.$scope .settings-card entry:focus-within, .settings-window.$scope .settings-card spinbutton:focus-within { border-color: var(--pearl-primary); }
 .settings-window.$scope .plugins-scene { background: linear-gradient(145deg, var(--pearl-primary-container), mix(var(--pearl-primary-container), var(--pearl-primary), 0.45)); }
 .settings-window.$scope .plugins-mini-surface, .settings-window.$scope .plugins-mini-window { background: var(--pearl-low); color: var(--pearl-text); }
 .settings-window.$scope .plugins-mini-selection { background: var(--pearl-primary); color: var(--pearl-on-primary); }

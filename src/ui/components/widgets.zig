@@ -36,6 +36,10 @@ pub fn tagExpanderArrow(expander: *gtk.Expander, css_class: [*:0]const u8) void 
     const inner = title.getFirstChild() orelse return;
     const arrow = inner.getFirstChild() orelse return;
     arrow.addCssClass(css_class);
+    // Settings rows disclose with a trailing chevron. Packing follows each
+    // widget's own direction and children do not inherit it, so reversing only
+    // this box moves the arrow to the end without mirroring the heading.
+    inner.setDirection(.rtl);
 }
 pub fn icon(symbol: [*:0]const u8) *gtk.Image {
     const image = gtk.Image.newFromIconName(symbol);
