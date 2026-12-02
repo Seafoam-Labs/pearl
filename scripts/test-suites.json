@@ -1890,6 +1890,31 @@
     "options": []
   },
   {
+    "id": "test-dock-runtime-icons",
+    "description": "Verify dock icons for apps installed mid-session resolve after catalog refresh",
+    "groups": [
+      "integration"
+    ],
+    "cwd": ".",
+    "targets": [
+      "test-dock-runtime-icons"
+    ],
+    "capabilities": [
+      "zig",
+      "native",
+      "session",
+      "aqueous"
+    ],
+    "fixture": "production",
+    "output": "directory",
+    "timeout": 900,
+    "sources": [
+      "tests/integration/test_dock_runtime_icons.py"
+    ],
+    "args": [],
+    "options": []
+  },
+  {
     "id": "test-desktop-overrides",
     "description": "Verify custom launcher selection, pin correction and recovery",
     "groups": [
