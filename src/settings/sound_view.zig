@@ -52,6 +52,7 @@ pub const View = struct {
         const root = w.column(20);
         root.as(gtk.Widget).addCssClass("sound-view");
         const status = w.label("", "pearl-secondary");
+        status.as(gtk.Widget).addCssClass("settings-notice");
         root.append(status.as(gtk.Widget));
         const body = w.column(22);
         root.append(body.as(gtk.Widget));

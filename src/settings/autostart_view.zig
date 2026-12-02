@@ -49,17 +49,17 @@ pub const View = struct {
         host.append(self.root.as(gtk.Widget));
         const card = w.card();
         self.root.append(card.as(gtk.Widget));
+        // The page heading names the list; the card opens with its status
+        // and the add action instead of repeating that title.
         const header = w.row(8);
-        const title = w.label(@import("i18n").dtr("pearl", "Startup applications"), "pearl-section-title");
-        title.as(gtk.Widget).setHexpand(1);
-        header.append(title.as(gtk.Widget));
+        self.status = w.label("", "pearl-secondary");
+        self.status.setWrap(1);
+        self.status.as(gtk.Widget).setHexpand(1);
+        header.append(self.status.as(gtk.Widget));
         self.add_button = w.wrappingButton(@import("i18n").dtr("pearl", "Add application…"));
         self.add_button.as(gtk.Widget).setValign(.center);
         header.append(self.add_button.as(gtk.Widget));
         card.append(header.as(gtk.Widget));
-        self.status = w.label("", "pearl-secondary");
-        self.status.setWrap(1);
-        card.append(self.status.as(gtk.Widget));
         self.entries_host = w.column(8);
         card.append(self.entries_host.as(gtk.Widget));
         _ = gtk.Button.signals.clicked.connect(self.add_button, *View, addClicked, self, .{});
@@ -113,7 +113,7 @@ pub const View = struct {
         const alloc = self.arena.allocator();
         if (self.service.err) |message| {
             self.status.setText(message);
-        } else self.status.setText(@import("i18n").dtr("pearl", "These applications start when you log in. Changes apply at the next login."));
+        } else self.status.setText(@import("i18n").dtr("pearl", "Changes apply at the next login."));
         if (self.service.entries.len == 0) {
             self.entries_host.append(w.label(@import("i18n").dtr("pearl", "No startup applications."), "pearl-secondary").as(gtk.Widget));
             return;

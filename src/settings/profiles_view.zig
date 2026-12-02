@@ -93,7 +93,7 @@ pub const View = struct {
                 // their natural width at the right edge.
                 const line = w.row(16);
                 line.as(gtk.Widget).addCssClass("profiles-app-row");
-                line.append(w.label(@tagName(application), "settings-row-title").as(gtk.Widget));
+                line.append(w.label(profiles.displayName(application), "settings-row-title").as(gtk.Widget));
                 self.modes[i] = dropdown(&.{ "Follow Pearl theme", "Choose profile", "Off" });
                 self.pickers[i] = dropdown(&.{"No profile selected"});
                 var label: [96]u8 = undefined;
@@ -153,17 +153,9 @@ pub const View = struct {
     const Disclosure = struct { expander: *gtk.Expander, body: *gtk.Box };
     /// Nested disclosure sharing the settings section chrome inside the card.
     fn disclosure(root: *gtk.Box, title: [*:0]const u8, summary: [*:0]const u8) !Disclosure {
-        const expander = w.expander(null);
-        expander.as(gtk.Widget).addCssClass("settings-card");
-        expander.as(gtk.Widget).addCssClass("settings-section");
+        const expander_section = w.disclosure(title, summary);
+        const expander = expander_section.expander;
         expander.as(gtk.Widget).addCssClass("profiles-group");
-        const heading = w.column(5);
-        heading.as(gtk.Widget).addCssClass("settings-section-heading");
-        heading.append(w.label(title, "pearl-section-title").as(gtk.Widget));
-        const summary_label = w.label(summary, "pearl-secondary");
-        heading.append(summary_label.as(gtk.Widget));
-        expander.setLabelWidget(heading.as(gtk.Widget));
-        w.name(expander.as(gtk.Widget), title);
         const body = w.column(4);
         body.as(gtk.Widget).addCssClass("profiles-group-body");
         expander.setChild(body.as(gtk.Widget));
@@ -340,12 +332,12 @@ pub const View = struct {
         const alloc = memory.allocator();
         const status = try std.json.parseFromSliceLeaky(profiles.Status, alloc, bytes, .{});
         for (status.targets, 0..) |target, i| {
-            const full = try std.fmt.allocPrintSentinel(alloc, "{s} · {s} · {s} · {s}{s}{s}\n{s}\n{s}", .{ @tagName(target.state), target.profile, target.origin, if (target.detected) "Detected" else "Not detected / manual setup", if (target.error_code != null) " · " else "", target.error_code orelse "", target.output, target.instructions }, 0);
+            const full = try std.fmt.allocPrintSentinel(alloc, "{s} · {s} · {s} · {s}{s}{s}\n{s}\n{s}", .{ w.readable(alloc, @tagName(target.state)), target.profile, target.origin, if (target.detected) "Detected" else "Not detected / manual setup", if (target.error_code != null) " · " else "", target.error_code orelse "", target.output, target.instructions }, 0);
             // Compact one-line summary; the full status stays reachable as a tooltip.
             const summary = if (target.error_code) |code|
-                try std.fmt.allocPrintSentinel(alloc, "{s} · {s} · {s}", .{ @tagName(target.state), target.profile, code }, 0)
+                try std.fmt.allocPrintSentinel(alloc, "{s} · {s} · {s}", .{ w.readable(alloc, @tagName(target.state)), target.profile, code }, 0)
             else
-                try std.fmt.allocPrintSentinel(alloc, "{s} · {s}", .{ @tagName(target.state), target.profile }, 0);
+                try std.fmt.allocPrintSentinel(alloc, "{s} · {s}", .{ w.readable(alloc, @tagName(target.state)), target.profile }, 0);
             self.details[i].setText(summary);
             self.details[i].as(gtk.Widget).setTooltipText(full);
         }

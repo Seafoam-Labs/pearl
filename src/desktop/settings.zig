@@ -386,8 +386,10 @@ pub const View = struct {
         const message = if (busy) "Preparing settings…" else if (conflict) "Settings changed externally. Your draft is retained. Merge independent edits, or review conflicting fields in Advanced." else if (self.service.err) |err| std.mem.printSentinel(&buffer, "Could not apply: {s}. Your draft and working appearance are retained.", .{@errorName(err)}, 0) catch "Could not apply settings." else if (self.service.export_error) |err| std.mem.printSentinel(&buffer, "Settings saved. Export needs attention: {s}", .{@errorName(err)}, 0) catch "Export failed." else if (self.service.draft.text != null) "Unsaved draft" else "Settings are up to date.";
         self.message.setText(message);
         var qt_buffer: [256]u8 = undefined;
+        var name_buffer: [64]u8 = undefined;
+        var names = std.heap.FixedBufferAllocator.init(&name_buffer);
         const status = self.service.qt_status;
-        self.qt_status.setText(std.mem.printSentinel(&qt_buffer, "Qt 5: {s} · Qt 6: {s}{s}", .{ @tagName(status.qt5.state), @tagName(status.qt6.state), if (status.restart_session) " · Sign out to update the session environment" else "" }, 0) catch "Qt appearance status unavailable");
+        self.qt_status.setText(std.mem.printSentinel(&qt_buffer, "Qt 5: {s} · Qt 6: {s}{s}", .{ w.readable(names.allocator(), @tagName(status.qt5.state)), w.readable(names.allocator(), @tagName(status.qt6.state)), if (status.restart_session) " · Sign out to update the session environment" else "" }, 0) catch "Qt appearance status unavailable");
     }
     fn openBarSettings(_: *gtk.Button, self: *View) callconv(.c) void {
         const context = self.host.as(gtk.Widget).getDisplay().getAppLaunchContext();

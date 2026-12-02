@@ -94,7 +94,7 @@ def main():
         assert len([c for c in probe(s,ipc)['controls'] if c['field'].startswith('rules.edit.')]) == 2
         capture(s, 'native-rules', output['name'])
         navigate(s,ipc,'aqueous','layouts')
-        click(s,ipc,'layout.gaps_outer'); type_text(s,'19'); keys(s,'Tab'); aq_ready(s,ipc,peer)
+        click(s,ipc,'layout.gaps_outer',fraction_x=.15); type_text(s,'19'); keys(s,'Tab'); aq_ready(s,ipc,peer)
         navigate(s,ipc,'aqueous','rules')
         click(s, ipc, 'rules.add'); wait_for(lambda:dialog(s,ipc)['dialog'])
         dialog_click(s, ipc, 'rules.save')

@@ -1,7 +1,27 @@
 //! Constructors return floating GTK widgets. The receiving parent owns them.
+const std = @import("std");
 const gtk = @import("gtk4");
 const gobject = @import("gobject2");
 
+/// `reverse-dwindle` becomes `Reverse dwindle`; text with a space or capital stays.
+pub fn readable(alloc: std.mem.Allocator, text: []const u8) [:0]const u8 {
+    const out = alloc.dupeSentinel(u8, text, 0) catch return "";
+    for (text) |c| if (c == ' ' or std.ascii.isUpper(c)) return out;
+    for (out) |*c| if (c.* == '_' or c.* == '-') {
+        c.* = ' ';
+    };
+    if (out.len > 0) out[0] = std.ascii.toUpper(out[0]);
+    return out;
+}
+test "readable labels" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    try std.testing.expectEqualStrings("Reverse dwindle", readable(a, "reverse-dwindle"));
+    try std.testing.expectEqualStrings("Focus workspace 1", readable(a, "focus_workspace_1"));
+    try std.testing.expectEqualStrings("Wi-Fi", readable(a, "Wi-Fi"));
+    try std.testing.expectEqualStrings("HDMI-A-1 · Workspace layout", readable(a, "HDMI-A-1 · Workspace layout"));
+}
 pub fn label(text: [*:0]const u8, class: ?[*:0]const u8) *gtk.Label {
     const result = gtk.Label.new(text);
     result.setXalign(0);
@@ -69,9 +89,36 @@ pub fn card() *gtk.Box {
     box.as(gtk.Widget).setValign(.start);
     return box;
 }
-/// A settings form row: title over an optional one-line description, with the
-/// control at the end. It wraps under the title when the window is narrow.
+pub const Disclosure = struct { expander: *gtk.Expander, heading: *gtk.Box, summary: *gtk.Label };
+pub fn disclosure(title: [*:0]const u8, summary: ?[*:0]const u8) Disclosure {
+    const result = expander(null);
+    result.as(gtk.Widget).addCssClass("settings-card");
+    result.as(gtk.Widget).addCssClass("settings-section");
+    const heading = column(5);
+    heading.as(gtk.Widget).addCssClass("settings-section-heading");
+    heading.append(label(title, "pearl-section-title").as(gtk.Widget));
+    const detail = label(summary orelse "", "pearl-secondary");
+    detail.as(gtk.Widget).setVisible(@intFromBool(summary != null));
+    heading.append(detail.as(gtk.Widget));
+    result.setLabelWidget(heading.as(gtk.Widget));
+    name(result.as(gtk.Widget), title);
+    return .{ .expander = result, .heading = heading, .summary = detail };
+}
+/// A row of action buttons at their natural width, wrapping when narrow.
+/// A flow box otherwise stretches its children across the full width.
+pub fn actionFlow(maximum: c_uint) *gtk.FlowBox {
+    const box = flow(maximum);
+    box.setHomogeneous(0);
+    box.setColumnSpacing(8);
+    box.setRowSpacing(8);
+    box.as(gtk.Widget).setHalign(.start);
+    return box;
+}
 pub fn formRow(host: *gtk.Box, title: [:0]const u8, description: ?[:0]const u8, control: *gtk.Widget) void {
+    _ = formLine(host, title, description, control);
+}
+/// `formRow` that returns the row, for callers that show or hide it.
+pub fn formLine(host: *gtk.Box, title: [:0]const u8, description: ?[:0]const u8, control: *gtk.Widget) *gtk.FlowBox {
     const box = flow(2);
     box.setHomogeneous(0);
     box.setColumnSpacing(16);
@@ -82,7 +129,10 @@ pub fn formRow(host: *gtk.Box, title: [:0]const u8, description: ?[:0]const u8, 
     heading.append(label(title, "settings-row-title").as(gtk.Widget));
     const detail = label(description orelse "", "pearl-secondary");
     detail.as(gtk.Widget).addCssClass("settings-row-description");
-    detail.as(gtk.Widget).setVisible(@intFromBool(description != null));
+    detail.setWrap(1);
+    detail.setMaxWidthChars(64);
+    // Schema fields can have an empty description.
+    detail.as(gtk.Widget).setVisible(@intFromBool(description != null and description.?.len > 0));
     heading.append(detail.as(gtk.Widget));
     box.insert(heading.as(gtk.Widget), -1);
     control.setHalign(.end);
@@ -90,14 +140,19 @@ pub fn formRow(host: *gtk.Box, title: [:0]const u8, description: ?[:0]const u8, 
     name(control, title);
     box.insert(control, -1);
     host.append(box.as(gtk.Widget));
+    return box;
 }
 /// Set the description of the form row that holds `control`.
 pub fn describeRow(control: *gtk.Widget, description: [:0]const u8) void {
-    const row_box = control.getParent().?.getParent().?;
-    const heading = gobject.ext.cast(gtk.FlowBoxChild, row_box.getFirstChild().?).?.getChild().?;
-    const detail = gobject.ext.cast(gtk.Label, heading.getLastChild().?).?;
+    const detail = rowDescription(control);
     detail.setText(description);
     detail.as(gtk.Widget).setVisible(1);
+}
+/// The description label of the form row that holds `control`.
+pub fn rowDescription(control: *gtk.Widget) *gtk.Label {
+    const row_box = control.getParent().?.getParent().?;
+    const heading = gobject.ext.cast(gtk.FlowBoxChild, row_box.getFirstChild().?).?.getChild().?;
+    return gobject.ext.cast(gtk.Label, heading.getLastChild().?).?;
 }
 pub fn flow(maximum: c_uint) *gtk.FlowBox {
     const box = gtk.FlowBox.new();

@@ -72,7 +72,9 @@
 .settings-window.$scope .network-card button:active { background: mix(var(--pearl-high), var(--pearl-outline), 0.26); }
 /* Nested row cards would share their container's surface and melt into it. */
 .settings-window.$scope .settings-card .network-card { background: mix(var(--pearl-high), var(--pearl-outline), 0.1); }
-.settings-window.$scope .network-view .pearl-state { background: var(--pearl-low); border-radius: 14px; padding: 16px; }
+/* Service and status notices share the network state card. */
+.settings-window.$scope .network-view .pearl-state,
+.settings-window.$scope .settings-notice { background: var(--pearl-low); border-radius: 12px; padding: 12px 16px; }
 .settings-window.$scope .settings-form-row + .settings-form-row { border-top: 1px solid alpha(var(--pearl-outline), 0.2); }
 .settings-window.$scope button.settings-value { background: mix(var(--pearl-high), var(--pearl-outline), 0.1); border: 1px solid alpha(var(--pearl-outline), 0.15); }
 .settings-window.$scope .settings-footer { background: var(--pearl-container); border-top: 1px solid alpha(var(--pearl-outline), 0.25); }

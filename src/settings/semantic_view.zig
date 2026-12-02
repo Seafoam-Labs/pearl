@@ -252,7 +252,7 @@ pub const View = struct {
                 self.folders_box.append(row.as(gtk.Widget));
             }
         }
-        self.summary.setText(std.fmt.allocPrintSentinel(alloc, "{s} · {d} folder(s)", .{ if (semantic.enabled) @as([]const u8, "On in draft") else "Off", semantic.folders.len }, 0) catch "Semantic search");
+        self.summary.setText(std.fmt.allocPrintSentinel(alloc, "{s} · {d} folder{s}", .{ if (semantic.enabled) @as([]const u8, "On in draft") else "Off", semantic.folders.len, if (semantic.folders.len == 1) "" else "s" }, 0) catch "Semantic search");
         self.host.as(gtk.Widget).setSensitive(@intFromBool(self.editor.editable()));
         const available = self.job == null and self.owner_idle(self.owner);
         for (self.buttons) |b| b.as(gtk.Widget).setSensitive(@intFromBool(available));

@@ -19,17 +19,10 @@ pub const Section = struct {
     body: *gtk.Box,
     summary: *gtk.Label,
     fn create(host: *gtk.Box, title: [:0]const u8, description: [:0]const u8) Section {
-        const expander = w.expander(null);
-        expander.as(gtk.Widget).addCssClass("settings-card");
+        const expander_section = w.disclosure(title, description);
+        const expander = expander_section.expander;
         expander.as(gtk.Widget).addCssClass("appearance-section");
-        expander.as(gtk.Widget).addCssClass("settings-section");
-        const heading = w.column(5);
-        heading.as(gtk.Widget).addCssClass("settings-section-heading");
-        heading.append(w.label(title, "pearl-section-title").as(gtk.Widget));
-        const summary = w.label(description, "pearl-secondary");
-        heading.append(summary.as(gtk.Widget));
-        expander.setLabelWidget(heading.as(gtk.Widget));
-        w.name(expander.as(gtk.Widget), title);
+        const summary = expander_section.summary;
         const body = w.column(8);
         // A collapsed expander drops its body from the child list, so body
         // rules must key on a class, never on child position.

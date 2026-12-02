@@ -37,14 +37,9 @@ pub const View = struct {
         self.* = .{ .editor = editor, .root = undefined, .status = undefined, .tiles = &.{}, .bindings = &.{} };
         const alloc = self.arena.allocator();
         // A collapsed section like Bar displays: no dead space until opened.
-        const expander = w.expander(null);
-        expander.as(gtk.Widget).addCssClass("settings-card");
-        expander.as(gtk.Widget).addCssClass("settings-section");
-        const heading = w.column(5);
-        heading.as(gtk.Widget).addCssClass("settings-section-heading");
-        heading.append(w.label(i18n.dtr("pearl", "Layout presets"), "pearl-section-title").as(gtk.Widget));
-        expander.setLabelWidget(heading.as(gtk.Widget));
-        w.name(expander.as(gtk.Widget), i18n.dtr("pearl", "Layout presets"));
+        const expander_section = w.disclosure(i18n.dtr("pearl", "Layout presets"), null);
+        const expander = expander_section.expander;
+        const heading = expander_section.heading;
         try self.controls.append(a, .{ .id = "bar.presets.expand", .widget = heading.as(gtk.Widget) });
         const root = w.column(8);
         root.as(gtk.Widget).addCssClass("settings-card");

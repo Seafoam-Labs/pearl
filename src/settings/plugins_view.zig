@@ -158,8 +158,7 @@ pub const View = struct {
         host.append(content.as(gtk.Widget));
         const empty = w.label("", "pearl-secondary");
         host.append(empty.as(gtk.Widget));
-        const controls = w.flow(2);
-        controls.setHomogeneous(0);
+        const controls = w.actionFlow(2);
         host.append(controls.as(gtk.Widget));
         const previous = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "First page"));
         controls.insert(previous.as(gtk.Widget), -1);

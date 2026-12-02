@@ -44,7 +44,7 @@ pub const count = @typeInfo(Group).@"enum".field_names.len;
 pub const Spec = struct { page: []const u8, en: [:0]const u8, detail_en: [:0]const u8, collapsed: bool = true };
 pub fn spec(g: Group) Spec {
     return switch (g) {
-        .borders => .{ .page = "appearance", .en = @import("i18n").mark("Window appearance"), .detail_en = @import("i18n").mark("Draft preview and window borders"), .collapsed = false },
+        .borders => .{ .page = "appearance", .en = @import("i18n").mark("Borders and decorations"), .detail_en = @import("i18n").mark("Draft preview and window borders"), .collapsed = false },
         .effects => .{ .page = "appearance", .en = @import("i18n").mark("Window effects"), .detail_en = @import("i18n").mark("Blur and transparency"), .collapsed = false },
         .effect_tuning => .{ .page = "appearance", .en = @import("i18n").mark("Effect tuning"), .detail_en = @import("i18n").mark("Borders, blur, opacity and transitions") },
         .typography => .{ .page = "appearance", .en = @import("i18n").mark("Fonts and cursor"), .detail_en = @import("i18n").mark("Desktop typography and synchronization") },
@@ -138,7 +138,18 @@ pub fn group(field: m.Value) Group {
 }
 pub fn matches(query: []const u8, id: []const u8, label: []const u8, value: []const u8) bool {
     const q = std.mem.trim(u8, query, " \t\r\n");
-    return q.len == 0 or std.ascii.findIgnoreCase(id, q) != null or std.ascii.findIgnoreCase(label, q) != null or std.ascii.findIgnoreCase(value, q) != null;
+    if (q.len == 0 or std.ascii.findIgnoreCase(id, q) != null or std.ascii.findIgnoreCase(label, q) != null or std.ascii.findIgnoreCase(value, q) != null) return true;
+    // Labels show identifiers as words, so match queries typed with spaces.
+    var buffer: [128]u8 = undefined;
+    if (q.len > buffer.len or std.mem.indexOfScalar(u8, q, ' ') == null) return false;
+    const underscored = buffer[0..q.len];
+    for (q, underscored) |c, *out| out.* = if (c == ' ') '_' else c;
+    return std.ascii.findIgnoreCase(id, underscored) != null;
+}
+
+test "spaced queries match underscored identifiers" {
+    try std.testing.expect(matches("start menu", "toggle_start_menu", "toggle_start_menu", ""));
+    try std.testing.expect(!matches("no such", "toggle_start_menu", "toggle_start_menu", ""));
 }
 pub fn draftValue(base: m.Value, draft: m.Value, id: []const u8) m.Value {
     for (m.list(m.get(draft, "changes"))) |change| if (eq(m.str(m.get(change, "id")), id)) return m.get(change, "value");

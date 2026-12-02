@@ -124,13 +124,8 @@ pub const View = struct {
         root.append(more.as(gtk.Widget));
         root.append(sections[2].as(gtk.Widget));
         const saved_title = @import("i18n").dtr("pearl", "Saved networks");
-        const saved = w.expander(null);
-        saved.as(gtk.Widget).addCssClass("settings-card");
-        saved.as(gtk.Widget).addCssClass("settings-section");
-        const saved_heading = w.column(5);
-        saved_heading.as(gtk.Widget).addCssClass("settings-section-heading");
-        saved_heading.append(w.label(saved_title, "pearl-section-title").as(gtk.Widget));
-        saved.setLabelWidget(saved_heading.as(gtk.Widget));
+        const saved_section = w.disclosure(saved_title, null);
+        const saved = saved_section.expander;
         sections[3].as(gtk.Widget).addCssClass("settings-section-body");
         saved.setChild(sections[3].as(gtk.Widget));
         const saved_empty = w.label(@import("i18n").dtr("pearl", "No saved networks"), "pearl-secondary");
@@ -141,8 +136,7 @@ pub const View = struct {
         saved.as(gtk.Widget).setVisible(@intFromBool(!compact));
         const advanced = w.wrappingButton(@import("i18n").dtr("pearl", "Advanced network settings…"));
         const advanced_box = card();
-        advanced_box.append(advanced.as(gtk.Widget));
-        advanced_box.append(w.label(@import("i18n").dtr("pearl", "VPN, hidden networks, IP & DNS. Opens the network editor."), "pearl-secondary").as(gtk.Widget));
+        w.formRow(advanced_box, @import("i18n").dtr("pearl", "Advanced settings"), @import("i18n").dtr("pearl", "VPN, hidden networks, IP and DNS in the network editor."), advanced.as(gtk.Widget));
         advanced_box.as(gtk.Widget).setVisible(@intFromBool(!compact));
         root.append(advanced_box.as(gtk.Widget));
         self.* = .{ .saved_empty = saved_empty, .status_icon = status_icon, .context = context, .request = request, .compact = compact, .root = root, .prompt_host = prompt_host, .status_title = status_title, .status_detail = status_detail, .radio = radio, .radio_detail = radio_detail, .selector = selector, .selector_names = names, .refresh = refresh, .nearby_empty = nearby_empty, .nearby_header = nearby_header, .sections = sections, .saved = saved, .more = more, .feedback = feedback, .feedback_text = feedback_text, .retry = retry, .cancel = cancel };

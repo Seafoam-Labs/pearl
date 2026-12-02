@@ -42,23 +42,13 @@ pub const View = struct {
             if (dock_start or std.mem.eql(u8, spec.path, "popup.dismiss_outside")) {
                 if (dock_start) self.bar = try @import("bar_view.zig").View.create(host, editor, context, invalidate);
                 const title: [:0]const u8 = if (dock_start) "Dock" else "Flyouts";
-                const expander = w.expander(null);
-                expander.as(gtk.Widget).addCssClass("settings-card");
-                expander.as(gtk.Widget).addCssClass("settings-section");
-                const heading = w.column(5);
-                heading.as(gtk.Widget).addCssClass("settings-section-heading");
-                heading.append(w.label(title, "pearl-section-title").as(gtk.Widget));
-                expander.setLabelWidget(heading.as(gtk.Widget));
-                w.name(expander.as(gtk.Widget), title);
+                const expander_section = w.disclosure(title, null);
+                const expander = expander_section.expander;
                 card = w.column(0);
                 card.as(gtk.Widget).addCssClass("settings-card");
                 expander.setChild(card.as(gtk.Widget));
                 host.append(expander.as(gtk.Widget));
             }
-            const row = w.flow(2);
-            row.setHomogeneous(0);
-            row.as(gtk.Widget).addCssClass("settings-form-row");
-            row.insert(w.label(spec.label, "settings-row-title").as(gtk.Widget), -1);
             const widget = switch (spec.kind) {
                 .text => blk: {
                     const entry = gtk.Entry.new();
@@ -70,27 +60,23 @@ pub const View = struct {
                 .toggle => gtk.Switch.new().as(gtk.Widget),
                 .choice => blk: {
                     var names: [8]?[*:0]const u8 = @splat(null);
-                    for (spec.choices, 0..) |choice, i| names[i] = choice;
-                    if (std.mem.eql(u8, spec.path, "bar.background_opacity.mode")) {
-                        names[0] = "Automatic";
-                        names[1] = "Custom";
-                    }
-                    if (std.mem.eql(u8, spec.path, "bar.mode")) {
-                        names[0] = "Always visible";
-                        names[1] = "Autohide";
-                    }
+                    for (spec.choices, 0..) |choice, i| names[i] = choiceLabel(choice);
+                    if (std.mem.eql(u8, spec.path, "bar.mode") or std.mem.eql(u8, spec.path, "dock.mode")) names[0] = @import("i18n").dtr("pearl", "Always visible");
                     break :blk gtk.DropDown.newFromStrings(@ptrCast(&names)).as(gtk.Widget);
                 },
             };
-            widget.setHalign(.end);
-            widget.setValign(.center);
-            w.name(widget, spec.label);
-            row.insert(widget, -1);
-            card.append(row.as(gtk.Widget));
+            const description: ?[:0]const u8 = if (std.mem.eql(u8, spec.path, "bar.mode"))
+                @import("i18n").dtr("pearl", "Autohide reveals the bar at the screen edge. Display overrides in Advanced take priority.")
+            else if (std.mem.eql(u8, spec.path, "bar.background_opacity.mode"))
+                @import("i18n").dtr("pearl", "Automatic follows the theme and blur. Custom sets only the bar background.")
+            else
+                null;
+            // Percentages are edited with one slider; the spin button stays as
+            // the value holder the draft code reads, hidden beside it.
+            const control = if (spec.kind == .percent) w.row(12) else null;
+            _ = w.formLine(card, spec.label, description, if (control) |box| box.as(gtk.Widget) else widget);
+            if (control == null) w.name(widget, spec.label);
             if (std.mem.eql(u8, spec.path, "bar.mode")) {
-                const hint = w.label(@import("i18n").dtr("pearl", "Autohide reveals the bar at the screen edge and gives applications more space. Display overrides in Advanced take priority."), "pearl-secondary");
-                hint.setWrap(1);
-                card.append(hint.as(gtk.Widget));
                 // Presets sit directly above the per-display switches.
                 self.presets = try @import("presets_view.zig").View.create(host, editor);
                 try self.buildDisplays();
@@ -98,34 +84,23 @@ pub const View = struct {
             field.* = .{ .view = self, .spec = spec, .widget = widget, .signal = 0 };
             if (spec.kind == .percent) {
                 const dock_slider = std.mem.eql(u8, spec.path, "dock.background_opacity.percent");
+                const box = control.?;
                 const slider = gtk.Scale.new(.horizontal, object.ext.cast(gtk.SpinButton, widget).?.getAdjustment());
-                slider.setDrawValue(0);
+                slider.setDrawValue(1);
+                slider.setValuePos(.right);
                 slider.setDigits(0);
-                slider.as(gtk.Widget).setHexpand(1);
-                w.name(slider.as(gtk.Widget), if (dock_slider) @import("i18n").dtr("pearl", "Dock opacity slider (%)") else @import("i18n").dtr("pearl", "Background opacity slider (%)"));
-                const slider_row = w.row(8);
-                slider_row.as(gtk.Widget).addCssClass("settings-form-row");
-                const transparent = w.label(@import("i18n").dtr("pearl", "Transparent"), "pearl-secondary");
-                transparent.as(gtk.Widget).setHexpand(0);
-                slider_row.append(transparent.as(gtk.Widget));
-                slider_row.append(slider.as(gtk.Widget));
-                const opaque_label = w.label(@import("i18n").dtr("pearl", "Opaque"), "pearl-secondary");
-                opaque_label.as(gtk.Widget).setHexpand(0);
-                slider_row.append(opaque_label.as(gtk.Widget));
-                card.append(slider_row.as(gtk.Widget));
+                slider.as(gtk.Widget).setSizeRequest(220, -1);
+                w.name(slider.as(gtk.Widget), spec.label);
+                box.append(slider.as(gtk.Widget));
+                const holder = w.row(0);
+                holder.as(gtk.Widget).setVisible(0);
+                holder.append(widget);
+                box.append(holder.as(gtk.Widget));
                 if (dock_slider) {
                     const lock = w.label(@import("i18n").dtr("pearl", "Locked to bar"), "pearl-secondary");
-                    lock.as(gtk.Widget).setHalign(.end);
                     lock.as(gtk.Widget).setValign(.center);
-                    row.insert(lock.as(gtk.Widget), -1);
+                    box.append(lock.as(gtk.Widget));
                     field.lock = lock.as(gtk.Widget);
-                }
-                if (!dock_slider) {
-                    const hint = w.label(@import("i18n").dtr("pearl", "Automatic follows the theme and blur availability. Custom changes only the bar background, including when blur is unavailable."), "pearl-secondary").as(gtk.Widget);
-                    hint.setMarginStart(20);
-                    hint.setMarginEnd(20);
-                    hint.setMarginBottom(16);
-                    card.append(hint);
                 }
                 field.slider = slider;
             }
@@ -160,14 +135,8 @@ pub const View = struct {
         if (connectors.items.len == 0) return;
         // Collapsed like the Dock and Flyouts sections; the bar fields card
         // stays compact when the user has nothing to switch off.
-        const expander = w.expander(null);
-        expander.as(gtk.Widget).addCssClass("settings-card");
-        expander.as(gtk.Widget).addCssClass("settings-section");
-        const heading = w.column(5);
-        heading.as(gtk.Widget).addCssClass("settings-section-heading");
-        heading.append(w.label(@import("i18n").dtr("pearl", "Bar displays"), "pearl-section-title").as(gtk.Widget));
-        expander.setLabelWidget(heading.as(gtk.Widget));
-        w.name(expander.as(gtk.Widget), @import("i18n").dtr("pearl", "Bar displays"));
+        const expander_section = w.disclosure(@import("i18n").dtr("pearl", "Bar displays"), null);
+        const expander = expander_section.expander;
         const body = w.column(0);
         body.as(gtk.Widget).addCssClass("settings-card");
         expander.setChild(body.as(gtk.Widget));
@@ -266,7 +235,7 @@ pub const View = struct {
                     const own = sync != null and sync.? == .bool and !sync.?.bool;
                     field.widget.setVisible(@intFromBool(own));
                     if (field.lock) |lock| lock.setVisible(@intFromBool(!own));
-                    if (slider.as(gtk.Widget).getParent()) |row| row.setVisible(@intFromBool(own));
+                    slider.as(gtk.Widget).setVisible(@intFromBool(own));
                     break :blk own;
                 } else blk: {
                     const mode = lookup(document, "bar.background_opacity.mode");
@@ -415,4 +384,19 @@ fn patch(alloc: std.mem.Allocator, text: []const u8, path: []const u8, value: st
     if (std.mem.startsWith(u8, path, "bar.") or std.mem.startsWith(u8, path, "dock."))
         try document.object.put(alloc, "bar_dock_preset", .{ .string = "" });
     return std.json.Stringify.valueAlloc(alloc, document, .{ .whitespace = .indent_2 });
+}
+
+/// Display names for stored choice values; the stored value stays lowercase.
+fn choiceLabel(choice: [:0]const u8) [*:0]const u8 {
+    const i18n = @import("i18n");
+    const pairs = .{
+        .{ "top", i18n.mark("Top") },             .{ "bottom", i18n.mark("Bottom") },
+        .{ "left", i18n.mark("Left") },           .{ "right", i18n.mark("Right") },
+        .{ "always", i18n.mark("Always") },       .{ "autohide", i18n.mark("Autohide") },
+        .{ "intelligent", i18n.mark("Intelligent") }, .{ "automatic", i18n.mark("Automatic") },
+        .{ "custom", i18n.mark("Custom") },       .{ "anchored", i18n.mark("Anchored") },
+        .{ "centered", i18n.mark("Centered") },
+    };
+    inline for (pairs) |pair| if (std.mem.eql(u8, choice, pair[0])) return i18n.tr(pair[1]);
+    return choice;
 }

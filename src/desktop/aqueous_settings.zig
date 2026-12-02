@@ -195,6 +195,10 @@ pub fn ViewFor(comptime ClientType: type) type {
         pub fn z(self: *Self, text: []const u8) [:0]const u8 {
             return self.arena.allocator().dupeSentinel(u8, text, 0) catch "";
         }
+        /// Copies `text`, turning schema identifiers into words.
+        pub fn readable(self: *Self, text: []const u8) [:0]const u8 {
+            return w.readable(self.arena.allocator(), text);
+        }
         fn page(self: *Self, notebook: *Pages, title: []const u8) *gtk.Box {
             const scroll = gtk.ScrolledWindow.new();
             scroll.setPolicy(.never, .automatic);
@@ -289,7 +293,7 @@ pub fn ViewFor(comptime ClientType: type) type {
             }
             const raw_host = try Layout.group(self, advanced, .raw);
             raw_host.append(w.label(@import("i18n").dtr("pearl", "Raw edits are retained as you type, including invalid TOML. A file cannot have both raw and structured edits; resolve overlaps in the request below."), "pearl-secondary").as(gtk.Widget));
-            self.raw_file = gtk.DropDown.newFromStrings(@ptrCast(&[_:null]?[*:0]const u8{ @import("i18n").dtr("pearl", "wm"), @import("i18n").dtr("pearl", "layout"), @import("i18n").dtr("pearl", "input"), @import("i18n").dtr("pearl", "outputs"), @import("i18n").dtr("pearl", "rules"), @import("i18n").dtr("pearl", "appearance") }));
+            self.raw_file = gtk.DropDown.newFromStrings(@ptrCast(&[_:null]?[*:0]const u8{ @import("i18n").dtr("pearl", "wm.toml"), @import("i18n").dtr("pearl", "layout.toml"), @import("i18n").dtr("pearl", "input.toml"), @import("i18n").dtr("pearl", "outputs.toml"), @import("i18n").dtr("pearl", "rules.toml"), @import("i18n").dtr("pearl", "appearance.toml") }));
             self.raw_file.?.setSelected(self.layout.raw_source);
             raw_host.append(self.raw_file.?.as(gtk.Widget));
             self.raw_buffer = textArea(raw_host, "Raw Aqueous TOML", 220);
@@ -327,22 +331,19 @@ pub fn ViewFor(comptime ClientType: type) type {
                 value = m.get(c, "value");
                 break;
             };
-            const row = w.column(8);
+            const row = w.column(0);
             row.as(gtk.Widget).addCssClass("aqueous-field");
             box.append(row.as(gtk.Widget));
-            const label = w.label(self.z(@import("i18n").aqueousField(m.str(m.get(field, "id")), .label, m.str(m.get(field, "label")))), null);
-            label.as(gtk.Widget).addCssClass("settings-row-title");
-            row.append(label.as(gtk.Widget));
-            row.as(gtk.Widget).setTooltipText(self.z(@import("i18n").aqueousField(m.str(m.get(field, "id")), .description, m.str(m.get(field, "description")))));
+            const title = self.readable(@import("i18n").aqueousField(m.str(m.get(field, "id")), .label, m.str(m.get(field, "label"))));
+            const description = self.z(@import("i18n").aqueousField(m.str(m.get(field, "id")), .description, m.str(m.get(field, "description"))));
             const editor = try alloc.create(Editor);
             editor.* = .{ .view = self, .field = field, .widget = undefined, .row = row, .group = group_id };
             const kind = m.str(m.get(field, "type"));
             if (std.mem.eql(u8, kind, "boolean")) {
-                row.as(gtk.Orientable).setOrientation(.horizontal);
-                const input = gtk.CheckButton.new();
+                const input = gtk.Switch.new();
                 input.setActive(@intFromBool(value == .bool and value.bool));
                 editor.widget = input.as(gtk.Widget);
-                self.form_signals.add(input.as(object.Object), gtk.CheckButton.signals.toggled.connect(input, *Editor, toggled, editor, .{}));
+                self.form_signals.add(input.as(object.Object), object.Object.signals.notify.connect(input.as(object.Object), *Editor, toggled, editor, .{ .detail = "active" }));
             } else if (std.mem.eql(u8, kind, "integer") or std.mem.eql(u8, kind, "double")) {
                 const input = gtk.SpinButton.newWithRange(number(m.get(field, "min"), -1000000), number(m.get(field, "max"), 1000000), if (std.mem.eql(u8, kind, "integer")) 1 else 0.01);
                 input.setDigits(if (std.mem.eql(u8, kind, "integer")) 0 else 3);
@@ -359,7 +360,7 @@ pub fn ViewFor(comptime ClientType: type) type {
                 const strings = try alloc.allocSentinel(?[*:0]const u8, opts.len + @intFromBool(!known), null);
                 var selected_index: c_uint = @intCast(opts.len);
                 for (opts, 0..) |option, i| {
-                    strings[i] = self.z(@import("i18n").aqueousOption(m.str(m.get(field, "id")), m.str(option)));
+                    strings[i] = self.readable(@import("i18n").aqueousOption(m.str(m.get(field, "id")), m.str(option)));
                     if (m.equal(option, value)) selected_index = @intCast(i);
                 }
                 if (!known) strings[opts.len] = self.z(try std.fmt.allocPrint(alloc, "{s}: {s}", .{ @import("i18n").dtr("pearl", "Preserved value"), try std.json.Stringify.valueAlloc(alloc, value, .{}) }));
@@ -386,18 +387,25 @@ pub fn ViewFor(comptime ClientType: type) type {
                 editor.widget = input.as(gtk.Widget);
                 self.form_signals.add(input.as(object.Object), gtk.Editable.signals.changed.connect(input.as(gtk.Editable), *Editor, edited, editor, .{}));
             }
-            w.name(editor.widget, self.z(@import("i18n").aqueousField(m.str(m.get(field, "id")), .label, m.str(m.get(field, "label")))));
+            w.name(editor.widget, title);
             try self.editors.append(alloc, editor);
+            const tiles = std.mem.eql(u8, m.str(m.get(field, "id")), "layout.default") and editor.widget.getParent() == null and object.ext.cast(gtk.FlowBox, editor.widget) != null;
             if (std.mem.eql(u8, category, "keybinds") and std.mem.eql(u8, kind, "string_list")) {
                 const inputs = w.row(8);
-                editor.widget.setHexpand(1);
+                editor.widget.setHexpand(0);
+                if (object.ext.cast(gtk.Editable, editor.widget)) |text| text.setWidthChars(16);
                 inputs.append(editor.widget);
                 const record_button = w.wrappingButton(@import("i18n").dtr("pearl", "Record shortcut"));
                 inputs.append(record_button.as(gtk.Widget));
-                row.append(inputs.as(gtk.Widget));
+                // Built-in actions share one generic description, so it is left out.
+                w.formRow(row, title, null, inputs.as(gtk.Widget));
                 editor.record = record_button;
                 self.form_signals.add(record_button.as(object.Object), gtk.Button.signals.clicked.connect(record_button, *Editor, recordClicked, editor, .{}));
-            } else row.append(editor.widget);
+            } else if (tiles) {
+                // The card heading already names the layout choice.
+                editor.widget.setMarginTop(4);
+                row.append(editor.widget);
+            } else w.formRow(row, title, description, editor.widget);
             // Raw edits own the whole file; typed widgets cannot obscure them.
             row.as(gtk.Widget).setSensitive(@intFromBool(draft == .object and m.get(m.get(draft, "raw_files"), m.str(m.get(field, "file"))) == .null));
         }
@@ -420,12 +428,9 @@ pub fn ViewFor(comptime ClientType: type) type {
                 if (std.mem.eql(u8, id, modes.renderer_id)) renderer = m.str(m.get(change, "value"));
                 if (std.mem.eql(u8, id, modes.force_ssd_id)) force = m.get(change, "value") == .bool and m.get(change, "value").bool;
             }
-            const row = w.column(8);
+            const row = w.column(0);
             row.as(gtk.Widget).addCssClass("aqueous-field");
             box.append(row.as(gtk.Widget));
-            const label = w.label(@import("i18n").dtr("pearl", "Window decorations"), null);
-            label.as(gtk.Widget).addCssClass("settings-row-title");
-            row.append(label.as(gtk.Widget));
             row.as(gtk.Widget).setTooltipText(@import("i18n").dtr("pearl", "Who draws server-side decorations and which windows get them. Apps that only support client-side decorations always keep their own."));
             const strings = [_:null]?[*:0]const u8{
                 @import("i18n").dtr("pearl", "Off — applications draw their own"),
@@ -440,7 +445,7 @@ pub fn ViewFor(comptime ClientType: type) type {
             const choice = try alloc.create(ModeChoice);
             choice.* = .{ .view = self, .dropdown = input };
             self.form_signals.add(input.as(object.Object), object.Object.signals.notify.connect(input.as(object.Object), *ModeChoice, modeSelected, choice, .{ .detail = "selected" }));
-            row.append(input.as(gtk.Widget));
+            w.formRow(row, @import("i18n").dtr("pearl", "Window decorations"), null, input.as(gtk.Widget));
             try self.layout.controls.append(alloc, .{ .id = "aqueous.decoration-mode", .widget = input.as(gtk.Widget) });
             // Raw wm edits own the whole file; the derived control must not obscure them.
             row.as(gtk.Widget).setSensitive(@intFromBool(draft == .object and m.get(m.get(draft, "raw_files"), "wm") == .null));
@@ -487,7 +492,7 @@ pub fn ViewFor(comptime ClientType: type) type {
             const scale = gtk.SpinButton.newWithRange(0.5, 3, 1.0 / 120.0);
             scale.setDigits(2);
             scale.setValue(number(m.get(value, "scale"), 1));
-            const transform = gtk.DropDown.newFromStrings(@ptrCast(&[_:null]?[*:0]const u8{ @import("i18n").dtr("pearl", "normal"), @import("i18n").dtr("pearl", "90"), @import("i18n").dtr("pearl", "180"), @import("i18n").dtr("pearl", "270"), @import("i18n").dtr("pearl", "flipped"), @import("i18n").dtr("pearl", "flipped-90"), @import("i18n").dtr("pearl", "flipped-180"), @import("i18n").dtr("pearl", "flipped-270") }));
+            const transform = gtk.DropDown.newFromStrings(@ptrCast(&[_:null]?[*:0]const u8{ @import("i18n").dtr("pearl", "Normal"), @import("i18n").dtr("pearl", "90°"), @import("i18n").dtr("pearl", "180°"), @import("i18n").dtr("pearl", "270°"), @import("i18n").dtr("pearl", "Flipped"), @import("i18n").dtr("pearl", "Flipped, 90°"), @import("i18n").dtr("pearl", "Flipped, 180°"), @import("i18n").dtr("pearl", "Flipped, 270°") }));
             const names = [_][]const u8{ "normal", "90", "180", "270", "flipped", "flipped-90", "flipped-180", "flipped-270" };
             for (names, 0..) |v, i| if (std.mem.eql(u8, v, m.str(m.get(value, "transform")))) {
                 transform.setSelected(@intCast(i));
@@ -776,8 +781,8 @@ pub fn ViewFor(comptime ClientType: type) type {
             defer a.free(text);
             if (self.request_buffer) |b| b.setText(text, -1);
         }
-        fn toggled(widget: *gtk.CheckButton, editor: *Editor) callconv(.c) void {
-            save(editor, .{ .bool = widget.getActive() != 0 });
+        fn toggled(widget: *object.Object, _: *object.ParamSpec, editor: *Editor) callconv(.c) void {
+            save(editor, .{ .bool = object.ext.cast(gtk.Switch, widget).?.getActive() != 0 });
         }
         fn spun(widget: *gtk.SpinButton, editor: *Editor) callconv(.c) void {
             save(editor, if (std.mem.eql(u8, m.str(m.get(editor.field, "type")), "integer")) .{ .integer = widget.getValueAsInt() } else .{ .float = widget.getValue() });

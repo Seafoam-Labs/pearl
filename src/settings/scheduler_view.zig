@@ -83,6 +83,7 @@ pub const View = struct {
         section.append(header.as(gtk.Widget));
         self.root.append(section.as(gtk.Widget));
         self.status = w.label("", "pearl-secondary");
+        self.status.as(gtk.Widget).addCssClass("settings-notice");
         self.status.setWrap(1);
         section.append(self.status.as(gtk.Widget));
         // What went wrong goes under the status, above the profiles.

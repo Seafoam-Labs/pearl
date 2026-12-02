@@ -35,6 +35,8 @@
 .settings-card > label, .settings-card > image { margin: 16px 20px; }
 .settings-card > scale { margin: 0 20px 20px; }
 .settings-form-row { padding: 10px 20px; }
+.settings-window .settings-card-body { padding: 4px 20px 16px; }
+.settings-window.settings-narrow .settings-card-body { padding: 4px 14px 14px; }
 .settings-form-row flowboxchild { padding: 0; }
 .settings-card.about-header { padding: 16px 20px; }
 .settings-links { padding: 10px 8px; }
@@ -58,8 +60,8 @@
 .settings-window.pearl-gtk .aqueous-mode:checked { background: alpha(@accent_color, 0.15); border-color: @accent_color; }
 /* Search fields in page bodies take the card control shape; the sidebar
    search keeps its pill. */
-.settings-window:not(.pearl-gtk) .settings-body entry,
-.settings-window:not(.pearl-gtk) .settings-body searchentry { border-radius: 10px; padding: 7px 12px; }
+.settings-window:not(.pearl-gtk) .settings-content entry,
+.settings-window:not(.pearl-gtk) .settings-content searchentry { border-radius: 10px; padding: 7px 12px; }
 .settings-window .pearl-secondary { font-size: 0.92em; }
 .settings-window button.settings-value { border-radius: 10px; padding: 6px 12px; }
 .settings-footer { padding: 12px 24px; }
@@ -153,8 +155,8 @@
 .settings-window .network-view button { min-height: 20px; }
 
 /* Sound keeps primary volume controls visible and secondary routes in menus. */
-.settings-window .sound-card { border-radius: 14px; padding: 16px; }
-.settings-window .power-card { border-radius: 14px; padding: 18px; }
+.settings-window .sound-card { border-radius: 16px; padding: 16px 20px; }
+.settings-window .power-card { border-radius: 16px; padding: 12px 20px; }
 .settings-window .power-view flowboxchild { padding: 0; }
 .settings-window .power-percentage { font-size: 2.4em; font-weight: 600; }
 .settings-window .power-battery-icon { min-height: 16px; }
@@ -242,6 +244,9 @@
 .settings-window .assistant-section-body { padding: 0 20px 20px; }
 .settings-window .assistant-card .assistant-section { background: transparent; }
 .settings-window .assistant-card .assistant-section-body { padding-left: 0; padding-right: 0; }
+/* Sections nested in an assistant card already sit inside its 20 px inset. */
+.settings-window .assistant-card .settings-section-heading { margin-left: 0; }
+.settings-window .assistant-card .settings-section-arrow { margin-right: 0; }
 .settings-window .assistant-view flowboxchild { padding: 0; }
 .settings-window .assistant-view button { min-height: 32px; border-radius: 10px; }
 .settings-window .assistant-view dropdown { min-width: 0; }
@@ -252,7 +257,14 @@
 /* Aqueous uses the same cards and disclosure rhythm as Appearance. */
 .settings-window .aqueous-card { padding: 20px; border-radius: 16px; }
 .settings-window .aqueous-card > label { margin: 0; }
-.settings-window .aqueous-field + .aqueous-field { border-top: 1px solid alpha(currentColor, 0.09); padding-top: 12px; }
+.settings-window .aqueous-field + .aqueous-field { border-top: 1px solid alpha(currentColor, 0.09); }
+/* The card already insets its content by 20 px, so its form rows add only
+   vertical rhythm. */
+.settings-window .aqueous-card .settings-form-row,
+.settings-window .power-card .settings-form-row,
+.settings-window .sound-card .settings-form-row,
+.settings-window .assistant-card .settings-form-row,
+.settings-window .network-card .settings-form-row { padding: 10px 0; }
 .settings-window .aqueous-view flowboxchild { padding: 0; }
 .settings-window .aqueous-view button { min-height: 32px; border-radius: 10px; }
 .settings-window .aqueous-view dropdown, .settings-window .aqueous-view entry { min-width: 0; }

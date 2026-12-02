@@ -110,7 +110,7 @@ pub const View = struct {
         const general = section(host, "");
         const enabled = toggle(general, @import("i18n").dtr("pearl", "Launcher assistant"));
         const enable_summary = statusLabel(general);
-        note(general, "Answers run locally. Submitted questions go to your search engine; typing sends nothing. Experimental: check answers and their sources.");
+        w.describeRow(enabled.as(gtk.Widget), "Answers run locally. Submitted questions go to your search engine; typing sends nothing. Experimental: check answers and their sources.");
         const models = section(host, @import("i18n").dtr("pearl", "Model"));
         var model_labels: [registry.models.len + 1][:0]const u8 = undefined;
         for (registry.models, 0..) |item, i| model_labels[i] = item.name;
@@ -389,7 +389,11 @@ pub const View = struct {
         self.device_names.append("Automatic device selection");
         var selected: u32 = 0;
         for (self.devices, 0..) |d, i| {
-            const label = std.fmt.allocPrintSentinel(alloc, "{s} · {s}{s}", .{ d.description, @tagName(d.backend), if (d.ambiguous) " · ambiguous identity" else if (d.shared) " · shared/unknown memory" else "" }, 0) catch continue;
+            const label = std.fmt.allocPrintSentinel(alloc, "{s} · {s}{s}", .{ d.description, switch (d.backend) {
+                .auto => "Automatic",
+                .vulkan => "Vulkan",
+                .cuda => "CUDA",
+            }, if (d.ambiguous) " · ambiguous identity" else if (d.shared) " · shared/unknown memory" else "" }, 0) catch continue;
             self.device_names.append(label);
             if (std.mem.eql(u8, config.compute.device_id, d.id)) selected = @intCast(i + 1);
         }

@@ -22,14 +22,8 @@ pub const View = struct {
     pub fn create(parent: *gtk.Box, editor: *Editor) !*View {
         const self = try a.create(View);
         const title = @import("i18n").dtr("pearl", "Application launchers");
-        const expander = widgets.expander(null);
-        expander.as(gtk.Widget).addCssClass("settings-card");
-        expander.as(gtk.Widget).addCssClass("settings-section");
-        const heading = widgets.column(5);
-        heading.as(gtk.Widget).addCssClass("settings-section-heading");
-        heading.append(widgets.label(title, "pearl-section-title").as(gtk.Widget));
-        expander.setLabelWidget(heading.as(gtk.Widget));
-        widgets.name(expander.as(gtk.Widget), title);
+        const expander_section = widgets.disclosure(title, null);
+        const expander = expander_section.expander;
         const host = gtk.Box.new(.vertical, 8);
         host.as(gtk.Widget).addCssClass("settings-section-body");
         expander.setChild(host.as(gtk.Widget));
@@ -71,7 +65,10 @@ pub const View = struct {
         if (choices.len == 0) self.host.append(widgets.label(@import("i18n").dtr("pearl", "No launcher choices saved."), "pearl-secondary").as(gtk.Widget));
         for (choices) |choice| {
             const row = gtk.Box.new(.horizontal, 8);
-            const label = widgets.label(try std.fmt.allocPrintSentinel(alloc, "{s} ({s})\n{s}", .{ choice.identity, @tagName(choice.backend), choice.desktop_id }, 0), null);
+            const label = widgets.label(try std.fmt.allocPrintSentinel(alloc, "{s} ({s})\n{s}", .{ choice.identity, switch (choice.backend) {
+                .xdg => "Wayland",
+                .xwayland => "XWayland",
+            }, choice.desktop_id }, 0), null);
             label.setEllipsize(.end);
             label.setMaxWidthChars(48);
             label.as(gtk.Widget).setHexpand(1);

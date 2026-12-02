@@ -171,24 +171,24 @@ pub const View = struct {
             card.as(gtk.Widget).addCssClass("settings-card");
             card.as(gtk.Widget).addCssClass("settings-live-card");
             card.append(w.label(arena.dupeSentinel(u8, row.title, 0) catch continue, "pearl-card-title").as(gtk.Widget));
-            if (row.detail.len > 0) card.append(w.label(arena.dupeSentinel(u8, row.detail, 0) catch continue, "pearl-secondary").as(gtk.Widget));
-            const actions = w.flow(3);
-            actions.setHomogeneous(0);
+            if (row.detail.len > 0) card.append(w.label(w.readable(arena, row.detail), "pearl-secondary").as(gtk.Widget));
+            const actions = w.actionFlow(3);
             actions.as(gtk.Widget).addCssClass("settings-live-actions");
             for (row.controls) |spec| {
                 const binding = arena.create(Binding) catch continue;
-                const label = arena.dupeSentinel(u8, spec.label, 0) catch continue;
+                // Backends send identifiers such as `reverse-dwindle`; show them as words.
+                const label = w.readable(arena, spec.label);
                 const widget = switch (spec.kind) {
                     .button => w.wrappingButton(label).as(gtk.Widget),
                     .number => gtk.SpinButton.newWithRange(spec.min, spec.max, if (std.mem.eql(u8, spec.field, "position")) 1000000 else 1).as(gtk.Widget),
                     .choice => blk: {
                         const names = arena.alloc(?[*:0]const u8, spec.choices.len + 1) catch continue;
-                        for (spec.choices, 0..) |choice, i| names[i] = arena.dupeSentinel(u8, choice.label, 0) catch "";
+                        for (spec.choices, 0..) |choice, i| names[i] = w.readable(arena, choice.label);
                         names[spec.choices.len] = null;
                         break :blk gtk.DropDown.newFromStrings(@ptrCast(names.ptr)).as(gtk.Widget);
                     },
                 };
-                w.name(widget, arena.dupeSentinel(u8, std.fmt.allocPrint(arena, "{s}: {s}", .{ row.title, spec.label }) catch continue, 0) catch continue);
+                w.name(widget, arena.dupeSentinel(u8, std.fmt.allocPrint(arena, "{s}: {s}", .{ row.title, label }) catch continue, 0) catch continue);
                 widget.setSensitive(@intFromBool(spec.enabled));
                 if (spec.kind == .number) object.ext.cast(gtk.SpinButton, widget).?.setValue(spec.value);
                 if (spec.kind == .choice) for (spec.choices, 0..) |choice, i| {

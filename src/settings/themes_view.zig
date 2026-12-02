@@ -130,11 +130,7 @@ pub const View = struct {
         _ = gtk.Button.signals.clicked.connect(button_, *Action, clicked, data, .{});
     }
     fn actionGroup(host: *gtk.Box) *gtk.FlowBox {
-        const flow = w.flow(5);
-        flow.setHomogeneous(0);
-        flow.setColumnSpacing(8);
-        flow.setRowSpacing(8);
-        flow.as(gtk.Widget).setHalign(.start);
+        const flow = w.actionFlow(5);
         host.append(flow.as(gtk.Widget));
         return flow;
     }

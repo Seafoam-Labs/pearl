@@ -53,7 +53,7 @@ pub fn For(comptime View: type) type {
                     if (field.inherit) |inherit| inherit.setActive(@intFromBool(v == .null));
                     if (object.ext.cast(gtk.SpinButton, field.input)) |input| {
                         input.setValue(number(v, if (std.mem.eql(u8, k, "width") or std.mem.eql(u8, k, "height")) 1 else 0));
-                    } else if (object.ext.cast(gtk.CheckButton, field.input)) |input| input.setActive(@intFromBool(m.equal(v, .{ .bool = true }))) else if (object.ext.cast(gtk.DropDown, field.input)) |input| {
+                    } else if (object.ext.cast(gtk.Switch, field.input)) |input| input.setActive(@intFromBool(m.equal(v, .{ .bool = true }))) else if (object.ext.cast(gtk.DropDown, field.input)) |input| {
                         input.setSelected(0);
                         for (m.list(m.get(field.spec, "options")), 0..) |option, i| if (m.equal(option, v)) {
                             input.setSelected(@intCast(i));
@@ -82,7 +82,7 @@ pub fn For(comptime View: type) type {
                     for (self.fields.items) |field| {
                         var value: m.Value = .null;
                         if (field.inherit == null or field.inherit.?.getActive() == 0) {
-                            if (object.ext.cast(gtk.SpinButton, field.input)) |input| value = if (std.mem.eql(u8, m.str(m.get(field.spec, "type")), "integer")) .{ .integer = @intFromFloat(input.getValue()) } else .{ .float = input.getValue() } else if (object.ext.cast(gtk.CheckButton, field.input)) |input| value = .{ .bool = input.getActive() != 0 } else if (object.ext.cast(gtk.DropDown, field.input)) |input| {
+                            if (object.ext.cast(gtk.SpinButton, field.input)) |input| value = if (std.mem.eql(u8, m.str(m.get(field.spec, "type")), "integer")) .{ .integer = @intFromFloat(input.getValue()) } else .{ .float = input.getValue() } else if (object.ext.cast(gtk.Switch, field.input)) |input| value = .{ .bool = input.getActive() != 0 } else if (object.ext.cast(gtk.DropDown, field.input)) |input| {
                                 const options = m.list(m.get(field.spec, "options"));
                                 if (input.getSelected() >= options.len) return error.InvalidRuleOption;
                                 value = options[input.getSelected()];
@@ -169,16 +169,20 @@ pub fn For(comptime View: type) type {
                 const options = m.list(m.get(spec, "options"));
                 const row = w.column(4);
                 card.append(row.as(gtk.Widget));
-                row.append(w.label(view.z(key), null).as(gtk.Widget));
+                row.append(w.label(view.readable(key), null).as(gtk.Widget));
                 var field: Field = .{ .spec = spec, .input = undefined };
                 if (kind == .rules) {
                     field.inherit = gtk.CheckButton.newWithLabel(@import("i18n").dtr("pearl", "Inherit"));
                     row.append(field.inherit.?.as(gtk.Widget));
                     named(field.inherit.?.as(gtk.Widget), view.z(try std.fmt.allocPrint(a, "Inherit {s}", .{key})));
                 }
-                if (std.mem.eql(u8, typ, "boolean")) field.input = gtk.CheckButton.new().as(gtk.Widget) else if (options.len > 0) {
+                if (std.mem.eql(u8, typ, "boolean")) field.input = blk: {
+                    const toggle = gtk.Switch.new();
+                    toggle.as(gtk.Widget).setHalign(.start);
+                    break :blk toggle.as(gtk.Widget);
+                } else if (options.len > 0) {
                     const strings = try a.allocSentinel(?[*:0]const u8, options.len, null);
-                    for (options, 0..) |option, i| strings[i] = view.z(m.str(option));
+                    for (options, 0..) |option, i| strings[i] = view.readable(m.str(option));
                     field.input = gtk.DropDown.newFromStrings(@ptrCast(strings.ptr)).as(gtk.Widget);
                 } else if (std.mem.eql(u8, typ, "integer") or std.mem.eql(u8, typ, "number")) {
                     const range = m.list(m.get(spec, "range"));

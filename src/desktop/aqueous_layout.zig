@@ -90,7 +90,7 @@ pub fn For(comptime View: type) type {
             data.* = .{ .dropdown = dropdown, .buttons = try view.arena.allocator().alloc(*gtk.CheckButton, options.len) };
             const flow = w.flow(3);
             for (options, 0..) |option, i| {
-                const check = gtk.CheckButton.newWithLabel(view.z(@import("i18n").aqueousOption(m.str(m.get(field, "id")), m.str(option))));
+                const check = gtk.CheckButton.newWithLabel(view.readable(@import("i18n").aqueousOption(m.str(m.get(field, "id")), m.str(option))));
                 check.as(gtk.Widget).addCssClass("aqueous-mode");
                 if (i > 0) check.setGroup(data.buttons[0]);
                 data.buttons[i] = check;
@@ -216,7 +216,8 @@ pub fn For(comptime View: type) type {
                     try view.fieldEditor(body.?, field, draft, id);
                 }
                 if (id == .borders and body != null) {
-                    const link = w.wrappingButton(@import("i18n").dtr("pearl", "Automatic border colors: open Pearl Appearance"));
+                    const link = w.wrappingButton(@import("i18n").dtr("pearl", "Border colors from Pearl Appearance…"));
+                    link.as(gtk.Widget).setHalign(.start);
                     body.?.append(link.as(gtk.Widget));
                     const callback = try view.arena.allocator().create(Callback);
                     callback.* = .{ .view = view, .action = .appearance };
@@ -252,8 +253,7 @@ pub fn For(comptime View: type) type {
             text.setSelectable(1);
             body.append(text.as(gtk.Widget));
             view.layout.status = text;
-            const actions = w.flow(3);
-            actions.setHomogeneous(0);
+            const actions = w.actionFlow(3);
             body.append(actions.as(gtk.Widget));
             for ([_]Action{ .refresh, .validate, .rebase }, 0..) |kind, i| {
                 const button = w.wrappingButton(switch (kind) {

@@ -78,17 +78,7 @@ pub const View = struct {
         return box;
     }
     fn row(host: *gtk.Box, title: [:0]const u8, widget: *gtk.Widget) *gtk.FlowBox {
-        const line = w.flow(2);
-        line.setHomogeneous(0);
-        const label = w.label(title, null);
-        label.as(gtk.Widget).setHexpand(1);
-        line.insert(label.as(gtk.Widget), -1);
-        widget.setHalign(.end);
-        widget.setValign(.center);
-        line.insert(widget, -1);
-        host.append(line.as(gtk.Widget));
-        w.name(widget, title);
-        return line;
+        return w.formLine(host, title, null, widget);
     }
     fn control(self: *View, id: []const u8, widget: *gtk.Widget) !void {
         try self.controls.append(a, .{ .id = id, .widget = widget });
@@ -113,11 +103,13 @@ pub const View = struct {
         const battery_icon = gtk.LevelBar.newForInterval(0, 100);
         battery_icon.as(gtk.Widget).addCssClass("power-battery-icon");
         const status = w.label("", "pearl-secondary");
+        status.as(gtk.Widget).addCssClass("settings-notice");
         const mode_detail = w.label("", "pearl-secondary");
         const brightness = gtk.Scale.newWithRange(.horizontal, 0, 100, 1);
         brightness.setDrawValue(0);
         brightness.as(gtk.Widget).setHexpand(1);
         const percent = w.label("", null);
+        percent.setWrap(0);
         percent.as(gtk.Widget).setHexpand(0);
         const brightness_detail = w.label("", "pearl-secondary");
         const dim = gtk.Switch.new();
@@ -154,7 +146,7 @@ pub const View = struct {
         battery.append(battery_layout.as(gtk.Widget));
         chart.setDrawFunc(draw, self, null);
         const modes = self.section(@import("i18n").dtr("pearl", "Power mode"));
-        const mode_flow = w.flow(3);
+        const mode_flow = w.row(12);
         mode_flow.setHomogeneous(1);
         const titles = [_][:0]const u8{ @import("i18n").dtr("pearl", "Power saver"), @import("i18n").dtr("pearl", "Balanced"), @import("i18n").dtr("pearl", "Performance") };
         const details = [_][:0]const u8{ @import("i18n").dtr("pearl", "Extend battery life"), @import("i18n").dtr("pearl", "Performance when you need it"), @import("i18n").dtr("pearl", "Prioritize speed") };
@@ -162,11 +154,16 @@ pub const View = struct {
             const button = gtk.CheckButton.new();
             if (i > 0) button.setGroup(self.modes[0]);
             const labels = w.column(5);
-            labels.append(w.label(titles[i], "settings-row-title").as(gtk.Widget));
-            labels.append(w.label(details[i], "pearl-secondary").as(gtk.Widget));
+            const title = w.label(titles[i], "settings-row-title");
+            title.setWrap(1);
+            const detail = w.label(details[i], "pearl-secondary");
+            detail.setWrap(1);
+            labels.append(title.as(gtk.Widget));
+            labels.append(detail.as(gtk.Widget));
             button.setChild(labels.as(gtk.Widget));
             button.as(gtk.Widget).addCssClass("power-mode");
-            mode_flow.insert(button.as(gtk.Widget), -1);
+            button.as(gtk.Widget).setHexpand(1);
+            mode_flow.append(button.as(gtk.Widget));
             self.modes[i] = button;
             self.profile_bindings[i] = .{ .view = self, .index = i };
             try self.remember(button, gtk.CheckButton.signals.toggled.connect(button, *Binding, modeChanged, &self.profile_bindings[i], .{}));
@@ -181,6 +178,7 @@ pub const View = struct {
         slider.append(w.icon("pearl-display-brightness-symbolic").as(gtk.Widget));
         const brightness_label = w.label(@import("i18n").dtr("pearl", "Brightness"), null);
         brightness_label.as(gtk.Widget).setHexpand(0);
+        brightness_label.setWrap(0);
         slider.append(brightness_label.as(gtk.Widget));
         slider.append(brightness.as(gtk.Widget));
         slider.append(percent.as(gtk.Widget));
@@ -191,11 +189,9 @@ pub const View = struct {
         w.name(self.display_picker.as(gtk.Widget), @import("i18n").dtr("pearl", "Display"));
         try self.control("power/display", self.display_picker.as(gtk.Widget));
         try self.remember(self.display_picker, object.Object.signals.notify.connect(self.display_picker.as(object.Object), *View, displaySelected, self, .{ .detail = "selected" }));
-        _ = row(display, @import("i18n").dtr("pearl", "Dim screen when inactive"), dim.as(gtk.Widget));
-        display.append(w.label(@import("i18n").dtr("pearl", "Reduce brightness before the screen turns off"), "pearl-secondary").as(gtk.Widget));
+        _ = w.formLine(display, @import("i18n").dtr("pearl", "Dim screen when inactive"), @import("i18n").dtr("pearl", "Reduce brightness before the screen turns off"), dim.as(gtk.Widget));
         self.screensaver = gtk.DropDown.newFromStrings(@ptrCast(&[_]?[*:0]const u8{ @import("i18n").dtr("pearl", "Off"), @import("i18n").dtr("pearl", "Starfield"), @import("i18n").dtr("pearl", "Matrix"), @import("i18n").dtr("pearl", "Mystify"), @import("i18n").dtr("pearl", "Pipes"), @import("i18n").dtr("pearl", "Qix"), @import("i18n").dtr("pearl", "Maze"), @import("i18n").dtr("pearl", "Life"), @import("i18n").dtr("pearl", "Ocean Fall"), null }));
-        _ = row(display, @import("i18n").dtr("pearl", "Screensaver when inactive"), self.screensaver.as(gtk.Widget));
-        display.append(w.label(@import("i18n").dtr("pearl", "Animate the screen at the turn-off timeout instead of blanking immediately"), "pearl-secondary").as(gtk.Widget));
+        _ = w.formLine(display, @import("i18n").dtr("pearl", "Screensaver when inactive"), @import("i18n").dtr("pearl", "Animates the screen at the turn-off timeout instead of blanking it."), self.screensaver.as(gtk.Widget));
         w.name(brightness.as(gtk.Widget), @import("i18n").dtr("pearl", "Brightness"));
         try self.control("power/brightness", brightness.as(gtk.Widget));
         try self.control("power/dim", dim.as(gtk.Widget));
@@ -222,8 +218,7 @@ pub const View = struct {
         try self.remember(saver, object.Object.signals.notify.connect(saver.as(object.Object), *View, saverChanged, self, .{ .detail = "selected" }));
         sleep.append(sleep_status.as(gtk.Widget));
         const actions = card();
-        root.append(actions.as(gtk.Widget));
-        actions.append(w.label(@import("i18n").dtr("pearl", "Session actions"), "settings-row-title").as(gtk.Widget));
+        self.section(@import("i18n").dtr("pearl", "Session")).append(actions.as(gtk.Widget));
         // Natural-width row: hidden confirmation buttons collapse instead of
         // leaving stretched empty cells like the homogeneous flow did.
         const action_flow = w.row(8);
