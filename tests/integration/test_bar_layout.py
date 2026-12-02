@@ -87,7 +87,9 @@ def main():
                     assert len(widgets['workspaces']['parts']) == workspace_count, widgets
                     vertical = edge in ('left', 'right')
                     if vertical:
-                        assert current['bar_size'] == size, current
+                        # Floating surfaces carry the 4px screen-edge gap on top
+                        # of the configured panel thickness.
+                        assert current['bar_size'] == size + 4, current
                         assert len(current['keyboard']) <= 2, current
                         cells = widgets['workspaces']['parts']
                         assert len({round(c['x']) for c in cells}) == 1, cells
@@ -95,7 +97,7 @@ def main():
                         for name in ('audio', 'network', 'notifications'):
                             parts = widgets[name]['parts']
                             assert len(parts) == 2 and parts[1]['y'] >= parts[0]['y'] + parts[0]['height'], (name, parts)
-                        assert all(v['rect']['width'] <= size - 8 for v in widgets.values()), widgets
+                        assert all(v['rect']['width'] <= size for v in widgets.values()), widgets
                     else:
                         assert current['keyboard'] == original_keyboard, current
                         parts = widgets['audio']['parts']
@@ -180,6 +182,27 @@ def main():
                 assert not icon_settled()['launcher_icon_failed']
                 assert output()['bar_size']==default_size
                 capture(s,'launcher-icon-minimum-'+variant,first['connector'])
+            # Embedded dock dots stay inside the panel, attached or floating.
+            from test_desktop import desktop, FIXTURE
+            desktop(s, 'Alpha', 'Alpha Editor', 'StartupWMClass=org.pearl.Alpha\n')
+            alpha = s.child('alpha', ['python3', FIXTURE, '--id', 'org.pearl.Alpha', '--title', 'Alpha Editor'])
+            alpha.expect('event=fixture-ready')
+            ipc = IPC(s)
+            alpha_window = wait_for(lambda: next((e for e in ipc.state() if e['kind'] == 'window' and e.get('app_id') == 'org.pearl.Alpha'), None))
+            ipc.call('command', action='window.move', fields=dict(id=alpha_window['id'], output=first['id']))
+            for attached in (False, True):
+                for size in (32, 46, 64):
+                    prefs = copy.deepcopy(base)
+                    prefs['bar'].update(attached=attached, size=size, edge='bottom')
+                    prefs['bar']['groups'] = {'left': 'launcher,dock', 'center': 'clock', 'right': 'control'}
+                    prefs['outputs'] = []
+                    apply(s, args.ctl, prefs)
+                    probe = wait_for(lambda: (lambda v: v if v['dock_indicators'] else False)(ctl(s, args.ctl, 'aqueous', 'status', '--text', 'test-bar-layout:' + first['id'])['result']))
+                    dots = probe['dock_indicators']
+                    capture(s, f'dock-dots-attached-{attached}-{size}', first['connector'])
+                    assert all(0 <= r['y'] and r['y'] + r['height'] <= size for r in dots), (attached, size, dots)
+            report['cases'].append(dict(name='embedded-dock-dots-inside-panel-attached-and-floating'))
+            alpha.stop(); ipc.close()
             # Direct CLI rotation must rebuild immediately, including after scaling.
             apply(s, args.ctl, base)
             s.run(['wlr-randr', '--output', first['connector'], '--scale', '1.5'])
@@ -188,7 +211,7 @@ def main():
                 wait_for(lambda: output()['bar_edge'] == edge)
                 time.sleep(.3)
                 if edge != 'top':
-                    assert output()['bar_size'] == 48, output()
+                    assert output()['bar_size'] == 52, output()
                     assert len({round(c['x']) for c in layout()['workspaces']['parts']}) == 1
                 capture(s, 'scaled-cli-' + edge, first['connector'])
                 if edge != 'top':

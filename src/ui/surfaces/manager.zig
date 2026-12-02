@@ -1467,7 +1467,7 @@ pub const Manager = struct {
                 o.bar.?.edge = pref.edge;
                 sizeEdge(o.bar.?, pref.edge, pref.size);
                 if (pref.attached) o.bar.?.panel.addCssClass("pearl-bar-attached") else o.bar.?.panel.removeCssClass("pearl-bar-attached");
-                inline for ([_]fn (*gtk.Widget, c_int) callconv(.c) void{ gtk.Widget.setMarginStart, gtk.Widget.setMarginEnd, gtk.Widget.setMarginTop, gtk.Widget.setMarginBottom }) |set| set(o.bar.?.panel, if (pref.attached) 0 else 4);
+                panelMargins(o.bar.?.panel, pref.edge, pref.attached);
                 try o.bar.?.bar.?.launcher_icon.want(pref.launcher_icon, false);
                 o.bar.?.bar.?.setWorkspaceMode(pref.workspace_mode);
                 o.bar.?.bar.?.running_apps_per_window = pref.running_apps_per_window;
@@ -1533,22 +1533,25 @@ pub const Manager = struct {
             }
             // The bar-widget dock shares the standalone dock's preferences;
             // the bar itself owns background, blur and visibility. Icons stay
-            // at the configured dock size, only shrinking when the bar is
-            // thinner (embedded chrome: 4px padding + 1px button padding +
-            // ~10px indicator), and the scrolled window clamps the strip's
-            // request to the bar thickness so the bar never resizes.
+            // at the configured dock size, only shrinking when the inner bar
+            // thickness cannot fit them plus the measured strip chrome, and
+            // the scrolled window clamps the strip's request to that same
+            // thickness so the bar never resizes and the dots never clip.
             if (o.bar.?.bar.?.dock_widget) |widget| {
                 var dock_prefs = self.preferences.prefs().dockForOutput(o.connector);
                 // Use the configured size, not reservations.bar_size: the bar's
                 // measured height is written back there after each paint, so a
                 // stretched bar would otherwise feed its own oversize icons.
-                const bar_thickness = @as(i32, self.preferences.prefs().forOutput(o.connector).size);
-                const fit = @min(64, @max(16, bar_thickness - 15));
-                dock_prefs.icon_size = @intCast(@min(@as(i32, dock_prefs.icon_size), fit));
-                try widget.update(dock_prefs, o.reservations.bar_edge, bounds, dock_locked);
+                const bar_pref = self.preferences.prefs().forOutput(o.connector);
                 const vertical = o.reservations.bar_edge == .left or o.reservations.bar_edge == .right;
-                widget.scroll.setMaxContentWidth(if (vertical) bar_thickness else -1);
-                widget.scroll.setMaxContentHeight(if (vertical) -1 else bar_thickness);
+                // The panel keeps the configured thickness in both modes; a
+                // floating gap lives outside it, in the surface, so the strip
+                // gets the same budget attached or floating.
+                const inner = @as(i32, bar_pref.size);
+                dock_prefs.icon_size = @import("../../desktop/dock_policy.zig").embeddedIconSize(dock_prefs.icon_size, inner, widget.crossChrome(vertical));
+                try widget.update(dock_prefs, o.reservations.bar_edge, bounds, dock_locked);
+                widget.scroll.setMaxContentWidth(if (vertical) inner else -1);
+                widget.scroll.setMaxContentHeight(if (vertical) -1 else inner);
             }
             try self.syncPluginOverlays(o, dock_locked);
             if (self.osd) |surface| if (surface.output == o) positionOsd(surface);
@@ -1724,7 +1727,7 @@ pub const Manager = struct {
                 panel_widget.addCssClass("pearl-bar-panel");
                 const bar_pref = self.preferences.prefs().forOutput(output.connector);
                 if (bar_pref.attached) panel_widget.addCssClass("pearl-bar-attached");
-                inline for ([_]fn (*gtk.Widget, c_int) callconv(.c) void{ gtk.Widget.setMarginStart, gtk.Widget.setMarginEnd, gtk.Widget.setMarginTop, gtk.Widget.setMarginBottom }) |set| set(panel_widget, if (bar_pref.attached) 0 else 4);
+                panelMargins(panel_widget, output.reservations.bar_edge, bar_pref.attached);
                 s.bar = try Bar.Bar.create(panel, self.client, output.id, s, barAction, &self.audio, &self.power, &self.network, &self.bluetooth, &self.session_services, self.plugins, &self.tasks.snapshot, &self.index, &self.scheduling, &self.weather);
                 s.bar.?.setDockDeps(.{ .preferences = &self.preferences, .tasks = &self.tasks, .context = self, .changed = appsChanged, .choose_launcher = chooseLauncher });
                 s.bar.?.setThemeVariant(self.preferences.prefs().theme.variant == .dark);
@@ -2917,6 +2920,11 @@ fn sizeEdge(s: *Surface, edge: Edge, size: u16) void {
         if (tag.e == edge) s.panel.addCssClass(tag.c) else s.panel.removeCssClass(tag.c);
     }
     const horizontal = edge == .top or edge == .bottom;
+    // A floating panel keeps the configured thickness: the surface grows by
+    // the screen-edge gap instead of letting the inset shrink the panel (and
+    // with it the dock icons and running dots).
+    const gap: u16 = if (s.bar != null and !s.manager.preferences.prefs().forOutput(s.output.connector).attached) 4 else 0;
+    const thickness = size + gap;
     if (s.bar) |bar| {
         bar.thickness = size;
         bar.geometry(!horizontal, if (horizontal) s.output.bounds.width else s.output.bounds.height);
@@ -2938,10 +2946,19 @@ fn sizeEdge(s: *Surface, edge: Edge, size: u16) void {
             }
         }
     }
-    s.window.setDefaultSize(if (horizontal) 1 else size, if (horizontal) size else 1);
+    s.window.setDefaultSize(if (horizontal) 1 else thickness, if (horizontal) thickness else 1);
     const content = if (s.kind == .frame) size else size -| 8;
     s.panel.setSizeRequest(if (horizontal) -1 else content, if (horizontal) content else -1);
-    if (s.autohide) |controller| controller.measured(size) else layer.setExclusiveZone(s.window, if (s.bar_off) -1 else size);
+    if (s.autohide) |controller| controller.measured(thickness) else layer.setExclusiveZone(s.window, if (s.bar_off) -1 else thickness);
+}
+/// Floating panels inset 4px from the screen edge and both ends; the side
+/// facing applications stays flush so the panel keeps its full thickness.
+fn panelMargins(panel: *gtk.Widget, edge: Edge, attached: bool) void {
+    const gap: c_int = if (attached) 0 else 4;
+    panel.setMarginStart(if (edge == .right) 0 else gap);
+    panel.setMarginEnd(if (edge == .left) 0 else gap);
+    panel.setMarginTop(if (edge == .bottom) 0 else gap);
+    panel.setMarginBottom(if (edge == .top) 0 else gap);
 }
 fn serviceProbe(_: *gdk.FrameClock, s: *Surface) callconv(.c) void {
     if (s.settings) |view| view.probe(s.window);

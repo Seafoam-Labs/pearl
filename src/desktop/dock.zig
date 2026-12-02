@@ -271,10 +271,51 @@ pub const Dock = struct {
         self.background_color = if (alpha != null) resolved else null;
         self.background_opacity = config;
     }
+    /// Cross-axis space the built strip needs besides its icons: panel and
+    /// button padding plus the running-indicator label, measured so the icon
+    /// clamp follows the real font metrics instead of an estimate.
+    pub fn crossChrome(self: *Dock, vertical: bool) i32 {
+        // Bootstrap estimate (4px panel + 1px button + ~10px indicator) until
+        // the first slot exists to measure; the next sync corrects it.
+        if (self.panel.as(gtk.Widget).getFirstChild() == null) return 15;
+        var natural: c_int = 0;
+        self.panel.as(gtk.Widget).measure(if (vertical) .horizontal else .vertical, -1, null, &natural, null, null);
+        return @max(5, natural - @as(i32, self.config.icon_size));
+    }
+    /// Re-apply a clamped icon size to the built slots without a rebuild, so
+    /// a thickness or font change shrinks icons on the very next sync.
+    fn applyIconSize(self: *Dock, size: u8) void {
+        var slot = self.panel.as(gtk.Widget).getFirstChild();
+        while (slot) |box| : (slot = box.getNextSibling()) {
+            const primary = object.ext.cast(gtk.Button, box.getFirstChild() orelse continue) orelse continue;
+            const content = primary.getChild() orelse continue;
+            const image = object.ext.cast(gtk.Image, content.getFirstChild() orelse continue) orelse continue;
+            image.setPixelSize(size);
+        }
+    }
+    pub const ProbeRect = struct { x: f64, y: f64, width: i32, height: i32 };
+    /// Allocated running-indicator rects relative to `root`, for the layout
+    /// probe that checks the dots stay inside the bar panel.
+    pub fn indicatorProbe(self: *Dock, alloc: std.mem.Allocator, root: *gtk.Widget) ![]const ProbeRect {
+        var result: std.ArrayList(ProbeRect) = .empty;
+        var slot = self.panel.as(gtk.Widget).getFirstChild();
+        while (slot) |box| : (slot = box.getNextSibling()) {
+            const primary = object.ext.cast(gtk.Button, box.getFirstChild() orelse continue) orelse continue;
+            const content = primary.getChild() orelse continue;
+            const label = content.getLastChild() orelse continue;
+            if (label.getVisible() == 0 or label.getHeight() == 0) continue;
+            var x: f64 = 0;
+            var y: f64 = 0;
+            _ = label.translateCoordinates(root, 0, 0, &x, &y);
+            try result.append(alloc, .{ .x = x, .y = y, .width = label.getWidth(), .height = label.getHeight() });
+        }
+        return result.toOwnedSlice(alloc);
+    }
     pub fn update(self: *Dock, config: p.Config, bar_edge: placement.Edge, bounds: placement.Rect, locked: bool) !void {
         var next = config;
         // Embedded strips follow the bar edge so menus open away from the bar.
         next.edge = if (self.embedded) bar_edge else p.edge(config.edge, bar_edge);
+        const previous_icon_size = self.config.icon_size;
         self.config = next;
         self.bounds = bounds;
         self.locked = locked;
@@ -348,6 +389,8 @@ pub const Dock = struct {
                 try self.build(groups.items);
                 self.hash = hash;
             }
+        } else if (self.embedded and self.config.icon_size != previous_icon_size) {
+            self.applyIconSize(self.config.icon_size);
         }
         self.position();
         self.visibility();
