@@ -179,7 +179,7 @@
 .settings-window .appearance-mode:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
 .settings-window .appearance-mode radio { margin-right: 8px; }
 .settings-window .appearance-section-body { padding-bottom: 12px; }
-.settings-window .appearance-section-body .pearl-secondary { margin-left: 20px; margin-right: 20px; }
+.settings-window .appearance-section-body > .pearl-secondary { margin-left: 20px; margin-right: 20px; }
 /* Application profiles: the card owns the horizontal inset, so form rows and
    per-app rows never add a second padding and everything shares one left edge. */
 .settings-window .profiles-card { padding: 8px 20px 20px; }
@@ -193,17 +193,45 @@
 .settings-window .profiles-group .settings-section-heading .pearl-section-title { font-size: 1em; }
 .settings-window .profiles-group-body { padding: 0 12px 12px; }
 .settings-window.settings-narrow .profiles-card { padding: 8px 14px 14px; }
-.settings-window .appearance-preview-layout { margin: 18px 20px; }
-.settings-window .appearance-wallpaper-row { margin: 0 20px 12px; }
 .settings-window .appearance-wallpaper-row .settings-draft-preview { margin: 0; min-width: 96px; min-height: 60px; }
 .settings-window .appearance-desktop-preview { border-radius: 12px; }
 .settings-window .appearance-desktop-preview .settings-draft-preview { margin: 0; }
 .settings-window .appearance-mini-surface { border-radius: 7px; padding: 5px; background: @theme_bg_color; color: @theme_fg_color; }
 .settings-window .appearance-mini-title { font-size: 10px; }
 .settings-window .appearance-mini-selection { border-radius: 5px; padding: 2px 6px; background: alpha(@accent_color, 0.25); }
-.settings-window .appearance-action { margin: 0 20px 16px; }
 .settings-window.settings-narrow .appearance-modes { margin-left: 14px; margin-right: 14px; }
-.settings-window.settings-narrow .appearance-preview-layout { margin-left: 14px; margin-right: 14px; }
+
+/* Appearance hierarchy: one stage card (preview, theme, wallpaper) carries the
+   page; everything else is a titled list whose rows are divided by hairlines.
+   Rows nested in a card stay flat so only the card reads as a surface. */
+.settings-window .appearance-preview-layout { margin: 20px 20px 8px; }
+.settings-window .appearance-stage .appearance-desktop-preview { min-height: 220px; }
+.settings-window .appearance-stage > .appearance-mode-hint,
+.settings-window .appearance-stage > .appearance-preview-note { margin: 0 20px 12px; }
+.settings-window .appearance-stage > .appearance-stage-divider { margin: 8px 20px 0; }
+.settings-window .appearance-wallpaper-row { margin: 12px 20px 4px; }
+.settings-window .appearance-group-title { font-weight: 600; margin: 18px 6px 0; }
+.settings-window .appearance-stage .appearance-section.settings-card,
+.settings-window .appearance-group .appearance-section.settings-card { background: transparent; border: none; border-radius: 0; }
+.settings-window .appearance-group > .appearance-section + .appearance-section,
+.settings-window .appearance-group > .settings-form-row + .appearance-section { border-top: 1px solid alpha(currentColor, 0.1); }
+.settings-window .appearance-stage .settings-section-heading,
+.settings-window .appearance-group .settings-section-heading { margin: 10px 0 10px 20px; }
+.settings-window .appearance-stage .settings-section-heading .pearl-section-title,
+.settings-window .appearance-group .settings-section-heading .pearl-section-title { font-size: 1em; font-weight: 500; }
+.settings-window.settings-narrow .appearance-preview-layout { margin: 14px 14px 8px; }
+.settings-window.settings-narrow .appearance-stage > .appearance-mode-hint,
+.settings-window.settings-narrow .appearance-stage > .appearance-preview-note { margin-left: 14px; margin-right: 14px; }
+.settings-window.settings-narrow .appearance-stage > .appearance-stage-divider,
+.settings-window.settings-narrow .appearance-wallpaper-row { margin-left: 14px; margin-right: 14px; }
+/* Match the 20 px row inset. */
+.settings-window .appearance-section-body > box:not(.profiles-card) { margin-left: 20px; margin-right: 20px; }
+.settings-window .appearance-section-body > button { margin: 4px 20px; }
+.settings-window .settings-row-description { margin: 0; }
+.settings-window .appearance-section-body .pearl-card.themes-body { background: transparent; border: none; border-radius: 0; padding: 4px 0 12px; }
+.settings-window .themes-body .pearl-theme-preview { border-radius: 12px; padding: 16px; margin-top: 4px; }
+.settings-window.settings-narrow .appearance-section-body > box:not(.profiles-card) { margin-left: 14px; margin-right: 14px; }
+.settings-window.settings-narrow .appearance-section-body > button { margin-left: 14px; margin-right: 14px; }
 
 /* Assistant shares the native settings rhythm; forms and actions wrap naturally. */
 .settings-window .assistant-card { padding: 20px; border-radius: 16px; }

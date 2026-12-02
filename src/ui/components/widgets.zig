@@ -40,6 +40,11 @@ pub fn tagExpanderArrow(expander: *gtk.Expander, css_class: [*:0]const u8) void 
     // widget's own direction and children do not inherit it, so reversing only
     // this box moves the arrow to the end without mirroring the heading.
     inner.setDirection(.rtl);
+    // A plain-text title must fill the row so it stays at the start.
+    if (expander.getLabelWidget()) |title_widget| {
+        title_widget.setHexpand(1);
+        if (gobject.ext.cast(gtk.Label, title_widget)) |text| text.setXalign(0);
+    }
 }
 pub fn icon(symbol: [*:0]const u8) *gtk.Image {
     const image = gtk.Image.newFromIconName(symbol);
@@ -60,6 +65,36 @@ pub fn card() *gtk.Box {
     box.as(gtk.Widget).setHexpand(1);
     box.as(gtk.Widget).setValign(.start);
     return box;
+}
+/// A settings form row: title over an optional one-line description, with the
+/// control at the end. It wraps under the title when the window is narrow.
+pub fn formRow(host: *gtk.Box, title: [:0]const u8, description: ?[:0]const u8, control: *gtk.Widget) void {
+    const box = flow(2);
+    box.setHomogeneous(0);
+    box.setColumnSpacing(16);
+    box.setRowSpacing(8);
+    box.as(gtk.Widget).addCssClass("settings-form-row");
+    const heading = column(2);
+    heading.as(gtk.Widget).setValign(.center);
+    heading.append(label(title, "settings-row-title").as(gtk.Widget));
+    const detail = label(description orelse "", "pearl-secondary");
+    detail.as(gtk.Widget).addCssClass("settings-row-description");
+    detail.as(gtk.Widget).setVisible(@intFromBool(description != null));
+    heading.append(detail.as(gtk.Widget));
+    box.insert(heading.as(gtk.Widget), -1);
+    control.setHalign(.end);
+    control.setValign(.center);
+    name(control, title);
+    box.insert(control, -1);
+    host.append(box.as(gtk.Widget));
+}
+/// Set the description of the form row that holds `control`.
+pub fn describeRow(control: *gtk.Widget, description: [:0]const u8) void {
+    const row_box = control.getParent().?.getParent().?;
+    const heading = gobject.ext.cast(gtk.FlowBoxChild, row_box.getFirstChild().?).?.getChild().?;
+    const detail = gobject.ext.cast(gtk.Label, heading.getLastChild().?).?;
+    detail.setText(description);
+    detail.as(gtk.Widget).setVisible(1);
 }
 pub fn flow(maximum: c_uint) *gtk.FlowBox {
     const box = gtk.FlowBox.new();

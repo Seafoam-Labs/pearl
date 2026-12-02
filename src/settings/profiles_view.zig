@@ -49,17 +49,14 @@ pub const View = struct {
         root.as(gtk.Widget).addCssClass("settings-card");
         root.as(gtk.Widget).addCssClass("profiles-card");
         host.append(root.as(gtk.Widget));
-        const hint = w.label(@import("i18n").dtr("pearl", "Wallpaper colors update automatically after wallpaper changes are committed, including when the image file changes. Some applications still require activation."), "pearl-secondary");
-        hint.setWrap(1);
-        root.append(hint.as(gtk.Widget));
         const enabled = gtk.Switch.new();
-        add(root, @import("i18n").dtr("pearl", "Enable application themes"), enabled.as(gtk.Widget));
+        w.formRow(root, @import("i18n").dtr("pearl", "Enable application themes"), @import("i18n").dtr("pearl", "Wallpaper colors update automatically after wallpaper changes are committed, including when the image file changes. Some applications still require activation."), enabled.as(gtk.Widget));
         const source = dropdown(&.{ "Follow Pearl", "Independent seed", "Wallpaper" });
-        add(root, @import("i18n").dtr("pearl", "Application colors"), source.as(gtk.Widget));
+        w.formRow(root, @import("i18n").dtr("pearl", "Application colors"), null, source.as(gtk.Widget));
         const seed = gtk.Entry.new();
         seed.setPlaceholderText(@import("i18n").dtr("pearl", "#6750a4"));
         seed.setMaxLength(7);
-        add(root, @import("i18n").dtr("pearl", "Application seed"), seed.as(gtk.Widget));
+        w.formRow(root, @import("i18n").dtr("pearl", "Application seed"), null, seed.as(gtk.Widget));
         const search = gtk.Entry.new();
         search.setPlaceholderText(@import("i18n").dtr("pearl", "Search applications"));
         root.append(search.as(gtk.Widget));
@@ -67,6 +64,7 @@ pub const View = struct {
         const defaults = w.wrappingButton(@import("i18n").dtr("pearl", "Use Material defaults"));
         defaults.as(gtk.Widget).setTooltipText(@import("i18n").dtr("pearl", "Base Material defaults preserve individual choices and Off. QtEngine + Darkly is managed by the Qt applications controls on this page. qtct palettes remain individually selectable exports."));
         self.defaults = defaults;
+        defaults.as(gtk.Widget).setHalign(.start);
         root.append(defaults.as(gtk.Widget));
         _ = gtk.Button.signals.clicked.connect(defaults, *View, defaultsClicked, self, .{});
         for (std.enums.values(adapters.Group), 0..) |group, g| {
@@ -172,23 +170,6 @@ pub const View = struct {
         expander.setChild(body.as(gtk.Widget));
         root.append(expander.as(gtk.Widget));
         return .{ .expander = expander, .body = body };
-    }
-    fn add(root: *gtk.Box, title: [:0]const u8, control: *gtk.Widget) void {
-        // Same label-left/control-right rhythm as the shared settings form rows.
-        const box = gtk.FlowBox.new();
-        box.setSelectionMode(.none);
-        box.setHomogeneous(0);
-        box.setMinChildrenPerLine(1);
-        box.setMaxChildrenPerLine(2);
-        box.setColumnSpacing(16);
-        box.setRowSpacing(8);
-        box.as(gtk.Widget).addCssClass("settings-form-row");
-        box.insert(w.label(title, "settings-row-title").as(gtk.Widget), -1);
-        control.setHalign(.end);
-        control.setValign(.center);
-        w.name(control, title);
-        box.insert(control, -1);
-        root.append(box.as(gtk.Widget));
     }
     fn dropdown(choices: []const [*:0]const u8) *gtk.DropDown {
         var strings: [4]?[*:0]const u8 = @splat(null);

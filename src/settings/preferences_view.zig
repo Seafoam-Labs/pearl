@@ -99,12 +99,12 @@ pub const View = struct {
     /// Display selector for the wallpaper card: dropdown index 0 edits the
     /// global default; index i (i>0) edits the connector named by that row.
     wallpaper_output: *gtk.DropDown = undefined,
-    customize: *gtk.Button,
     image_section: Section,
     text_section: Section,
     desktop_section: Section = undefined,
+    /// Desktop icon fields; the window places this box on Bar & dock.
+    desktop_host: *gtk.Box = undefined,
     night_section: Section = undefined,
-    apps_section: Section,
     qt_section: Section = undefined,
     profiles_section: Section = undefined,
     themes_section: Section = undefined,
@@ -176,12 +176,13 @@ pub const View = struct {
     pub fn create(window: *gtk.Window, host: *gtk.Box, editor: *Editor) !*View {
         const self = try a.create(View);
         host.as(gtk.Widget).addCssClass("appearance-view");
-        host.setSpacing(16);
-        const preview_card = card(host);
-        const desktop_preview = try @import("appearance_preview.zig").View.create(preview_card);
-        const preview_note = w.label("", "pearl-secondary");
+        host.setSpacing(12);
         const appearance = card(host);
-        appearance.append(w.label(@import("i18n").dtr("pearl", "Theme & colors"), "pearl-section-title").as(gtk.Widget));
+        appearance.as(gtk.Widget).addCssClass("appearance-stage");
+        const desktop_preview = try @import("appearance_preview.zig").View.create(appearance);
+        const preview_note = w.label("", "pearl-secondary");
+        preview_note.as(gtk.Widget).addCssClass("appearance-preview-note");
+        preview_note.as(gtk.Widget).setVisible(0);
         const mode = ModeChoice.create(appearance);
         const variant = dropdown(appearance, @import("i18n").dtr("pearl", "Color variant"), &.{ "Dark", "Light" });
         const source = dropdown(appearance, @import("i18n").dtr("pearl", "Dynamic colors from"), &.{ "Seed color", "Wallpaper" });
@@ -190,13 +191,13 @@ pub const View = struct {
         gtk_name.setPlaceholderText(@import("i18n").dtr("pearl", "System default"));
         const seed = entry(appearance, @import("i18n").dtr("pearl", "Seed color"), 7);
         seed.setPlaceholderText(@import("i18n").dtr("pearl", "#6750a4"));
-        const hint = w.label(@import("i18n").dtr("pearl", "Dynamic colors need matugen 4.x. An empty GTK theme name follows the system."), "pearl-secondary");
+        const hint = w.label("", "pearl-secondary");
+        hint.as(gtk.Widget).addCssClass("appearance-mode-hint");
         appearance.append(hint.as(gtk.Widget));
-        const customize = w.wrappingButton(@import("i18n").dtr("pearl", "Installed themes & customization…"));
-        customize.as(gtk.Widget).addCssClass("appearance-action");
-        appearance.append(customize.as(gtk.Widget));
-        const wallpaper = card(host);
-        wallpaper.append(w.label(@import("i18n").dtr("pearl", "Wallpaper"), "pearl-section-title").as(gtk.Widget));
+        const wallpaper = appearance;
+        const wallpaper_divider = gtk.Separator.new(.horizontal);
+        wallpaper_divider.as(gtk.Widget).addCssClass("appearance-stage-divider");
+        wallpaper.append(wallpaper_divider.as(gtk.Widget));
         // Per-display selector: index 0 edits the global default, the rest edit
         // one connected display's own wallpaper override. The dropdown's string
         // list copies the labels, so the enumerated connectors are temporary.
@@ -213,29 +214,43 @@ pub const View = struct {
             labels[connectors.len + 1] = null;
             break :blk gtk.DropDown.newFromStrings(@ptrCast(labels.ptr));
         };
-        row(wallpaper, @import("i18n").dtr("pearl", "Display"), wallpaper_output.as(gtk.Widget));
-        wallpaper.append(w.label(@import("i18n").dtr("pearl", "Give one display its own image, fit and color. The slideshow and dynamic colors always follow the default."), "pearl-secondary").as(gtk.Widget));
+        w.name(wallpaper_output.as(gtk.Widget), @import("i18n").dtr("pearl", "Display"));
+        wallpaper_output.as(gtk.Widget).setTooltipText(@import("i18n").dtr("pearl", "Give one display its own image, fit and color. The slideshow and dynamic colors always follow the default."));
+        wallpaper_output.as(gtk.Widget).setValign(.center);
+        // showDisplayChoice() sets this.
+        wallpaper_output.as(gtk.Widget).setVisible(0);
         const picture = desktop_preview.picture;
         w.name(picture.as(gtk.Widget), @import("i18n").dtr("pearl", "Wallpaper draft preview"));
-        const wallpaper_row = w.flow(3);
-        wallpaper_row.setHomogeneous(0);
+        const wallpaper_row = w.row(16);
         wallpaper_row.as(gtk.Widget).addCssClass("appearance-wallpaper-row");
+        const wallpaper_detail = w.column(8);
+        wallpaper_detail.as(gtk.Widget).setValign(.center);
+        wallpaper_detail.as(gtk.Widget).setHexpand(1);
+        const wallpaper_actions = w.flow(2);
+        wallpaper_actions.setHomogeneous(0);
+        wallpaper_actions.as(gtk.Widget).setHalign(.start);
+        wallpaper_actions.setColumnSpacing(8);
+        wallpaper_actions.setRowSpacing(8);
         const thumbnail = gtk.Picture.new();
         thumbnail.setCanShrink(1);
         thumbnail.setContentFit(.cover);
         thumbnail.as(gtk.Widget).setSizeRequest(96, 60);
         thumbnail.as(gtk.Widget).setHalign(.start);
         thumbnail.as(gtk.Widget).addCssClass("settings-draft-preview");
-        wallpaper_row.insert(thumbnail.as(gtk.Widget), -1);
+        thumbnail.as(gtk.Widget).setValign(.center);
+        wallpaper_row.append(thumbnail.as(gtk.Widget));
         const wallpaper_summary = w.label("", "settings-row-title");
         wallpaper_summary.setMaxWidthChars(28);
         wallpaper_summary.setSelectable(1);
-        wallpaper_row.insert(wallpaper_summary.as(gtk.Widget), -1);
+        wallpaper_detail.append(wallpaper_summary.as(gtk.Widget));
         const choose = w.wrappingButton(@import("i18n").dtr("pearl", "Choose image…"));
-        wallpaper_row.insert(choose.as(gtk.Widget), -1);
+        wallpaper_actions.insert(choose.as(gtk.Widget), -1);
+        wallpaper_actions.insert(wallpaper_output.as(gtk.Widget), -1);
+        wallpaper_detail.append(wallpaper_actions.as(gtk.Widget));
+        wallpaper_row.append(wallpaper_detail.as(gtk.Widget));
         wallpaper.append(wallpaper_row.as(gtk.Widget));
         wallpaper.append(preview_note.as(gtk.Widget));
-        const image_section = Section.create(wallpaper, @import("i18n").dtr("pearl", "Image options & slideshow"), @import("i18n").dtr("pearl", "Path, fit and rotating images"));
+        const image_section = Section.create(wallpaper, @import("i18n").dtr("pearl", "Fit & slideshow"), "");
         const path = entry(image_section.body, @import("i18n").dtr("pearl", "Wallpaper image"), 1024);
         path.setPlaceholderText(@import("i18n").dtr("pearl", "No image selected"));
         const fit = dropdown(image_section.body, @import("i18n").dtr("pearl", "Wallpaper fit"), &.{ @import("i18n").dtr("pearl", "Material gradient"), @import("i18n").dtr("pearl", "Solid color"), @import("i18n").dtr("pearl", "Cover"), @import("i18n").dtr("pearl", "Contain") });
@@ -244,12 +259,11 @@ pub const View = struct {
         // Built from locals because `self` is only assigned after every card exists.
         const slideshow = image_section.body;
         const divider = gtk.Separator.new(.horizontal);
-        divider.as(gtk.Widget).setMarginTop(16);
-        divider.as(gtk.Widget).setMarginBottom(16);
+        divider.as(gtk.Widget).setMarginTop(8);
+        divider.as(gtk.Widget).setMarginBottom(8);
         slideshow.append(divider.as(gtk.Widget));
-        slideshow.append(w.label(@import("i18n").dtr("pearl", "Slideshow"), "settings-row-title").as(gtk.Widget));
-        slideshow.append(w.label(@import("i18n").dtr("pearl", "Rotates through the images in one folder. Only PNG and JPEG are used. Each change re-runs wallpaper colors when the theme follows the image."), "pearl-secondary").as(gtk.Widget));
-        const slideshow_enabled = toggle(slideshow, @import("i18n").dtr("pearl", "Enable slideshow"));
+        const slideshow_enabled = toggle(slideshow, @import("i18n").dtr("pearl", "Slideshow"));
+        w.describeRow(slideshow_enabled.as(gtk.Widget), @import("i18n").dtr("pearl", "Rotates through the PNG and JPEG images in one folder."));
         const slideshow_folder = entry(slideshow, @import("i18n").dtr("pearl", "Image folder"), 1024);
         slideshow_folder.setPlaceholderText(@import("i18n").dtr("pearl", "No folder selected"));
         const slideshow_choose = w.wrappingButton(@import("i18n").dtr("pearl", "Choose folder…"));
@@ -263,10 +277,12 @@ pub const View = struct {
         const slideshow_transition = dropdown(slideshow, @import("i18n").dtr("pearl", "Transition"), &.{ @import("i18n").dtr("pearl", "None"), @import("i18n").dtr("pearl", "Fade"), @import("i18n").dtr("pearl", "Slide"), @import("i18n").dtr("pearl", "Rotate"), @import("i18n").dtr("pearl", "Cover"), @import("i18n").dtr("pearl", "Random") });
         const slideshow_duration = gtk.SpinButton.newWithRange(100, 5000, 20);
         row(slideshow, @import("i18n").dtr("pearl", "Animation length (ms)"), slideshow_duration.as(gtk.Widget));
-        const text_section = Section.create(host, @import("i18n").dtr("pearl", "Text & layout"), "");
+        const display_group = group(host, @import("i18n").dtr("pearl", "Text & display"));
+        const apps_group = group(host, @import("i18n").dtr("pearl", "Apps and login"));
+        const text_section = Section.create(display_group, @import("i18n").dtr("pearl", "Text & layout"), "");
         const language = gtk.DropDown.newFromStrings(@ptrCast(&[_]?[*:0]const u8{ @import("i18n").tr("Follow system").ptr, @import("i18n").dtr("pearl", "English"), null }));
         row(text_section.body, @import("i18n").tr("Interface language"), language.as(gtk.Widget));
-        text_section.body.append(w.label(@import("i18n").tr("Install language packs with your package manager. Changes take full effect after signing out and back in."), "pearl-secondary").as(gtk.Widget));
+        w.describeRow(language.as(gtk.Widget), @import("i18n").tr("Install language packs with your package manager. Changes take full effect after signing out and back in."));
         const typography = text_section.body;
         const font = entry(typography, @import("i18n").dtr("pearl", "Font family"), 96);
         font.setPlaceholderText(@import("i18n").dtr("pearl", "System default"));
@@ -275,16 +291,15 @@ pub const View = struct {
         const density = dropdown(typography, @import("i18n").dtr("pearl", "Density"), &.{ "Comfortable", "Compact" });
         const motion = gtk.Switch.new();
         row(typography, @import("i18n").dtr("pearl", "Reduced motion"), motion.as(gtk.Widget));
-        const apps_section = Section.create(host, @import("i18n").dtr("pearl", "Application appearance"), @import("i18n").dtr("pearl", "Window border synchronization"));
-        const sync_borders = toggle(apps_section.body, @import("i18n").dtr("pearl", "Window borders follow Pearl theme"));
-        apps_section.body.append(w.label(@import("i18n").dtr("pearl", "Waits for pending Aqueous edits. Turning off keeps the last colors; GTK mode pauses synchronization."), "pearl-secondary").as(gtk.Widget));
         // Qt and profile controls live in their own disclosures so the border
         // toggle is not buried under a wall of integration details.
-        const qt_section = Section.create(host, @import("i18n").dtr("pearl", "Qt applications"), @import("i18n").dtr("pearl", "QtEngine + Darkly · shared Qt 5 and Qt 6 configuration"));
-        const profiles_section = Section.create(host, @import("i18n").dtr("pearl", "Application themes"), @import("i18n").dtr("pearl", "Matugen profiles · per-application colors"));
+        const sync_borders = toggle(apps_group, @import("i18n").dtr("pearl", "Window borders follow Pearl theme"));
+        w.describeRow(sync_borders.as(gtk.Widget), @import("i18n").dtr("pearl", "Waits for pending Aqueous edits. Turning off keeps the last colors; GTK mode pauses synchronization."));
+        const profiles_section = Section.create(apps_group, @import("i18n").dtr("pearl", "Application themes"), @import("i18n").dtr("pearl", "Matugen profiles · per-application colors"));
+        const qt_section = Section.create(apps_group, @import("i18n").dtr("pearl", "Qt applications"), @import("i18n").dtr("pearl", "QtEngine + Darkly · shared Qt 5 and Qt 6 configuration"));
         const qt_card = qt_section.body;
-        qt_card.append(w.label(@import("i18n").dtr("pearl", "QtEngine shares one configuration across Qt 5 and Qt 6. Selected checks verify the installed runtimes. Changes affect this user account. GTK mode uses Pearl's static colors. Disabling restores previous values that have not been edited elsewhere."), "pearl-secondary").as(gtk.Widget));
         const qt_enabled = toggle(qt_card, @import("i18n").dtr("pearl", "Manage Qt appearance"));
+        w.describeRow(qt_enabled.as(gtk.Widget), @import("i18n").dtr("pearl", "One configuration for Qt 5 and Qt 6 in this account. Turning it off restores previous values you have not changed elsewhere."));
         const qt5 = toggle(qt_card, @import("i18n").dtr("pearl", "Check Qt 5"));
         const qt6 = toggle(qt_card, @import("i18n").dtr("pearl", "Check Qt 6"));
         const qt_palette = dropdown(qt_card, @import("i18n").dtr("pearl", "Qt colors"), &.{ @import("i18n").dtr("pearl", "Follow Pearl"), @import("i18n").dtr("pearl", "Static dark"), @import("i18n").dtr("pearl", "Static light") });
@@ -292,7 +307,8 @@ pub const View = struct {
         const qt_icon = entry(qt_card, @import("i18n").dtr("pearl", "Qt icon theme"), 96);
         qt_icon.setPlaceholderText(@import("i18n").dtr("pearl", "Keep existing setting"));
         const qt_radius = gtk.SpinButton.newWithRange(0, 16, 1);
-        row(qt_card, @import("i18n").dtr("pearl", "Corner radius (0: keep existing)"), qt_radius.as(gtk.Widget));
+        row(qt_card, @import("i18n").dtr("pearl", "Corner radius"), qt_radius.as(gtk.Widget));
+        w.describeRow(qt_radius.as(gtk.Widget), @import("i18n").dtr("pearl", "0 keeps the existing value."));
         const qt_motion = toggle(qt_card, @import("i18n").dtr("pearl", "Synchronize reduced motion"));
         const qt_density = toggle(qt_card, @import("i18n").dtr("pearl", "Synchronize density"));
         const qt_kde = toggle(qt_card, @import("i18n").dtr("pearl", "Synchronize Darkly focus colors in KDE"));
@@ -315,6 +331,7 @@ pub const View = struct {
             button.as(gtk.Widget).setMarginEnd(20);
             button.as(gtk.Widget).setMarginTop(4);
             button.as(gtk.Widget).setMarginBottom(4);
+            button.as(gtk.Widget).setHalign(.start);
         }
         const message = w.label("", "pearl-secondary");
         host.append(message.as(gtk.Widget));
@@ -327,7 +344,7 @@ pub const View = struct {
         raw_view.setRightMargin(24);
         w.name(raw_view.as(gtk.Widget), @import("i18n").dtr("pearl", "Full Pearl preferences JSON"));
         // The caller installs raw_view directly in Advanced's sole viewport.
-        self.* = .{ .editor = editor, .window = window, .host = host, .raw_view = raw_view, .raw = raw_view.getBuffer(), .arena = .init(a), .mode = mode, .desktop_preview = desktop_preview, .wallpaper_summary = wallpaper_summary, .wallpaper_thumbnail = thumbnail, .wallpaper_output = wallpaper_output, .customize = customize, .image_section = image_section, .text_section = text_section, .apps_section = apps_section, .variant = variant, .source = source, .scheme = scheme, .fit = fit, .density = density, .entries = .{ gtk_name, seed, path, color, font }, .font_size = font_size, .motion = motion, .picture = picture, .preview_note = preview_note, .preview_css = gtk.CssProvider.new(), .choose = choose, .message = message, .mode_hint = hint, .qt_enabled = qt_enabled, .qt5 = qt5, .qt6 = qt6, .qt_palette = qt_palette, .qt_font = qt_font, .qt_icon = qt_icon, .qt_radius = qt_radius, .qt_motion = qt_motion, .qt_density = qt_density, .qt_kde = qt_kde, .qt_status = qt_status, .qt_retry = qt_retry, .qt_review = qt_review, .qt_reapply = qt_reapply, .qt_comparison = qt_comparison, .slideshow_enabled = slideshow_enabled, .slideshow_folder = slideshow_folder, .slideshow_choose = slideshow_choose, .slideshow_interval = slideshow_interval, .slideshow_order = slideshow_order, .slideshow_transition = slideshow_transition, .slideshow_duration = slideshow_duration };
+        self.* = .{ .editor = editor, .window = window, .host = host, .raw_view = raw_view, .raw = raw_view.getBuffer(), .arena = .init(a), .mode = mode, .desktop_preview = desktop_preview, .wallpaper_summary = wallpaper_summary, .wallpaper_thumbnail = thumbnail, .wallpaper_output = wallpaper_output, .image_section = image_section, .text_section = text_section, .variant = variant, .source = source, .scheme = scheme, .fit = fit, .density = density, .entries = .{ gtk_name, seed, path, color, font }, .font_size = font_size, .motion = motion, .picture = picture, .preview_note = preview_note, .preview_css = gtk.CssProvider.new(), .choose = choose, .message = message, .mode_hint = hint, .qt_enabled = qt_enabled, .qt5 = qt5, .qt6 = qt6, .qt_palette = qt_palette, .qt_font = qt_font, .qt_icon = qt_icon, .qt_radius = qt_radius, .qt_motion = qt_motion, .qt_density = qt_density, .qt_kde = qt_kde, .qt_status = qt_status, .qt_retry = qt_retry, .qt_review = qt_review, .qt_reapply = qt_reapply, .qt_comparison = qt_comparison, .slideshow_enabled = slideshow_enabled, .slideshow_folder = slideshow_folder, .slideshow_choose = slideshow_choose, .slideshow_interval = slideshow_interval, .slideshow_order = slideshow_order, .slideshow_transition = slideshow_transition, .slideshow_duration = slideshow_duration };
         self.language = language;
         self.qt_section = qt_section;
         self.profiles_section = profiles_section;
@@ -341,10 +358,12 @@ pub const View = struct {
             language_strings.append(label);
         }
         _ = object.Object.signals.notify.connect(language.as(object.Object), *View, selected, self, .{ .detail = "selected" });
-        self.desktop_section = Section.create(host, @import("i18n").dtr("pearl", "Desktop icons"), "");
+        self.desktop_host = w.column(0);
+        _ = self.desktop_host.as(object.Object).refSink();
+        self.desktop_section = Section.create(self.desktop_host, @import("i18n").dtr("pearl", "Desktop icons"), "");
         const desktop = self.desktop_section.body;
-        desktop.append(w.label(@import("i18n").dtr("pearl", "Files and application shortcuts from your Desktop folder. Enabled automatically for new installations."), "pearl-secondary").as(gtk.Widget));
         self.desktop_enabled = toggle(desktop, @import("i18n").dtr("pearl", "Show desktop icons"));
+        w.describeRow(self.desktop_enabled.as(gtk.Widget), @import("i18n").dtr("pearl", "Files and application shortcuts from your Desktop folder."));
         self.desktop_output = entry(desktop, @import("i18n").dtr("pearl", "Display connector"), 128);
         self.desktop_output.setPlaceholderText(@import("i18n").dtr("pearl", "Automatic (first connected display)"));
         self.desktop_size = dropdown(desktop, @import("i18n").dtr("pearl", "Icon size"), &.{ "32", "48", "64", "96" });
@@ -353,12 +372,13 @@ pub const View = struct {
         for ([_]*gtk.Switch{ self.desktop_enabled, self.desktop_hidden }) |control| _ = object.Object.signals.notify.connect(control.as(object.Object), *View, selected, self, .{ .detail = "active" });
         for ([_]*gtk.DropDown{ self.desktop_size, self.desktop_arrangement }) |control| _ = object.Object.signals.notify.connect(control.as(object.Object), *View, selected, self, .{ .detail = "selected" });
         _ = gtk.Editable.signals.changed.connect(self.desktop_output.as(gtk.Editable), *View, edited, self, .{});
-        self.night_section = Section.create(host, @import("i18n").dtr("pearl", "Night Light"), "");
+        self.night_section = Section.create(display_group, @import("i18n").dtr("pearl", "Night Light"), "");
         const night = self.night_section.body;
-        night.append(w.label(@import("i18n").dtr("pearl", "Warmer screen colors on supported displays. The status below shows which displays can apply your saved schedule."), "pearl-secondary").as(gtk.Widget));
         self.night_enabled = toggle(night, @import("i18n").dtr("pearl", "Enable Night Light"));
+        w.describeRow(self.night_enabled.as(gtk.Widget), @import("i18n").dtr("pearl", "Warmer screen colors on supported displays."));
         self.night_temperature = gtk.SpinButton.newWithRange(2500, 6500, 100);
-        row(night, @import("i18n").dtr("pearl", "Color temperature (K) · lower is warmer"), self.night_temperature.as(gtk.Widget));
+        row(night, @import("i18n").dtr("pearl", "Color temperature (K)"), self.night_temperature.as(gtk.Widget));
+        w.describeRow(self.night_temperature.as(gtk.Widget), @import("i18n").dtr("pearl", "Lower is warmer."));
         self.night_schedule = dropdown(night, @import("i18n").dtr("pearl", "Schedule"), &.{ @import("i18n").dtr("pearl", "Manual"), @import("i18n").dtr("pearl", "Custom times") });
         for (0..2) |i| {
             const time_row = w.row(4);
@@ -382,19 +402,18 @@ pub const View = struct {
         _ = object.Object.signals.notify.connect(self.night_schedule.as(object.Object), *View, selected, self, .{ .detail = "selected" });
         _ = gtk.SpinButton.signals.value_changed.connect(self.night_temperature, *View, spun, self, .{});
         for (self.night_times) |control| _ = gtk.SpinButton.signals.value_changed.connect(control, *View, spun, self, .{});
-        host.reorderChildAfter(apps_section.expander.as(gtk.Widget), self.night_section.expander.as(gtk.Widget));
-        host.reorderChildAfter(self.qt_section.expander.as(gtk.Widget), apps_section.expander.as(gtk.Widget));
-        host.reorderChildAfter(self.profiles_section.expander.as(gtk.Widget), self.qt_section.expander.as(gtk.Widget));
-        self.themes_section = Section.create(host, @import("i18n").dtr("pearl", "Themes & customization"), @import("i18n").dtr("pearl", "Installed themes, palettes and widget styles"));
+        self.themes_section = Section.create(appearance, @import("i18n").dtr("pearl", "Themes & customization"), @import("i18n").dtr("pearl", "Installed themes, palettes and widget styles"));
+        appearance.reorderChildAfter(self.themes_section.expander.as(gtk.Widget), hint.as(gtk.Widget));
         self.themes = try @import("themes_view.zig").View.create(self.themes_section.body, editor);
         self.themes.preview_context = self;
         self.themes.preview_callback = previewPalette;
         self.profiles = try @import("profiles_view.zig").View.create(self.profiles_section.body, editor);
-        self.login_section = Section.create(host, @import("i18n").dtr("pearl", "Login screen"), @import("i18n").dtr("pearl", "Copy appearance with administrator authentication"));
+        self.login_section = Section.create(apps_group, @import("i18n").dtr("pearl", "Login screen"), @import("i18n").dtr("pearl", "Copy appearance with administrator authentication"));
         self.greeter_sync = try @import("greeter_sync.zig").View.create(self.login_section.body, self, syncPreferences, null);
         self.clock_12h = gtk.Switch.new();
-        row(self.login_section.body, @import("i18n").dtr("pearl", "12-hour clock"), self.clock_12h.as(gtk.Widget));
-        self.login_section.body.append(w.label(@import("i18n").dtr("pearl", "Show a small AM/PM beside the login screen time"), "pearl-secondary").as(gtk.Widget));
+        w.formRow(self.login_section.body, @import("i18n").dtr("pearl", "12-hour clock"), @import("i18n").dtr("pearl", "Show a small AM/PM beside the login screen time"), self.clock_12h.as(gtk.Widget));
+        // The section header shows this status; the body keeps only the action.
+        self.greeter_sync.status.as(gtk.Widget).setVisible(0);
         host.reorderChildAfter(message.as(gtk.Widget), null);
         self.sync_borders = sync_borders;
         _ = object.Object.signals.notify.connect(sync_borders.as(object.Object), *View, selected, self, .{ .detail = "active" });
@@ -408,7 +427,6 @@ pub const View = struct {
         _ = gtk.SpinButton.signals.value_changed.connect(qt_radius, *View, spun, self, .{});
         for (self.entries) |control| _ = gtk.Editable.signals.changed.connect(control.as(gtk.Editable), *View, edited, self, .{});
         for (mode.buttons) |control| _ = gtk.CheckButton.signals.toggled.connect(control, *View, modeChosen, self, .{});
-        _ = gtk.Button.signals.clicked.connect(customize, *View, openThemes, self, .{});
         for ([_]*gtk.DropDown{ variant, source, scheme, fit, density }) |control| _ = object.Object.signals.notify.connect(control.as(object.Object), *View, selected, self, .{ .detail = "selected" });
         _ = object.Object.signals.notify.connect(self.wallpaper_output.as(object.Object), *View, displaySelected, self, .{ .detail = "selected" });
         _ = gtk.SpinButton.signals.value_changed.connect(font_size, *View, spun, self, .{});
@@ -448,6 +466,8 @@ pub const View = struct {
         self.arena.deinit();
         // Widget destruction disconnects callbacks before this struct is freed.
         while (self.host.as(gtk.Widget).getFirstChild()) |child| self.host.remove(child);
+        if (self.desktop_host.as(gtk.Widget).getParent()) |parent| if (object.ext.cast(gtk.Box, parent)) |box| box.remove(self.desktop_host.as(gtk.Widget));
+        self.desktop_host.unref();
         // raw_view remains owned by the window until its destruction; disconnect
         // its buffer callbacks explicitly because the host destroys us first.
         object.signalHandlerDisconnect(self.raw.as(object.Object), self.raw_insert_signal);
@@ -490,26 +510,39 @@ pub const View = struct {
         self.qt_status.setText(self.editor.qt_summary.z());
         self.qt_comparison.setText(self.editor.qt_review_text.z());
         self.qt_reapply.as(gtk.Widget).setVisible(@intFromBool(self.editor.qt_review_digest.len == 64 and self.editor.qt_review_text.len != 0));
-        for (self.night_times) |control| control.as(gtk.Widget).setSensitive(@intFromBool(self.night_schedule.getSelected() == 1));
+        self.disclose();
         self.updateWallpaperSensitivity();
         const editable = self.editor.editable();
         self.host.as(gtk.Widget).setSensitive(@intFromBool(editable and !self.raw_invalid));
+        self.desktop_host.as(gtk.Widget).setSensitive(@intFromBool(editable and !self.raw_invalid));
         self.raw_view.setEditable(@intFromBool(self.editor.online and self.editor.ready and !self.editor.state.locked and self.editor.download == .none));
         self.raw_view.as(gtk.Widget).setSensitive(@intFromBool(self.editor.ready));
         self.source.as(gtk.Widget).setSensitive(@intFromBool(self.mode.getSelected() == 1));
         self.entries[0].as(gtk.Widget).setSensitive(@intFromBool(self.mode.getSelected() == 2));
         self.entries[1].as(gtk.Widget).setSensitive(@intFromBool(self.mode.getSelected() == 1 and self.source.getSelected() == 0));
         showRow(self.source.as(gtk.Widget), self.mode.getSelected() == 1);
+        showRow(self.scheme.as(gtk.Widget), self.mode.getSelected() == 1);
         showRow(self.entries[0].as(gtk.Widget), self.mode.getSelected() == 2);
         showRow(self.entries[1].as(gtk.Widget), self.mode.getSelected() == 1 and self.source.getSelected() == 0);
-        self.mode_hint.as(gtk.Widget).setVisible(@intFromBool(self.mode.getSelected() != 0));
-        self.mode_hint.setText(if (self.mode.getSelected() == 2) @import("i18n").dtr("pearl", "An empty GTK theme name follows the system.") else if (self.mode.getSelected() == 3) @import("i18n").dtr("pearl", "Select an installed community theme below.") else @import("i18n").dtr("pearl", "Dynamic colors need matugen 4.x."));
+        // Only Dynamic has a requirement worth a line.
+        self.mode_hint.as(gtk.Widget).setVisible(@intFromBool(self.mode.getSelected() == 1));
+        self.mode_hint.setText(@import("i18n").dtr("pearl", "Dynamic colors need matugen 4.x."));
         self.message.setText(if (self.raw_invalid) @import("i18n").dtr("pearl", "Advanced JSON is invalid. Correct it there to use these controls.") else "");
         self.message.as(gtk.Widget).setVisible(@intFromBool(self.raw_invalid));
-        self.customize.as(gtk.Widget).setVisible(@intFromBool(self.mode.getSelected() == 3));
         self.presentation();
         self.queuePreview();
         self.queuePalettePreview();
+    }
+    fn disclose(self: *View) void {
+        const night_on = self.night_enabled.getActive() != 0;
+        for ([_]*gtk.Widget{ self.night_temperature.as(gtk.Widget), self.night_schedule.as(gtk.Widget) }) |control| showRow(control, night_on);
+        for ([_]*gtk.SpinButton{ self.night_times[0], self.night_times[2] }) |hour| showRow(hour.as(gtk.Widget).getParent().?, night_on and self.night_schedule.getSelected() == 1);
+        self.night_status.as(gtk.Widget).setVisible(@intFromBool(night_on));
+        const icons_on = self.desktop_enabled.getActive() != 0;
+        for ([_]*gtk.Widget{ self.desktop_output.as(gtk.Widget), self.desktop_size.as(gtk.Widget), self.desktop_arrangement.as(gtk.Widget), self.desktop_hidden.as(gtk.Widget) }) |control| showRow(control, icons_on);
+        const qt_on = self.qt_enabled.getActive() != 0;
+        for ([_]*gtk.Widget{ self.qt5.as(gtk.Widget), self.qt6.as(gtk.Widget), self.qt_palette.as(gtk.Widget), self.qt_font.as(gtk.Widget), self.qt_icon.as(gtk.Widget), self.qt_radius.as(gtk.Widget), self.qt_motion.as(gtk.Widget), self.qt_density.as(gtk.Widget), self.qt_kde.as(gtk.Widget) }) |control| showRow(control, qt_on);
+        for ([_]*gtk.Widget{ self.qt_status.as(gtk.Widget), self.qt_review.as(gtk.Widget) }) |control| control.setVisible(@intFromBool(qt_on));
     }
     fn presentation(self: *View) void {
         if (self.raw_invalid) return;
@@ -530,6 +563,7 @@ pub const View = struct {
             qt_attention = true;
             break;
         };
+        self.qt_retry.as(gtk.Widget).setVisible(@intFromBool(qt_attention and self.qt_enabled.getActive() != 0));
         self.qt_section.summary.setText(if (self.editor.qt_review_text.len > 0) @import("i18n").dtr("pearl", "External Qt changes need review") else if (qt_attention) @import("i18n").dtr("pearl", "Qt needs attention · expand to review status") else @import("i18n").dtr("pearl", "QtEngine + Darkly · shared Qt 5 and Qt 6 configuration"));
         self.themes_section.summary.setText(if (self.editor.theme_error.len > 0 and !self.editor.application_command) self.editor.theme_error.z() else std.mem.span(self.themes.selection.getText()));
         self.profiles_section.summary.setText(if (self.editor.application_command and self.editor.theme_error.len > 0) self.editor.theme_error.z() else @import("i18n").dtr("pearl", "Matugen profiles · per-application colors"));
@@ -538,8 +572,8 @@ pub const View = struct {
         const wp = preview_prefs.wallpaper;
         const fit_name = fit_names[@backingInt(wp.mode)];
         const filename = if (wp.path.len > 0) std.fs.path.basename(wp.path) else @import("i18n").dtr("pearl", "No image selected");
-        self.wallpaper_summary.setText(if (@backingInt(wp.mode) < 2) fit_name else std.mem.printSentinel(&buf, "{s}\n{s}", .{ filename, fit_name }, 0) catch fit_name);
-        self.image_section.summary.setText(if (p.wallpaper.slideshow.enabled) @import("i18n").dtr("pearl", "Slideshow on · path, fit and timing") else @import("i18n").dtr("pearl", "Slideshow off · path, fit and background color"));
+        self.wallpaper_summary.setText(if (@backingInt(wp.mode) < 2) fit_name else std.mem.printSentinel(&buf, "{s}", .{filename}, 0) catch fit_name);
+        self.image_section.summary.setText(std.mem.printSentinel(&buf, "{s} · {s}", .{ fit_name, if (p.wallpaper.slideshow.enabled) @import("i18n").dtr("pearl", "Slideshow on") else @import("i18n").dtr("pearl", "Slideshow off") }, 0) catch fit_name);
     }
     fn modeChosen(button: *gtk.CheckButton, self: *View) callconv(.c) void {
         if (button.getActive() == 0 or self.filling) return;
@@ -555,10 +589,6 @@ pub const View = struct {
         }
         self.saveForm();
         if (self.mode.getSelected() == 3) self.themes_section.expander.setExpanded(1);
-    }
-    fn openThemes(_: *gtk.Button, self: *View) callconv(.c) void {
-        self.themes_section.expander.setExpanded(1);
-        _ = self.themes_section.expander.as(gtk.Widget).grabFocus();
     }
     fn previewPalette(context: *anyopaque, palette: ?@import("../theme/theme.zig").Palette) void {
         const self: *View = @ptrCast(@alignCast(context));
@@ -627,10 +657,25 @@ pub const View = struct {
         const label = strings.getString(index) orelse return null;
         return std.mem.span(label);
     }
+    /// One display needs no choice, unless it already has its own override.
+    fn showDisplayChoice(self: *View, prefs: model.Preferences) void {
+        const strings = object.ext.cast(gtk.StringList, self.wallpaper_output.getModel().?) orelse return;
+        const count = self.wallpaper_output.getModel().?.getNItems();
+        var visible = count > 2;
+        var index: c_uint = 1;
+        while (!visible and index < count) : (index += 1) {
+            const connector = std.mem.span(strings.getString(index) orelse continue);
+            for (prefs.outputs) |output| if (output.wallpaper != null and std.mem.eql(u8, output.connector, connector)) {
+                visible = true;
+            };
+        }
+        self.wallpaper_output.as(gtk.Widget).setVisible(@intFromBool(visible));
+    }
     /// Fills the wallpaper controls for the currently selected display: its own
     /// override when one is chosen, else the global default. The slideshow is
     /// global-only, so it always reflects the default and is disabled per-display.
     fn fillWallpaper(self: *View, prefs: model.Preferences) void {
+        self.showDisplayChoice(prefs);
         const alloc = self.arena.allocator();
         const wp = if (self.selectedOutput()) |connector| prefs.wallpaperForOutput(connector) else prefs.wallpaper;
         self.fit.setSelected(@backingInt(wp.mode));
@@ -651,7 +696,8 @@ pub const View = struct {
         const per_display = self.selectedOutput() != null;
         self.slideshow_enabled.as(gtk.Widget).setSensitive(@intFromBool(!per_display));
         const slideshow_on = self.slideshow_enabled.getActive() != 0 and !per_display;
-        for ([_]*gtk.Widget{ self.slideshow_folder.as(gtk.Widget), self.slideshow_choose.as(gtk.Widget), self.slideshow_interval.as(gtk.Widget), self.slideshow_order.as(gtk.Widget), self.slideshow_transition.as(gtk.Widget), self.slideshow_duration.as(gtk.Widget) }) |control| control.setSensitive(@intFromBool(slideshow_on));
+        for ([_]*gtk.Widget{ self.slideshow_folder.as(gtk.Widget), self.slideshow_interval.as(gtk.Widget), self.slideshow_order.as(gtk.Widget), self.slideshow_transition.as(gtk.Widget), self.slideshow_duration.as(gtk.Widget) }) |control| showRow(control, slideshow_on);
+        self.slideshow_choose.as(gtk.Widget).setVisible(@intFromBool(slideshow_on));
     }
     /// Switching display re-points the controls at that display's wallpaper; it
     /// must not save, or the outgoing display's values would land on the new one.
@@ -664,7 +710,7 @@ pub const View = struct {
         self.queuePreview();
     }
     fn saveForm(self: *View) void {
-        if (self.filling or !self.editor.editable()) return;
+        if (self.filling or !self.editor.editable() or self.raw_invalid) return;
         var prefs = self.prefs;
         prefs.desktop_icons = .{ .enabled = self.desktop_enabled.getActive() != 0, .show_hidden = self.desktop_hidden.getActive() != 0, .output = text(self.desktop_output), .icon_size = @import("../desktop/icons/model.zig").sizes[@min(3, self.desktop_size.getSelected())], .arrangement = @fromBackingInt(@intCast(self.desktop_arrangement.getSelected())) };
         prefs.night_light = .{
@@ -1054,12 +1100,12 @@ pub const View = struct {
         const css = std.fmt.allocPrintSentinel(a, ".settings-window .appearance-view .settings-draft-preview {{ background: {s}; }}", .{if (mode == 0) "linear-gradient(155deg, #211a2b, #9576b5)" else if (model.hex(color)) color else "#141218"}, 0) catch return 0;
         defer a.free(css);
         self.preview_css.loadFromString(css);
-        self.preview_note.setText(@import("i18n").dtr("pearl", "Draft preview · Changes take effect after Apply & save."));
+        showNote(self.preview_note, "");
         if (mode < 2 or path.len == 0 or path[0] != '/') return 0;
         const z = a.dupeSentinel(u8, path, 0) catch return 0;
         defer a.free(z);
         const preview = a.create(Preview) catch return 0;
-        self.preview_note.setText(@import("i18n").dtr("pearl", "Loading wallpaper preview…"));
+        showNote(self.preview_note, @import("i18n").dtr("pearl", "Loading wallpaper preview…"));
         preview.* = .{ .owner = self, .file = gio.File.newForPath(z), .cancel = gio.Cancellable.new() };
         self.preview = preview;
         preview.file.readAsync(0, preview.cancel, Preview.opened, preview);
@@ -1083,7 +1129,7 @@ const Preview = struct {
     fn failed(self: *Preview) void {
         if (self.owner) |owner| {
             owner.preview = null;
-            owner.preview_note.setText(@import("i18n").dtr("pearl", "Could not preview this image. Apply will validate the file."));
+            showNote(owner.preview_note, @import("i18n").dtr("pearl", "Could not preview this image. Apply will validate the file."));
         }
         self.destroy();
     }
@@ -1112,7 +1158,7 @@ const Preview = struct {
             defer texture.unref();
             owner.picture.setPaintable(texture.as(gdk.Paintable));
             owner.wallpaper_thumbnail.setPaintable(texture.as(gdk.Paintable));
-            owner.preview_note.setText(@import("i18n").dtr("pearl", "Wallpaper draft preview · Changes take effect after Apply & save."));
+            showNote(owner.preview_note, "");
             owner.preview_ready = true;
             owner.preview = null;
         }
@@ -1165,22 +1211,22 @@ fn card(host: *gtk.Box) *gtk.Box {
     host.append(box.as(gtk.Widget));
     return box;
 }
+/// A titled list: the heading sits outside one card whose rows are divided by
+/// hairlines, so secondary settings read as one quiet block.
+fn group(host: *gtk.Box, title: [:0]const u8) *gtk.Box {
+    const heading = w.label(title, "appearance-group-title");
+    host.append(heading.as(gtk.Widget));
+    const box = card(host);
+    box.as(gtk.Widget).addCssClass("appearance-group");
+    return box;
+}
 fn row(host: *gtk.Box, title: [:0]const u8, control: *gtk.Widget) void {
-    const box = gtk.FlowBox.new();
-    box.setSelectionMode(.none);
-    box.setHomogeneous(0);
-    box.setMinChildrenPerLine(1);
-    box.setMaxChildrenPerLine(2);
-    box.setColumnSpacing(16);
-    box.setRowSpacing(8);
-    box.as(gtk.Widget).addCssClass("settings-form-row");
-    const label = w.label(title, "settings-row-title");
-    box.insert(label.as(gtk.Widget), -1);
-    control.setHalign(.end);
-    control.setValign(.center);
-    w.name(control, title);
-    box.insert(control, -1);
-    host.append(box.as(gtk.Widget));
+    w.formRow(host, title, null, control);
+}
+/// Shown only for loading and failure text; the footer explains drafts.
+fn showNote(note: *gtk.Label, message: [:0]const u8) void {
+    note.setText(message);
+    note.as(gtk.Widget).setVisible(@intFromBool(message.len > 0));
 }
 fn showRow(control: *gtk.Widget, visible: bool) void {
     // Every form control is wrapped by a FlowBoxChild in its own form row.

@@ -45,14 +45,17 @@ def click(s, ipc, field, fraction_x=.5):
         section = 'qt'
     elif field.startswith('applications.'):
         section = 'profiles'
-    elif field == 'sync_borders':
-        section = 'applications'
     elif field.startswith(('themes.', 'palettes.')):
         section = 'themes'
     elif field == 'greeter_sync':
         section = 'login'
     if section:
-        header = 'appearance.section.' + section
+        # Desktop icons live on Bar & dock; every other section is on Appearance.
+        page = 'bar' if section == 'desktop' else 'appearance'
+        if probe(s, ipc)['page'] != page:
+            request(s, ipc, page=page)
+            wait_for(lambda: probe(s, ipc)['page'] == page)
+        header = page + '.section.' + section
         state = next((c for c in probe(s, ipc)['controls'] if c['field'] == header), None)
         if state and not state['selected']:
             click(s, ipc, header)
@@ -184,7 +187,7 @@ def main():
             assert {'mode','variant','source','gtk_name','seed','wallpaper','color','font','font_size','fit','density','motion','choose','raw'} <= fields
             capture(s, 'appearance-real-dark')
             before = peer.document()
-            for section in ('image', 'text', 'desktop', 'night', 'applications', 'qt', 'profiles', 'themes', 'login'):
+            for section in ('image', 'text', 'night', 'qt', 'profiles', 'themes', 'login'):
                 header = 'appearance.section.' + section
                 assert not next(c for c in probe(s, ipc)['controls'] if c['field'] == header)['selected']
                 click(s, ipc, header)
@@ -216,6 +219,8 @@ def main():
             click(s, ipc, 'discard'); ready(s, ipc)
             assert json.loads(peer.document()) == original
             passed('desktop-icon-controls-draft-discard-and-upgrade-default')
+            request(s, ipc, page='appearance')
+            wait_for(lambda: probe(s, ipc)['page'] == 'appearance')
             # Actual form input preserves unrelated fields from the full JSON.
             p = copy.deepcopy(original); p['font_size'] = 16
             p['theme'].update(mode='dynamic', source='seed', seed='#7654ab')

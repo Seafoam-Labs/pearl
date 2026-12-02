@@ -56,27 +56,30 @@ pub const View = struct {
         const self = try a.create(View);
         const root = w.column(10);
         root.as(gtk.Widget).addCssClass("pearl-card");
+        root.as(gtk.Widget).addCssClass("themes-body");
         host.append(root.as(gtk.Widget));
         const list = w.column(8);
         const status = w.label("", "pearl-secondary");
         self.* = .{ .editor = editor, .root = root, .list = list, .status = status, .search = gtk.Entry.new(), .source_id = gtk.Entry.new(), .source_name = gtk.Entry.new(), .source_url = gtk.Entry.new(), .archive_path = gtk.Entry.new(), .preview_root = w.column(8), .provider = gtk.CssProvider.new(), .arena = .init(a), .rows = .init(a) };
-        root.append(w.label(@import("i18n").dtr("pearl", "Palette and widget style"), "pearl-card-title").as(gtk.Widget));
         self.palette_editor = try @import("palette_editor.zig").View.create(root, self, paletteCommand);
         for (self.palette_editor.controls.items) |control| try self.controls.append(self.arena.allocator(), .{ .id = control.id, .widget = control.widget });
         self.selection = w.label("", "pearl-secondary");
+        // The section header already shows the selection; keep the label as
+        // its source but out of the body.
+        self.selection.as(gtk.Widget).setVisible(0);
         root.append(self.selection.as(gtk.Widget));
-        root.append(w.label(@import("i18n").dtr("pearl", "Download a community theme, choose Use theme, then Apply & save. Preview shows a sample without selecting it. Use colors and Use style let you mix themes."), "pearl-secondary").as(gtk.Widget));
-        const actions = w.column(8);
-        root.append(actions.as(gtk.Widget));
+        root.append(w.label(@import("i18n").dtr("pearl", "Choose Use theme, then Apply & save. Use colors and Use style mix themes."), "pearl-secondary").as(gtk.Widget));
+        const actions = actionGroup(root);
         try self.button(actions, @import("i18n").dtr("pearl", "Installed"), .installed, 0, false);
         try self.button(actions, @import("i18n").dtr("pearl", "Community · refresh"), .community, 0, false);
         if (@import("../theme/repository.zig").default_enabled) try self.button(actions, @import("i18n").dtr("pearl", "Add default community repository"), .source_default, 0, false);
         try self.button(actions, @import("i18n").dtr("pearl", "Cancel download"), .cancel, 0, false);
-        try self.button(root, @import("i18n").dtr("pearl", "Use built-in theme"), .builtin, 0, false);
-        try self.button(root, @import("i18n").dtr("pearl", "Use selected theme defaults"), .defaults, 0, false);
-        try self.button(root, @import("i18n").dtr("pearl", "Colors · use selected theme"), .inherit_colors, 0, false);
-        try self.button(root, @import("i18n").dtr("pearl", "Widget style · use Pearl default"), .default_style, 0, false);
-        try self.button(root, @import("i18n").dtr("pearl", "Preview current draft"), .preview_draft, 0, false);
+        const choices = actionGroup(root);
+        try self.button(choices, @import("i18n").dtr("pearl", "Use built-in theme"), .builtin, 0, false);
+        try self.button(choices, @import("i18n").dtr("pearl", "Use selected theme defaults"), .defaults, 0, false);
+        try self.button(choices, @import("i18n").dtr("pearl", "Colors · use selected theme"), .inherit_colors, 0, false);
+        try self.button(choices, @import("i18n").dtr("pearl", "Widget style · use Pearl default"), .default_style, 0, false);
+        try self.button(choices, @import("i18n").dtr("pearl", "Preview current draft"), .preview_draft, 0, false);
         self.search.setPlaceholderText(@import("i18n").dtr("pearl", "Search names or authors"));
         w.name(self.search.as(gtk.Widget), @import("i18n").dtr("pearl", "Search community themes"));
         root.append(self.search.as(gtk.Widget));
@@ -86,6 +89,7 @@ pub const View = struct {
         const box = w.column(8);
         sources.setChild(box.as(gtk.Widget));
         root.append(sources.as(gtk.Widget));
+        w.tagExpanderArrow(sources, "settings-section-arrow");
         for ([_]*gtk.Entry{ self.source_id, self.source_name, self.source_url, self.archive_path }, [_][:0]const u8{ "Repository ID", "Repository name", "GitHub repository or HTTPS index URL", "Local .tar.gz archive path" }) |control, title| {
             control.setPlaceholderText(title);
             w.name(control.as(gtk.Widget), title);
@@ -114,7 +118,7 @@ pub const View = struct {
         gtk.StyleContext.addProviderForDisplay(root.as(gtk.Widget).getDisplay(), self.provider.as(gtk.StyleProvider), 602);
         return self;
     }
-    fn button(self: *View, host: *gtk.Box, label: [:0]const u8, kind: Kind, index: usize, row: bool) !void {
+    fn button(self: *View, host: anytype, label: [:0]const u8, kind: Kind, index: usize, row: bool) !void {
         const data = try (if (row) self.rows.allocator() else self.arena.allocator()).create(Action);
         data.* = .{ .owner = self, .kind = kind, .index = index };
         const button_ = w.wrappingButton(label);
@@ -123,8 +127,17 @@ pub const View = struct {
             .id = try std.fmt.allocPrint(alloc, "themes.{s}.{d}", .{ @tagName(kind), index }),
             .widget = button_.as(gtk.Widget),
         });
-        host.append(button_.as(gtk.Widget));
+        if (@TypeOf(host) == *gtk.FlowBox) host.insert(button_.as(gtk.Widget), -1) else host.append(button_.as(gtk.Widget));
         _ = gtk.Button.signals.clicked.connect(button_, *Action, clicked, data, .{});
+    }
+    fn actionGroup(host: *gtk.Box) *gtk.FlowBox {
+        const flow = w.flow(5);
+        flow.setHomogeneous(0);
+        flow.setColumnSpacing(8);
+        flow.setRowSpacing(8);
+        flow.as(gtk.Widget).setHalign(.start);
+        host.append(flow.as(gtk.Widget));
+        return flow;
     }
     pub fn destroy(self: *View) void {
         self.palette_editor.destroy();

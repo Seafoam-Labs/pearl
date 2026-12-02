@@ -844,7 +844,7 @@ pub const Manager = struct {
     }
     fn desktopSettings(context: *anyopaque) void {
         const surface: *Surface = @ptrCast(@alignCast(context));
-        surface.manager.openSettings(.{ .page = .appearance }, null) catch {};
+        surface.manager.openSettings(.{ .page = .bar }, null) catch {};
     }
     fn desktopCrop(context: *anyopaque) void {
         const surface: *Surface = @ptrCast(@alignCast(context));
