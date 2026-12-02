@@ -1,7 +1,12 @@
 .settings-window { border-radius: 16px; }
 /* Square corners when maximized, fullscreen or tiled; this sheet overrides the theme's own rule. */
 .settings-window.maximized, .settings-window.fullscreen, .settings-window.tiled, .settings-window.tiled-top, .settings-window.tiled-bottom, .settings-window.tiled-left, .settings-window.tiled-right { border-radius: 0; }
-.settings-window headerbar { min-height: 50px; padding: 0 12px; }
+.settings-toolbar { min-height: 34px; padding: 6px 10px 6px 16px; }
+/* The sidebar's brand row lines up with the toolbar inside the inset card. */
+.settings-sidebar-header { min-height: 34px; padding: 6px 24px; margin-top: 13px; }
+/* The content card floats on the sidebar surface. As the largest surface it is
+   at least as round as the 16px cards it holds. */
+.settings-content { margin: 12px 12px 12px 0; border-radius: 16px; }
 .settings-brand { font-size: 13px; font-weight: 600; }
 .settings-pearl { font-size: 22px; color: #d0bcff; }
 .settings-nav { padding: 6px 12px 18px; }
@@ -15,7 +20,7 @@
 .settings-window button.settings-nav-item label { font-weight: normal; }
 .settings-window button.settings-nav-item:focus-visible { outline-offset: -3px; outline-width: 2px; outline-style: solid; }
 .settings-window button { min-height: 26px; }
-.settings-page-header { padding: 24px 30px 20px; }
+.settings-page-header { padding: 12px 30px 20px; }
 .settings-heading { font-size: 2em; font-weight: 500; letter-spacing: -0.6px; }
 .settings-body { padding: 0 30px 24px; }
 .settings-card { border-radius: 16px; padding: 0; }
@@ -53,17 +58,19 @@
 .settings-window.pearl-compact .settings-form-row { padding-top: 10px; padding-bottom: 10px; }
 .settings-window.pearl-reduced-motion * { transition: none; animation: none; }
 .settings-window.pearl-gtk .settings-card { background: alpha(currentColor, 0.04); border: 1px solid alpha(currentColor, 0.12); }
-.settings-window.pearl-gtk .settings-sidebar { background: alpha(currentColor, 0.02); border-right: 1px solid alpha(currentColor, 0.15); }
+.settings-window.pearl-gtk .settings-pearl { color: @theme_selected_bg_color; }
+.settings-window.pearl-gtk .settings-shell { background: shade(@theme_bg_color, 0.88); }
+.settings-window.pearl-gtk .settings-content { background: @theme_bg_color; border: 1px solid alpha(currentColor, 0.15); }
 .settings-window.pearl-gtk .settings-footer { border-top: 1px solid alpha(currentColor, 0.15); }
+/* Narrow windows hide the sidebar, so the card fills the window in both modes. */
+.settings-window.settings-narrow .settings-content { margin: 0; border-radius: 0; border-width: 0; }
 
-.settings-window headerbar button { border-radius: 9px; min-width: 24px; min-height: 24px; padding: 5px; background: transparent; }
+.settings-window .settings-toolbar button { border-radius: 9px; min-width: 24px; min-height: 24px; padding: 5px; background: transparent; }
 /* Show window-control icons that themes like Breeze hide, and pin sizes so the buttons stay 34px round. */
-.settings-window headerbar > windowhandle > box { padding-top: 8px; padding-bottom: 8px; }
-.settings-window headerbar > windowhandle > box > box > *, .settings-window headerbar > windowhandle > box > box > menubutton > button { margin-top: 0; margin-bottom: 0; }
-.settings-window headerbar windowcontrols { border-spacing: 6px; }
-.settings-window.pearl-root headerbar.titlebar windowcontrols button { min-width: 24px; min-height: 24px; padding: 4px; border: 1px solid transparent; margin: 0; }
-.settings-window.pearl-root headerbar.titlebar menubutton > button { padding-top: 4px; padding-bottom: 4px; }
-.settings-window headerbar windowcontrols button image { color: inherit; padding: 0; margin: 0; min-width: 16px; min-height: 16px; }
+.settings-window .settings-toolbar windowcontrols { border-spacing: 6px; }
+.settings-window.pearl-root .settings-toolbar windowcontrols button { min-width: 24px; min-height: 24px; padding: 4px; border: 1px solid transparent; margin: 0; }
+.settings-window.pearl-root .settings-toolbar menubutton > button { padding-top: 4px; padding-bottom: 4px; }
+.settings-window .settings-toolbar windowcontrols button image { color: inherit; padding: 0; margin: 0; min-width: 16px; min-height: 16px; }
 
 /* The display editor follows the approved arrangement / selected screen / position layout. */
 .settings-window .display-arrangement { border-radius: 16px; padding: 20px; }

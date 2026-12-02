@@ -17,6 +17,7 @@ const count = std.enums.values(nav.Route).len;
 const Page = struct { scroll: *gtk.ScrolledWindow, body: *gtk.Widget, focus: ?*gtk.Widget = null };
 const navigation_count = nav.entries.len;
 const Link = struct { owner: *Window, target: nav.Target, button: *gtk.ToggleButton };
+const CategoryLink = struct { owner: *Window, target: nav.Target, button: *gtk.Button };
 const Shortcut = struct { owner: *Window, url: ?[:0]const u8 = null, target: ?nav.Target = null };
 const SearchLink = struct { owner: *Window, index: usize };
 const ResultLink = struct { owner: *Window, copy: usize, hit: usize };
@@ -25,7 +26,8 @@ const SectionState = struct { scroll: f64 = 0, focus: ?*gtk.Widget = null };
 pub const Window = struct {
     window: *gtk.Window,
     root: *gtk.Box,
-    sidebar: *gtk.ScrolledWindow,
+    sidebar: *gtk.Box,
+    narrow_brand: *gtk.Box,
     sections: *gtk.MenuButton,
     popover: *gtk.Popover,
     popup_scroll: *gtk.ScrolledWindow,
@@ -122,38 +124,34 @@ pub const Window = struct {
         const win = gtk.ApplicationWindow.new(app).as(gtk.Window);
         _ = win.ref();
         const root = w.column(0);
-        const header = gtk.HeaderBar.new();
-        header.setShowTitleButtons(1);
-        header.setDecorationLayout("menu:minimize,maximize,close");
-        const brand = w.row(10);
-        const pearl = w.label(@import("i18n").dtr("pearl", "●"), "settings-pearl");
-        pearl.as(gtk.Widget).setHexpand(0);
-        brand.append(pearl.as(gtk.Widget));
-        const brand_name = w.label(@import("i18n").dtr("pearl", "Pearl Settings"), "settings-brand");
-        brand_name.as(gtk.Widget).setHexpand(0);
-        brand_name.setWrap(0);
-        brand_name.setEllipsize(.end);
-        brand_name.setMaxWidthChars(18);
-        brand.append(brand_name.as(gtk.Widget));
-        header.packStart(brand.as(gtk.Widget));
-        header.setTitleWidget(gtk.Box.new(.horizontal, 0).as(gtk.Widget));
+        // An invisible titlebar keeps client-side decorations.
+        const titlebar = gtk.Box.new(.horizontal, 0);
+        titlebar.as(gtk.Widget).setVisible(0);
         const sections = gtk.MenuButton.new();
         sections.setLabel(@import("i18n").dtr("pearl", "Sections"));
-        header.packEnd(sections.as(gtk.Widget));
         const popover = gtk.Popover.new();
         sections.setPopover(popover);
         const layout = w.row(0);
         layout.as(gtk.Widget).setVexpand(1);
-        const sidebar = gtk.ScrolledWindow.new();
-        // The navigation box pins its search box; the inner list scrolls. The
-        // outer scroll only engages when the whole shell exceeds the viewport.
-        sidebar.setPolicy(.never, .automatic);
-        sidebar.as(gtk.Widget).setSizeRequest(220, -1);
+        layout.as(gtk.Widget).addCssClass("settings-shell");
+        const sidebar = w.column(0);
         sidebar.as(gtk.Widget).setHexpand(0);
         sidebar.as(gtk.Widget).addCssClass("settings-sidebar");
         // Begin compact so the first minimum-size hint fits narrow placement.
         // The first surface allocation reveals the sidebar on wide windows.
         sidebar.as(gtk.Widget).setVisible(0);
+        const sidebar_handle = gtk.WindowHandle.new();
+        const sidebar_brand = brandRow();
+        sidebar_brand.as(gtk.Widget).addCssClass("settings-sidebar-header");
+        sidebar_handle.setChild(sidebar_brand.as(gtk.Widget));
+        sidebar.append(sidebar_handle.as(gtk.Widget));
+        const sidebar_scroll = gtk.ScrolledWindow.new();
+        // The navigation box pins its search box; the inner list scrolls. The
+        // outer scroll only engages when the whole shell exceeds the viewport.
+        sidebar_scroll.setPolicy(.never, .automatic);
+        sidebar_scroll.as(gtk.Widget).setSizeRequest(220, -1);
+        sidebar_scroll.as(gtk.Widget).setVexpand(1);
+        sidebar.append(sidebar_scroll.as(gtk.Widget));
         const popup_scroll = gtk.ScrolledWindow.new();
         popup_scroll.setPolicy(.never, .automatic);
         popup_scroll.as(gtk.Widget).setSizeRequest(240, -1);
@@ -162,6 +160,23 @@ pub const Window = struct {
         const main = w.column(0);
         main.as(gtk.Widget).setHexpand(1);
         main.as(gtk.Widget).setVexpand(1);
+        main.as(gtk.Widget).addCssClass("settings-content");
+        // Clip the page and footer to the content card's rounded corners.
+        main.as(gtk.Widget).setOverflow(.hidden);
+        const toolbar_handle = gtk.WindowHandle.new();
+        const toolbar = gtk.CenterBox.new();
+        toolbar.as(gtk.Widget).addCssClass("settings-toolbar");
+        const narrow_brand = brandRow();
+        toolbar.setStartWidget(narrow_brand.as(gtk.Widget));
+        const toolbar_end = w.row(10);
+        sections.as(gtk.Widget).setValign(.center);
+        toolbar_end.append(sections.as(gtk.Widget));
+        const controls = gtk.WindowControls.new(.end);
+        controls.setDecorationLayout("menu:minimize,maximize,close");
+        toolbar_end.append(controls.as(gtk.Widget));
+        toolbar.setEndWidget(toolbar_end.as(gtk.Widget));
+        toolbar_handle.setChild(toolbar.as(gtk.Widget));
+        main.append(toolbar_handle.as(gtk.Widget));
         const page_header = w.column(7);
         page_header.as(gtk.Widget).addCssClass("settings-page-header");
         const heading = w.label("", "settings-heading");
@@ -233,7 +248,7 @@ pub const Window = struct {
         layout.append(main.as(gtk.Widget));
         root.append(layout.as(gtk.Widget));
         win.setTitle(@import("i18n").dtr("pearl", "Pearl Settings"));
-        win.setTitlebar(header.as(gtk.Widget));
+        win.setTitlebar(titlebar.as(gtk.Widget));
         win.setChild(root.as(gtk.Widget));
         win.as(gtk.Widget).addCssClass("pearl-root");
         win.as(gtk.Widget).addCssClass("settings-window");
@@ -248,9 +263,9 @@ pub const Window = struct {
             monitor.getGeometry(&rect);
             win.setDefaultSize(@min(1040, @max(240, rect.f_width - 32)), @min(760, @max(200, rect.f_height - 64)));
         }
-        self.* = .{ .aqueous = aqueous, .aqueous_footer = aqueous_footer, .review_button = review_button, .window = win, .root = root, .sidebar = sidebar, .sections = sections, .popover = popover, .popup_scroll = popup_scroll, .heading = heading, .heading_anchor = page_header.as(gtk.Widget), .subtitle = subtitle, .stack = stack, .footer = footer, .footer_text = footer_text, .save = save, .discard = discard, .merge_button = merge_button, .actions = actions, .draft_badge = draft_badge, .editor = editor, .saved_button = saved_button, .retry_button = retry_button, .status = status, .display_count = display_count, .arena = .init(a), .results_arena = .init(a), .context = context, .retry = retry, .close = close, .fixture = fixture, .narrow = true, .css = gtk.CssProvider.new(), .native_css = gtk.CssProvider.new(), .font_css = gtk.CssProvider.new() };
+        self.* = .{ .aqueous = aqueous, .aqueous_footer = aqueous_footer, .review_button = review_button, .window = win, .root = root, .sidebar = sidebar, .narrow_brand = narrow_brand, .sections = sections, .popover = popover, .popup_scroll = popup_scroll, .heading = heading, .heading_anchor = page_header.as(gtk.Widget), .subtitle = subtitle, .stack = stack, .footer = footer, .footer_text = footer_text, .save = save, .discard = discard, .merge_button = merge_button, .actions = actions, .draft_badge = draft_badge, .editor = editor, .saved_button = saved_button, .retry_button = retry_button, .status = status, .display_count = display_count, .arena = .init(a), .results_arena = .init(a), .context = context, .retry = retry, .close = close, .fixture = fixture, .narrow = true, .css = gtk.CssProvider.new(), .native_css = gtk.CssProvider.new(), .font_css = gtk.CssProvider.new() };
         errdefer self.destroy();
-        sidebar.setChild(self.navigationShell(0).as(gtk.Widget));
+        sidebar_scroll.setChild(self.navigationShell(0).as(gtk.Widget));
         popup_scroll.setChild(self.navigationShell(1).as(gtk.Widget));
         for (self.nav_scrolls, 0..) |scroll, i| {
             self.navigation_signals[i] = gtk.Adjustment.signals.changed.connect(scroll.getVadjustment(), *Window, navigationAllocated, self, .{});
@@ -580,6 +595,20 @@ pub const Window = struct {
         box.append(scroll.as(gtk.Widget));
         return box;
     }
+    fn brandRow() *gtk.Box {
+        const brand = w.row(10);
+        brand.as(gtk.Widget).setValign(.center);
+        const pearl = w.label(@import("i18n").dtr("pearl", "●"), "settings-pearl");
+        pearl.as(gtk.Widget).setHexpand(0);
+        brand.append(pearl.as(gtk.Widget));
+        const brand_name = w.label(@import("i18n").dtr("pearl", "Pearl Settings"), "settings-brand");
+        brand_name.as(gtk.Widget).setHexpand(0);
+        brand_name.setWrap(0);
+        brand_name.setEllipsize(.end);
+        brand_name.setMaxWidthChars(18);
+        brand.append(brand_name.as(gtk.Widget));
+        return brand;
+    }
     /// The shortcut row lives outside the navigation box so it stays pinned to
     /// the sidebar bottom instead of riding along with the scrolling list.
     fn navigationShell(self: *Window, index: usize) *gtk.Box {
@@ -815,7 +844,8 @@ pub const Window = struct {
         if (route == .overview) {
             for (nav.entries) |entry| {
                 if (entry.target.page == .overview) continue;
-                const button = gtk.ToggleButton.new();
+                // A plain button: a card only navigates, so it must not keep a checked state.
+                const button = gtk.Button.new();
                 button.as(gtk.Widget).addCssClass("settings-category");
                 const row = w.row(16);
                 row.append(w.icon(entryIcon(entry.target)).as(gtk.Widget));
@@ -823,10 +853,10 @@ pub const Window = struct {
                 texts.append(w.label(self.entryTitle(entry.target), "settings-row-title").as(gtk.Widget));
                 texts.append(w.label(self.entryDescription(entry.target), "pearl-secondary").as(gtk.Widget));
                 row.append(texts.as(gtk.Widget));
-                button.as(gtk.Button).setChild(row.as(gtk.Widget));
-                const link = self.arena.allocator().create(Link) catch unreachable;
+                button.setChild(row.as(gtk.Widget));
+                const link = self.arena.allocator().create(CategoryLink) catch unreachable;
                 link.* = .{ .owner = self, .target = entry.target, .button = button };
-                _ = gtk.Button.signals.clicked.connect(button.as(gtk.Button), *Link, navigated, link, .{});
+                _ = gtk.Button.signals.clicked.connect(button, *CategoryLink, categoryChosen, link, .{});
                 body.append(button.as(gtk.Widget));
             }
             return;
@@ -1432,6 +1462,9 @@ pub const Window = struct {
             link.owner.requestSelect(link.target, false);
         }
     }
+    fn categoryChosen(_: *gtk.Button, link: *CategoryLink) callconv(.c) void {
+        link.owner.requestSelect(link.target, false);
+    }
     fn focusChanged(_: *object.Object, _: *object.ParamSpec, self: *Window) callconv(.c) void {
         if (self.changing or self.restore_id != 0 or self.restore_tick != 0 or self.aqueous_rebuilding) return;
         const page = &self.pages[@backingInt(self.target.page)];
@@ -1461,6 +1494,7 @@ pub const Window = struct {
         const width = self.window.as(gtk.Widget).getWidth();
         const narrow = width < 760;
         self.sidebar.as(gtk.Widget).setVisible(@intFromBool(!narrow));
+        self.narrow_brand.as(gtk.Widget).setVisible(@intFromBool(narrow));
         self.sections.as(gtk.Widget).setVisible(@intFromBool(narrow));
         if (!narrow and self.narrow) self.popover.popdown();
         self.narrow = narrow;

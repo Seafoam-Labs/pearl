@@ -1,12 +1,15 @@
 .settings-window.$scope { background: var(--pearl-container); color: var(--pearl-text); }
-.settings-window.$scope headerbar { background: var(--pearl-container); border-bottom: 1px solid alpha(var(--pearl-outline), 0.25); }
-.settings-window.$scope .settings-sidebar { background: var(--pearl-low); border-right: 1px solid alpha(var(--pearl-outline), 0.25); }
+.settings-window.$scope .settings-shell { background: var(--pearl-low); }
+/* The Pearl mark follows the palette accent instead of a fixed lavender. */
+.settings-window.$scope .settings-pearl { color: var(--pearl-primary); }
+.settings-window.$scope .settings-content { background: var(--pearl-container); border: 1px solid alpha(var(--pearl-outline), 0.25); }
 .settings-window.$scope .settings-group { color: var(--pearl-secondary); }
 .settings-window.$scope button.settings-nav-item { background: transparent; color: var(--pearl-text); }
 .settings-window.$scope button.settings-nav-item:hover { background: var(--pearl-high); }
 .settings-window.$scope button.settings-nav-item:checked { background: var(--pearl-primary-container); color: var(--pearl-primary); }
 .settings-window.$scope button.settings-nav-item:focus-visible { outline-color: var(--pearl-primary); }
-.settings-window.$scope .settings-links { border-top: 1px solid alpha(var(--pearl-outline), 0.25); }
+/* The sidebar stays one seamless surface; only the Sections popover divides its links. */
+.settings-window.$scope popover .settings-links { border-top: 1px solid alpha(var(--pearl-outline), 0.25); }
 .settings-window.$scope button.settings-link-item { background: transparent; color: var(--pearl-secondary); min-width: 34px; min-height: 34px; padding: 7px; border-radius: 10px; }
 .settings-window.$scope button.settings-link-item:hover { background: var(--pearl-high); color: var(--pearl-text); }
 .settings-window.$scope .about-value { color: var(--pearl-secondary); }
