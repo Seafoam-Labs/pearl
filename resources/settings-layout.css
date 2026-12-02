@@ -15,7 +15,7 @@
 .settings-window button.settings-search-result { border-radius: 11px; padding: 8px 12px; min-height: 44px; }
 .settings-window button.settings-search-result label { font-weight: normal; }
 .settings-window button.settings-search-result .settings-row-title { font-weight: 600; }
-.settings-group { font-size: 0.72em; letter-spacing: 1.4px; margin: 10px 12px 6px; }
+.settings-group { font-size: 0.86em; font-weight: 600; margin: 12px 12px 4px; }
 .settings-window button.settings-nav-item { border-radius: 11px; padding: 0 12px; min-height: 44px; }
 .settings-window button.settings-nav-item label { font-weight: normal; }
 .settings-window button.settings-nav-item:focus-visible { outline-offset: -3px; outline-width: 2px; outline-style: solid; }
@@ -36,17 +36,18 @@
 .settings-card > scale { margin: 0 20px 20px; }
 .settings-form-row { padding: 10px 20px; }
 .settings-window .settings-card-body { padding: 4px 20px 16px; }
+.settings-window .settings-raw-card { padding: 16px 20px 20px; }
+.settings-window .settings-raw-card > label { margin: 0; }
 .settings-window.settings-narrow .settings-card-body { padding: 4px 14px 14px; }
 .settings-form-row flowboxchild { padding: 0; }
 .settings-card.about-header { padding: 16px 20px; }
 .settings-links { padding: 10px 8px; }
-/* One type scale for every page. Page heading 2em; group headings above
-   cards and card titles 1em semibold; disclosure and form rows 1em medium;
-   descriptions 0.92em secondary. Pages do not set their own sizes. */
 .settings-row-title { font-weight: 500; }
 .settings-window .pearl-section-title,
 .settings-window .pearl-card-title,
-.settings-window .settings-card .pearl-title { font-size: 1em; font-weight: 600; letter-spacing: 0; }
+.settings-window .settings-card .pearl-title,
+.settings-window .display-arrangement .pearl-title,
+.settings-window .display-editor .pearl-title { font-size: 1em; font-weight: 600; letter-spacing: 0; }
 .settings-window .settings-section-heading .pearl-section-title { font-weight: 500; }
 .settings-window .settings-group-heading { font-weight: 600; margin: 18px 6px 0; }
 /* Choice tiles (theme mode, compute, power mode, layout) share one shape. */
@@ -68,7 +69,9 @@
 .settings-footer .pearl-secondary { font-size: 0.86em; }
 .settings-footer .settings-draft-badge { font-size: 0.8em; }
 .settings-status { padding: 0 30px 16px; }
-.settings-window button.settings-category { border-radius: 14px; padding: 18px; }
+/* Overview rows: flat cells inside one card per group. */
+.settings-window button.settings-category { border-radius: 0; padding: 12px 20px; }
+.settings-window .settings-overview-group > flowboxchild { padding: 0; }
 .settings-window button.settings-swatch { border-radius: 50%; min-width: 24px; min-height: 24px; padding: 0; }
 .settings-window button.lavender { background: #d0bcff; outline: 2px solid #d0bcff; outline-offset: 3px; }
 .settings-window button.blue { background: #abcaf0; }

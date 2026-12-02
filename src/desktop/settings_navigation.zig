@@ -76,11 +76,11 @@ pub const Group = enum { general, connections, devices, desktop, system };
 
 pub fn groupTitle(group: Group) [:0]const u8 {
     return switch (group) {
-        .general => @import("i18n").mark("GENERAL"),
-        .connections => @import("i18n").mark("CONNECTIONS"),
-        .devices => @import("i18n").mark("DEVICES"),
-        .desktop => @import("i18n").mark("DESKTOP"),
-        .system => @import("i18n").mark("SYSTEM"),
+        .general => @import("i18n").mark("General"),
+        .connections => @import("i18n").mark("Connections"),
+        .devices => @import("i18n").mark("Devices"),
+        .desktop => @import("i18n").mark("Desktop"),
+        .system => @import("i18n").mark("System"),
     };
 }
 

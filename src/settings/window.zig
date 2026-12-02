@@ -299,7 +299,9 @@ pub const Window = struct {
             advanced_body.as(gtk.Widget).setValign(.start);
             const pearl_card = w.column(12);
             pearl_card.as(gtk.Widget).addCssClass("settings-card");
-            pearl_card.append(w.label(@import("i18n").dtr("pearl", "Pearl preferences"), "pearl-title").as(gtk.Widget));
+            pearl_card.as(gtk.Widget).addCssClass("settings-raw-card");
+            pearl_card.append(w.label(@import("i18n").dtr("pearl", "Pearl preferences"), "pearl-card-title").as(gtk.Widget));
+            pearl_card.append(w.label(@import("i18n").dtr("pearl", "The complete preferences document. Edits here change the draft the other pages show."), "pearl-secondary").as(gtk.Widget));
             pearl_card.append(self.preferences_view.?.raw_view.as(gtk.Widget));
             advanced_body.append(pearl_card.as(gtk.Widget));
             const aqueous_advanced = w.column(16);
@@ -844,22 +846,40 @@ pub const Window = struct {
     }
     fn compose(self: *Window, route: nav.Route, body: *gtk.Box) void {
         if (route == .overview) {
+            var group_card: ?*gtk.FlowBox = null;
+            var group: ?nav.Group = null;
             for (nav.entries) |entry| {
                 if (entry.target.page == .overview) continue;
-                // A plain button: a card only navigates, so it must not keep a checked state.
+                if (group != entry.group) {
+                    group = entry.group;
+                    body.append(w.label(@import("i18n").tr(nav.groupTitle(entry.group)), "settings-group-heading").as(gtk.Widget));
+                    group_card = w.flow(2);
+                    group_card.?.setColumnSpacing(0);
+                    group_card.?.setRowSpacing(0);
+                    group_card.?.as(gtk.Widget).setOverflow(.hidden);
+                    group_card.?.as(gtk.Widget).addCssClass("settings-card");
+                    group_card.?.as(gtk.Widget).addCssClass("settings-overview-group");
+                    body.append(group_card.?.as(gtk.Widget));
+                }
+                // A plain button: a row only navigates, so it must not keep a checked state.
                 const button = gtk.Button.new();
                 button.as(gtk.Widget).addCssClass("settings-category");
+                button.as(gtk.Widget).addCssClass("flat");
                 const row = w.row(16);
                 row.append(w.icon(entryIcon(entry.target)).as(gtk.Widget));
-                const texts = w.column(5);
+                const texts = w.column(2);
+                texts.as(gtk.Widget).setHexpand(1);
                 texts.append(w.label(self.entryTitle(entry.target), "settings-row-title").as(gtk.Widget));
-                texts.append(w.label(self.entryDescription(entry.target), "pearl-secondary").as(gtk.Widget));
+                const detail = w.label(self.entryDescription(entry.target), "pearl-secondary");
+                detail.setMaxWidthChars(32);
+                texts.append(detail.as(gtk.Widget));
                 row.append(texts.as(gtk.Widget));
+                row.append(gtk.Image.newFromIconName("pan-end-symbolic").as(gtk.Widget));
                 button.setChild(row.as(gtk.Widget));
                 const link = self.arena.allocator().create(CategoryLink) catch unreachable;
                 link.* = .{ .owner = self, .target = entry.target, .button = button };
                 _ = gtk.Button.signals.clicked.connect(button, *CategoryLink, categoryChosen, link, .{});
-                body.append(button.as(gtk.Widget));
+                group_card.?.insert(button.as(gtk.Widget), -1);
             }
             return;
         }

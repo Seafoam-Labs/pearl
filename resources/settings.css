@@ -14,6 +14,7 @@
 .settings-window.$scope button.settings-link-item:hover { background: var(--pearl-high); color: var(--pearl-text); }
 .settings-window.$scope .about-value { color: var(--pearl-secondary); }
 .settings-window.$scope .settings-card, .settings-window.$scope button.settings-category { background: var(--pearl-high); }
+.settings-window.$scope .settings-overview-group button.settings-category:hover { background: mix(var(--pearl-high), var(--pearl-outline), 0.1); }
 /* Controls inside cards share one tonal field. The base button fill is var(--pearl-high),
    the card color itself, so without this, card buttons read as plain labels.
    Icon-only and flat buttons stay quiet; selected and primary keep their roles. */
