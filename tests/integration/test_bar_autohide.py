@@ -135,18 +135,22 @@ def main():
             ipc.call('command', action='window.maximized', fields=dict(id=win['id'], value=False))
             passed('real-maximized-window-fills-output-without-reveal-resize')
             ipc.call('command', action='window.fullscreen', fields=dict(id=win['id'], value=True))
-            away(); expect(False); reveal()
-            capture(s, 'fullscreen-revealed', first['connector'])
-            # A real bar button click must work above the fullscreen client.
-            wait_for(lambda: out()['island_rects'][1] is not None)
-            rect = out()['island_rects'][1]; b = out()['bounds']
-            click(s, b['x']+rect['x']+rect['width']//2, b['y']+rect['y']+rect['height']//2, ipc.outputs())
-            wait_for(lambda: status(s, args.ctl)['popup'] is not None)
-            away(); time.sleep(.6)
-            assert out()['bar_visible'] and out()['bar_visibility_reason'] == 'interaction'
-            ctl(s, args.ctl, 'popup', 'hide'); away(); expect(False)
+            away(); expect(False)
+            # The reveal strip drops below the fullscreen surface so the game can
+            # direct-scanout; edge hover no longer reveals the bar (issue #199).
+            wait_for(lambda: probe()['sensor_layer'] == 'top')
+            b = out()['bounds']; edge = out()['bar_edge']
+            x = b['x'] + (1 if edge == 'left' else b['width']-1 if edge == 'right' else b['width']//2)
+            y = b['y'] + (1 if edge == 'top' else b['height']-1 if edge == 'bottom' else b['height']//2)
+            move(x, y); time.sleep(.6)
+            assert not out()['bar_visible'] and probe()['sensor_layer'] == 'top'
+            capture(s, 'fullscreen-hidden', first['connector'])
+            away()
             ipc.call('command', action='window.fullscreen', fields=dict(id=win['id'], value=False))
-            passed('fullscreen-real-click-popup-hold')
+            away(); expect(False)
+            wait_for(lambda: probe()['sensor_layer'] == 'overlay')
+            reveal(); away(); expect(False)
+            passed('fullscreen-drops-reveal-strip-and-restores-on-exit')
             for edge in ('top', 'bottom', 'left', 'right'):
                 prefs['bar']['edge'] = edge
                 apply(s, args.ctl, prefs); away(); expect(False)

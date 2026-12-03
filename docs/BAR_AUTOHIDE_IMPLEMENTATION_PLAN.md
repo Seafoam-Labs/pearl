@@ -14,8 +14,10 @@ the pointer reaches its configured screen edge.
   the pending hide. Use the dock's existing delay as the initial constant.
 - Use a transparent, 2-logical-pixel reveal strip along the output's full bar
   edge. It works for top, bottom, left and right, including island layouts.
-  Keep the strip mapped while autohide is active; all input outside it and the
-  visible bar retains the existing input-region behavior.
+  Keep the strip mapped while autohide is active; while a fullscreen window is
+  visible on the output's active workspace and the bar is hidden it drops below
+  the fullscreen surface (see below). All input outside it and the visible bar
+  retains the existing input-region behavior.
 - Autohide reserves no work area, including while temporarily revealed, so
   revealing the bar never resizes application windows. Always visible restores
   the measured reservation. Configured thickness remains independent of the
@@ -24,9 +26,15 @@ the pointer reaches its configured screen edge.
   while a bar-owned menu or active pointer gesture requires it. Begin the normal
   hide delay after the final hold ends. Moving between islands, into a popup,
   or through the small gap at the edge must not interrupt interaction.
-- Allow edge reveal above fullscreen applications, using the dock's existing
-  fullscreen layer-switching pattern. Restore the normal layer afterward.
-  Lock/session inhibition overrides reveal and all interaction holds.
+- Drop the reveal strip to the top layer below the fullscreen surface while a
+  fullscreen window is visible on the output's active workspace and the bar is
+  hidden, so the compositor culls it and direct-scans-out the fullscreen client
+  instead of GPU-compositing it (issue #199). The strip stays mapped; edge hover
+  does not reveal the bar above fullscreen, and it returns to the overlay layer
+  when fullscreen ends or the active workspace changes. While the bar is revealed
+  (popup or gesture hold) the strip stays on overlay so pointer leave still fires
+  and the bar cannot strand visible. Lock/session inhibition overrides reveal and
+  all interaction holds.
 - Keep the bar's keyboard mode `none`. Existing launcher, running-apps and
   control-center commands remain usable when it is hidden; opening their popup
   reveals and holds the corresponding output's bar. The standalone Settings
@@ -139,9 +147,10 @@ unrelated values during patching, merging, saving and reload.
   gaps, scaled/rotated outputs, negative origins and adjacent monitor edges.
   Hidden content cannot intercept clicks beyond the sensor. Visible content,
   running-apps actions and tray menus remain operable.
-- Fullscreen reveal works; lock and session loss disable the sensor. Unlock,
-  output hotplug, reconnect, edge changes and preference reload recover without
-  ghost surfaces, retained holds, invalid callbacks or startup flashes.
+- Fullscreen drops the hidden reveal strip below the fullscreen surface for direct
+  scanout; lock and session loss disable the sensor. Unlock, output hotplug,
+  reconnect, edge changes and preference reload recover without ghost surfaces,
+  retained holds, invalid callbacks or startup flashes.
 - Two displays can use different modes. Popup replacement across displays
   releases the previous hold. Anchored and centered popups remain accessible
   on small outputs; dock, frames, OSD and notification behavior stays correct.
@@ -156,9 +165,9 @@ documented local Zig cache setup. Inspect GTK/Wayland diagnostics during repeate
 hide/show and hotplug cycles.
 
 The first runtime milestone must prove that a fully unmapped bar can reliably
-remap from its sensor, including above fullscreen clients, and that usable bounds
-stay stable across reveal. Resolve any compositor-specific mapping or input
-ordering issue there before completing settings integration.
+remap from its sensor on the desktop, and that usable bounds stay stable across
+reveal. Resolve any compositor-specific mapping or input ordering issue there
+before completing settings integration.
 
 ## Verification results
 

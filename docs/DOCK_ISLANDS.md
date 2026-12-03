@@ -116,6 +116,12 @@ mapped during interaction, and crossing the margin has a 450 ms grace period.
 The reveal strip occupies only the dock's bounded length, with no reservation.
 Aqueous places fullscreen windows above top-layer surfaces, so the reveal strip
 uses the overlay layer; a revealed dock rises above fullscreen until dismissed.
+While a fullscreen window is visible on the output's active workspace and the dock
+is hidden, the reveal strip drops to the top layer below the fullscreen surface so
+the compositor culls it and direct-scans-out the game instead of GPU-compositing it
+(issue #199). It stays mapped; edge hover does not reveal the dock above fullscreen,
+keyboard reveal still works, and the strip returns to the overlay layer when
+fullscreen ends or the active workspace changes.
 Lock requests, locked/inactive known sessions, sleep preparation and authentication
 prompts hide the dock and release keyboard input. Output removal, IPC loss or
 native-display identity mismatch destroys the affected surfaces.

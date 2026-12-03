@@ -545,6 +545,11 @@ pub const Dock = struct {
         // own surface is invisible.
         if (shown) self.panel.as(gtk.Widget).removeCssClass("pearl-dock-hidden") else self.panel.as(gtk.Widget).addCssClass("pearl-dock-hidden");
         self.sensor.?.as(gtk.Widget).setVisible(@intFromBool(self.config.enabled and !self.locked and self.count != 0));
+        // Drop the reveal strip below the fullscreen surface while hidden so the
+        // compositor culls it and direct-scans-out the game (issue #199). It stays
+        // mapped (avoiding remap churn) and returns to overlay for edge reveal
+        // whenever no fullscreen window covers the output or the dock is shown.
+        layer.setLayer(self.sensor.?, if (self.fullscreen and !shown) .top else .overlay);
     }
     /// Fades the dock instead of popping it; autohide and intelligent animate,
     /// and reduced motion keeps the instant switch.
