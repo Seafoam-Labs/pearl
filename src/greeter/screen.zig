@@ -8,6 +8,7 @@ const object = @import("gobject2");
 const layer = @import("gtk4layershell1");
 const pixbuf = @import("gdkpixbuf2");
 const cfg = @import("config.zig");
+const clock_shadow = @import("clock_shadow.zig");
 const sessions = @import("sessions.zig");
 const accounts = @import("accounts.zig");
 const trusted = @import("trusted.zig");
@@ -94,6 +95,13 @@ const Screen = struct {
     selection_error: bool = false,
     auto_cancel: bool = false,
     high_contrast: bool = false,
+    clock_shadow: bool = false,
+    clock_light: bool = false,
+    base_text_luma: ?f64 = null,
+    adapt_text: []const u8 = "",
+    adapt_tint: []const u8 = "",
+    clock_provider: *gtk.CssProvider = undefined,
+    shadow_tint: ?[]const u8 = null,
     reduced_motion: bool = true,
     status: u8 = 1,
     pending_password: passwords.Pending = .{},
@@ -736,6 +744,9 @@ const Screen = struct {
         if (!std.mem.eql(u8, previous_user, std.mem.span(self.username.as(gtk.Editable).getText()))) self.selected_explicitly = false;
         self.choose(index);
         self.selectPreferredSession();
+        // Sample before newForPixbuf: touching the pixbuf pixels afterwards
+        // can invalidate the buffer the new texture references.
+        self.updateClockShadow(job.image);
         if (job.image) |image| {
             if (self.texture) |texture| texture.unref();
             self.texture = gdk.Texture.newForPixbuf(image);
@@ -750,6 +761,64 @@ const Screen = struct {
         self.high_contrast = button.getActive() != 0;
         for (self.views) |slot| if (slot) |v| self.accessibilityStyle(v.window);
         if (options.test_hooks) log.info("event=greeter-contrast enabled={}", .{self.high_contrast});
+    }
+    // The shadow follows the applied theme: its tint is the theme surface
+    // (the system theme's background for native GTK), and it appears only
+    // when the background behind the clock washes out the clock text color.
+    // A cover-fit image hides the solid color; with contain fit the clock
+    // sits on the letterbox color instead of the image.
+    fn updateClockShadow(self: *Screen, image: ?*pixbuf.Pixbuf) void {
+        const context = self.clock.as(gtk.Widget).getStyleContext();
+        // Resolve the theme text once, before our own color override applies,
+        // so later refreshes never feed the adapted color back into the choice.
+        const base = self.base_text_luma orelse blk: {
+            var text: gdk.RGBA = undefined;
+            context.getColor(&text);
+            const l = clock_shadow.rgbaLuminance(text.f_red, text.f_green, text.f_blue);
+            self.base_text_luma = l;
+            break :blk l;
+        };
+        var tint: [3]u8 = .{ 0, 0, 0 };
+        if (self.shadow_tint) |hex| {
+            tint = clock_shadow.colorRgb(hex) orelse tint;
+        } else {
+            var bg: gdk.RGBA = undefined;
+            if (context.lookupColor("theme_bg_color", &bg) != 0) tint = .{ channel(bg.f_red), channel(bg.f_green), channel(bg.f_blue) };
+        }
+        const background: f64 = blk: {
+            if (image) |img| if (self.config.wallpaper_fit == .cover) {
+                const channels: usize = @intCast(img.getNChannels());
+                const width: usize = @intCast(img.getWidth());
+                const height: usize = @intCast(img.getHeight());
+                if ((channels == 3 or channels == 4) and img.getBitsPerSample() == 8 and width > 0 and height > 0) {
+                    var n: c_uint = 0;
+                    const pixels = img.getPixelsWithLength(&n);
+                    if (clock_shadow.imageLuminance(pixels[0..n], @intCast(img.getRowstride()), channels, width, height)) |l| break :blk l;
+                }
+            };
+            if (self.config.wallpaper_color) |color| if (clock_shadow.colorLuminance(color)) |l| break :blk l;
+            break :blk clock_shadow.rgbaLuminance(@as(f32, @floatFromInt(tint[0])) / 255, @as(f32, @floatFromInt(tint[1])) / 255, @as(f32, @floatFromInt(tint[2])) / 255);
+        };
+        const light = clock_shadow.needsLightClock(base, background);
+        self.clock_light = light;
+        const effective = if (light) clock_shadow.colorLuminance(self.adapt_text) orelse 1 else base;
+        const wanted = clock_shadow.needed(effective, background);
+        self.clock_shadow = wanted;
+        if (light) tint = clock_shadow.colorRgb(self.adapt_tint) orelse tint;
+        for (self.views) |slot| if (slot) |v| {
+            const widget = v.window.as(gtk.Widget);
+            if (wanted) widget.addCssClass("pearl-clock-shadow") else widget.removeCssClass("pearl-clock-shadow");
+            if (light) widget.addCssClass("pearl-clock-light") else widget.removeCssClass("pearl-clock-light");
+        };
+        // The date's small glyphs need a tighter, denser halo than the clock
+        // or thin strokes like a trailing day number wash out on white.
+        const css = std.fmt.allocPrintSentinel(a, ".pearl-greeter.pearl-clock-light .pearl-lock-clock, .pearl-greeter.pearl-clock-light .pearl-lock-date {{color:{s};}} .pearl-greeter.pearl-clock-shadow .pearl-lock-date {{text-shadow:0 1px 5px alpha(rgb({d} {d} {d}), 0.75);}} .pearl-greeter.pearl-clock-shadow .pearl-lock-clock {{text-shadow:0 2px 10px alpha(rgb({d} {d} {d}), 0.55);}}", .{ self.adapt_text, tint[0], tint[1], tint[2], tint[0], tint[1], tint[2] }, 0) catch return;
+        defer a.free(css);
+        self.clock_provider.loadFromString(css);
+        if (options.test_hooks) log.info("event=greeter-clock-shadow enabled={} light={}", .{ wanted, light });
+    }
+    fn channel(v: f32) u8 {
+        return @intFromFloat(@round(@max(0, @min(1, v)) * 255));
     }
     fn accessibilityStyle(self: *Screen, window: *gtk.Window) void {
         const widget = window.as(gtk.Widget);
@@ -893,6 +962,8 @@ const Screen = struct {
         window.setTitle(@import("i18n").dtr("pearl-greeter", "Pearl · Sign in"));
         for ([_][*:0]const u8{ "pearl-root", "pearl-lock", "pearl-wallpaper", "background", "pearl-greeter" }) |class| window.as(gtk.Widget).addCssClass(class);
         window.as(gtk.Widget).addCssClass(if (self.config.theme == .material_light) "pearl-light" else if (self.config.theme == .gtk) "pearl-native" else "pearl-dark");
+        if (self.clock_shadow) window.as(gtk.Widget).addCssClass("pearl-clock-shadow");
+        if (self.clock_light) window.as(gtk.Widget).addCssClass("pearl-clock-light");
         self.accessibilityStyle(window);
         layer.initForWindow(window);
         layer.setNamespace(window, "pearl-greeter");
@@ -1219,6 +1290,11 @@ pub fn run() !void {
     cluster.append(power_confirm_box.as(gtk.Widget));
     var self: Screen = .{ .config = config, .loop = glib.MainLoop.new(null, 0), .display = display, .column = column, .panel = panel, .username = username, .username_field = username_field, .entry = entry, .entry_label = entry_label, .password_hint = password_hint, .chooser = chooser, .account_chooser = account, .message = message, .caps = caps, .button = button, .cancel_button = cancel, .refresh_button = refresh, .reboot_button = reboot, .off_button = off, .confirm = confirm, .cancel_power = cancel_power, .clock = clock, .date = date, .clockbox = clockbox, .title_label = title_label, .session_caption = session_caption, .cluster = cluster, .larger_toggle = larger_toggle, .contrast_toggle = contrast_toggle, .power_prompt = power_prompt, .power_menu_box = power_menu_box, .power_confirm_box = power_confirm_box };
     self.reduced_motion = config.reduced_motion;
+    self.shadow_tint = if (config.theme == .gtk) null else if (config.theme == .material_light) palettes.light.surface else palettes.dark.surface;
+    self.adapt_text = palettes.dark.text;
+    self.adapt_tint = palettes.dark.surface;
+    self.clock_provider = gtk.CssProvider.new();
+    gtk.StyleContext.addProviderForDisplay(display, self.clock_provider.as(gtk.StyleProvider), 601);
     self.client = .{ .path = std.mem.span(socket), .context = &self, .changed = Screen.changed, .timeout_ms = @as(c_uint, config.auth_timeout_seconds) * 1000 };
     self.client.init();
     self.power = .{ .context = &self, .changed = Screen.powerChanged };
