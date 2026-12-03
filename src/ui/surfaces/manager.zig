@@ -182,6 +182,8 @@ pub const Manager = struct {
     emoji_recents: @import("../../desktop/emoji_model.zig").Recents = .{},
     picker_request: ?LauncherPicker.Request = null,
     settings_page: ?navigation.Route = null,
+    /// Set while a control center link opens a pane, which then offers a way back.
+    from_control: bool = false,
     owner_probe: if (@import("build_options").test_hooks) @import("../../desktop/settings_owner_probe.zig").Probe else void = if (@import("build_options").test_hooks) .{} else {},
     audio: @import("../../services/audio.zig").Audio = undefined,
     lifecycle: @import("../../services/lifecycle.zig").Lifecycle = undefined,
@@ -1809,6 +1811,7 @@ pub const Manager = struct {
                         s.control = try Panels.Control.create(panel, &self.layout.?, s, layoutAction, controlTask, settingsNavigate, self.settings_page.?, window, .{ .audio = &self.audio, .power = &self.power, .night_light = &self.night_light, .network = &self.network, .bluetooth = &self.bluetooth, .lifecycle = &self.lifecycle, .auth = &self.auth });
                     },
                 }
+                if (self.from_control) addBack(s, panel);
                 const keys = gtk.EventControllerKey.new();
                 keys.as(gtk.EventController).setPropagationPhase(.capture);
                 _ = gtk.EventControllerKey.signals.key_pressed.connect(keys, *Manager, keyPressed, self, .{});
@@ -2104,15 +2107,10 @@ pub const Manager = struct {
         const prefs = self.preferences.prefs().popup;
         const launcher = self.pane == .launcher or self.pane == .launcher_picker;
         const settings = self.pane == .settings or self.pane == .aqueous_settings;
-        const network_controls = self.pane == .control and (if (s.control) |panel| panel.page == .network else false);
         // Keybind panes are centered regardless of the popup placement preference.
         const centered = (prefs.placement == .centered and self.pane != .tray) or launcher or self.pane == .clipboard_capture or self.pane == .emoji;
-        var width = @min(@as(i32, if (launcher) 620 else if (settings) 700 else if (self.pane == .control or self.pane == .clipboard_capture) 600 else if (self.pane == .emoji) 520 else if (self.pane == .wallpapers or self.pane == .resources) 640 else 440), prefs.max_width);
-        var height = @min(@as(i32, if (launcher) 600 else if (settings) 720 else if (self.pane == .calendar) 480 else if (self.pane == .resources) 280 else 560), prefs.max_height);
-        if (network_controls) {
-            width = @min(@as(i32, 408), prefs.max_width);
-            height = @min(@as(i32, 800), prefs.max_height);
-        }
+        var width = @min(@as(i32, if (launcher) 620 else if (settings or self.pane == .control) 700 else if (self.pane == .clipboard_capture) 600 else if (self.pane == .emoji) 520 else if (self.pane == .wallpapers or self.pane == .resources) 640 else 440), prefs.max_width);
+        var height = @min(@as(i32, if (launcher) 600 else if (settings or self.pane == .control) 800 else if (self.pane == .calendar) 480 else if (self.pane == .resources) 280 else 560), prefs.max_height);
         if (self.pane == .tray) {
             // Tray menus hug their entries instead of reserving a full pane.
             if (s.tray) |view| {
@@ -3104,20 +3102,52 @@ fn settingsNavigate(context: *anyopaque, page: navigation.Route) anyerror!void {
     const s: *Surface = @ptrCast(@alignCast(context));
     try s.manager.settingsAction(s.output.id, page, .navigate);
 }
+/// The arrow sits beside the pane title; a pane without one gets a labeled row.
+fn addBack(s: *Surface, panel: *gtk.Box) void {
+    const w = @import("../components/widgets.zig");
+    const first = panel.as(gtk.Widget).getFirstChild();
+    const title = if (first) |child| if (child.hasCssClass("pearl-title") != 0) child else null else null;
+    const back = if (title != null) w.iconButton("go-previous-symbolic", @import("i18n").dtr("pearl", "Back to control center")) else w.menuItem("go-previous-symbolic", @import("i18n").dtr("pearl", "Control center")).button;
+    back.as(gtk.Widget).addCssClass("flat");
+    back.as(gtk.Widget).addCssClass("pearl-pane-back");
+    back.as(gtk.Widget).setHalign(.start);
+    back.as(gtk.Widget).setValign(.center);
+    w.name(back.as(gtk.Widget), @import("i18n").dtr("pearl", "Back to control center"));
+    _ = gtk.Button.signals.clicked.connect(back, *Surface, backToControl, s, .{});
+    const heading = title orelse return panel.prepend(back.as(gtk.Widget));
+    const header = w.row(8);
+    _ = heading.ref();
+    panel.remove(heading);
+    header.append(back.as(gtk.Widget));
+    header.append(heading);
+    heading.unref();
+    panel.prepend(header.as(gtk.Widget));
+}
+fn backToControl(_: *gtk.Button, s: *Surface) callconv(.c) void {
+    s.manager.showPaneAt(s.output, .control, .overview) catch {};
+}
 fn controlTask(context: *anyopaque, task: Panels.Control.Task) void {
     const s: *Surface = @ptrCast(@alignCast(context));
     switch (task) {
-        .full_settings, .night_settings => {
+        .full_settings => {
             const manager = s.manager;
-            const page: navigation.Route = if (task == .night_settings) .appearance else manager.settings_page orelse .overview;
+            const page: navigation.Route = manager.settings_page orelse .overview;
             manager.openSettings(.{ .page = page }, null) catch |err| {
                 s.control.?.launchFailed(err);
                 return;
             };
         },
-        .media => barAction(s, .{ .pane = .media }),
-        .settings => barAction(s, .{ .pane = .settings }),
-        .aqueous_settings => barAction(s, .{ .pane = .aqueous_settings }),
+        .media, .settings, .aqueous_settings => {
+            // Opening the pane frees this surface, so keep the manager.
+            const manager = s.manager;
+            manager.from_control = true;
+            defer manager.from_control = false;
+            barAction(s, .{ .pane = switch (task) {
+                .media => .media,
+                .settings => .settings,
+                else => .aqueous_settings,
+            } });
+        },
         .overview => barAction(s, .overview),
         .close => {
             log.debug("event=popup-close-reason reason=panel-close", .{});

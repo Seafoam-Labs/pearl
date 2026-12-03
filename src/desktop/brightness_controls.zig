@@ -13,21 +13,23 @@ pub const View = struct {
     picker: *gtk.DropDown,
     scale: *gtk.Scale,
     value: *gtk.Label,
+    trailing: *gtk.Box,
     status: *gtk.Label,
     screen: *gtk.Button,
     updating: bool = false,
+    compact: bool = false,
     signature: u64 = 0,
     connections: [3]c_ulong = @splat(0),
-    pub fn create(host: *gtk.Box, power: *Power, idle: ?*Idle) !*View {
+    pub fn create(host: *gtk.Box, power: *Power, idle: ?*Idle, compact: bool) !*View {
         const owner = try power.acquireView();
         errdefer power.releaseView(owner);
         const self = try std.heap.c_allocator.create(View);
-        const card = w.card();
-        card.append(w.label(@import("i18n").dtr("pearl", "Brightness"), "pearl-card-title").as(gtk.Widget));
+        const card = if (compact) host else w.card();
+        if (!compact) card.append(w.label(@import("i18n").dtr("pearl", "Brightness"), "pearl-card-title").as(gtk.Widget));
         const picker = gtk.DropDown.new(null, null);
-        picker.as(gtk.Widget).setHexpand(1);
+        picker.as(gtk.Widget).setHexpand(@intFromBool(!compact));
         w.name(picker.as(gtk.Widget), @import("i18n").dtr("pearl", "Display"));
-        card.append(picker.as(gtk.Widget));
+        if (!compact) card.append(picker.as(gtk.Widget));
         const slider = w.row(10);
         slider.append(w.icon("pearl-display-brightness-symbolic").as(gtk.Widget));
         const scale = gtk.Scale.newWithRange(.horizontal, 0, 100, 1);
@@ -38,16 +40,31 @@ pub const View = struct {
         slider.append(scale.as(gtk.Widget));
         const value = w.label("", "pearl-secondary");
         value.as(gtk.Widget).setHexpand(0);
-        slider.append(value.as(gtk.Widget));
+        const trailing = w.row(4);
+        trailing.append(value.as(gtk.Widget));
+        slider.append(trailing.as(gtk.Widget));
+        const screen = if (compact) w.iconButton("pearl-power-symbolic", @import("i18n").dtr("pearl", "Turn off display")) else w.wrappingButton(@import("i18n").dtr("pearl", "Turn off display"));
+        if (compact) {
+            screen.as(gtk.Widget).addCssClass("flat");
+            screen.as(gtk.Widget).setValign(.center);
+            trailing.append(screen.as(gtk.Widget));
+            value.as(gtk.Widget).addCssClass("pearl-slider-value");
+        }
         card.append(slider.as(gtk.Widget));
+        if (compact) {
+            // The chooser names the display this slider controls.
+            picker.as(gtk.Widget).setHalign(.start);
+            picker.as(gtk.Widget).addCssClass("pearl-slider-picker");
+            card.append(picker.as(gtk.Widget));
+        }
         const status = w.label("", "pearl-secondary");
         status.setWrap(1);
+        if (compact) status.as(gtk.Widget).addCssClass("pearl-slider-note");
         card.append(status.as(gtk.Widget));
-        const screen = w.wrappingButton(@import("i18n").dtr("pearl", "Turn off display"));
-        card.append(screen.as(gtk.Widget));
+        if (!compact) card.append(screen.as(gtk.Widget));
         screen.as(gtk.Widget).setVisible(@intFromBool(idle != null));
-        host.append(card.as(gtk.Widget));
-        self.* = .{ .owner = owner, .power = power, .idle = idle, .picker = picker, .scale = scale, .value = value, .status = status, .screen = screen };
+        if (!compact) host.append(card.as(gtk.Widget));
+        self.* = .{ .owner = owner, .power = power, .idle = idle, .picker = picker, .scale = scale, .value = value, .trailing = trailing, .status = status, .screen = screen, .compact = compact };
         @import("focus_state.zig").tag(self.scale.as(gtk.Widget), "quick-brightness", .{});
         self.connections[0] = object.Object.signals.notify.connect(picker.as(object.Object), *View, selected, self, .{ .detail = "selected" });
         self.connections[1] = gtk.Range.signals.value_changed.connect(scale.as(gtk.Range), *View, changed, self, .{});
@@ -91,7 +108,11 @@ pub const View = struct {
             const output = if (d) |device| idle.findOutput(device.output.slice()) else null;
             self.screen.as(gtk.Widget).setSensitive(@intFromBool(output != null and output.?.power != null and output.?.mode != null and idle.notifier != null and idle.seat != null and self.power.session_active and !self.power.preparing));
             awake = output == null or output.?.mode != .off;
-            self.screen.setLabel(if (awake) @import("i18n").dtr("pearl", "Turn off display") else @import("i18n").dtr("pearl", "Restore display"));
+            const screen_text = if (awake) @import("i18n").dtr("pearl", "Turn off display") else @import("i18n").dtr("pearl", "Restore display");
+            if (self.compact) {
+                self.screen.as(gtk.Widget).setTooltipText(screen_text);
+                w.name(self.screen.as(gtk.Widget), screen_text);
+            } else self.screen.setLabel(screen_text);
         }
         self.scale.as(gtk.Widget).setSensitive(@intFromBool(self.power.brightnessAvailable() and awake));
         if (d) |device| {
@@ -101,6 +122,12 @@ pub const View = struct {
         } else self.value.setText("—");
         var status_buffer: [512]u8 = undefined;
         self.status.setText(if (if (d) |device| device.write_error else null) |err| std.mem.printSentinel(&status_buffer, "{s}", .{err}, 0) catch "" else if (!awake) @import("i18n").dtr("pearl", "Screen is off. Move the mouse or press a key to wake.") else if (d) |device| if (device.reason) |reason| std.mem.printSentinel(&status_buffer, "{s}", .{reason}, 0) catch "" else if (device.pending or device.wanted != null) @import("i18n").dtr("pearl", "Applying brightness…") else if (!self.power.brightnessAvailable()) @import("i18n").dtr("pearl", "Brightness unavailable · an active session is required") else @import("i18n").dtr("pearl", "Changes apply to the selected display") else @import("i18n").dtr("pearl", "No supported display brightness controls"));
+        if (self.compact) {
+            self.picker.as(gtk.Widget).setVisible(@intFromBool(self.power.displays.len > 1));
+            // The routine hint only restates the chooser; show real states.
+            const text = std.mem.span(self.status.getText());
+            self.status.as(gtk.Widget).setVisible(@intFromBool(text.len > 0 and !std.mem.eql(u8, text, @import("i18n").dtr("pearl", "Changes apply to the selected display"))));
+        }
     }
     fn selected(_: *object.Object, _: *object.ParamSpec, self: *View) callconv(.c) void {
         if (self.updating) return;

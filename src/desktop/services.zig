@@ -194,7 +194,7 @@ pub const PowerView = struct {
         self.power_status.setWrap(1);
         state_row.append(self.power_status.as(gtk.Widget));
         power_card.append(state_row.as(gtk.Widget));
-        self.brightness_view = try @import("brightness_controls.zig").View.create(power_card, power, null);
+        self.brightness_view = try @import("brightness_controls.zig").View.create(power_card, power, null, false);
         self.brightness = self.brightness_view.?.scale;
         self.brightness_label = self.brightness_view.?.status;
         focus_state.tag(self.brightness.as(gtk.Widget), "brightness", .{});
@@ -278,6 +278,7 @@ pub const PowerActions = struct {
     off: *gtk.Button,
     reboot: *gtk.Button,
     error_label: *gtk.Label,
+    list: ?struct { off: *gtk.Label, reboot: *gtk.Label, cancel: *gtk.Button } = null,
     connections: std.ArrayList(Connection) = .empty,
     confirmation: @import("../services/policy.zig").Confirmation = .{},
     show_status: bool = true,
@@ -308,6 +309,31 @@ pub const PowerActions = struct {
         self.update();
         return self;
     }
+    pub fn createList(host: *gtk.Box, power: *Power) !*PowerActions {
+        const self = try a.create(PowerActions);
+        const reboot = w.menuItem("pearl-system-reboot-symbolic", @import("i18n").dtr("pearl", "Restart…"));
+        const off = w.menuItem("pearl-system-shutdown-symbolic", @import("i18n").dtr("pearl", "Power off…"));
+        const cancel = w.menuItem(null, @import("i18n").dtr("pearl", "Cancel"));
+        self.* = .{ .power = power, .off = off.button, .reboot = reboot.button, .error_label = w.label("", "pearl-secondary"), .list = .{ .off = off.label, .reboot = reboot.label, .cancel = cancel.button } };
+        for ([_]*gtk.Button{ reboot.button, off.button }) |button| {
+            button.as(gtk.Widget).addCssClass("pearl-danger");
+            host.append(button.as(gtk.Widget));
+            self.remember(button.as(object.Object), gtk.Button.signals.clicked.connect(button, *PowerActions, powerClicked, self, .{}), false);
+        }
+        focus_state.tag(off.button.as(gtk.Widget), "power-off", .{});
+        focus_state.tag(reboot.button.as(gtk.Widget), "reboot", .{});
+        focus_state.tag(cancel.button.as(gtk.Widget), "power-cancel", .{});
+        host.append(cancel.button.as(gtk.Widget));
+        self.remember(cancel.button.as(object.Object), gtk.Button.signals.clicked.connect(cancel.button, *PowerActions, cancelClicked, self, .{}), false);
+        self.error_label.setWrap(1);
+        self.error_label.as(gtk.Widget).addCssClass("pearl-menu-note");
+        host.append(self.error_label.as(gtk.Widget));
+        self.update();
+        return self;
+    }
+    fn setText(self: *PowerActions, button: *gtk.Button, text: [*:0]const u8) void {
+        if (self.list) |list| (if (button == self.off) list.off else list.reboot).setText(text) else button.setLabel(text);
+    }
     fn remember(self: *PowerActions, obj: *object.Object, id: c_ulong, _: bool) void {
         self.connections.append(a, .{ .object = obj, .id = id }) catch @panic("OOM");
     }
@@ -321,8 +347,9 @@ pub const PowerActions = struct {
         self.off.as(gtk.Widget).setTooltipText(if (power.can_off) @import("i18n").dtr("pearl", "Power off after confirmation") else @import("i18n").dtr("pearl", "Power off is unavailable or requires permission"));
         self.reboot.as(gtk.Widget).setTooltipText(if (power.can_reboot) @import("i18n").dtr("pearl", "Restart after confirmation") else @import("i18n").dtr("pearl", "Restart is unavailable or requires permission"));
         _ = self.confirmation.valid(power.epoch(), glib.getMonotonicTime());
-        self.off.setLabel(if (self.confirmation.action != null and !self.confirmation.action.?) @import("i18n").dtr("pearl", "Confirm power off") else @import("i18n").dtr("pearl", "Power off…"));
-        self.reboot.setLabel(if (self.confirmation.action != null and self.confirmation.action.?) @import("i18n").dtr("pearl", "Confirm restart") else @import("i18n").dtr("pearl", "Restart…"));
+        self.setText(self.off, if (self.confirmation.action != null and !self.confirmation.action.?) @import("i18n").dtr("pearl", "Confirm power off") else @import("i18n").dtr("pearl", "Power off…"));
+        self.setText(self.reboot, if (self.confirmation.action != null and self.confirmation.action.?) @import("i18n").dtr("pearl", "Confirm restart") else @import("i18n").dtr("pearl", "Restart…"));
+        if (self.list) |list| list.cancel.as(gtk.Widget).setVisible(@intFromBool(self.confirmation.action != null));
         self.off.as(gtk.Widget).setSensitive(@intFromBool(power.can_off and !power.action_pending and !power.preparing));
         self.reboot.as(gtk.Widget).setSensitive(@intFromBool(power.can_reboot and !power.action_pending and !power.preparing));
         var buffer: [1024]u8 = undefined;

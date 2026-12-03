@@ -16,7 +16,7 @@ const policy = @import("../services/policy.zig");
 const Text = policy.Text;
 
 pub const Control = struct {
-    pub const Task = enum { media, overview, settings, aqueous_settings, full_settings, night_settings, close };
+    pub const Task = enum { media, overview, settings, aqueous_settings, full_settings, close };
     pub const Models = struct {
         night_light: ?*@import("../services/night_light.zig").NightLight = null,
         audio: *@import("../services/audio.zig").Audio,
@@ -49,14 +49,20 @@ pub const Control = struct {
     heading: *gtk.Label,
     header: *gtk.Widget,
     heading_focus: *gtk.Widget,
-    logout_button: *gtk.Button,
-    reboot_button: *gtk.Button,
-    off_button: *gtk.Button,
-    power_confirm: policy.Confirmation = .{},
+    session_menu: *gtk.MenuButton,
+    session_host: *gtk.Box,
+    session_popover: ?*gtk.Popover = null,
+    session_closed: c_ulong = 0,
+    awake_toggle: ?*gtk.ToggleButton = null,
+    awake_label: ?*gtk.Label = null,
+    awake_updating: bool = false,
+    layouts_more: ?*gtk.Button = null,
+    layouts_expanded: bool = false,
     tabs: [pages.len]*gtk.ToggleButton = undefined,
     tab_rows: [pages.len]TabRow = undefined,
     volume_scale: ?*gtk.Scale = null,
     volume_icon: ?*gtk.Image = null,
+    volume_value: ?*gtk.Label = null,
     brightness_scale: ?*gtk.Scale = null,
     brightness_view: ?*@import("brightness_controls.zig").View = null,
     sliders_updating: bool = false,
@@ -84,6 +90,7 @@ pub const Control = struct {
     pub fn create(host: *gtk.Box, layout: *native.Layout, context: *anyopaque, action: @FieldType(Control, "action"), task: @FieldType(Control, "task"), navigate: @FieldType(Control, "navigate"), initial: navigation.Route, window: *gtk.Window, models: Models) !*Control {
         if (!initial.isCompact()) return error.InvalidRoute;
         const self = try a.create(Control);
+        host.as(gtk.Widget).addCssClass("pearl-control-center");
         const header = w.row(10);
         header.as(gtk.Widget).addCssClass("pearl-control-header");
         host.append(header.as(gtk.Widget));
@@ -110,12 +117,23 @@ pub const Control = struct {
         header.append(handoff_message.as(gtk.Widget));
         const session_actions = w.row(6);
         header.append(session_actions.as(gtk.Widget));
-        const logout = w.iconButton("pearl-system-log-out-symbolic", @import("i18n").dtr("pearl", "Log out"));
-        const reboot = w.iconButton("pearl-system-reboot-symbolic", @import("i18n").dtr("pearl", "Restart…"));
-        const off = w.iconButton("pearl-system-shutdown-symbolic", @import("i18n").dtr("pearl", "Power off…"));
         const settings_button = w.iconButton("pearl-emblem-system-symbolic", @import("i18n").dtr("pearl", "Settings"));
         settings_button.as(gtk.Widget).setSensitive(@intFromBool(installed));
-        for ([_]*gtk.Button{ logout, reboot, off, settings_button }) |button| session_actions.append(button.as(gtk.Widget));
+        session_actions.append(settings_button.as(gtk.Widget));
+        const session_menu = gtk.MenuButton.new();
+        session_menu.setIconName("pearl-system-shutdown-symbolic");
+        session_menu.as(gtk.Widget).setTooltipText(@import("i18n").dtr("pearl", "Session and power"));
+        w.name(session_menu.as(gtk.Widget), @import("i18n").dtr("pearl", "Session and power"));
+        session_menu.as(gtk.Widget).addCssClass("pearl-session-button");
+        focus_state.tag(session_menu.as(gtk.Widget), "session-menu", .{});
+        const session_popover = gtk.Popover.new();
+        session_popover.setHasArrow(0);
+        session_popover.as(gtk.Widget).addCssClass("pearl-session-popover");
+        const session_host = w.column(0);
+        session_popover.setChild(session_host.as(gtk.Widget));
+        session_menu.setPopover(session_popover);
+        session_popover.ref();
+        session_actions.append(session_menu.as(gtk.Widget));
         const heading = w.label(title(initial), "pearl-page-title");
         heading.as(object.Object).set("accessible-role", @backingInt(gtk.AccessibleRole.heading), @as(?[*:0]const u8, null));
         heading.as(gtk.Accessible).updateProperty(.level, @as(c_int, 1), @as(c_int, -1));
@@ -144,29 +162,45 @@ pub const Control = struct {
         host.append(network_handoff.as(gtk.Widget));
         focus_state.tag(network_settings_button.as(gtk.Widget), "network-settings", .{});
         host.append(network_settings_button.as(gtk.Widget));
-        self.* = .{ .network_close = network_close, .network_handoff = network_handoff, .network_settings_button = network_settings_button, .handoff_message = handoff_message, .settings_button = settings_button, .models = models, .window = window, .navigate = navigate, .page = initial, .stack = stack, .heading = heading, .header = header.as(gtk.Widget), .heading_focus = heading_box.as(gtk.Widget), .logout_button = logout, .reboot_button = reboot, .off_button = off, .layout = layout, .context = context, .action = action, .task = task };
+        self.* = .{ .network_close = network_close, .network_handoff = network_handoff, .network_settings_button = network_settings_button, .handoff_message = handoff_message, .settings_button = settings_button, .models = models, .window = window, .navigate = navigate, .page = initial, .stack = stack, .heading = heading, .header = header.as(gtk.Widget), .heading_focus = heading_box.as(gtk.Widget), .session_menu = session_menu, .session_host = session_host, .layout = layout, .context = context, .action = action, .task = task };
         errdefer self.destroy();
         for (pages, 0..) |page, i| {
             const scroll = gtk.ScrolledWindow.new();
             scroll.setPolicy(.never, .automatic);
             scroll.setPropagateNaturalWidth(0);
             scroll.setPropagateNaturalHeight(0);
+            scroll.as(gtk.Widget).addCssClass("pearl-control-scroll");
             const body = w.column(16);
             scroll.setChild(body.as(gtk.Widget));
             _ = stack.addNamed(scroll.as(gtk.Widget), page.id());
             self.viewports[i] = scroll;
             self.bodies[i] = body;
         }
-        const tabs = w.flow(5);
+        // After the page loop: destroy() reads every viewport and body.
+        self.session_popover = session_popover;
+        self.session_closed = gtk.Popover.signals.closed.connect(session_popover, *Control, sessionMenuClosed, self, .{});
+        self.lifecycle = try @import("lifecycle.zig").View.create(session_host, models.lifecycle, models.auth, models.power);
+        const tabs = w.flow(pages.len);
+        tabs.setMinChildrenPerLine(pages.len);
         tabs.setColumnSpacing(4);
         tabs.setRowSpacing(4);
         tabs.as(gtk.Widget).addCssClass("pearl-tab-strip");
         host.append(tabs.as(gtk.Widget));
         for (pages, 0..) |page, i| {
-            const tab = gtk.ToggleButton.newWithLabel(title(page).ptr);
-            const caption = object.ext.cast(gtk.Label, tab.as(gtk.Button).getChild().?).?;
-            caption.setWrap(1);
-            caption.setWrapMode(.word);
+            const tab = gtk.ToggleButton.new();
+            const content = w.column(3);
+            content.as(gtk.Widget).setHalign(.center);
+            const glyph = w.icon(tabIcon(page));
+            glyph.setPixelSize(18);
+            content.append(glyph.as(gtk.Widget));
+            const caption = w.label(shortTitle(page), null);
+            caption.setXalign(0.5);
+            caption.setWrap(0);
+            caption.setEllipsize(.end);
+            content.append(caption.as(gtk.Widget));
+            tab.as(gtk.Button).setChild(content.as(gtk.Widget));
+            w.name(tab.as(gtk.Widget), title(page));
+            tab.as(gtk.Widget).setTooltipText(title(page));
             tab.as(gtk.Widget).setHexpand(1);
             tab.as(gtk.Widget).addCssClass("pearl-tab");
             focus_state.tag(tab.as(gtk.Widget), "tab:{s}", .{page.id()});
@@ -179,31 +213,11 @@ pub const Control = struct {
         stack.setVisibleChildName(self.page.id());
         self.focus_signal = object.Object.signals.notify.connect(window.as(object.Object), *Control, focusChanged, self, .{ .detail = "focus-widget" });
         self.queueRestore(.heading);
-        _ = gtk.Button.signals.clicked.connect(logout, *Control, logoutClicked, self, .{});
-        _ = gtk.Button.signals.clicked.connect(reboot, *Control, powerClicked, self, .{});
-        _ = gtk.Button.signals.clicked.connect(off, *Control, powerClicked, self, .{});
         _ = gtk.Button.signals.clicked.connect(settings_button, *Control, fullSettingsClicked, self, .{});
         _ = gtk.Button.signals.clicked.connect(network_settings_button, *Control, fullSettingsClicked, self, .{});
         _ = gtk.Button.signals.clicked.connect(network_close, *Control, closeNetwork, self, .{});
         network_settings_button.as(gtk.Widget).setVisible(@intFromBool(initial == .network));
         return self;
-    }
-    fn logoutClicked(_: *gtk.Button, self: *Control) callconv(.c) void {
-        const life = self.models.lifecycle;
-        const command = if (life.pending != null and life.pending.? == .logout) "confirm" else "logout";
-        life.act(command, if (std.mem.eql(u8, command, "confirm")) life.confirmation else null) catch {
-            life.err = "Session action unavailable.";
-        };
-        self.update();
-    }
-    fn powerClicked(button: *gtk.Button, self: *Control) callconv(.c) void {
-        const reboot = button == self.reboot_button;
-        const confirmed = self.power_confirm.click(reboot, self.models.power.epoch(), glib.getMonotonicTime());
-        if (confirmed) self.models.power.powerAction(reboot) catch {
-            self.models.power.err = "Power action unavailable. Review the current service state.";
-            self.models.power.changed(self.models.power.context, .failure);
-        };
-        self.update();
     }
     fn tabClicked(_: *gtk.ToggleButton, row: *TabRow) callconv(.c) void {
         row.owner.navigate(row.owner.context, row.page) catch {};
@@ -228,6 +242,18 @@ pub const Control = struct {
     pub fn title(page: navigation.Route) [:0]const u8 {
         return @import("i18n").tr(page.title());
     }
+    fn shortTitle(page: navigation.Route) [:0]const u8 {
+        return if (page == .power) @import("i18n").dtr("pearl", "Power") else title(page);
+    }
+    fn tabIcon(page: navigation.Route) [*:0]const u8 {
+        return switch (page) {
+            .network => "pearl-network-wireless-symbolic",
+            .bluetooth => "pearl-bluetooth-active-symbolic",
+            .sound => "pearl-audio-volume-high-symbolic",
+            .power => "pearl-battery-symbolic",
+            else => "pearl-view-grid-symbolic",
+        };
+    }
     fn index(page: navigation.Route) usize {
         return std.mem.indexOfScalar(navigation.Route, &pages, page).?;
     }
@@ -247,52 +273,70 @@ pub const Control = struct {
         }
     }
     fn composeOverview(self: *Control, body: *gtk.Box) !void {
+        const i18n = @import("i18n");
         const quick = w.card();
         quick.as(gtk.Widget).addCssClass("pearl-quick-card");
-        const volume = w.slider(w.label(@import("i18n").dtr("pearl", "Volume"), "pearl-secondary"), "pearl-audio-volume-high-symbolic", 0);
+        quick.setSpacing(4);
+        const volume_title = w.label(i18n.dtr("pearl", "Volume"), "pearl-secondary");
+        volume_title.as(gtk.Widget).setVisible(0);
+        const volume = w.slider(volume_title, "pearl-audio-volume-high-symbolic", 0);
         self.volume_scale = volume.scale;
         self.volume_icon = volume.symbol;
+        const volume_value = w.label("", "pearl-secondary");
+        volume_value.as(gtk.Widget).setHexpand(0);
+        volume_value.as(gtk.Widget).addCssClass("pearl-slider-value");
+        object.ext.cast(gtk.Box, volume.scale.as(gtk.Widget).getParent().?).?.append(volume_value.as(gtk.Widget));
+        self.volume_value = volume_value;
         focus_state.tag(volume.scale.as(gtk.Widget), "quick-volume", .{});
         _ = gtk.Range.signals.value_changed.connect(volume.scale.as(gtk.Range), *Control, volumeChanged, self, .{});
         quick.append(volume.box.as(gtk.Widget));
         body.append(quick.as(gtk.Widget));
-        self.brightness_view = try @import("brightness_controls.zig").View.create(body, self.models.power, &self.models.lifecycle.idle);
+        self.brightness_view = try @import("brightness_controls.zig").View.create(quick, self.models.power, &self.models.lifecycle.idle, true);
+        // Equal trailing columns keep both sliders the same length.
+        const trailing = gtk.SizeGroup.new(.horizontal);
+        trailing.addWidget(volume_value.as(gtk.Widget));
+        trailing.addWidget(self.brightness_view.?.trailing.as(gtk.Widget));
+        trailing.as(object.Object).unref();
+        const toggles = w.flow(2);
+        toggles.setMinChildrenPerLine(2);
+        toggles.setColumnSpacing(8);
+        toggles.as(gtk.Widget).addCssClass("pearl-toggle-grid");
         if (self.models.night_light != null) {
-            const night = w.card();
             self.night_label = w.label("", "pearl-secondary");
-            const tile = w.tile("pearl-weather-clear-night-symbolic", w.label(@import("i18n").dtr("pearl", "Night Light"), null), self.night_label.?, false);
+            const tile = w.tile("pearl-weather-clear-night-symbolic", w.label(i18n.dtr("pearl", "Night Light"), null), self.night_label.?, false);
             self.night_toggle = tile.button;
-            w.name(tile.button.as(gtk.Widget), @import("i18n").dtr("pearl", "Toggle Night Light"));
+            w.name(tile.button.as(gtk.Widget), i18n.dtr("pearl", "Toggle Night Light"));
             focus_state.tag(tile.button.as(gtk.Widget), "night-tile", .{});
             _ = gtk.ToggleButton.signals.toggled.connect(tile.button, *Control, nightToggled, self, .{});
-            night.append(tile.button.as(gtk.Widget));
-            const row = w.row(8);
-            self.night_resume = w.wrappingButton(@import("i18n").dtr("pearl", "Resume saved policy"));
+            toggles.insert(tile.button.as(gtk.Widget), -1);
+        }
+        self.awake_label = w.label("", "pearl-secondary");
+        const awake = w.tile("pearl-display-brightness-symbolic", w.label(i18n.dtr("pearl", "Keep awake"), null), self.awake_label.?, false);
+        self.awake_toggle = awake.button;
+        w.name(awake.button.as(gtk.Widget), i18n.dtr("pearl", "Keep awake"));
+        focus_state.tag(awake.button.as(gtk.Widget), "awake-tile", .{});
+        _ = gtk.ToggleButton.signals.toggled.connect(awake.button, *Control, awakeToggled, self, .{});
+        toggles.insert(awake.button.as(gtk.Widget), -1);
+        body.append(toggles.as(gtk.Widget));
+        if (self.models.night_light != null) {
+            // Shown only while a manual override replaces the saved schedule.
+            self.night_resume = w.wrappingButton(i18n.dtr("pearl", "Resume saved policy"));
+            self.night_resume.?.as(gtk.Widget).setHalign(.start);
             _ = gtk.Button.signals.clicked.connect(self.night_resume.?, *Control, nightResumed, self, .{});
-            row.append(self.night_resume.?.as(gtk.Widget));
-            const settings = w.wrappingButton(@import("i18n").dtr("pearl", "Night Light settings"));
-            settings.as(gtk.Widget).setSensitive(@intFromBool(@import("../settings/launch.zig").available()));
-            _ = gtk.Button.signals.clicked.connect(settings, *Control, nightSettings, self, .{});
-            row.append(settings.as(gtk.Widget));
-            night.append(row.as(gtk.Widget));
-            body.append(night.as(gtk.Widget));
+            body.append(self.night_resume.?.as(gtk.Widget));
         }
-        const tasks = w.flow(2);
-        body.append(tasks.as(gtk.Widget));
-        for ([_]Task{ .media, .overview, .settings, .aqueous_settings }, [_][:0]const u8{ @import("i18n").dtr("pearl", "Media controls"), @import("i18n").dtr("pearl", "Window overview"), @import("i18n").dtr("pearl", "Pearl settings"), @import("i18n").dtr("pearl", "Aqueous settings") }, 0..) |task, label, i| {
-            const button = w.wrappingButton(label);
-            button.as(gtk.Widget).addCssClass("pearl-quick-tile");
-            focus_state.tag(button.as(gtk.Widget), "task:{s}", .{@tagName(task)});
-            self.tasks[i] = .{ .owner = self, .task = task };
-            _ = gtk.Button.signals.clicked.connect(button, *TaskLink, taskClicked, &self.tasks[i], .{});
-            tasks.insert(button.as(gtk.Widget), -1);
-        }
-        self.lifecycle = try @import("lifecycle.zig").View.create(body, self.models.lifecycle, self.models.auth, self.models.power);
-        const section = w.card();
+        const section = w.column(8);
         section.as(gtk.Widget).addCssClass("pearl-layout-card");
         const title_row = w.row(8);
-        title_row.append(w.label(@import("i18n").dtr("pearl", "Workspace layout"), "pearl-card-title").as(gtk.Widget));
-        const refresh = w.iconButton("pearl-view-refresh-symbolic", @import("i18n").dtr("pearl", "Refresh layout"));
+        title_row.append(w.label(i18n.dtr("pearl", "Workspace layout"), "pearl-section-caption").as(gtk.Widget));
+        const more = gtk.Button.newWithLabel(i18n.dtr("pearl", "All layouts"));
+        more.as(gtk.Widget).addCssClass("flat");
+        more.as(gtk.Widget).addCssClass("pearl-link");
+        _ = gtk.Button.signals.clicked.connect(more, *Control, moreLayouts, self, .{});
+        self.layouts_more = more;
+        title_row.append(more.as(gtk.Widget));
+        const refresh = w.iconButton("pearl-view-refresh-symbolic", i18n.dtr("pearl", "Refresh layout"));
+        refresh.as(gtk.Widget).addCssClass("flat");
         focus_state.tag(refresh.as(gtk.Widget), "layout-refresh", .{});
         _ = gtk.Button.signals.clicked.connect(refresh, *Control, refreshed, self, .{});
         title_row.append(refresh.as(gtk.Widget));
@@ -300,11 +344,25 @@ pub const Control = struct {
         self.label = w.label("", "pearl-secondary");
         self.label.?.setWrap(1);
         section.append(self.label.?.as(gtk.Widget));
-        const layouts = w.flow(3);
+        const layouts = w.flow(5);
+        layouts.setMinChildrenPerLine(5);
+        layouts.setColumnSpacing(6);
+        layouts.setRowSpacing(6);
         section.append(layouts.as(gtk.Widget));
+        var captions = std.heap.ArenaAllocator.init(a);
+        defer captions.deinit();
         for (native.names, 0..) |name, i| {
-            const button = w.wrappingButton(name);
-            button.as(gtk.Widget).addCssClass("pearl-pill");
+            const button = gtk.Button.new();
+            const content = w.column(4);
+            content.append(@import("../ui/components/layout_diagram.zig").area(name, 44, 29).as(gtk.Widget));
+            const caption = w.label(w.readable(captions.allocator(), name), null);
+            caption.setXalign(0.5);
+            caption.setWrap(0);
+            caption.setEllipsize(.end);
+            content.append(caption.as(gtk.Widget));
+            button.setChild(content.as(gtk.Widget));
+            button.as(gtk.Widget).addCssClass("pearl-layout-option");
+            w.name(button.as(gtk.Widget), caption.getText());
             focus_state.tag(button.as(gtk.Widget), "layout:{s}", .{name});
             self.buttons[i] = button;
             self.rows[i] = .{ .owner = self, .name = name };
@@ -312,15 +370,41 @@ pub const Control = struct {
             layouts.insert(button.as(gtk.Widget), -1);
         }
         body.append(section.as(gtk.Widget));
+        const links = w.flow(2);
+        links.setMinChildrenPerLine(2);
+        links.setColumnSpacing(8);
+        links.setRowSpacing(8);
+        body.append(links.as(gtk.Widget));
+        for ([_]Task{ .media, .overview, .settings, .aqueous_settings }, [_][:0]const u8{ i18n.dtr("pearl", "Media controls"), i18n.dtr("pearl", "Window overview"), i18n.dtr("pearl", "Pearl settings"), i18n.dtr("pearl", "Aqueous settings") }, [_][*:0]const u8{ "pearl-media-symbolic", "pearl-window-switcher-symbolic", "pearl-applications-graphics-symbolic", "pearl-window-symbolic" }, 0..) |task, text, symbol, i| {
+            const item = w.menuItem(symbol, text);
+            item.button.as(gtk.Widget).addCssClass("pearl-quick-link");
+            focus_state.tag(item.button.as(gtk.Widget), "task:{s}", .{@tagName(task)});
+            self.tasks[i] = .{ .owner = self, .task = task };
+            _ = gtk.Button.signals.clicked.connect(item.button, *TaskLink, taskClicked, &self.tasks[i], .{});
+            links.insert(item.button.as(gtk.Widget), -1);
+        }
         self.update();
+    }
+    fn quickLayout(name: []const u8) bool {
+        for ([_][]const u8{ "tile", "dwindle", "grid", "scrolling", "float" }) |quick| if (std.mem.eql(u8, quick, name)) return true;
+        return false;
+    }
+    fn sessionMenuClosed(_: *gtk.Popover, self: *Control) callconv(.c) void {
+        if (self.lifecycle) |view| view.dismiss();
+    }
+    fn moreLayouts(_: *gtk.Button, self: *Control) callconv(.c) void {
+        self.layouts_expanded = !self.layouts_expanded;
+        self.update();
+    }
+    fn awakeToggled(_: *gtk.ToggleButton, self: *Control) callconv(.c) void {
+        if (self.awake_updating) return;
+        if (self.lifecycle) |view| view.toggleIdle();
     }
     fn destroyPage(self: *Control) void {
         // Null pointers before service cleanup can synchronously notify the host.
-        const lifecycle = self.lifecycle;
         const sound = self.sound;
         const power = self.power;
         const connection = self.connection;
-        self.lifecycle = null;
         self.sound = null;
         self.power = null;
         self.connection = null;
@@ -330,10 +414,13 @@ pub const Control = struct {
         self.night_resume = null;
         self.volume_scale = null;
         self.volume_icon = null;
+        self.volume_value = null;
         self.brightness_scale = null;
         if (self.brightness_view) |view| view.destroy();
         self.brightness_view = null;
-        if (lifecycle) |view| view.destroy();
+        self.awake_toggle = null;
+        self.awake_label = null;
+        self.layouts_more = null;
         if (sound) |view| view.destroy();
         if (power) |view| view.destroy();
         if (connection) |view| view.destroy();
@@ -439,6 +526,13 @@ pub const Control = struct {
         self.cancelRestore();
         if (self.focus_signal != 0) object.signalHandlerDisconnect(self.window.as(object.Object), self.focus_signal);
         self.leavePage();
+        if (self.session_popover) |popover| {
+            if (self.session_closed != 0) object.signalHandlerDisconnect(popover.as(object.Object), self.session_closed);
+            popover.unref();
+        }
+        const lifecycle = self.lifecycle;
+        self.lifecycle = null;
+        if (lifecycle) |view| view.destroy();
         self.handoff_message.as(object.Object).unref();
         a.destroy(self);
     }
@@ -450,9 +544,6 @@ pub const Control = struct {
     fn nightResumed(_: *gtk.Button, self: *Control) callconv(.c) void {
         self.models.night_light.?.act(.@"resume") catch {};
         self.update();
-    }
-    fn nightSettings(_: *gtk.Button, self: *Control) callconv(.c) void {
-        self.task(self.context, .night_settings);
     }
     pub fn update(self: *Control) void {
         if (self.changing) return;
@@ -501,6 +592,10 @@ pub const Control = struct {
                 if (sink) |device| scale.as(gtk.Range).setValue(@floatFromInt(device.volume));
                 self.sliders_updating = false;
             }
+            if (self.volume_value) |value| {
+                var buf: [16]u8 = undefined;
+                value.setText(if (sink == null) "—" else std.mem.printSentinel(&buf, "{d:.0}%", .{scale.as(gtk.Range).getValue()}, 0) catch "");
+            }
         }
         if (self.brightness_view) |view| view.update();
         if (self.brightness_scale) |scale| {
@@ -512,25 +607,21 @@ pub const Control = struct {
                 self.sliders_updating = false;
             }
         }
-        const life = self.models.lifecycle;
-        const logout_pending = life.pending != null and life.pending.? == .logout;
-        self.logout_button.as(gtk.Widget).setSensitive(@intFromBool(life.gate.available and life.gate.active and !life.gate.locked and life.client.capabilities.commands));
-        self.logout_button.as(gtk.Widget).setTooltipText(if (logout_pending) @import("i18n").dtr("pearl", "Confirm log out") else @import("i18n").dtr("pearl", "Log out"));
-        if (logout_pending) self.logout_button.as(gtk.Widget).addCssClass("pearl-selected") else self.logout_button.as(gtk.Widget).removeCssClass("pearl-selected");
-        const power = self.models.power;
-        _ = self.power_confirm.valid(power.epoch(), glib.getMonotonicTime());
-        for ([_]*gtk.Button{ self.reboot_button, self.off_button }, [_]bool{ true, false }) |button, reboot| {
-            const can_act = if (reboot) power.can_reboot else power.can_off;
-            const armed = self.power_confirm.action != null and self.power_confirm.action.? == reboot;
-            button.as(gtk.Widget).setSensitive(@intFromBool(can_act and !power.action_pending and !power.preparing));
-            button.as(gtk.Widget).setTooltipText(if (armed) (if (reboot) @import("i18n").dtr("pearl", "Confirm restart") else @import("i18n").dtr("pearl", "Confirm power off")) else if (can_act) (if (reboot) @import("i18n").dtr("pearl", "Restart after confirmation") else @import("i18n").dtr("pearl", "Power off after confirmation")) else (if (reboot) @import("i18n").dtr("pearl", "Restart is unavailable or requires permission") else @import("i18n").dtr("pearl", "Power off is unavailable or requires permission")));
-            if (armed) button.as(gtk.Widget).addCssClass("pearl-selected") else button.as(gtk.Widget).removeCssClass("pearl-selected");
+        if (self.awake_toggle) |toggle| {
+            const held = self.models.lifecycle.idle_held;
+            if ((toggle.getActive() != 0) != held) {
+                self.awake_updating = true;
+                toggle.setActive(@intFromBool(held));
+                self.awake_updating = false;
+            }
+            self.awake_label.?.setText(if (held) @import("i18n").dtr("pearl", "Idle paused") else @import("i18n").dtr("pearl", "Follows power settings"));
         }
         for (self.tabs, pages) |tab, page| tab.setActive(@intFromBool(page == self.page));
         if (self.lifecycle) |view| view.update();
         if (self.sound) |view| view.update();
         if (self.power) |view| view.update();
         if (self.connection) |view| view.update();
+        if (self.layouts_more) |more| more.setLabel(if (self.layouts_expanded) @import("i18n").dtr("pearl", "Fewer layouts") else @import("i18n").dtr("pearl", "All layouts"));
         const label = self.label orelse return;
         const layout = self.layout;
         var buffer: [100]u8 = undefined;
@@ -538,7 +629,10 @@ pub const Control = struct {
         label.setText(text);
         for (self.buttons, native.names) |button, name| {
             button.as(gtk.Widget).setSensitive(@intFromBool(layout.manager == null and layout.global != null));
-            if (std.mem.eql(u8, name, layout.value[0..layout.value_len])) button.as(gtk.Widget).addCssClass("pearl-selected") else button.as(gtk.Widget).removeCssClass("pearl-selected");
+            const current = std.mem.eql(u8, name, layout.value[0..layout.value_len]);
+            if (current) button.as(gtk.Widget).addCssClass("pearl-selected") else button.as(gtk.Widget).removeCssClass("pearl-selected");
+            // Hide the flow box child, not the button, so no empty slot remains.
+            if (button.as(gtk.Widget).getParent()) |slot| slot.setVisible(@intFromBool(self.layouts_expanded or quickLayout(name) or current));
         }
     }
     pub fn probe(self: *Control, window: *gtk.Window) void {
@@ -555,15 +649,31 @@ pub const Control = struct {
         return if (focus == self.heading_focus) "heading" else "body";
     }
     fn focusedButton(window: *gtk.Window) ?[]const u8 {
+        // The window's focus also covers widgets inside an open popover.
         const focus = window.getFocus() orelse return null;
         const button = object.ext.cast(gtk.Button, focus) orelse if (focus.getAncestor(gtk.Button.getGObjectType())) |ancestor| object.ext.cast(gtk.Button, ancestor).? else return null;
-        return if (button.getLabel()) |label| std.mem.span(label) else null;
+        if (button.getLabel()) |label| return std.mem.span(label);
+        // Menu rows hold an icon and a label; icon buttons only a tooltip.
+        if (firstLabel(button.as(gtk.Widget))) |label| return std.mem.span(label.getText());
+        if (button.as(gtk.Widget).getTooltipText()) |tooltip| return std.mem.span(tooltip);
+        // A menu button's inner button carries no tooltip; its parent does.
+        if (button.as(gtk.Widget).getParent()) |parent| if (parent.getTooltipText()) |tooltip| return std.mem.span(tooltip);
+        return null;
     }
-    fn focusedTab(window: *gtk.Window) []const u8 {
+    fn firstLabel(widget: *gtk.Widget) ?*gtk.Label {
+        var child = widget.getFirstChild();
+        while (child) |item| : (child = item.getNextSibling()) {
+            if (object.ext.cast(gtk.Label, item)) |label| return label;
+            if (firstLabel(item)) |label| return label;
+        }
+        return null;
+    }
+    fn focusedTab(self: *Control, window: *gtk.Window) []const u8 {
         const focus = window.getFocus() orelse return "";
         const tab = object.ext.cast(gtk.ToggleButton, focus) orelse if (focus.getAncestor(gtk.ToggleButton.getGObjectType())) |ancestor| object.ext.cast(gtk.ToggleButton, ancestor).? else return "";
-        if (tab.as(gtk.Widget).hasCssClass("pearl-tab") == 0) return "";
-        return if (tab.as(gtk.Button).getLabel()) |label| std.mem.span(label) else "";
+        // Tabs show short captions; report the full page title.
+        for (self.tabs, pages) |item, page| if (item == tab) return title(page);
+        return "";
     }
     fn focusedHeader(self: *Control, window: *gtk.Window) []const u8 {
         const focus = window.getFocus() orelse return "";
@@ -578,13 +688,14 @@ pub const Control = struct {
         defer labels.deinit(alloc);
         const body = self.bodies[index(self.page)].as(gtk.Widget);
         try collectLabels(body, alloc, &labels);
+        if (self.session_popover) |popover| if (popover.as(gtk.Widget).getVisible() != 0) try collectLabels(self.session_host.as(gtk.Widget), alloc, &labels);
         const scroll = self.viewports[index(self.page)];
         const panel = self.stack.as(gtk.Widget).getParent().?;
         var populated: usize = 0;
         for (self.bodies) |box| if (box.as(gtk.Widget).getFirstChild() != null) {
             populated += 1;
         };
-        return std.json.Stringify.valueAlloc(alloc, .{ .handoff_available = self.settings_button.as(gtk.Widget).getSensitive() != 0, .handoff_error = std.mem.span(self.handoff_message.getText()), .page = self.page, .heading = std.mem.span(self.heading.getText()), .focus = self.focusName(window), .button = focusedButton(window), .tab = focusedTab(window), .header = self.focusedHeader(window), .saved_focus = self.focus_ids[index(self.page)].slice(), .restoring = self.restore_tick != 0, .labels = labels.items, .populated_pages = populated, .viewports = self.viewports.len, .panel_width = panel.getAllocatedWidth(), .panel_height = panel.getAllocatedHeight(), .header_height = self.header.getHeight(), .body_width = scroll.as(gtk.Widget).getWidth(), .body_height = scroll.as(gtk.Widget).getHeight(), .scroll = scroll.getVadjustment().getValue(), .scroll_upper = scroll.getVadjustment().getUpper(), .scroll_page_size = scroll.getVadjustment().getPageSize(), .interest = .{ .network = self.models.network.interest.count() != 0, .bluetooth = self.models.bluetooth.interest.count() != 0, .power = self.models.power.panel_open } }, .{});
+        return std.json.Stringify.valueAlloc(alloc, .{ .handoff_available = self.settings_button.as(gtk.Widget).getSensitive() != 0, .handoff_error = std.mem.span(self.handoff_message.getText()), .page = self.page, .heading = std.mem.span(self.heading.getText()), .focus = self.focusName(window), .button = focusedButton(window), .tab = self.focusedTab(window), .header = self.focusedHeader(window), .saved_focus = self.focus_ids[index(self.page)].slice(), .restoring = self.restore_tick != 0, .labels = labels.items, .populated_pages = populated, .viewports = self.viewports.len, .panel_width = panel.getAllocatedWidth(), .panel_height = panel.getAllocatedHeight(), .header_height = self.header.getHeight(), .body_width = scroll.as(gtk.Widget).getWidth(), .body_height = scroll.as(gtk.Widget).getHeight(), .scroll = scroll.getVadjustment().getValue(), .scroll_upper = scroll.getVadjustment().getUpper(), .scroll_page_size = scroll.getVadjustment().getPageSize(), .interest = .{ .network = self.models.network.interest.count() != 0, .bluetooth = self.models.bluetooth.interest.count() != 0, .power = self.models.power.panel_open } }, .{});
     }
     fn collectLabels(widget: *gtk.Widget, alloc: std.mem.Allocator, labels: *std.ArrayList([]const u8)) !void {
         if (labels.items.len >= 32 or widget.getVisible() == 0 or widget.hasCssClass("pearl-authentication") != 0 or object.ext.cast(gtk.PasswordEntry, widget) != null or object.ext.cast(gtk.Entry, widget) != null) return;

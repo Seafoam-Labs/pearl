@@ -28,7 +28,7 @@ def assert_page(s, binary, page):
     assert r['interest'] == {name: name == page or (name == 'power' and page == 'overview') for name in ('network', 'bluetooth', 'power')}, r
     body = '\n'.join(r['labels'])
     if page != 'overview':
-        assert 'Workspace layout' not in body and 'Session & security' not in body and 'Media controls' not in body, body
+        assert 'Workspace layout' not in body and 'Keep awake' not in body and 'Media controls' not in body, body
     if page != 'sound':
         assert 'Output, input and applications' not in body, body
     if page != 'power':
@@ -101,10 +101,12 @@ def main():
             checks['selected-service-interest-only-and-no-implicit-scans'] = True
             assert any('Playback' in text for text in snapshots['top-sound']['labels']), snapshots['top-sound']
             assert any('Recording' in text for text in snapshots['top-sound']['labels']), snapshots['top-sound']
-            for text in ('Media controls', 'Window overview', 'Pearl settings', 'Aqueous settings', 'Session & security', 'Workspace layout', 'Power off…', 'Restart…'):
+            for text in ('Media controls', 'Window overview', 'Pearl settings', 'Aqueous settings', 'Keep awake', 'Workspace layout'):
                 assert text in snapshots['top-overview']['labels'], text
+            # Session actions live in the header's power menu, not the page body.
+            assert 'Power off…' not in snapshots['top-overview']['labels'], snapshots['top-overview']
             checks['application-streams-and-overview-control-coverage'] = True
-            # Overview power controls use real input against the private login service.
+            # Session menu power controls use real input against the private login service.
             def focus_button(label):
                 for _ in range(60):
                     if report(s, args.ctl)['button'] == label:
@@ -115,23 +117,33 @@ def main():
             def power_records():
                 return [json.loads(line) for line in Path(s.env['PEARL_TEST_POWER_LOG']).read_text().splitlines()]
 
+            def press(key):
+                s.run(['wtype', '-s', '100', '-k', key, '-s', '300'])
+
+            def open_session_menu():
+                focus_button('Session and power')
+                press('space')
+                for text in ('Lock', 'End this session', 'Log out…', 'Restart…', 'Power off…'):
+                    assert text in report(s, args.ctl)['labels'], text
+
             show_page(s, args.ctl, 'overview', output['id'])
+            open_session_menu()
             focus_button('Power off…')
-            s.run(['wtype', '-s', '100', '-k', 'space', '-s', '300'])
+            press('space')
             assert 'Confirm power off' in report(s, args.ctl)['labels']
             assert not any(r['kind'] == 'PowerOff' for r in power_records())
             focus_button('Cancel')
-            s.run(['wtype', '-s', '100', '-k', 'space', '-s', '300'])
+            press('space')
             assert 'Confirm power off' not in report(s, args.ctl)['labels']
             focus_button('Power off…')
-            s.run(['wtype', '-s', '100', '-k', 'space', '-s', '300'])
-            choose_page(s, args.ctl, 'sound')
-            choose_page(s, args.ctl, 'overview')
+            press('space')
+            press('Escape')
+            open_session_menu()
             assert 'Confirm power off' not in report(s, args.ctl)['labels']
             focus_button('Power off…')
-            s.run(['wtype', '-s', '100', '-k', 'space', '-s', '300'])
+            press('space')
             assert not any(r['kind'] == 'PowerOff' for r in power_records())
-            s.run(['wtype', '-s', '100', '-k', 'space', '-s', '300'])
+            press('space')
             wait_for(lambda: any(r['kind'] == 'PowerOff' and r.get('accepted') for r in power_records()))
             checks['overview-power-confirmation-cancel-and-page-departure'] = True
             # Scroll actual content to its end; the fixed header pixels stay put.

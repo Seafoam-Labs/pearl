@@ -214,6 +214,53 @@
 .pearl-root.$scope.pearl-compact .pearl-quick-card { padding: 12px 14px; }
 .pearl-root.$scope.pearl-compact button.pearl-quick-tile { padding: 9px 10px; }
 .pearl-root.$scope.pearl-compact .pearl-tab-strip button.pearl-tab { padding: 5px 8px; }
+/* Control center radii follow the Settings shape scale. */
+.pearl-root.$scope .pearl-control-center button { border-radius: 8px; }
+.pearl-root.$scope .pearl-control-center .pearl-card { border-radius: 14px; }
+.pearl-root.$scope .pearl-control-center flowboxchild { padding: 0; }
+.pearl-root.$scope .pearl-control-center .pearl-control-header button.pearl-icon, .pearl-root.$scope .pearl-control-center menubutton.pearl-session-button > button { border-radius: 8px; padding: 8px; background: transparent; }
+.pearl-root.$scope .pearl-control-center menubutton.pearl-session-button > button { background: var(--pearl-high); }
+.pearl-root.$scope .pearl-control-center .pearl-control-header button.pearl-icon:hover, .pearl-root.$scope .pearl-control-center menubutton.pearl-session-button > button:hover { background: mix(var(--pearl-high), var(--pearl-primary), 0.12); }
+.pearl-root.$scope .pearl-control-center menubutton.pearl-session-button > button:checked { background: var(--pearl-primary-container); color: var(--pearl-on-container); }
+.pearl-root.$scope .pearl-control-center button.pearl-icon.flat { background: transparent; border-color: transparent; }
+.pearl-root.$scope .pearl-control-center button.pearl-icon.flat:hover { background: var(--pearl-high); }
+.pearl-root.$scope .pearl-control-center .pearl-slider-value { min-width: 40px; font-size: 0.9em; }
+.pearl-root.$scope .pearl-control-center .pearl-slider-note { margin-left: 32px; font-size: 0.9em; }
+.pearl-root.$scope .pearl-control-center .pearl-slider-picker { margin-left: 32px; }
+.pearl-root.$scope .pearl-control-center button.pearl-tile { border-radius: 10px; padding: 10px 12px; }
+.pearl-root.$scope .pearl-control-center button.pearl-tile:checked { background: var(--pearl-primary-container); color: var(--pearl-on-container); }
+.pearl-root.$scope .pearl-control-center button.pearl-tile:checked .pearl-secondary { color: var(--pearl-on-container); }
+.pearl-root.$scope .pearl-control-center button.pearl-tile:checked image { color: var(--pearl-primary); }
+.pearl-root.$scope .pearl-control-center .pearl-section-caption { font-weight: 600; }
+.pearl-root.$scope .pearl-control-center button.pearl-link { background: transparent; color: var(--pearl-primary); padding: 2px 8px; min-height: 0; }
+.pearl-root.$scope .pearl-control-center button.pearl-link:hover { background: alpha(var(--pearl-primary), 0.12); }
+.pearl-root.$scope .pearl-control-center button.pearl-layout-option { background: var(--pearl-low); color: var(--pearl-secondary); border: 1.5px solid transparent; border-radius: 10px; padding: 8px 2px 6px; font-size: 0.8em; }
+.pearl-root.$scope .pearl-control-center button.pearl-layout-option:hover { border-color: alpha(var(--pearl-outline), 0.6); }
+.pearl-root.$scope .pearl-control-center button.pearl-layout-option.pearl-selected { background: mix(var(--pearl-low), var(--pearl-primary-container), 0.5); color: var(--pearl-primary); border-color: var(--pearl-primary); }
+.pearl-root.$scope .pearl-control-center button.pearl-quick-link { background: transparent; border: 1px solid alpha(var(--pearl-outline), 0.35); padding: 8px 12px; }
+.pearl-root.$scope .pearl-control-center button.pearl-quick-link image { color: var(--pearl-primary); }
+.pearl-root.$scope .pearl-control-center button.pearl-quick-link:hover { background: var(--pearl-high); }
+.pearl-root.$scope .pearl-control-center .pearl-tab-strip { border-radius: 14px; }
+.pearl-root.$scope .pearl-control-center .pearl-tab-strip button.pearl-tab { border-radius: 10px; padding: 6px 2px 5px; font-size: 0.85em; }
+.pearl-root.$scope .pearl-control-center .pearl-tab-strip button.pearl-tab:checked { background: var(--pearl-primary-container); color: var(--pearl-on-container); }
+.pearl-root.$scope .pearl-control-center .pearl-tab-strip button.pearl-tab:checked:hover { background: mix(var(--pearl-primary-container), var(--pearl-primary), 0.12); }
+/* The gutter fits the wider hovered scrollbar. */
+.pearl-root.$scope .pearl-control-center scrolledwindow.pearl-control-scroll { margin-right: -14px; }
+.pearl-root.$scope .pearl-control-center scrolledwindow.pearl-control-scroll > viewport > box { margin-right: 14px; }
+.pearl-root.$scope .pearl-control-center .pearl-control-scroll scrollbar.overlay-indicator.vertical trough { background: alpha(var(--pearl-text), 0.07); min-width: 3px; margin: 6px 5px; border-radius: 999px; }
+.pearl-root.$scope .pearl-control-center .pearl-control-scroll scrollbar.overlay-indicator.vertical slider { background: alpha(var(--pearl-primary), 0.55); min-width: 3px; margin: 0; border-radius: 999px; }
+.pearl-root.$scope .pearl-control-center .pearl-control-scroll scrollbar.overlay-indicator.vertical.hovering trough, .pearl-root.$scope .pearl-control-center .pearl-control-scroll scrollbar.overlay-indicator.vertical.dragging trough { min-width: 8px; margin: 6px 3px; }
+.pearl-root.$scope .pearl-control-center .pearl-control-scroll scrollbar.overlay-indicator.vertical.hovering slider, .pearl-root.$scope .pearl-control-center .pearl-control-scroll scrollbar.overlay-indicator.vertical.dragging slider { min-width: 8px; background: alpha(var(--pearl-primary), 0.8); }
+.pearl-root.$scope .pearl-control-center popover.pearl-session-popover > contents { background: var(--pearl-container); border: 1px solid alpha(var(--pearl-outline), 0.3); border-radius: 14px; padding: 6px; }
+.pearl-root.$scope .pearl-control-center .pearl-session-menu button.pearl-menu-item { background: transparent; border-radius: 8px; padding: 8px 12px; min-width: 200px; }
+.pearl-root.$scope .pearl-control-center .pearl-session-menu button.pearl-menu-item:hover { background: var(--pearl-high); }
+.pearl-root.$scope .pearl-control-center .pearl-session-menu button.pearl-menu-item image { color: var(--pearl-primary); }
+.pearl-root.$scope .pearl-control-center .pearl-session-menu button.pearl-danger image { color: var(--pearl-error); }
+.pearl-root.$scope .pearl-control-center .pearl-session-menu button.pearl-danger:hover { background: var(--pearl-error-container); color: var(--pearl-error); }
+.pearl-root.$scope .pearl-control-center .pearl-session-menu separator { margin: 4px 8px; background: alpha(var(--pearl-outline), 0.3); }
+.pearl-root.$scope .pearl-control-center .pearl-session-menu .pearl-menu-caption { font-size: 0.85em; color: var(--pearl-secondary); margin: 4px 12px 2px; }
+.pearl-root.$scope .pearl-control-center .pearl-session-menu .pearl-menu-note { font-size: 0.9em; color: var(--pearl-secondary); margin: 6px 12px; }
+.pearl-root.$scope .pearl-control-center .pearl-session-menu .pearl-menu-confirm { margin: 0 8px 6px; }
 /* Sub-page rows: devices, networks and devices sit on quiet inset cards. */
 .pearl-root.$scope .network-card { background: var(--pearl-low); border-radius: 14px; padding: 12px; }
 .pearl-root.$scope .network-card .network-card { padding: 0; }

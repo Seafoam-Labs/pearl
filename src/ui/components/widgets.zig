@@ -82,6 +82,22 @@ pub fn iconButton(symbol: [*:0]const u8, tooltip: [*:0]const u8) *gtk.Button {
     name(button.as(gtk.Widget), tooltip);
     return button;
 }
+/// Returns the label so callers can rename the action.
+pub const MenuItem = struct { button: *gtk.Button, label: *gtk.Label };
+/// A null symbol keeps the icon column empty so labels stay aligned.
+pub fn menuItem(symbol: ?[*:0]const u8, text: [*:0]const u8) MenuItem {
+    const button = gtk.Button.new();
+    const content = row(12);
+    const image = if (symbol) |glyph| icon(glyph) else gtk.Image.new();
+    image.setPixelSize(20);
+    content.append(image.as(gtk.Widget));
+    const caption = label(text, null);
+    caption.setWrap(0);
+    content.append(caption.as(gtk.Widget));
+    button.setChild(content.as(gtk.Widget));
+    button.as(gtk.Widget).addCssClass("pearl-menu-item");
+    return .{ .button = button, .label = caption };
+}
 pub fn card() *gtk.Box {
     const box = column(16);
     box.as(gtk.Widget).addCssClass("pearl-card");
