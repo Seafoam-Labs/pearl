@@ -32,6 +32,8 @@ def main():
             source.mkdir()
             (source / 'alpha.txt').write_text('alpha bytes\n')
             (source / 'beta.txt').write_text('beta bytes\n')
+            (source / 'folder' / 'sub').mkdir(parents=True)
+            (source / 'folder' / 'sub' / 'nested.txt').write_text('nested bytes\n')
             outside = home / 'Outside'
             outside.mkdir()
             sentinel = outside / 'sentinel.txt'
@@ -154,7 +156,7 @@ def main():
             sidebar_trash_menu()
             wait_for(lambda: (menu_item('Empty Trash…') or {}).get('sensitive'))
             before = trash_snapshot()
-            assert len(list((trash_root / 'files').iterdir())) == 2
+            assert len(list((trash_root / 'files').iterdir())) == 3
             menu_click('Empty Trash…')
             dialog_open('Empty Trash?')
             labels = [w['label'] for w in probe()['operation_dialog_widgets']]
@@ -166,7 +168,7 @@ def main():
             passed('Sidebar Trash menu offers Empty Trash; Cancel keeps every entry intact')
 
             navigate('trash:///')
-            wait_for(lambda: probe()['count'] == 2)
+            wait_for(lambda: probe()['count'] == 3)
             button = trash_button()
             assert button and button['sensitive']
             assert probe()['selected'] == 0
@@ -200,7 +202,7 @@ def main():
             assert before
             key('Return')
             dialog_closed('Empty Trash?')
-            assert probe()['count'] == 2
+            assert probe()['count'] == 3
             assert trash_snapshot() == before
             passed('Keyboard activation opens the confirmation; default Cancel leaves every entry intact')
 
@@ -217,7 +219,7 @@ def main():
                 dialog_open('Some items did not complete')
                 key('Escape')
                 dialog_closed('Some items did not complete')
-                assert probe()['count'] == 2
+                assert probe()['count'] == 3
                 assert trash_snapshot() == before
                 assert trash_button()['sensitive']
                 passed('A failed empty reports the error and keeps showing what remains')
