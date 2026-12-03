@@ -1915,6 +1915,31 @@
     "options": []
   },
   {
+    "id": "test-dock-launch-animation",
+    "description": "Verify dock slots bounce during cold launch and settle on map, reduced motion or timeout",
+    "groups": [
+      "integration"
+    ],
+    "cwd": ".",
+    "targets": [
+      "test-dock-launch-animation"
+    ],
+    "capabilities": [
+      "zig",
+      "native",
+      "session",
+      "aqueous"
+    ],
+    "fixture": "production",
+    "output": "directory",
+    "timeout": 900,
+    "sources": [
+      "tests/integration/test_dock_launch_animation.py"
+    ],
+    "args": [],
+    "options": []
+  },
+  {
     "id": "test-desktop-overrides",
     "description": "Verify custom launcher selection, pin correction and recovery",
     "groups": [
