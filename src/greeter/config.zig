@@ -14,6 +14,7 @@ pub const Config = struct {
     wallpaper_fit: enum { cover, contain } = .cover,
     wallpaper_color: ?[]const u8 = null,
     surface_opacity: ?u8 = null,
+    clock_12h: bool = false,
     font_size: u8 = 16,
     reduced_motion: bool = true,
     high_contrast: bool = false,

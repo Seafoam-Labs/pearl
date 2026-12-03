@@ -812,7 +812,7 @@ const Screen = struct {
         };
         // The date's small glyphs need a tighter, denser halo than the clock
         // or thin strokes like a trailing day number wash out on white.
-        const css = std.fmt.allocPrintSentinel(a, ".pearl-greeter.pearl-clock-light .pearl-lock-clock, .pearl-greeter.pearl-clock-light .pearl-lock-date {{color:{s};}} .pearl-greeter.pearl-clock-shadow .pearl-lock-date {{text-shadow:0 1px 5px alpha(rgb({d} {d} {d}), 0.75);}} .pearl-greeter.pearl-clock-shadow .pearl-lock-clock {{text-shadow:0 2px 10px alpha(rgb({d} {d} {d}), 0.55);}}", .{ self.adapt_text, tint[0], tint[1], tint[2], tint[0], tint[1], tint[2] }, 0) catch return;
+        const css = std.fmt.allocPrintSentinel(a, ".pearl-greeter.pearl-clock-light .pearl-lock-clock, .pearl-greeter.pearl-clock-light .pearl-lock-date {{color:{s};}} .pearl-greeter.pearl-clock-shadow .pearl-lock-date {{text-shadow:0 1px 7px alpha(rgb({d} {d} {d}), 0.75);}} .pearl-greeter.pearl-clock-shadow .pearl-lock-clock {{text-shadow:0 2px 13px alpha(rgb({d} {d} {d}), 0.55);}}", .{ self.adapt_text, tint[0], tint[1], tint[2], tint[0], tint[1], tint[2] }, 0) catch return;
         defer a.free(css);
         self.clock_provider.loadFromString(css);
         if (options.test_hooks) log.info("event=greeter-clock-shadow enabled={} light={}", .{ wanted, light });
@@ -989,7 +989,7 @@ const Screen = struct {
         backdrop.append(date.as(gtk.Widget));
         backdrop.append(clock.as(gtk.Widget));
         overlay.addOverlay(backdrop.as(gtk.Widget));
-        presentation.updateClock(clock, date);
+        presentation.updateClockFormat(clock, date, self.config.clock_12h);
         slot.* = .{ .window = window, .monitor = monitor, .picture = picture, .clock = clock, .date = date, .active = false, .monitor_signal = object.Object.signals.notify.connect(monitor.as(object.Object), *Screen, monitorChanged, self, .{}) };
         if (active) self.attach(&slot.*.?) else layer.setKeyboardMode(window, .none);
         _ = gtk.Window.signals.close_request.connect(window, *Screen, close, self, .{});
@@ -1001,8 +1001,8 @@ const Screen = struct {
     }
     fn tick(data: ?*anyopaque) callconv(.c) c_int {
         const self: *Screen = @ptrCast(@alignCast(data.?));
-        for (self.views) |slot| if (slot) |v| presentation.updateClock(v.clock, v.date);
-        presentation.updateClock(self.clock, self.date);
+        for (self.views) |slot| if (slot) |v| presentation.updateClockFormat(v.clock, v.date, self.config.clock_12h);
+        presentation.updateClockFormat(self.clock, self.date, self.config.clock_12h);
         self.scheduleClock();
         return 0;
     }
@@ -1136,7 +1136,7 @@ pub fn run() !void {
     clockbox.as(gtk.Widget).setValign(.start);
     clockbox.append(date.as(gtk.Widget));
     clockbox.append(clock.as(gtk.Widget));
-    presentation.updateClock(clock, date);
+    presentation.updateClockFormat(clock, date, config.clock_12h);
     const panel = w.card();
     panel.setSpacing(0);
     panel.as(gtk.Widget).addCssClass("pearl-lock-card");
@@ -1295,6 +1295,7 @@ pub fn run() !void {
     self.adapt_tint = palettes.dark.surface;
     self.clock_provider = gtk.CssProvider.new();
     gtk.StyleContext.addProviderForDisplay(display, self.clock_provider.as(gtk.StyleProvider), 601);
+    if (options.test_hooks) log.info("event=greeter-clock-format twelve={}", .{config.clock_12h});
     self.client = .{ .path = std.mem.span(socket), .context = &self, .changed = Screen.changed, .timeout_ms = @as(c_uint, config.auth_timeout_seconds) * 1000 };
     self.client.init();
     self.power = .{ .context = &self, .changed = Screen.powerChanged };

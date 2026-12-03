@@ -18,12 +18,28 @@ pub fn secureEntry(max_characters: c_int) *gtk.Entry {
     return entry;
 }
 pub fn updateClock(clock: *gtk.Label, date: *gtk.Label) void {
+    updateClockFormat(clock, date, false);
+}
+pub fn updateClockFormat(clock: *gtk.Label, date: *gtk.Label, twelve_hour: bool) void {
+    const std = @import("std");
     const now = glib.DateTime.newNowLocal() orelse return;
     defer now.unref();
-    const time = now.format("%H:%M") orelse return;
-    defer glib.free(time);
     const day = now.format("%A, %B %e") orelse return;
     defer glib.free(day);
-    clock.setText(time);
     date.setText(day);
+    if (!twelve_hour) {
+        const time = now.format("%H:%M") orelse return;
+        defer glib.free(time);
+        clock.setText(time);
+        return;
+    }
+    const time = now.format("%-I:%M") orelse return;
+    defer glib.free(time);
+    const meridiem = now.format("%p") orelse return;
+    defer glib.free(meridiem);
+    const escaped = glib.markupEscapeText(meridiem, -1);
+    defer glib.free(escaped);
+    const markup = std.fmt.allocPrintSentinel(std.heap.c_allocator, "{s}<span size=\"40%\"> {s}</span>", .{ time, escaped }, 0) catch return;
+    defer std.heap.c_allocator.free(markup);
+    clock.setMarkup(markup);
 }

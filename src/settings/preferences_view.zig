@@ -108,6 +108,7 @@ pub const View = struct {
     profiles_section: Section = undefined,
     themes_section: Section = undefined,
     login_section: Section = undefined,
+    clock_12h: *gtk.Switch = undefined,
     sync_borders: *gtk.Switch = undefined,
     variant: *gtk.DropDown,
     source: *gtk.DropDown,
@@ -390,6 +391,9 @@ pub const View = struct {
         self.profiles = try @import("profiles_view.zig").View.create(self.profiles_section.body, editor);
         self.login_section = Section.create(host, @import("i18n").dtr("pearl", "Login screen"), @import("i18n").dtr("pearl", "Copy appearance with administrator authentication"));
         self.greeter_sync = try @import("greeter_sync.zig").View.create(self.login_section.body, self, syncPreferences, null);
+        self.clock_12h = gtk.Switch.new();
+        row(self.login_section.body, @import("i18n").dtr("pearl", "12-hour clock"), self.clock_12h.as(gtk.Widget));
+        self.login_section.body.append(w.label(@import("i18n").dtr("pearl", "Show a small AM/PM beside the login screen time"), "pearl-secondary").as(gtk.Widget));
         host.reorderChildAfter(message.as(gtk.Widget), null);
         self.sync_borders = sync_borders;
         _ = object.Object.signals.notify.connect(sync_borders.as(object.Object), *View, selected, self, .{ .detail = "active" });
@@ -408,6 +412,7 @@ pub const View = struct {
         _ = object.Object.signals.notify.connect(self.wallpaper_output.as(object.Object), *View, displaySelected, self, .{ .detail = "selected" });
         _ = gtk.SpinButton.signals.value_changed.connect(font_size, *View, spun, self, .{});
         _ = object.Object.signals.notify.connect(motion.as(object.Object), *View, selected, self, .{ .detail = "active" });
+        _ = object.Object.signals.notify.connect(self.clock_12h.as(object.Object), *View, selected, self, .{ .detail = "active" });
         _ = gtk.Button.signals.clicked.connect(choose, *View, chooseWallpaper, self, .{});
         _ = gtk.Button.signals.clicked.connect(self.slideshow_choose, *View, chooseFolder, self, .{});
         _ = object.Object.signals.notify.connect(self.slideshow_enabled.as(object.Object), *View, selected, self, .{ .detail = "active" });
@@ -598,6 +603,7 @@ pub const View = struct {
         self.fillWallpaper(prefs);
         self.font_size.setValue(@floatFromInt(prefs.font_size));
         self.motion.setActive(@intFromBool(prefs.reduced_motion));
+        self.clock_12h.setActive(@intFromBool(prefs.login.clock_12h));
         self.qt_enabled.setActive(@intFromBool(prefs.qt.enabled));
         self.qt5.setActive(@intFromBool(prefs.qt.targets.qt5));
         self.qt6.setActive(@intFromBool(prefs.qt.targets.qt6));
@@ -719,6 +725,7 @@ pub const View = struct {
         prefs.font_size = @intCast(self.font_size.getValueAsInt());
         prefs.density = @fromBackingInt(@intCast(self.density.getSelected()));
         prefs.reduced_motion = self.motion.getActive() != 0;
+        prefs.login.clock_12h = self.clock_12h.getActive() != 0;
         prefs.qt.enabled = self.qt_enabled.getActive() != 0;
         prefs.qt.targets = .{ .qt5 = self.qt5.getActive() != 0, .qt6 = self.qt6.getActive() != 0 };
         prefs.qt.palette = @fromBackingInt(@intCast(self.qt_palette.getSelected()));

@@ -224,6 +224,7 @@ pub const Preferences = struct {
     reduced_motion: bool = false,
     bar: Bar = .{},
     dock: Dock = .{},
+    login: struct { clock_12h: bool = false } = .{},
     /// Identifier of the shipped layout last applied to `bar` and `dock`, empty
     /// once the user changes any of those settings again. Recording it keeps the
     /// presets picker honest without making a preset authoritative: the values

@@ -255,6 +255,7 @@ const Job = struct {
         // The greeter's frost matches the bar's custom opacity; automatic stays
         // theme-owned on both sides.
         request.surface_opacity = if (prefs.bar.background_opacity.mode == .custom) prefs.bar.background_opacity.percent else null;
+        request.clock_12h = prefs.login.clock_12h;
         if (request.gtk_theme) |name| {
             if (self.gtk_dark) request.gtk_theme = try std.fmt.allocPrint(alloc, "{s}:dark", .{name});
         }

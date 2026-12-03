@@ -54,11 +54,11 @@ def main():
         empty_passwd=session.base/'empty-passwd';empty_passwd.write_text('')
         report['screenshots']=[]
         def key(*keys):session.run(['wtype','-s','120',*keys,'-s','120'])
-        for theme in ('material_dark','material_light','gtk','solid','contain','bright','light-on-dark','contrast','small','stale','fingerprint','fingerprint_cancel','accounts-switch','accounts-other','accounts-empty','accounts-disabled','power'):
+        for theme in ('material_dark','material_light','gtk','solid','contain','bright','light-on-dark','twelve','contrast','small','stale','fingerprint','fingerprint_cancel','accounts-switch','accounts-other','accounts-empty','accounts-disabled','power'):
             accounts_enabled=theme not in ('contrast','accounts-disabled')
             known_accounts=accounts_enabled and theme!='accounts-empty'
             expected_user='another-user' if theme=='accounts-switch' else 'fixture-user'
-            config.write_text(json.dumps({'theme':'material_light' if theme=='light-on-dark' else theme if theme in ('material_dark','material_light','gtk') else 'material_dark','roots':[{'path':str(root),'type':'wayland'}],'default_session':'wayland:pearl.desktop','accounts':accounts_enabled,'password_first':False,'handoff_hold':False,'power':theme=='power','remember_session':theme=='material_light','fingerprint_hint':theme=='fingerprint','font_size':24 if theme=='fingerprint' else 16,'wallpaper':str(bright) if theme=='bright' else str(wallpaper) if theme in ('material_light','contain','light-on-dark') else None,'wallpaper_fit':'contain' if theme=='contain' else 'cover','wallpaper_color':'#123456' if theme in ('solid','contain') else None}))
+            config.write_text(json.dumps({'theme':'material_light' if theme=='light-on-dark' else theme if theme in ('material_dark','material_light','gtk') else 'material_dark','roots':[{'path':str(root),'type':'wayland'}],'default_session':'wayland:pearl.desktop','accounts':accounts_enabled,'password_first':False,'handoff_hold':False,'power':theme=='power','remember_session':theme=='material_light','fingerprint_hint':theme=='fingerprint','font_size':24 if theme=='fingerprint' else 16,'wallpaper':str(bright) if theme=='bright' else str(wallpaper) if theme in ('material_light','contain','light-on-dark') else None,'wallpaper_fit':'contain' if theme=='contain' else 'cover','wallpaper_color':'#123456' if theme in ('solid','contain') else None,'clock_12h':theme=='twelve'}))
             if theme=='small':session.run(['wlr-randr','--output',primary,'--scale','2'])
             server=socket.socket(socket.AF_UNIX);path=str(session.base/f'greetd-{theme}.sock');server.bind(path);server.listen();server.settimeout(args.idle_seconds+30)
             errors=[];requests=[];info_ack=threading.Event();allow_success=threading.Event();scan_ready=threading.Event();continue_scan=threading.Event()
@@ -109,6 +109,8 @@ def main():
                 wait_for(lambda:any('event=greeter-clock-shadow enabled='+expected in line for line in child.lines))
             if theme=='light-on-dark':
                 wait_for(lambda:any('event=greeter-clock-shadow enabled=false light=true' in line for line in child.lines))
+            if theme=='twelve':
+                wait_for(lambda:any('event=greeter-clock-format twelve=true' in line for line in child.lines))
             if known_accounts:
                 child.expect('event=greeter-account count=2 selected=0 manual=false')
                 if theme in ('accounts-switch','accounts-other'):
