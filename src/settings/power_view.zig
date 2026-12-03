@@ -15,7 +15,10 @@ const a = std.heap.c_allocator;
 const Connection = struct { obj: *object.Object, id: c_ulong };
 pub const Control = struct { id: []const u8, widget: *gtk.Widget };
 const Binding = struct { view: *View, index: usize };
-const Action = struct { view: *View, button: *gtk.Button, id: []const u8, spec: ?ui.Control = null };
+const Action = struct { view: *View, button: *gtk.Button, id: []const u8, spec: ?ui.Control = null, caption: ?*gtk.Label = null };
+fn setCaption(action: *Action, text: [*:0]const u8) void {
+    if (action.caption) |caption| caption.setText(text) else action.button.setLabel(text);
+}
 const durations = [_]u32{ 0, 60, 300, 600, 900, 1800, 3600 };
 
 pub const View = struct {
@@ -223,21 +226,30 @@ pub const View = struct {
         // Natural-width row: hidden confirmation buttons collapse instead of
         // leaving stretched empty cells like the homogeneous flow did.
         const action_flow = w.row(8);
+        const tiles = w.flow(3);
+        tiles.setColumnSpacing(8);
+        tiles.setRowSpacing(8);
+        tiles.as(gtk.Widget).setHalign(.start);
         const more = gtk.MenuButton.new();
-        more.setLabel(@import("i18n").dtr("pearl", "More"));
+        more.as(gtk.Widget).setHexpand(0);
+        more.setChild(w.sessionContent("pearl-power-symbolic", @import("i18n").dtr("pearl", "More")).box.as(gtk.Widget));
+        if (more.as(gtk.Widget).getFirstChild()) |inner| inner.addCssClass("settings-session-tile");
         const popover = gtk.Popover.new();
         const menu = w.column(6);
         popover.setChild(menu.as(gtk.Widget));
         more.setPopover(popover);
         self.action_popover = popover;
         for ([_][]const u8{ "lock", "suspend", "hibernate", "logout", "inhibit", "shutdown", "reboot", "confirm", "cancel", "power-cancel", "power-confirm" }, 0..) |id, i| {
-            const button = w.wrappingButton("");
-            self.actions[i] = .{ .view = self, .button = button, .id = id };
-            if (i < 2 or i >= 7) action_flow.append(button.as(gtk.Widget)) else menu.append(button.as(gtk.Widget));
+            const tile: ?w.SessionTile = if (i == 0) w.sessionTile("pearl-system-lock-screen-symbolic", "") else if (i == 1) w.sessionTile("pearl-sleep-symbolic", "") else null;
+            const button = if (tile) |t| t.button else w.wrappingButton("");
+            if (tile != null) button.as(gtk.Widget).setHexpand(0);
+            self.actions[i] = .{ .view = self, .button = button, .id = id, .caption = if (tile) |t| t.caption else null };
+            if (i < 2) tiles.insert(button.as(gtk.Widget), -1) else if (i >= 7) action_flow.append(button.as(gtk.Widget)) else menu.append(button.as(gtk.Widget));
             try self.remember(button, gtk.Button.signals.clicked.connect(button, *Action, actionClicked, &self.actions[i], .{}));
             try self.control(([_][]const u8{ "session/lock", "session/suspend", "session/hibernate", "session/logout", "session/inhibit", "session/shutdown", "session/reboot", "session/confirm", "session/cancel", "session/power-cancel", "session/power-confirm" })[i], button.as(gtk.Widget));
         }
-        action_flow.append(more.as(gtk.Widget));
+        tiles.insert(more.as(gtk.Widget), -1);
+        actions.append(tiles.as(gtk.Widget));
         actions.append(action_flow.as(gtk.Widget));
         actions.append(action_detail.as(gtk.Widget));
         try self.control("session/more", more.as(gtk.Widget));
@@ -355,7 +367,7 @@ pub const View = struct {
                 const params = alloc.dupe(u8, spec.params) catch continue;
                 action.spec = spec;
                 action.spec.?.params = params;
-                action.button.setLabel(alloc.dupeSentinel(u8, self.actionLabel(spec), 0) catch "");
+                setCaption(action, alloc.dupeSentinel(u8, self.actionLabel(spec), 0) catch "");
                 action.button.as(gtk.Widget).setVisible(1);
                 action.button.as(gtk.Widget).setSensitive(@intFromBool(spec.enabled));
                 if (spec.op == .@"power.action") {
@@ -372,6 +384,10 @@ pub const View = struct {
                 break;
             };
         };
+        for (self.actions[0..2]) |action| action.button.as(gtk.Widget).getParent().?.setVisible(action.button.as(gtk.Widget).getVisible());
+        var pending = false;
+        for (self.actions[7..]) |action| pending = pending or action.button.as(gtk.Widget).getVisible() != 0;
+        self.actions[7].button.as(gtk.Widget).getParent().?.setVisible(@intFromBool(pending));
         const message = if (s.saving) @import("i18n").dtr("pearl", "Saving power settings…") else if (s.error_message.len > 0) s.error_message else if (!s.available) @import("i18n").dtr("pearl", "Battery service unavailable") else "";
         self.status.setText(alloc.dupeSentinel(u8, message, 0) catch "");
         self.status.as(gtk.Widget).setVisible(@intFromBool(message.len > 0));

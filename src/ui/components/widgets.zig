@@ -45,6 +45,27 @@ pub fn wrappingButton(text: [*:0]const u8) *gtk.Button {
     caption.setWrapMode(.word_char);
     return button;
 }
+pub const SessionTile = struct { button: *gtk.Button, caption: *gtk.Label };
+pub const SessionContent = struct { box: *gtk.Box, caption: *gtk.Label };
+pub fn sessionContent(icon_name: [*:0]const u8, text: [*:0]const u8) SessionContent {
+    const content = column(8);
+    content.as(gtk.Widget).setHalign(.center);
+    content.as(gtk.Widget).setValign(.center);
+    const image = icon(icon_name);
+    image.setPixelSize(22);
+    content.append(image.as(gtk.Widget));
+    const caption = label(text, null);
+    caption.setXalign(0.5);
+    content.append(caption.as(gtk.Widget));
+    return .{ .box = content, .caption = caption };
+}
+pub fn sessionTile(icon_name: [*:0]const u8, text: [*:0]const u8) SessionTile {
+    const button = gtk.Button.new();
+    const content = sessionContent(icon_name, text);
+    button.setChild(content.box.as(gtk.Widget));
+    button.as(gtk.Widget).addCssClass("settings-session-tile");
+    return .{ .button = button, .caption = content.caption };
+}
 pub fn name(widget: *gtk.Widget, text: [*:0]const u8) void {
     widget.as(gtk.Accessible).updateProperty(.label, text, @as(c_int, -1));
 }

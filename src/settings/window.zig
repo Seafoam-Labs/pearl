@@ -33,6 +33,9 @@ pub const Window = struct {
     popup_scroll: *gtk.ScrolledWindow,
     heading: *gtk.Label,
     heading_anchor: *gtk.Widget,
+    heading_slot: *gtk.Widget,
+    toolbar_row: *gtk.Widget,
+    header_controls: *gtk.Widget,
     aqueous_section: usize = 0,
     pending_aqueous_selection: ?@import("editor.zig").Selection = null,
     subtitle: *gtk.Label,
@@ -185,6 +188,7 @@ pub const Window = struct {
         page_header.as(gtk.Widget).setFocusable(1);
         const subtitle = w.label("", "pearl-secondary");
         const heading_row = w.row(16);
+        heading_row.as(gtk.Widget).addCssClass("settings-heading-row");
         const display_count = w.label("", "pearl-secondary");
         display_count.as(gtk.Widget).setHexpand(0);
         display_count.as(gtk.Widget).setHalign(.end);
@@ -193,13 +197,28 @@ pub const Window = struct {
         display_count.setMaxWidthChars(22);
         heading_row.append(heading.as(gtk.Widget));
         heading_row.append(display_count.as(gtk.Widget));
-        page_header.append(heading_row.as(gtk.Widget));
+        const heading_slot = besideControls(heading_row.as(gtk.Widget));
+        page_header.append(heading_slot);
         page_header.append(subtitle.as(gtk.Widget));
         const saved_button = w.wrappingButton(@import("i18n").dtr("pearl", "View saved JSON"));
         saved_button.as(gtk.Widget).setHalign(.start);
         saved_button.as(gtk.Widget).setVisible(0);
         page_header.append(saved_button.as(gtk.Widget));
-        main.append(page_header.as(gtk.Widget));
+        // The header doubles as the drag area the hidden toolbar provided.
+        const header_controls = gtk.WindowControls.new(.end);
+        header_controls.setDecorationLayout("menu:minimize,maximize,close");
+        const header_controls_box = w.row(0);
+        header_controls_box.as(gtk.Widget).addCssClass("settings-toolbar");
+        header_controls_box.as(gtk.Widget).setHalign(.end);
+        header_controls_box.as(gtk.Widget).setValign(.start);
+        header_controls_box.append(header_controls.as(gtk.Widget));
+        header_controls_box.as(gtk.Widget).setVisible(0);
+        const header_overlay = gtk.Overlay.new();
+        header_overlay.setChild(page_header.as(gtk.Widget));
+        header_overlay.addOverlay(header_controls_box.as(gtk.Widget));
+        const header_handle = gtk.WindowHandle.new();
+        header_handle.setChild(header_overlay.as(gtk.Widget));
+        main.append(header_handle.as(gtk.Widget));
         const status_box = w.row(12);
         status_box.as(gtk.Widget).addCssClass("settings-status");
         const status = w.label("", "pearl-secondary");
@@ -263,7 +282,7 @@ pub const Window = struct {
             monitor.getGeometry(&rect);
             win.setDefaultSize(@min(1040, @max(240, rect.f_width - 32)), @min(760, @max(200, rect.f_height - 64)));
         }
-        self.* = .{ .aqueous = aqueous, .aqueous_footer = aqueous_footer, .review_button = review_button, .window = win, .root = root, .sidebar = sidebar, .narrow_brand = narrow_brand, .sections = sections, .popover = popover, .popup_scroll = popup_scroll, .heading = heading, .heading_anchor = page_header.as(gtk.Widget), .subtitle = subtitle, .stack = stack, .footer = footer, .footer_text = footer_text, .save = save, .discard = discard, .merge_button = merge_button, .actions = actions, .draft_badge = draft_badge, .editor = editor, .saved_button = saved_button, .retry_button = retry_button, .status = status, .display_count = display_count, .arena = .init(a), .results_arena = .init(a), .context = context, .retry = retry, .close = close, .fixture = fixture, .narrow = true, .css = gtk.CssProvider.new(), .native_css = gtk.CssProvider.new(), .font_css = gtk.CssProvider.new() };
+        self.* = .{ .aqueous = aqueous, .aqueous_footer = aqueous_footer, .review_button = review_button, .window = win, .root = root, .sidebar = sidebar, .narrow_brand = narrow_brand, .sections = sections, .popover = popover, .popup_scroll = popup_scroll, .heading = heading, .heading_anchor = page_header.as(gtk.Widget), .heading_slot = heading_slot, .toolbar_row = toolbar_handle.as(gtk.Widget), .header_controls = header_controls_box.as(gtk.Widget), .subtitle = subtitle, .stack = stack, .footer = footer, .footer_text = footer_text, .save = save, .discard = discard, .merge_button = merge_button, .actions = actions, .draft_badge = draft_badge, .editor = editor, .saved_button = saved_button, .retry_button = retry_button, .status = status, .display_count = display_count, .arena = .init(a), .results_arena = .init(a), .context = context, .retry = retry, .close = close, .fixture = fixture, .narrow = true, .css = gtk.CssProvider.new(), .native_css = gtk.CssProvider.new(), .font_css = gtk.CssProvider.new() };
         errdefer self.destroy();
         sidebar_scroll.setChild(self.navigationShell(0).as(gtk.Widget));
         popup_scroll.setChild(self.navigationShell(1).as(gtk.Widget));
@@ -1074,6 +1093,7 @@ pub const Window = struct {
         // The About body opens with the distribution identity card; a second
         // "About" heading above it would only duplicate it.
         self.heading_anchor.setVisible(@intFromBool(target.page != .about));
+        self.placeControls();
         self.stack.setVisibleChildName(target.page.id());
         if (target.page == .defaults) if (self.default_apps_view) |view| view.update();
         self.popover.popdown();
@@ -1516,6 +1536,13 @@ pub const Window = struct {
     fn resized(_: *gdk.Surface, _: c_int, _: c_int, self: *Window) callconv(.c) void {
         if (self.resize_id == 0) self.resize_id = glib.idleAdd(reflow, self);
     }
+    fn placeControls(self: *Window) void {
+        const beside = !self.narrow and self.heading_anchor.getVisible() != 0;
+        self.toolbar_row.setVisible(@intFromBool(!beside));
+        self.header_controls.setVisible(@intFromBool(beside));
+        if (beside) self.heading_slot.addCssClass("settings-heading-beside") else self.heading_slot.removeCssClass("settings-heading-beside");
+        self.heading_slot.queueResize();
+    }
     fn reflow(context: ?*anyopaque) callconv(.c) c_int {
         const self: *Window = @ptrCast(@alignCast(context.?));
         self.resize_id = 0;
@@ -1526,6 +1553,7 @@ pub const Window = struct {
         self.sections.as(gtk.Widget).setVisible(@intFromBool(narrow));
         if (!narrow and self.narrow) self.popover.popdown();
         self.narrow = narrow;
+        self.placeControls();
         self.popup_scroll.as(gtk.Widget).setSizeRequest(@min(280, @max(160, width - 60)), @max(80, @min(560, self.window.as(gtk.Widget).getHeight() - 120)));
         if (narrow) self.window.as(gtk.Widget).addCssClass("settings-narrow") else self.window.as(gtk.Widget).removeCssClass("settings-narrow");
         self.footer.as(gtk.Orientable).setOrientation(if (narrow or self.font_size > 18 or self.target.page == .notifications or self.target.page == .aqueous or self.target.page == .advanced or self.aqueous.phase != 0) .vertical else .horizontal);
@@ -1870,6 +1898,44 @@ pub const Window = struct {
         return std.json.Stringify.valueAlloc(alloc, .{ .plugins = plugins_state, .assistant_state = if (self.assistant_view) |view| view.diagnostic() else null, .window_rules = if (self.aqueous_view) |view| if (view.rules_view) |rules| try rules.diagnostic(alloc) else null else null, .notification_filters = if (self.notification_filters) |view| try view.diagnostic(alloc) else null, .launcher_icon_picker = if (self.preference_pages[0]) |view| if (view.bar) |bar| bar.picker != null else false else false, .bar_groups = bar_groups, .links = links, .shortcuts = shortcut_bounds, .controls = controls.items, .editor = editor_state, .theme_busy = self.editor.theme_busy, .theme_status = if (self.preferences_view) |view| std.mem.span(view.themes.status.getText()) else "", .service_prompt = if (self.live_pages[@backingInt(self.target.page)]) |view| view.prompt != null else false, .aqueous = .{ .online = self.aqueous.online, .ready = self.aqueous.ready, .recovery = self.aqueous.recovery, .dirty = self.aqueous.dirty, .version = self.aqueous.version, .revision = self.aqueous.server_revision, .backend_version = self.aqueous.server_version, .mode = self.aqueous.mode, .phase = self.aqueous.phase, .busy = self.aqueous.job != null, .receipt_pending = self.aqueous.pending_receipt, .recording = self.aqueous.recording, .shared_focus = if (self.aqueous_view) |view| view.sharedFocus() else "", .shared_review = if (self.aqueous_view) |view| view.shared_dialog != null else false, .display_changes = if (self.aqueous_view) |view| view.display_changes else 0, .display_blocked = if (self.aqueous_view) |view| view.display_blocked else false, .fields = if (self.aqueous_view) |view| view.editors.items.len else 0, .err = if (self.aqueous.err) |err| @errorName(err) else null, .detail = std.mem.sliceTo(&self.aqueous.detail, 0) }, .greeter_sync_status = if (self.preferences_view) |view| std.mem.span(view.greeter_sync.status.getText()) else "", .footer_text = std.mem.span(self.footer_text.getText()), .widget_focus = @import("../desktop/aqueous_settings.zig").ViewFor(@import("aqueous_editor.zig").Editor).focusName(self.window), .focus = focus_name, .active = self.window.isActive() != 0, .key_events = self.key_events, .header_bounds = self.bounds(if (self.heading_anchor.getVisible() != 0) self.heading.as(gtk.Widget) else self.stack.as(gtk.Widget)), .footer_bounds = self.bounds(self.footer.as(gtk.Widget)), .body_bounds = self.bounds(page.scroll.as(gtk.Widget)), .retry_bounds = self.bounds(self.retry_button.as(gtk.Widget)), .navigation_bounds = self.bounds(self.nav_scrolls[if (self.narrow) @as(usize, 1) else 0].as(gtk.Widget)), .sections_bounds = self.bounds(self.sections.as(gtk.Widget)), .nav_search = std.mem.sliceTo(&self.nav_search, 0), .search_results = search_results.items, .search_bounds = self.bounds(search_entry), .search_focused = focus == search_entry or (focus != null and focus.?.isAncestor(search_entry) != 0), .pid = std.os.linux.getpid(), .page = self.target.page, .section = self.target.section, .connected = self.connected, .fixture = self.fixture, .narrow = self.narrow, .width = self.window.as(gtk.Widget).getWidth(), .height = self.window.as(gtk.Widget).getHeight(), .visible = self.window.as(gtk.Widget).getVisible() != 0, .scroll = page.scroll.getVadjustment().getValue(), .heading = std.mem.span(self.heading.getText()), .status = std.mem.span(self.status.getText()), .style = self.style_mode, .appearance_updates = self.appearance_updates, .activation_contexts = self.activation_contexts, .sections_open = self.popover.as(gtk.Widget).getVisible() != 0 }, .{});
     }
 };
+/// Keeps the heading clear of the window controls without raising the window's minimum width.
+fn besideControls(child: *gtk.Widget) *gtk.Widget {
+    const Layout = struct {
+        fn trailing(host: *gtk.Widget) c_int {
+            return if (host.hasCssClass("settings-heading-beside") != 0) 112 else 0;
+        }
+        fn width(host: *gtk.Widget, inner: *gtk.Widget, available: c_int) c_int {
+            var minimum: c_int = 0;
+            inner.measure(.horizontal, -1, &minimum, null, null, null);
+            return @max(minimum, available - trailing(host));
+        }
+        fn mode(_: *gtk.Widget) callconv(.c) gtk.SizeRequestMode {
+            return .height_for_width;
+        }
+        fn measure(host: *gtk.Widget, orientation: gtk.Orientation, for_size: c_int, minimum: *c_int, natural: *c_int, minimum_baseline: *c_int, natural_baseline: *c_int) callconv(.c) void {
+            minimum.* = 0;
+            natural.* = 0;
+            minimum_baseline.* = -1;
+            natural_baseline.* = -1;
+            const inner = host.getFirstChild() orelse return;
+            if (inner.getVisible() == 0) return;
+            if (orientation == .horizontal) {
+                inner.measure(.horizontal, for_size, minimum, natural, null, null);
+                natural.* += trailing(host);
+            } else inner.measure(.vertical, if (for_size >= 0) width(host, inner, for_size) else -1, minimum, natural, null, null);
+        }
+        fn allocate(host: *gtk.Widget, available: c_int, height: c_int, baseline: c_int) callconv(.c) void {
+            const inner = host.getFirstChild() orelse return;
+            if (inner.getVisible() == 0) return;
+            const area: gtk.Allocation = .{ .f_x = 0, .f_y = 0, .f_width = width(host, inner, available), .f_height = height };
+            inner.sizeAllocate(&area, baseline);
+        }
+    };
+    const host = w.column(0);
+    host.as(gtk.Widget).setLayoutManager(gtk.CustomLayout.new(Layout.mode, Layout.measure, Layout.allocate).as(gtk.LayoutManager));
+    host.append(child);
+    return host.as(gtk.Widget);
+}
 fn schedulerChanged(context: *anyopaque) void {
     const self: *Window = @ptrCast(@alignCast(context));
     if (self.scheduler_view) |view| view.update();

@@ -389,7 +389,7 @@ pub fn ViewFor(comptime ClientType: type) type {
             }
             w.name(editor.widget, title);
             try self.editors.append(alloc, editor);
-            const tiles = std.mem.eql(u8, m.str(m.get(field, "id")), "layout.default") and editor.widget.getParent() == null and object.ext.cast(gtk.FlowBox, editor.widget) != null;
+            const tiles = std.mem.eql(u8, m.str(m.get(field, "id")), "layout.default") and editor.widget.getParent() == null and editor.widget.hasCssClass("settings-layout-choices") != 0;
             if (std.mem.eql(u8, category, "keybinds") and std.mem.eql(u8, kind, "string_list")) {
                 const inputs = w.row(8);
                 editor.widget.setHexpand(0);

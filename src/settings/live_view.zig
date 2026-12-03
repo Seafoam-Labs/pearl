@@ -38,6 +38,8 @@ pub const View = struct {
     prompt_message: ?*gtk.Label = null,
     next_offset: ?u64 = null,
     offset: u64 = 0,
+    /// Output shown by the workspace layout card when there are several.
+    layout_output: @import("../services/policy.zig").Text(128) = .{},
     pub fn create(host: *gtk.Box, window: *gtk.Window, editor: *Editor, route: nav.Route, context: *anyopaque, invalidate: *const fn (*anyopaque, nav.Route) void) !*View {
         const self = try a.create(View);
         self.* = .{ .editor = editor, .route = route, .window = window, .host = host, .context = context, .invalidate = invalidate, .arena = .init(a) };
@@ -166,7 +168,21 @@ pub const View = struct {
             if (self.header_host != null and page.notification_header != null and std.mem.eql(u8, row.id, "notifications")) continue;
             shown_rows.append(arena, row) catch return;
         }
+        var layout_rows: std.ArrayList(ui.Row) = .empty;
+        for (shown_rows.items) |row| if (isLayoutRow(row)) layout_rows.append(arena, row) catch return;
+        var layout_shown = false;
         for (shown_rows.items) |row| {
+            // Session and workspace layout rows get dedicated cards; they bind
+            // the same controls as the generic card below.
+            if (std.mem.eql(u8, row.id, "session")) {
+                self.sessionCard(arena, row) catch {};
+                continue;
+            }
+            if (isLayoutRow(row)) {
+                if (!layout_shown) self.layoutCard(arena, layout_rows.items) catch {};
+                layout_shown = true;
+                continue;
+            }
             const card = w.column(4);
             card.as(gtk.Widget).addCssClass("settings-card");
             card.as(gtk.Widget).addCssClass("settings-live-card");
@@ -237,6 +253,288 @@ pub const View = struct {
                 break;
             }
         };
+    }
+    /// Keeps the generic card's "<row>: <label>" accessible name for tests and assistive technology.
+    fn bindButton(self: *View, arena: std.mem.Allocator, row: ui.Row, spec: ui.Control, button: *gtk.Button) void {
+        const label = w.readable(arena, spec.label);
+        w.name(button.as(gtk.Widget), arena.dupeSentinel(u8, std.fmt.allocPrint(arena, "{s}: {s}", .{ row.title, label }) catch return, 0) catch return);
+        button.as(gtk.Widget).setSensitive(@intFromBool(spec.enabled));
+        const binding = arena.create(Binding) catch return;
+        binding.* = .{ .view = self, .spec = spec, .widget = button.as(gtk.Widget), .id = std.fmt.allocPrint(arena, "{s}/{s}", .{ row.id, spec.id }) catch return, .signal = 0 };
+        binding.signal = gtk.Button.signals.clicked.connect(button, *Binding, clicked, binding, .{});
+        self.bindings.append(a, binding) catch object.signalHandlerDisconnect(button.as(object.Object), binding.signal);
+    }
+    fn sessionCard(self: *View, arena: std.mem.Allocator, row: ui.Row) !void {
+        const i18n = @import("i18n");
+        const card = w.column(0);
+        // Not a settings-card: its control fills would override this card's own.
+        card.as(gtk.Widget).addCssClass("settings-session-card");
+        card.append(w.label(try arena.dupeSentinel(u8, row.title, 0), "pearl-card-title").as(gtk.Widget));
+        card.append(w.label(i18n.dtr("pearl", "Lock the screen, sleep, or end this session."), "pearl-secondary").as(gtk.Widget));
+        if (row.detail.len > 0) card.append(w.label(try arena.dupeSentinel(u8, row.detail, 0), "settings-notice").as(gtk.Widget));
+        const body = w.flow(2);
+        body.setColumnSpacing(28);
+        body.setRowSpacing(4);
+        body.as(gtk.Widget).addCssClass("settings-session-body");
+        const quick = w.flow(3);
+        quick.setColumnSpacing(10);
+        quick.setRowSpacing(10);
+        const ends = w.flow(3);
+        ends.setColumnSpacing(10);
+        ends.setRowSpacing(10);
+        var idle: ?ui.Control = null;
+        var power_confirm: ?ui.Control = null;
+        var session_confirm: ?ui.Control = null;
+        var session_cancel: ?ui.Control = null;
+        var power_cancel: ?ui.Control = null;
+        for (row.controls) |spec| {
+            const id = spec.id;
+            if (std.mem.eql(u8, id, "inhibit") or std.mem.eql(u8, id, "uninhibit")) {
+                idle = spec;
+            } else if (std.mem.eql(u8, id, "confirm")) {
+                session_confirm = spec;
+            } else if (std.mem.eql(u8, id, "cancel")) {
+                session_cancel = spec;
+            } else if (std.mem.eql(u8, id, "power-cancel")) {
+                power_cancel = spec;
+            } else if (std.mem.eql(u8, id, "lock") or std.mem.eql(u8, id, "suspend") or std.mem.eql(u8, id, "hibernate")) {
+                const tile = if (std.mem.eql(u8, id, "lock"))
+                    w.sessionTile("pearl-system-lock-screen-symbolic", i18n.dtr("pearl", "Lock")).button
+                else if (std.mem.eql(u8, id, "suspend"))
+                    w.sessionTile("pearl-sleep-symbolic", i18n.dtr("pearl", "Suspend")).button
+                else
+                    w.sessionTile("pearl-weather-snow-symbolic", i18n.dtr("pearl", "Hibernate")).button;
+                self.bindButton(arena, row, spec, tile);
+                quick.insert(tile.as(gtk.Widget), -1);
+            } else {
+                // A pending shutdown or restart arrives as the same control
+                // carrying a confirmation serial.
+                if (spec.op == .@"power.action") {
+                    const parsed = std.json.parseFromSliceLeaky(struct { confirmation: ?std.json.Value = null, cancel: bool = false }, arena, spec.params, .{ .ignore_unknown_fields = true }) catch null;
+                    if (parsed) |p| if (p.confirmation != null and !p.cancel) {
+                        power_confirm = spec;
+                        continue;
+                    };
+                }
+                const tile = if (std.mem.eql(u8, id, "logout"))
+                    w.sessionTile("pearl-system-log-out-symbolic", i18n.dtr("pearl", "Log out…")).button
+                else if (std.mem.eql(u8, id, "reboot"))
+                    w.sessionTile("pearl-system-reboot-symbolic", i18n.dtr("pearl", "Restart…")).button
+                else if (std.mem.eql(u8, id, "shutdown"))
+                    w.sessionTile("pearl-system-shutdown-symbolic", i18n.dtr("pearl", "Power off…")).button
+                else
+                    w.sessionTile("pearl-system-log-out-symbolic", w.readable(arena, spec.label)).button;
+                tile.as(gtk.Widget).addCssClass("settings-session-end");
+                if (!std.mem.eql(u8, id, "logout")) tile.as(gtk.Widget).addCssClass("settings-danger");
+                self.bindButton(arena, row, spec, tile);
+                ends.insert(tile.as(gtk.Widget), -1);
+            }
+        }
+        const safe = w.column(0);
+        safe.append(w.label(i18n.dtr("pearl", "Lock and sleep"), "settings-layout-group").as(gtk.Widget));
+        safe.append(quick.as(gtk.Widget));
+        body.insert(safe.as(gtk.Widget), -1);
+        if (power_confirm != null or session_confirm != null) {
+            // Keep the group caption, so the strip lines up with the tiles.
+            const group = w.column(0);
+            group.append(w.label(i18n.dtr("pearl", "End this session"), "settings-layout-group").as(gtk.Widget));
+            // Power and session confirmations can be pending together.
+            const strips = w.column(8);
+            group.append(strips.as(gtk.Widget));
+            ends.as(gtk.Widget).setVisible(0);
+            group.append(ends.as(gtk.Widget));
+            const pending = [_]struct { spec: ?ui.Control, cancel: ?ui.Control, power: bool }{
+                .{ .spec = power_confirm, .cancel = power_cancel, .power = true },
+                .{ .spec = session_confirm, .cancel = session_cancel, .power = false },
+            };
+            for (pending) |item| {
+                const spec = item.spec orelse continue;
+                const reboot = item.power and std.mem.eql(u8, spec.id, "reboot");
+                const confirm = w.row(10);
+                confirm.as(gtk.Widget).addCssClass("settings-session-confirm");
+                const message = if (reboot)
+                    i18n.dtr("pearl", "Restart this computer? Unsaved work in open apps may be lost.")
+                else if (item.power)
+                    i18n.dtr("pearl", "Power off this computer? Unsaved work in open apps may be lost.")
+                else
+                    i18n.dtr("pearl", "Confirm the session action. The request expires after 20 seconds.");
+                const text = w.label(message, null);
+                text.setWrap(1);
+                text.as(gtk.Widget).setHexpand(1);
+                confirm.append(text.as(gtk.Widget));
+                if (item.cancel) |c| {
+                    const button = gtk.Button.newWithLabel(i18n.dtr("pearl", "Cancel"));
+                    self.bindButton(arena, row, c, button);
+                    button.as(gtk.Widget).setValign(.center);
+                    confirm.append(button.as(gtk.Widget));
+                }
+                const go = gtk.Button.newWithLabel(if (reboot) i18n.dtr("pearl", "Restart") else if (item.power) i18n.dtr("pearl", "Power off") else i18n.dtr("pearl", "Confirm"));
+                go.as(gtk.Widget).addCssClass("settings-session-go");
+                go.as(gtk.Widget).setValign(.center);
+                self.bindButton(arena, row, spec, go);
+                confirm.append(go.as(gtk.Widget));
+                strips.append(confirm.as(gtk.Widget));
+            }
+            body.insert(group.as(gtk.Widget), -1);
+        } else {
+            const group = w.column(0);
+            group.as(gtk.Widget).addCssClass("settings-session-ends");
+            group.append(w.label(i18n.dtr("pearl", "End this session"), "settings-layout-group").as(gtk.Widget));
+            group.append(ends.as(gtk.Widget));
+            body.insert(group.as(gtk.Widget), -1);
+        }
+        card.append(body.as(gtk.Widget));
+        if (idle) |spec| {
+            const line = w.row(14);
+            line.as(gtk.Widget).addCssClass("settings-session-awake");
+            const text = w.column(2);
+            text.as(gtk.Widget).setHexpand(1);
+            text.append(w.label(i18n.dtr("pearl", "Keep awake"), "settings-row-title").as(gtk.Widget));
+            text.append(w.label(i18n.dtr("pearl", "Pause automatic dimming, locking and sleep until you turn this off."), "pearl-secondary").as(gtk.Widget));
+            line.append(text.as(gtk.Widget));
+            const toggle = gtk.Switch.new();
+            toggle.as(gtk.Widget).setValign(.center);
+            // Set the state before connecting, so building never sends it.
+            toggle.setActive(@intFromBool(std.mem.eql(u8, spec.id, "uninhibit")));
+            w.name(toggle.as(gtk.Widget), try arena.dupeSentinel(u8, try std.fmt.allocPrint(arena, "{s}: {s}", .{ row.title, w.readable(arena, spec.label) }), 0));
+            toggle.as(gtk.Widget).setSensitive(@intFromBool(spec.enabled));
+            const binding = try arena.create(Binding);
+            // One id for both states keeps focus on the switch across refills.
+            binding.* = .{ .view = self, .spec = spec, .widget = toggle.as(gtk.Widget), .id = try std.fmt.allocPrint(arena, "{s}/idle", .{row.id}), .signal = 0 };
+            binding.signal = object.Object.signals.notify.connect(toggle.as(object.Object), *Binding, switched, binding, .{ .detail = "active" });
+            self.bindings.append(a, binding) catch object.signalHandlerDisconnect(toggle.as(object.Object), binding.signal);
+            line.append(toggle.as(gtk.Widget));
+            card.append(line.as(gtk.Widget));
+        }
+        self.host.append(card.as(gtk.Widget));
+    }
+    fn switched(_: *object.Object, _: *object.ParamSpec, binding: *Binding) callconv(.c) void {
+        issue(binding);
+    }
+    fn isLayoutRow(row: ui.Row) bool {
+        for (row.controls) |spec| if (spec.op == .@"layout.set") return true;
+        return false;
+    }
+    fn layoutCard(self: *View, arena: std.mem.Allocator, rows: []const ui.Row) !void {
+        const i18n = @import("i18n");
+        const card = w.column(0);
+        // Not a settings-card: its control fills would override this card's own.
+        card.as(gtk.Widget).addCssClass("settings-layout-card");
+        const head = w.row(12);
+        const title = w.label(i18n.dtr("pearl", "Workspace layout"), "pearl-card-title");
+        title.as(gtk.Widget).setHexpand(1);
+        head.append(title.as(gtk.Widget));
+        const stack = gtk.Stack.new();
+        stack.setVhomogeneous(0);
+        stack.setTransitionType(.none);
+        var shown: usize = 0;
+        for (rows, 0..) |row, i| if (std.mem.eql(u8, outputName(row), self.layout_output.slice())) {
+            shown = i;
+        };
+        const outputs = w.row(2);
+        outputs.as(gtk.Widget).addCssClass("settings-layout-outputs");
+        outputs.as(gtk.Widget).setVisible(@intFromBool(rows.len > 1));
+        var first: ?*gtk.ToggleButton = null;
+        const refreshes = w.row(0);
+        for (rows, 0..) |row, i| {
+            const name = try arena.dupeSentinel(u8, outputName(row), 0);
+            const page = w.column(0);
+            var current: ?[]const u8 = null;
+            for (row.controls) |spec| if (spec.op == .@"layout.set" and std.mem.eql(u8, spec.label, row.detail)) {
+                current = spec.label;
+            };
+            // Without a reading the backend explains the card in its detail;
+            // anything else (an error) is worth showing.
+            if (current == null and row.detail.len > 0 and !std.mem.startsWith(u8, row.detail, "Choose a layout")) page.append(w.label(try arena.dupeSentinel(u8, row.detail, 0), "settings-notice").as(gtk.Widget));
+            var placed = std.ArrayList([]const u8).empty;
+            var pairs: ?*gtk.FlowBox = null;
+            for (@import("../ui/components/layout_diagram.zig").groups) |group| {
+                const gallery = @import("../ui/components/layout_diagram.zig").gallery();
+                var count: usize = 0;
+                for (group.names) |layout_name| for (row.controls) |spec| if (spec.op == .@"layout.set" and std.mem.eql(u8, spec.label, layout_name)) {
+                    gallery.insert((try self.layoutOption(arena, row, spec, current)).as(gtk.Widget), -1);
+                    try placed.append(arena, spec.label);
+                    count += 1;
+                };
+                if (count == 0) continue;
+                const section = w.column(0);
+                section.append(w.label(i18n.tr(group.title), "settings-layout-group").as(gtk.Widget));
+                section.append(gallery.as(gtk.Widget));
+                if (count > 3) {
+                    page.append(section.as(gtk.Widget));
+                    continue;
+                }
+                gallery.setMaxChildrenPerLine(@intCast(count));
+                if (pairs == null) {
+                    pairs = w.flow(2);
+                    pairs.?.setColumnSpacing(24);
+                    pairs.?.setRowSpacing(0);
+                    pairs.?.as(gtk.Widget).addCssClass("settings-layout-pairs");
+                    page.append(pairs.?.as(gtk.Widget));
+                }
+                pairs.?.insert(section.as(gtk.Widget), -1);
+            }
+            const others = @import("../ui/components/layout_diagram.zig").gallery();
+            var extra = false;
+            for (row.controls) |spec| if (spec.op == .@"layout.set") {
+                for (placed.items) |known| {
+                    if (std.mem.eql(u8, known, spec.label)) break;
+                } else {
+                    others.insert((try self.layoutOption(arena, row, spec, current)).as(gtk.Widget), -1);
+                    extra = true;
+                }
+            };
+            if (extra) page.append(others.as(gtk.Widget));
+            _ = stack.addNamed(page.as(gtk.Widget), name);
+            // A row can lack a layout.get control, so match by pointer, not order.
+            var own_refresh: ?*gtk.Widget = null;
+            for (row.controls) |spec| if (spec.op == .@"layout.get") {
+                const refresh = w.iconButton("pearl-view-refresh-symbolic", i18n.dtr("pearl", "Read the current layout"));
+                refresh.as(gtk.Widget).addCssClass("flat");
+                refresh.as(gtk.Widget).setValign(.center);
+                self.bindButton(arena, row, spec, refresh);
+                refresh.as(gtk.Widget).setVisible(@intFromBool(i == shown and own_refresh == null));
+                refreshes.append(refresh.as(gtk.Widget));
+                if (own_refresh == null) own_refresh = refresh.as(gtk.Widget);
+            };
+            const toggle = gtk.ToggleButton.newWithLabel(name);
+            if (first) |group| toggle.setGroup(group) else first = toggle;
+            toggle.setActive(@intFromBool(i == shown));
+            const choice = try arena.create(OutputChoice);
+            choice.* = .{ .view = self, .stack = stack, .refreshes = refreshes, .refresh = own_refresh, .name = name };
+            _ = gtk.ToggleButton.signals.toggled.connect(toggle, *OutputChoice, outputToggled, choice, .{});
+            outputs.append(toggle.as(gtk.Widget));
+        }
+        stack.setVisibleChildName(try arena.dupeSentinel(u8, outputName(rows[shown]), 0));
+        head.append(refreshes.as(gtk.Widget));
+        card.append(head.as(gtk.Widget));
+        card.append(w.label(i18n.dtr("pearl", "How windows arrange on this display's active workspace. Changes take effect immediately."), "pearl-secondary").as(gtk.Widget));
+        outputs.as(gtk.Widget).setHalign(.start);
+        card.append(outputs.as(gtk.Widget));
+        card.append(stack.as(gtk.Widget));
+        self.host.append(card.as(gtk.Widget));
+    }
+    const OutputChoice = struct { view: *View, stack: *gtk.Stack, refreshes: *gtk.Box, refresh: ?*gtk.Widget, name: [:0]const u8 };
+    fn outputToggled(toggle: *gtk.ToggleButton, choice: *OutputChoice) callconv(.c) void {
+        if (toggle.getActive() == 0) return;
+        choice.view.layout_output.set(choice.name);
+        choice.stack.setVisibleChildName(choice.name);
+        var child = choice.refreshes.as(gtk.Widget).getFirstChild();
+        while (child) |widget| : (child = widget.getNextSibling()) widget.setVisible(@intFromBool(widget == choice.refresh));
+    }
+    /// The backend titles layout rows "<connector> · Workspace layout".
+    fn outputName(row: ui.Row) []const u8 {
+        return if (std.mem.indexOf(u8, row.title, " · ")) |end| row.title[0..end] else row.title;
+    }
+    fn layoutOption(self: *View, arena: std.mem.Allocator, row: ui.Row, spec: ui.Control, current: ?[]const u8) !*gtk.Button {
+        const button = gtk.Button.new();
+        @import("../ui/components/layout_diagram.zig").option(spec.label, w.readable(arena, spec.label), button);
+        self.bindButton(arena, row, spec, button);
+        if (current) |name| if (std.mem.eql(u8, name, spec.label)) {
+            button.as(gtk.Widget).addCssClass("current");
+            button.as(gtk.Widget).setTooltipText(@import("i18n").dtr("pearl", "Current layout"));
+        };
+        return button;
     }
     fn issue(binding: *Binding) void {
         const self = binding.view;

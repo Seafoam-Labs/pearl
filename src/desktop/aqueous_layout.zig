@@ -60,8 +60,11 @@ pub fn For(comptime View: type) type {
         const Preview = struct { view: *View, layout: bool };
         const Choices = struct {
             dropdown: *gtk.DropDown,
-            buttons: []*gtk.CheckButton,
-            fn changed(button: *gtk.CheckButton, self: *Choices) callconv(.c) void {
+            /// Indexed like the dropdown's options.
+            buttons: []*gtk.ToggleButton,
+            /// Option indices in display order, for keyboard movement.
+            order: []usize,
+            fn changed(button: *gtk.ToggleButton, self: *Choices) callconv(.c) void {
                 if (button.getActive() == 0) return;
                 for (self.buttons, 0..) |item, i| if (item == button) {
                     self.dropdown.setSelected(@intCast(i));
@@ -71,41 +74,78 @@ pub fn For(comptime View: type) type {
             fn key(_: *gtk.EventControllerKey, code: c_uint, _: c_uint, modifiers: gdk.ModifierType, self: *Choices) callconv(.c) c_int {
                 if (modifiers.control_mask or modifiers.alt_mask or modifiers.super_mask) return 0;
                 const current: usize = self.dropdown.getSelected();
-                const n = self.buttons.len;
-                const index = switch (code) {
-                    gdk.KEY_Left, gdk.KEY_Up => (current + n - 1) % n,
-                    gdk.KEY_Right, gdk.KEY_Down => (current + 1) % n,
+                var at: usize = 0;
+                for (self.order, 0..) |index, i| if (index == current) {
+                    at = i;
+                    break;
+                };
+                const n = self.order.len;
+                const next = switch (code) {
+                    gdk.KEY_Left, gdk.KEY_Up => (at + n - 1) % n,
+                    gdk.KEY_Right, gdk.KEY_Down => (at + 1) % n,
                     gdk.KEY_Home => 0,
                     gdk.KEY_End => n - 1,
                     else => return 0,
                 };
-                self.buttons[index].setActive(1);
-                _ = self.buttons[index].as(gtk.Widget).grabFocus();
+                const button = self.buttons[self.order[next]];
+                button.setActive(1);
+                _ = button.as(gtk.Widget).grabFocus();
                 return 1;
             }
         };
+        /// The hidden dropdown holds the value; the toggles only select in it.
         pub fn choices(view: *View, row: *gtk.Box, dropdown: *gtk.DropDown, field: m.Value) !*gtk.Widget {
+            const alloc = view.arena.allocator();
+            const diagram = @import("../ui/components/layout_diagram.zig");
             const options = m.list(m.get(field, "options"));
-            const data = try view.arena.allocator().create(Choices);
-            data.* = .{ .dropdown = dropdown, .buttons = try view.arena.allocator().alloc(*gtk.CheckButton, options.len) };
-            const flow = w.flow(3);
-            for (options, 0..) |option, i| {
-                const check = gtk.CheckButton.newWithLabel(view.readable(@import("i18n").aqueousOption(m.str(m.get(field, "id")), m.str(option))));
-                check.as(gtk.Widget).addCssClass("aqueous-mode");
-                if (i > 0) check.setGroup(data.buttons[0]);
-                data.buttons[i] = check;
-                flow.insert(check.as(gtk.Widget), -1);
-                try view.layout.controls.append(view.arena.allocator(), .{ .id = try std.fmt.allocPrint(view.arena.allocator(), "aqueous.layout.{s}", .{m.str(option)}), .widget = check.as(gtk.Widget) });
+            const field_id = m.str(m.get(field, "id"));
+            const data = try alloc.create(Choices);
+            data.* = .{ .dropdown = dropdown, .buttons = try alloc.alloc(*gtk.ToggleButton, options.len), .order = try alloc.alloc(usize, options.len) };
+            const placed = try alloc.alloc(bool, options.len);
+            @memset(placed, false);
+            const box = w.column(0);
+            box.as(gtk.Widget).addCssClass("settings-layout-choices");
+            var count: usize = 0;
+            var first: ?*gtk.ToggleButton = null;
+            for (0..diagram.groups.len + 1) |g| {
+                const flow = diagram.gallery();
+                var shown: usize = 0;
+                for (options, 0..) |option, i| {
+                    if (placed[i]) continue;
+                    const name = m.str(option);
+                    if (g < diagram.groups.len) {
+                        for (diagram.groups[g].names) |known| {
+                            if (std.mem.eql(u8, known, name)) break;
+                        } else continue;
+                    }
+                    const button = gtk.ToggleButton.new();
+                    const caption = view.readable(@import("i18n").aqueousOption(field_id, name));
+                    diagram.option(name, caption, button.as(gtk.Button));
+                    // Flat keeps the card control fill off the option.
+                    button.as(gtk.Widget).addCssClass("flat");
+                    w.name(button.as(gtk.Widget), caption);
+                    if (first) |leader| button.setGroup(leader) else first = button;
+                    data.buttons[i] = button;
+                    data.order[count] = i;
+                    placed[i] = true;
+                    count += 1;
+                    shown += 1;
+                    flow.insert(button.as(gtk.Widget), -1);
+                    try view.layout.controls.append(alloc, .{ .id = try std.fmt.allocPrint(alloc, "aqueous.layout.{s}", .{name}), .widget = button.as(gtk.Widget) });
+                }
+                if (shown == 0) continue;
+                if (g < diagram.groups.len) box.append(w.label(@import("i18n").tr(diagram.groups[g].title), "settings-layout-group").as(gtk.Widget));
+                box.append(flow.as(gtk.Widget));
             }
             data.buttons[dropdown.getSelected()].setActive(1);
-            for (data.buttons) |check| view.form_signals.add(check.as(object.Object), gtk.CheckButton.signals.toggled.connect(check, *Choices, Choices.changed, data, .{}));
+            for (data.buttons) |button| view.form_signals.add(button.as(object.Object), gtk.ToggleButton.signals.toggled.connect(button, *Choices, Choices.changed, data, .{}));
             const keys = gtk.EventControllerKey.new();
             keys.as(gtk.EventController).setPropagationPhase(.capture);
             view.form_signals.add(keys.as(object.Object), gtk.EventControllerKey.signals.key_pressed.connect(keys, *Choices, Choices.key, data, .{}));
-            flow.as(gtk.Widget).addController(keys.as(gtk.EventController));
+            box.as(gtk.Widget).addController(keys.as(gtk.EventController));
             dropdown.as(gtk.Widget).setVisible(0);
             row.append(dropdown.as(gtk.Widget));
-            return flow.as(gtk.Widget);
+            return box.as(gtk.Widget);
         }
         fn title(_: *View, id: map.Group) [:0]const u8 {
             const spec = map.spec(id);
@@ -211,7 +251,7 @@ pub fn For(comptime View: type) type {
                     if (decorations_unified and (std.mem.eql(u8, field_id, "decoration.renderer") or std.mem.eql(u8, field_id, "layout.force_ssd"))) continue;
                     if (body == null) {
                         body = try group(view, scalar_host, id);
-                        if (id == .borders or id == .layout) try preview(view, body.?, id == .layout);
+                        if (id == .borders or id == .spacing) try preview(view, body.?, id == .spacing);
                     }
                     try view.fieldEditor(body.?, field, draft, id);
                 }
