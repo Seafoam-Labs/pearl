@@ -37,16 +37,16 @@ pub const View = struct {
     font_size: *gtk.SpinButton,
     bar_size: *gtk.SpinButton,
     bar_radius: *gtk.SpinButton = undefined,
-    islands: *gtk.CheckButton = undefined,
-    attached: *gtk.CheckButton = undefined,
-    running_apps_per_window: *gtk.CheckButton = undefined,
-    dock_enabled: *gtk.CheckButton = undefined,
+    islands: *gtk.Switch = undefined,
+    attached: *gtk.Switch = undefined,
+    running_apps_per_window: *gtk.Switch = undefined,
+    dock_enabled: *gtk.Switch = undefined,
     dock_edge: *gtk.DropDown = undefined,
     dock_mode: *gtk.DropDown = undefined,
     dock_size: *gtk.SpinButton = undefined,
     dock_margin: *gtk.SpinButton = undefined,
-    motion: *gtk.CheckButton,
-    outside: *gtk.CheckButton,
+    motion: *gtk.Switch,
+    outside: *gtk.Switch,
     raw: *gtk.TextBuffer,
     message: *gtk.Label,
     qt_status: *gtk.Label = undefined,
@@ -65,77 +65,91 @@ pub const View = struct {
         const bar = page(notebook, @import("i18n").dtr("pearl", "Bar & behavior"));
         const advanced = page(notebook, @import("i18n").dtr("pearl", "Advanced"));
         const session = page(notebook, @import("i18n").dtr("pearl", "Session"));
-        self.* = .{ .service = service, .host = host, .forms = .{ appearance, bar, session }, .arena = std.heap.ArenaAllocator.init(a), .mode = dropdown(appearance, @import("i18n").dtr("pearl", "Theme"), &.{ "Material · static", "Material · dynamic", "GTK theme", "Community package" }), .variant = dropdown(appearance, @import("i18n").dtr("pearl", "Color variant"), &.{ "Dark", "Light" }), .source = dropdown(appearance, @import("i18n").dtr("pearl", "Dynamic colors from"), &.{ "Seed color", "Wallpaper" }), .scheme = dropdown(appearance, @import("i18n").dtr("pearl", "Matugen scheme"), &.{ "Content", "Expressive", "Fidelity", "Fruit salad", "Monochrome", "Neutral", "Rainbow", "Tonal spot", "Vibrant", "Smart" }), .fit = undefined, .density = undefined, .edge = undefined, .placement = undefined, .entries = undefined, .font_size = undefined, .bar_size = undefined, .motion = undefined, .outside = undefined, .raw = undefined, .message = undefined, .apply_button = undefined };
-        session.append(w.label(@import("i18n").dtr("pearl", "Pearl's native lock screen uses your shell theme. Zero disables an automatic timeout. Suspend must follow the lock timeout; Pearl waits for verified lock acquisition."), "pearl-secondary").as(gtk.Widget));
+        const theme = group(appearance, @import("i18n").dtr("pearl", "Theme"));
+        self.* = .{ .service = service, .host = host, .forms = .{ appearance, bar, session }, .arena = std.heap.ArenaAllocator.init(a), .mode = dropdown(theme, @import("i18n").dtr("pearl", "Theme"), null, &.{ "Material · static", "Material · dynamic", "GTK theme", "Community package" }), .variant = dropdown(theme, @import("i18n").dtr("pearl", "Color variant"), null, &.{ "Dark", "Light" }), .source = dropdown(theme, @import("i18n").dtr("pearl", "Dynamic colors from"), @import("i18n").dtr("pearl", "Dynamic colors use optional matugen 4.x."), &.{ "Seed color", "Wallpaper" }), .scheme = dropdown(theme, @import("i18n").dtr("pearl", "Matugen scheme"), null, &.{ "Content", "Expressive", "Fidelity", "Fruit salad", "Monochrome", "Neutral", "Rainbow", "Tonal spot", "Vibrant", "Smart" }), .fit = undefined, .density = undefined, .edge = undefined, .placement = undefined, .entries = undefined, .font_size = undefined, .bar_size = undefined, .motion = undefined, .outside = undefined, .raw = undefined, .message = undefined, .apply_button = undefined };
+        const idle = group(session, @import("i18n").dtr("pearl", "Lock and suspend"));
+        idle.append(wrapped(@import("i18n").dtr("pearl", "Pearl's native lock screen uses your shell theme. Zero disables an automatic timeout. Suspend must follow the lock timeout; Pearl waits for verified lock acquisition.")).as(gtk.Widget));
         for ([_][:0]const u8{ "AC · lock after seconds", "AC · suspend after seconds", "Battery · lock after seconds", "Battery · suspend after seconds" }, 0..) |label, i| {
-            self.idle_spins[i] = spin(session, label, 0, 86400);
+            self.idle_spins[i] = spin(idle, label, 0, 86400);
             _ = gtk.SpinButton.signals.value_changed.connect(self.idle_spins[i], *View, spun, self, .{});
         }
-        const hints = w.label(@import("i18n").dtr("pearl", "GTK theme: leave the name empty to follow the system. Installed themes must support GTK4. Dynamic colors use optional matugen 4.x."), "pearl-secondary");
-        appearance.append(hints.as(gtk.Widget));
-        self.entries[0] = entry(appearance, @import("i18n").dtr("pearl", "GTK theme name"), "System default");
-        self.entries[1] = entry(appearance, @import("i18n").dtr("pearl", "Seed color"), "#6750a4");
+        self.entries[0] = entry(theme, @import("i18n").dtr("pearl", "GTK theme name"), @import("i18n").dtr("pearl", "Leave empty to follow the system. Installed themes must support GTK4."), "System default");
+        self.entries[1] = entry(theme, @import("i18n").dtr("pearl", "Seed color"), null, "#6750a4");
+        const wallpaper = group(appearance, @import("i18n").dtr("pearl", "Wallpaper"));
         const wallpaper_row = w.row(8);
         self.entries[2] = gtk.Entry.new();
         self.entries[2].setMaxLength(1024);
         self.entries[2].setPlaceholderText(@import("i18n").dtr("pearl", "No image selected"));
-        self.entries[2].as(gtk.Widget).setHexpand(1);
-        w.name(self.entries[2].as(gtk.Widget), @import("i18n").dtr("pearl", "Wallpaper image"));
+        self.entries[2].as(gtk.Editable).setWidthChars(16);
         wallpaper_row.append(self.entries[2].as(gtk.Widget));
         self.wallpaper_button = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Choose image…"));
+        self.wallpaper_button.as(gtk.Widget).setValign(.center);
         wallpaper_row.append(self.wallpaper_button.as(gtk.Widget));
-        appearance.append(w.section(w.label(@import("i18n").dtr("pearl", "Wallpaper image"), null), null, wallpaper_row.as(gtk.Widget)).as(gtk.Widget));
+        _ = formRow(wallpaper, @import("i18n").dtr("pearl", "Wallpaper image"), @import("i18n").dtr("pearl", "Default wallpaper for every output. Per-monitor image, fit and color overrides are available in Advanced; right-click a background to crop just that monitor."), wallpaper_row.as(gtk.Widget));
+        w.name(self.entries[2].as(gtk.Widget), @import("i18n").dtr("pearl", "Wallpaper image"));
         _ = gtk.Button.signals.clicked.connect(self.wallpaper_button, *View, chooseWallpaper, self, .{});
-        self.fit = dropdown(appearance, @import("i18n").dtr("pearl", "Wallpaper fit"), &.{ "Material gradient", "Solid color", "Cover", "Contain" });
-        self.entries[3] = entry(appearance, @import("i18n").dtr("pearl", "Background color"), "#141218");
-        appearance.append(w.label(@import("i18n").dtr("pearl", "Default wallpaper for every output. Per-monitor image, fit and color overrides are available in Advanced; right-click a background to crop just that monitor."), "pearl-secondary").as(gtk.Widget));
-        self.entries[4] = entry(appearance, @import("i18n").dtr("pearl", "Font family"), "System default / Material fallback");
-        self.font_size = spin(appearance, @import("i18n").dtr("pearl", "Font size"), 10, 24);
-        self.density = dropdown(appearance, @import("i18n").dtr("pearl", "Density"), &.{ "Comfortable", "Compact" });
-        self.motion = gtk.CheckButton.newWithLabel(@import("i18n").dtr("pearl", "Reduce motion"));
-        appearance.append(self.motion.as(gtk.Widget));
-        self.qt_status = w.label("", "pearl-secondary");
-        appearance.append(self.qt_status.as(gtk.Widget));
-        const qt_settings = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Open Qt appearance settings…"));
-        appearance.append(qt_settings.as(gtk.Widget));
+        self.fit = dropdown(wallpaper, @import("i18n").dtr("pearl", "Wallpaper fit"), null, &.{ "Material gradient", "Solid color", "Cover", "Contain" });
+        self.entries[3] = entry(wallpaper, @import("i18n").dtr("pearl", "Background color"), null, "#141218");
+        const text_group = group(appearance, @import("i18n").dtr("pearl", "Text & motion"));
+        self.entries[4] = entry(text_group, @import("i18n").dtr("pearl", "Font family"), null, "System default / Material fallback");
+        self.font_size = spin(text_group, @import("i18n").dtr("pearl", "Font size"), 10, 24);
+        self.density = dropdown(text_group, @import("i18n").dtr("pearl", "Density"), null, &.{ "Comfortable", "Compact" });
+        self.motion = toggle(text_group, @import("i18n").dtr("pearl", "Reduce motion"), null);
+        const apps = group(appearance, @import("i18n").dtr("pearl", "Apps and login"));
+        const qt_settings = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Open…"));
+        // Filled by `update` with the live Qt status.
+        self.qt_status = formRow(apps, @import("i18n").dtr("pearl", "Qt appearance"), null, qt_settings.as(gtk.Widget));
+        self.qt_status.as(gtk.Widget).setVisible(1);
         _ = gtk.Button.signals.clicked.connect(qt_settings, *View, openQtSettings, self, .{});
-        self.greeter_sync = try @import("../settings/greeter_sync.zig").View.create(appearance, self, syncPreferences, .{ .prepare = prepareSyncPicker, .restore = restoreSyncPicker });
-        bar.append(w.label(@import("i18n").dtr("pearl", "Default layout for every output. Connector overrides are available in Advanced."), "pearl-secondary").as(gtk.Widget));
-        const bar_editor = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Bar opacity and widgets…"));
-        bar.append(bar_editor.as(gtk.Widget));
+        const login = w.column(0);
+        login.as(gtk.Widget).addCssClass("settings-form-row");
+        login.append(w.label(@import("i18n").dtr("pearl", "Login screen"), "settings-row-title").as(gtk.Widget));
+        apps.append(login.as(gtk.Widget));
+        self.greeter_sync = try @import("../settings/greeter_sync.zig").View.create(login, self, syncPreferences, .{ .prepare = prepareSyncPicker, .restore = restoreSyncPicker });
+        const bar_group = group(bar, @import("i18n").dtr("pearl", "Bar"));
+        const bar_editor = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Open…"));
+        _ = formRow(bar_group, @import("i18n").dtr("pearl", "Bar opacity and widgets"), @import("i18n").dtr("pearl", "Default layout for every output. Connector overrides are available in Advanced."), bar_editor.as(gtk.Widget));
         _ = gtk.Button.signals.clicked.connect(bar_editor, *View, openBarSettings, self, .{});
-        self.edge = dropdown(bar, @import("i18n").dtr("pearl", "Bar edge"), &.{ "Top", "Right", "Bottom", "Left" });
-        self.bar_size = spin(bar, @import("i18n").dtr("pearl", "Bar minimum size"), 32, 160);
-        self.bar_radius = spin(bar, @import("i18n").dtr("pearl", "Bar corner radius"), 0, 48);
-        self.islands = gtk.CheckButton.newWithLabel(@import("i18n").dtr("pearl", "Separate rounded bar islands"));
-        bar.append(self.islands.as(gtk.Widget));
-        self.attached = gtk.CheckButton.newWithLabel(@import("i18n").dtr("pearl", "Attach bar to screen edge"));
-        bar.append(self.attached.as(gtk.Widget));
-        self.running_apps_per_window = gtk.CheckButton.newWithLabel(@import("i18n").dtr("pearl", "One taskbar button per window"));
-        bar.append(self.running_apps_per_window.as(gtk.Widget));
-        self.dock_enabled = gtk.CheckButton.newWithLabel(@import("i18n").dtr("pearl", "Show applications dock"));
-        bar.append(self.dock_enabled.as(gtk.Widget));
-        self.dock_edge = dropdown(bar, @import("i18n").dtr("pearl", "Dock edge (moves opposite if shared with bar)"), &.{ "Top", "Right", "Bottom", "Left" });
-        self.dock_mode = dropdown(bar, @import("i18n").dtr("pearl", "Dock visibility"), &.{ "Always", "Hide when a window overlaps", "Auto-hide" });
-        self.dock_size = spin(bar, @import("i18n").dtr("pearl", "Dock icon size"), 24, 64);
-        self.dock_margin = spin(bar, @import("i18n").dtr("pearl", "Dock distance from edge"), 4, 32);
-        bar.append(w.label(@import("i18n").dtr("pearl", "Pin applications using their dock action menu. Per-output dock overrides and pinned desktop IDs are available in Advanced."), "pearl-secondary").as(gtk.Widget));
-        self.placement = dropdown(bar, @import("i18n").dtr("pearl", "Popup placement"), &.{ "Follow bar edge", "Centered" });
-        self.outside = gtk.CheckButton.newWithLabel(@import("i18n").dtr("pearl", "Dismiss popups when clicking outside"));
-        bar.append(self.outside.as(gtk.Widget));
-        advanced.append(w.label(@import("i18n").dtr("pearl", "Full preferences JSON. This includes connector overrides, center widgets, popup limits and opt-in exports. Apply validates every field. Export files are owned under pearl/exports; edited files are protected and the first replacement is backed up."), "pearl-secondary").as(gtk.Widget));
+        self.edge = dropdown(bar_group, @import("i18n").dtr("pearl", "Bar edge"), null, &.{ "Top", "Right", "Bottom", "Left" });
+        self.bar_size = spin(bar_group, @import("i18n").dtr("pearl", "Bar minimum size"), 32, 160);
+        self.bar_radius = spin(bar_group, @import("i18n").dtr("pearl", "Bar corner radius"), 0, 48);
+        self.islands = toggle(bar_group, @import("i18n").dtr("pearl", "Separate rounded bar islands"), null);
+        self.attached = toggle(bar_group, @import("i18n").dtr("pearl", "Attach bar to screen edge"), null);
+        self.running_apps_per_window = toggle(bar_group, @import("i18n").dtr("pearl", "One taskbar button per window"), null);
+        const dock = group(bar, @import("i18n").dtr("pearl", "Dock"));
+        self.dock_enabled = toggle(dock, @import("i18n").dtr("pearl", "Show applications dock"), @import("i18n").dtr("pearl", "Pin applications using their dock action menu. Per-output dock overrides and pinned desktop IDs are available in Advanced."));
+        self.dock_edge = dropdown(dock, @import("i18n").dtr("pearl", "Dock edge"), @import("i18n").dtr("pearl", "Moves to the opposite edge if the bar uses it"), &.{ "Top", "Right", "Bottom", "Left" });
+        self.dock_mode = dropdown(dock, @import("i18n").dtr("pearl", "Dock visibility"), null, &.{ "Always", "Hide when a window overlaps", "Auto-hide" });
+        self.dock_size = spin(dock, @import("i18n").dtr("pearl", "Dock icon size"), 24, 64);
+        self.dock_margin = spin(dock, @import("i18n").dtr("pearl", "Dock distance from edge"), 4, 32);
+        const popups = group(bar, @import("i18n").dtr("pearl", "Popups"));
+        self.placement = dropdown(popups, @import("i18n").dtr("pearl", "Popup placement"), null, &.{ "Follow bar edge", "Centered" });
+        self.outside = toggle(popups, @import("i18n").dtr("pearl", "Dismiss popups when clicking outside"), null);
+        const raw_group = group(advanced, @import("i18n").dtr("pearl", "Full preferences JSON"));
+        raw_group.append(wrapped(@import("i18n").dtr("pearl", "Includes connector overrides, center widgets, popup limits and opt-in exports. Apply validates every field. Export files are owned under pearl/exports; edited files are protected and the first replacement is backed up.")).as(gtk.Widget));
         const raw_view = gtk.TextView.new();
         raw_view.setMonospace(1);
         raw_view.setWrapMode(.word_char);
         raw_view.as(gtk.Widget).setVexpand(1);
         raw_view.as(gtk.Widget).setSizeRequest(-1, 340);
-        advanced.append(raw_view.as(gtk.Widget));
+        raw_view.as(gtk.Widget).setMarginStart(20);
+        raw_view.as(gtk.Widget).setMarginEnd(20);
+        raw_view.as(gtk.Widget).setMarginBottom(20);
+        raw_group.append(raw_view.as(gtk.Widget));
         self.raw = raw_view.getBuffer();
         w.name(raw_view.as(gtk.Widget), @import("i18n").dtr("pearl", "Full preferences JSON"));
+        // One footer line, like the Settings app: status text, then actions.
+        const footer = w.row(16);
+        footer.as(gtk.Widget).addCssClass("settings-footer-line");
+        host.append(footer.as(gtk.Widget));
         self.message = w.label("", "pearl-secondary");
-        host.append(self.message.as(gtk.Widget));
-        const actions = w.row(12);
-        host.append(actions.as(gtk.Widget));
+        self.message.setWrap(1);
+        self.message.as(gtk.Widget).setHexpand(1);
+        self.message.as(gtk.Widget).setValign(.center);
+        footer.append(self.message.as(gtk.Widget));
+        const actions = w.row(8);
+        actions.as(gtk.Widget).setHalign(.end);
+        footer.append(actions.as(gtk.Widget));
         const discard = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Discard draft"));
         actions.append(discard.as(gtk.Widget));
         self.merge_button = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Merge external changes"));
@@ -144,12 +158,13 @@ pub const View = struct {
         self.apply_button = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Apply & save"));
         self.apply_button.as(gtk.Widget).addCssClass("pearl-primary");
         actions.append(self.apply_button.as(gtk.Widget));
+        for ([_]*gtk.Button{ discard, self.merge_button, self.apply_button }) |button| button.as(gtk.Widget).setValign(.center);
         _ = gtk.Button.signals.clicked.connect(discard, *View, discarded, self, .{});
         _ = gtk.Button.signals.clicked.connect(self.apply_button, *View, applied, self, .{});
         for (self.entries) |e| _ = gtk.Editable.signals.changed.connect(e.as(gtk.Editable), *View, edited, self, .{});
         for ([_]*gtk.DropDown{ self.mode, self.variant, self.source, self.scheme, self.fit, self.density, self.edge, self.placement, self.dock_edge, self.dock_mode }) |d| _ = object.Object.signals.notify.connect(d.as(object.Object), *View, selected, self, .{ .detail = "selected" });
         for ([_]*gtk.SpinButton{ self.font_size, self.bar_size, self.bar_radius, self.dock_size, self.dock_margin }) |s| _ = gtk.SpinButton.signals.value_changed.connect(s, *View, spun, self, .{});
-        for ([_]*gtk.CheckButton{ self.motion, self.outside, self.islands, self.attached, self.running_apps_per_window, self.dock_enabled }) |c| _ = gtk.CheckButton.signals.toggled.connect(c, *View, toggled, self, .{});
+        for ([_]*gtk.Switch{ self.motion, self.outside, self.islands, self.attached, self.running_apps_per_window, self.dock_enabled }) |c| _ = object.Object.signals.notify.connect(c.as(object.Object), *View, selected, self, .{ .detail = "active" });
         _ = gtk.TextBuffer.signals.insert_text.connect(self.raw, *View, inserting, self, .{});
         _ = gtk.TextBuffer.signals.changed.connect(self.raw, *View, rawEdited, self, .{});
         _ = gtk.Notebook.signals.switch_page.connect(notebook, *View, switched, self, .{});
@@ -415,9 +430,6 @@ pub const View = struct {
     fn spun(_: *gtk.SpinButton, self: *View) callconv(.c) void {
         self.saveForm();
     }
-    fn toggled(_: *gtk.CheckButton, self: *View) callconv(.c) void {
-        self.saveForm();
-    }
     fn inserting(buffer: *gtk.TextBuffer, _: *gtk.TextIter, _: [*:0]u8, length: c_int, self: *View) callconv(.c) void {
         if (self.filling) return;
         var start: gtk.TextIter = undefined;
@@ -509,34 +521,74 @@ fn text(entry_widget: *gtk.Entry) []const u8 {
 fn page(notebook: *gtk.Notebook, title: [*:0]const u8) *gtk.Box {
     const scroll = gtk.ScrolledWindow.new();
     scroll.setPolicy(.never, .automatic);
-    const box = w.column(14);
-    box.as(gtk.Widget).setMarginTop(16);
+    const box = w.column(8);
     box.as(gtk.Widget).setMarginBottom(16);
-    box.as(gtk.Widget).setMarginStart(12);
-    box.as(gtk.Widget).setMarginEnd(12);
+    box.as(gtk.Widget).setMarginStart(4);
+    box.as(gtk.Widget).setMarginEnd(4);
     scroll.setChild(box.as(gtk.Widget));
     _ = notebook.appendPage(scroll.as(gtk.Widget), gtk.Label.new(title).as(gtk.Widget));
     return box;
 }
-fn entry(box: *gtk.Box, title: [*:0]const u8, placeholder: [*:0]const u8) *gtk.Entry {
+/// A titled card of form rows, like a Settings app group.
+fn group(box: *gtk.Box, title: [*:0]const u8) *gtk.Box {
+    box.append(w.label(title, "settings-group-heading").as(gtk.Widget));
+    const card = w.column(0);
+    card.as(gtk.Widget).addCssClass("settings-card");
+    box.append(card.as(gtk.Widget));
+    return card;
+}
+/// `w.formRow` as a plain box: the pane has a fixed width, so its rows never
+/// wrap, and flow box cells would add Tab stops. Returns the description.
+fn formRow(card: *gtk.Box, title: [:0]const u8, description: ?[:0]const u8, control: *gtk.Widget) *gtk.Label {
+    const line = w.row(16);
+    line.as(gtk.Widget).addCssClass("settings-form-row");
+    const heading = w.column(2);
+    heading.as(gtk.Widget).setHexpand(1);
+    heading.as(gtk.Widget).setValign(.center);
+    heading.append(w.label(title, "settings-row-title").as(gtk.Widget));
+    const detail = w.label(description orelse "", "pearl-secondary");
+    detail.as(gtk.Widget).addCssClass("settings-row-description");
+    detail.setWrap(1);
+    detail.setMaxWidthChars(64);
+    detail.as(gtk.Widget).setVisible(@intFromBool(description != null and description.?.len > 0));
+    heading.append(detail.as(gtk.Widget));
+    line.append(heading.as(gtk.Widget));
+    control.setHalign(.end);
+    control.setValign(.center);
+    w.name(control, title);
+    line.append(control);
+    card.append(line.as(gtk.Widget));
+    return detail;
+}
+/// A note at the top of a card.
+fn wrapped(text_value: [*:0]const u8) *gtk.Label {
+    const note = w.label(text_value, "pearl-secondary");
+    note.setWrap(1);
+    note.setXalign(0);
+    return note;
+}
+fn entry(card: *gtk.Box, title: [:0]const u8, description: ?[:0]const u8, placeholder: [*:0]const u8) *gtk.Entry {
     const e = gtk.Entry.new();
     e.setMaxLength(1024);
     e.setPlaceholderText(placeholder);
-    w.name(e.as(gtk.Widget), title);
-    box.append(w.section(w.label(title, null), null, e.as(gtk.Widget)).as(gtk.Widget));
+    e.as(gtk.Editable).setWidthChars(16);
+    _ = formRow(card, title, description, e.as(gtk.Widget));
     return e;
 }
-fn dropdown(box: *gtk.Box, title: [*:0]const u8, choices: []const [*:0]const u8) *gtk.DropDown {
+fn dropdown(card: *gtk.Box, title: [:0]const u8, description: ?[:0]const u8, choices: []const [*:0]const u8) *gtk.DropDown {
     var strings: [16]?[*:0]const u8 = @splat(null);
     for (choices, 0..) |choice, i| strings[i] = choice;
     const d = gtk.DropDown.newFromStrings(@ptrCast(&strings));
-    w.name(d.as(gtk.Widget), title);
-    box.append(w.section(w.label(title, null), null, d.as(gtk.Widget)).as(gtk.Widget));
+    _ = formRow(card, title, description, d.as(gtk.Widget));
     return d;
 }
-fn spin(box: *gtk.Box, title: [*:0]const u8, min: f64, max: f64) *gtk.SpinButton {
+fn spin(card: *gtk.Box, title: [:0]const u8, min: f64, max: f64) *gtk.SpinButton {
     const s = gtk.SpinButton.newWithRange(min, max, 1);
-    w.name(s.as(gtk.Widget), title);
-    box.append(w.section(w.label(title, null), null, s.as(gtk.Widget)).as(gtk.Widget));
+    _ = formRow(card, title, null, s.as(gtk.Widget));
+    return s;
+}
+fn toggle(card: *gtk.Box, title: [:0]const u8, description: ?[:0]const u8) *gtk.Switch {
+    const s = gtk.Switch.new();
+    _ = formRow(card, title, description, s.as(gtk.Widget));
     return s;
 }
