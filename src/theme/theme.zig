@@ -68,15 +68,39 @@ pub fn cssPalettes(allocator: std.mem.Allocator, template: []const u8, dark_pale
     return allocator.dupeSentinel(u8, result.items, 0);
 }
 
+/// The CSS name of a palette role, e.g. `on_primary` is `--pearl-on-primary`.
+pub fn cssVar(comptime field: []const u8) []const u8 {
+    comptime {
+        const name = if (std.mem.eql(u8, field, "error_color")) "error" else field;
+        var out: [name.len]u8 = undefined;
+        for (name, 0..) |c, i| out[i] = if (c == '_') '-' else c;
+        const final = out;
+        return "--pearl-" ++ &final;
+    }
+}
+
+/// Sheets read `var(--pearl-<role>)`; `$role$` from older theme packages maps to the same variable.
 pub fn scopedCss(allocator: std.mem.Allocator, template: []const u8, scope: []const u8, palette: Palette) ![:0]u8 {
     var sheet = try std.mem.replaceOwned(u8, allocator, template, "$scope", scope);
     defer allocator.free(sheet);
     inline for (@typeInfo(Palette).@"struct".field_names) |field| {
-        const next = try std.mem.replaceOwned(u8, allocator, sheet, "$" ++ field ++ "$", @field(palette, field));
+        const next = try std.mem.replaceOwned(u8, allocator, sheet, "$" ++ field ++ "$", "var(" ++ comptime cssVar(field) ++ ")");
         allocator.free(sheet);
         sheet = next;
     }
-    return allocator.dupeSentinel(u8, sheet, 0);
+    const vars = try paletteVars(allocator, scope, palette);
+    defer allocator.free(vars);
+    return std.mem.concatWithSentinel(allocator, u8, &.{ vars, sheet }, 0);
+}
+
+/// One custom-property block per scope; nested scopes such as previews override it.
+pub fn paletteVars(allocator: std.mem.Allocator, scope: []const u8, palette: Palette) ![]u8 {
+    var out: std.ArrayList(u8) = .empty;
+    errdefer out.deinit(allocator);
+    try out.print(allocator, ".{s} {{", .{scope});
+    inline for (@typeInfo(Palette).@"struct".field_names) |field| try out.print(allocator, " " ++ comptime cssVar(field) ++ ": {s};", .{@field(palette, field)});
+    try out.appendSlice(allocator, " }\n");
+    return out.toOwnedSlice(allocator);
 }
 pub fn validate(p: Palette) !void {
     inline for (@typeInfo(Palette).@"struct".field_names) |field| if (!@import("../config/preferences.zig").hex(@field(p, field))) return error.InvalidPalette;
@@ -139,4 +163,11 @@ test "palette validation rejects missing roles, CSS injection and low contrast" 
     defer arena.deinit();
     try std.testing.expectError(error.InvalidPalette, matugenPalette(arena.allocator(), "{\"colors\":{}}", "dark"));
     try std.testing.expectError(error.InvalidConfig, matugenPalette(arena.allocator(), @import("test_strings").string("[", 9), "dark"));
+}
+
+test "older theme placeholders read the same palette variables" {
+    const sheet = try scopedCss(std.testing.allocator, ".pearl-root.$scope button { color: $on_primary$; background: $error_color$; }", "pearl-dark", dark);
+    defer std.testing.allocator.free(sheet);
+    try std.testing.expect(std.mem.indexOf(u8, sheet, "color: var(--pearl-on-primary); background: var(--pearl-error);") != null);
+    try std.testing.expect(std.mem.indexOf(u8, sheet, "--pearl-error: " ++ dark.error_color ++ ";") != null);
 }

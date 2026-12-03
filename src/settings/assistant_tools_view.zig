@@ -159,7 +159,7 @@ pub const View = struct {
         };
         self.warning.as(gtk.Widget).setVisible(@intFromBool(broad));
         if (broad) self.warning.setText(@import("i18n").dtr("pearl", "A grant covers a very broad location, such as the whole home folder. This is not recommended; grant only the folders you need."));
-        self.summary.setText(std.fmt.allocPrintSentinel(alloc, "{s} · {d} folder(s){s}", .{ if (local.enabled) @as([]const u8, "On in draft") else "Off", local.roots.len, if (local.open_apps) @as([]const u8, " · opens apps") else "" }, 0) catch "Local files & apps");
+        self.summary.setText(std.fmt.allocPrintSentinel(alloc, "{s} · {d} folder{s}{s}", .{ if (local.enabled) @as([]const u8, "On in draft") else "Off", local.roots.len, if (local.roots.len == 1) "" else "s", if (local.open_apps) @as([]const u8, " · opens apps") else "" }, 0) catch "Local files & apps");
         self.host.as(gtk.Widget).setSensitive(@intFromBool(self.editor.editable()));
     }
     fn buildRow(self: *View, alloc: std.mem.Allocator, grant: cfg.FolderGrant, index: usize) void {

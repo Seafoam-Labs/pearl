@@ -47,21 +47,24 @@ pub const View = struct {
         self.* = .{ .service = service, .root = w.column(16), .status = undefined, .entries_host = undefined, .add_button = undefined };
         errdefer self.arena.deinit();
         host.append(self.root.as(gtk.Widget));
-        const card = w.card();
-        self.root.append(card.as(gtk.Widget));
+        self.root.setSpacing(8);
         const header = w.row(8);
-        const title = w.label(@import("i18n").dtr("pearl", "Startup applications"), "pearl-section-title");
-        title.as(gtk.Widget).setHexpand(1);
-        header.append(title.as(gtk.Widget));
-        self.add_button = w.wrappingButton(@import("i18n").dtr("pearl", "Add application…"));
-        self.add_button.as(gtk.Widget).setValign(.center);
-        header.append(self.add_button.as(gtk.Widget));
-        card.append(header.as(gtk.Widget));
+        const heading = w.column(0);
+        heading.as(gtk.Widget).setHexpand(1);
+        heading.append(w.label(@import("i18n").dtr("pearl", "Applications"), "settings-group-heading").as(gtk.Widget));
         self.status = w.label("", "pearl-secondary");
+        self.status.as(gtk.Widget).addCssClass("settings-group-detail");
         self.status.setWrap(1);
-        card.append(self.status.as(gtk.Widget));
-        self.entries_host = w.column(8);
-        card.append(self.entries_host.as(gtk.Widget));
+        heading.append(self.status.as(gtk.Widget));
+        header.append(heading.as(gtk.Widget));
+        self.add_button = w.wrappingButton(@import("i18n").dtr("pearl", "Add application…"));
+        self.add_button.as(gtk.Widget).setValign(.end);
+        header.append(self.add_button.as(gtk.Widget));
+        self.root.append(header.as(gtk.Widget));
+        self.entries_host = w.column(0);
+        self.entries_host.as(gtk.Widget).addCssClass("settings-card");
+        self.entries_host.as(gtk.Widget).addCssClass("settings-list-card");
+        self.root.append(self.entries_host.as(gtk.Widget));
         _ = gtk.Button.signals.clicked.connect(self.add_button, *View, addClicked, self, .{});
         self.update();
         return self;
@@ -113,20 +116,22 @@ pub const View = struct {
         const alloc = self.arena.allocator();
         if (self.service.err) |message| {
             self.status.setText(message);
-        } else self.status.setText(@import("i18n").dtr("pearl", "These applications start when you log in. Changes apply at the next login."));
+        } else self.status.setText(@import("i18n").dtr("pearl", "Changes apply at the next login."));
         if (self.service.entries.len == 0) {
-            self.entries_host.append(w.label(@import("i18n").dtr("pearl", "No startup applications."), "pearl-secondary").as(gtk.Widget));
+            const empty = w.label(@import("i18n").dtr("pearl", "No startup applications. Add one to start it when you log in."), "pearl-secondary");
+            empty.as(gtk.Widget).addCssClass("settings-list-empty");
+            self.entries_host.append(empty.as(gtk.Widget));
             return;
         }
         for (self.service.entries) |entry| {
-            const row = w.row(10);
-            row.as(gtk.Widget).addCssClass("pearl-row-card");
+            const row = w.row(12);
+            row.as(gtk.Widget).addCssClass("settings-form-row");
             const image = appImage(entry);
             image.as(gtk.Widget).setValign(.center);
             row.append(image.as(gtk.Widget));
             const labels = w.column(2);
             labels.as(gtk.Widget).setHexpand(1);
-            const name = w.label(try alloc.dupeSentinel(u8, entry.name, 0), null);
+            const name = w.label(try alloc.dupeSentinel(u8, entry.name, 0), "settings-row-title");
             name.setEllipsize(.end);
             labels.append(name.as(gtk.Widget));
             const detail = w.label(try detailText(alloc, entry), "pearl-secondary");

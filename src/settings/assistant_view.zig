@@ -103,14 +103,15 @@ pub const View = struct {
         const self = try a.create(View);
         host.as(gtk.Widget).addCssClass("assistant-view");
         host.setSpacing(16);
-        const operation = section(host, @import("i18n").dtr("pearl", "Current operation"));
+        // Hides itself when idle, so it keeps its heading inside.
+        const operation = layout.statusCard(host, @import("i18n").dtr("pearl", "Current operation"));
         const status = statusLabel(operation);
         const comparison_status = statusLabel(operation);
         const cancel_button = button(operation, @import("i18n").dtr("pearl", "Cancel operation"));
         const general = section(host, "");
         const enabled = toggle(general, @import("i18n").dtr("pearl", "Launcher assistant"));
         const enable_summary = statusLabel(general);
-        note(general, "Answers run locally. Submitted questions go to your search engine; typing sends nothing. Experimental: check answers and their sources.");
+        w.describeRow(enabled.as(gtk.Widget), "Answers run locally. Submitted questions go to your search engine; typing sends nothing. Experimental: check answers and their sources.");
         const models = section(host, @import("i18n").dtr("pearl", "Model"));
         var model_labels: [registry.models.len + 1][:0]const u8 = undefined;
         for (registry.models, 0..) |item, i| model_labels[i] = item.name;
@@ -164,7 +165,7 @@ pub const View = struct {
         layout.wrapChoice(device);
         formRow(gpu_options, @import("i18n").dtr("pearl", "GPU device"), device.as(gtk.Widget));
         const fallback = toggle(gpu_options, @import("i18n").dtr("pearl", "Use CPU if the selected GPU is unavailable"));
-        const advanced = gtk.Expander.new("Advanced memory and layer offload");
+        const advanced = w.expander("Advanced memory and layer offload");
         const advanced_body = w.column(8);
         const layers = number(advanced_body, @import("i18n").dtr("pearl", "GPU layers (0 = automatic)"), 0, 1024, 1);
         const gpu_memory = number(advanced_body, @import("i18n").dtr("pearl", "GPU memory target MiB (0 = automatic)"), 0, 1048576, 128);
@@ -174,7 +175,8 @@ pub const View = struct {
         note(runtime_body, "Checks use draft settings and a local model/tool test, without searches or Apply. Stop any current answer first; the idle model unloads before testing.");
         const runtime_status = statusLabel(runtime_section);
         const runtime_cancel = button(runtime_section, @import("i18n").dtr("pearl", "Cancel runtime check"));
-        const engines_section = layout.Section.create(host, "Search engines", "Choose the default engine and edit connections");
+        const more = w.disclosureStack(host);
+        const engines_section = layout.Section.create(more, "Search engines", "Choose the default engine and edit connections");
         const engines = engines_section.body;
         const all = toggle(engines, @import("i18n").dtr("pearl", "Search all enabled engines (maximum 3)"));
         const names = gtk.StringList.new(null);
@@ -214,12 +216,15 @@ pub const View = struct {
         const provider_cancel = button(engines, @import("i18n").dtr("pearl", "Cancel engine operation"));
         // Comparison is one sibling section; all shortcuts reveal this instance.
         const comparison_host = w.column(0);
-        host.append(comparison_host.as(gtk.Widget));
+        comparison_host.as(gtk.Widget).addCssClass("settings-disclosure-member");
+        more.append(comparison_host.as(gtk.Widget));
         const semantic_host = w.column(0);
-        host.append(semantic_host.as(gtk.Widget));
+        semantic_host.as(gtk.Widget).addCssClass("settings-disclosure-member");
+        more.append(semantic_host.as(gtk.Widget));
         const tools_host = w.column(0);
-        host.append(tools_host.as(gtk.Widget));
-        const resources_section = layout.Section.create(host, "Resources & behavior", "Automatic model profile and idle unload");
+        tools_host.as(gtk.Widget).addCssClass("settings-disclosure-member");
+        more.append(tools_host.as(gtk.Widget));
+        const resources_section = layout.Section.create(more, "Resources & behavior", "Automatic model profile and idle unload");
         const resources = resources_section.body;
         const read_pages = toggle(resources, @import("i18n").dtr("pearl", "Read search result pages"));
         const threads = number(resources, @import("i18n").dtr("pearl", "CPU threads (0 = runtime automatic)"), 0, std.math.maxInt(c_int), 1);
@@ -389,7 +394,11 @@ pub const View = struct {
         self.device_names.append("Automatic device selection");
         var selected: u32 = 0;
         for (self.devices, 0..) |d, i| {
-            const label = std.fmt.allocPrintSentinel(alloc, "{s} · {s}{s}", .{ d.description, @tagName(d.backend), if (d.ambiguous) " · ambiguous identity" else if (d.shared) " · shared/unknown memory" else "" }, 0) catch continue;
+            const label = std.fmt.allocPrintSentinel(alloc, "{s} · {s}{s}", .{ d.description, switch (d.backend) {
+                .auto => "Automatic",
+                .vulkan => "Vulkan",
+                .cuda => "CUDA",
+            }, if (d.ambiguous) " · ambiguous identity" else if (d.shared) " · shared/unknown memory" else "" }, 0) catch continue;
             self.device_names.append(label);
             if (std.mem.eql(u8, config.compute.device_id, d.id)) selected = @intCast(i + 1);
         }

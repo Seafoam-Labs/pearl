@@ -4,6 +4,36 @@ const std = @import("std");
 const model = @import("package_model.zig");
 pub const Application = enum { zed, equibop, fluxer, starship, steam, gtk, qt5ct, qt6ct, kcolorscheme, ghostty, kitty, foot, alacritty, wezterm, nvim, vscode, emacs, firefox, zenbrowser, pywalfox, vesktop, vencord, fcitx5, sonora };
 pub const count = std.enums.values(Application).len;
+/// The name each project uses for itself. Some are lowercase by design
+/// (kitty, foot, qt5ct, fcitx5).
+pub fn displayName(application: Application) [:0]const u8 {
+    return switch (application) {
+        .zed => "Zed",
+        .equibop => "Equibop",
+        .fluxer => "Fluxer",
+        .starship => "Starship",
+        .steam => "Steam",
+        .gtk => "GTK",
+        .qt5ct => "qt5ct",
+        .qt6ct => "qt6ct",
+        .kcolorscheme => "KDE color scheme",
+        .ghostty => "Ghostty",
+        .kitty => "kitty",
+        .foot => "foot",
+        .alacritty => "Alacritty",
+        .wezterm => "WezTerm",
+        .nvim => "Neovim",
+        .vscode => "VS Code",
+        .emacs => "Emacs",
+        .firefox => "Firefox",
+        .zenbrowser => "Zen Browser",
+        .pywalfox => "Pywalfox",
+        .vesktop => "Vesktop",
+        .vencord => "Vencord",
+        .fcitx5 => "fcitx5",
+        .sonora => "Sonora",
+    };
+}
 pub const legacy_applications = [_]Application{ .zed, .equibop, .fluxer, .starship, .steam };
 pub const defaults_revision: u32 = 1;
 pub const Descriptor = struct {

@@ -138,7 +138,7 @@ def main():
             keys(s, 'Home'); aq_ready(s, ipc, peer)
             assert controls()[choices[0]]['selected']
             go('input')
-            click(s, ipc, 'input.repeat_rate'); type_text(s, '38'); keys(s, 'Tab')
+            click(s, ipc, 'input.repeat_rate', fraction_x=.15); type_text(s, '38'); keys(s, 'Tab')
             aq_ready(s, ipc, peer)
             draft = peer.aq_document('draft')
             assert {'layout.default', 'input.repeat_rate'} <= {c['id'] for c in draft['changes']}
@@ -160,7 +160,7 @@ def main():
             assert peer.document() == retained_pearl
             report['checks'].append('discard-confirms-entire-shared-draft')
 
-            click(s, ipc, 'input.repeat_rate'); type_text(s, '38'); keys(s, 'Tab')
+            click(s, ipc, 'input.repeat_rate', fraction_x=.15); type_text(s, '38'); keys(s, 'Tab')
             aq_ready(s, ipc, peer)
             footer('apply'); wait_for(lambda: probe(s, ipc)['aqueous']['shared_review'])
             stale = peer.aq_document('draft')
@@ -169,7 +169,7 @@ def main():
             aq_ready(s, ipc, peer)
             accept_review()
             assert peer.aqueous()['draft'] and peer.aq_document('committed') == before
-            click(s, ipc, 'input.repeat_rate'); type_text(s, '38'); keys(s, 'Tab')
+            click(s, ipc, 'input.repeat_rate', fraction_x=.15); type_text(s, '38'); keys(s, 'Tab')
             aq_ready(s, ipc, peer)
             footer('apply'); wait_for(lambda: probe(s, ipc)['aqueous']['shared_review'])
             accept_review()

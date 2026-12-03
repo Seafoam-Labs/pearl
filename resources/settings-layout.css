@@ -1,102 +1,147 @@
 .settings-window { border-radius: 16px; }
 /* Square corners when maximized, fullscreen or tiled; this sheet overrides the theme's own rule. */
 .settings-window.maximized, .settings-window.fullscreen, .settings-window.tiled, .settings-window.tiled-top, .settings-window.tiled-bottom, .settings-window.tiled-left, .settings-window.tiled-right { border-radius: 0; }
-.settings-window headerbar { min-height: 50px; padding: 0 12px; }
-.settings-brand { font-size: 13px; font-weight: 600; }
-.settings-pearl { font-size: 22px; color: #d0bcff; }
-.settings-nav { padding: 6px 12px 18px; }
-.settings-nav .settings-nav-search { margin-bottom: 6px; }
+.settings-toolbar { min-height: 34px; padding: 8px 14px 6px 20px; }
+.settings-sidebar-header { min-height: 34px; padding: 6px 24px; margin-top: 31px; margin-bottom: 6px; }
+.settings-content { margin: 28px 28px 28px 0; }
+.settings-brand { font-size: 15px; font-weight: 700; }
+.settings-pearl { font-size: 18px; color: #d0bcff; }
+.settings-nav { padding: 6px 0 18px 12px; }
+/* Keep a lane clear for the overlay scrollbar. */
+.settings-nav .settings-nav-search, .settings-nav .settings-nav-list { margin-right: 20px; }
+/* 12 px nav inset plus 12 px field inset puts the icon in the nav icon column. */
+.settings-window:not(.pearl-gtk) .settings-nav .settings-nav-search { margin-bottom: 10px; min-height: 38px; padding: 0 12px; border: 1px solid transparent; box-shadow: none; }
+.settings-nav .settings-nav-search > image { margin-right: 10px; }
+.settings-window.pearl-gtk .settings-nav .settings-nav-search { margin-bottom: 10px; }
 .settings-search-results { padding: 0 0 6px; }
-.settings-window button.settings-search-result { border-radius: 11px; padding: 8px 12px; min-height: 44px; }
+.settings-window button.settings-search-result { padding: 8px 12px; min-height: 44px; }
 .settings-window button.settings-search-result label { font-weight: normal; }
 .settings-window button.settings-search-result .settings-row-title { font-weight: 600; }
-.settings-group { font-size: 0.72em; letter-spacing: 1.4px; margin: 10px 12px 6px; }
-.settings-window button.settings-nav-item { border-radius: 11px; padding: 0 12px; min-height: 44px; }
+.settings-group { font-size: 0.86em; font-weight: 600; margin: 12px 12px 4px; }
+.settings-window button.settings-nav-item { padding: 0 12px; min-height: 40px; }
 .settings-window button.settings-nav-item label { font-weight: normal; }
 .settings-window button.settings-nav-item:focus-visible { outline-offset: -3px; outline-width: 2px; outline-style: solid; }
 .settings-window button { min-height: 26px; }
-.settings-page-header { padding: 24px 30px 20px; }
+.settings-page-header { padding: 12px 30px 20px; }
 .settings-heading { font-size: 2em; font-weight: 500; letter-spacing: -0.6px; }
+.settings-window:not(.settings-narrow) .settings-page-header { padding-top: 8px; }
 .settings-body { padding: 0 30px 24px; }
-.settings-card { border-radius: 16px; padding: 0; }
+.settings-card { padding: 0; }
+.settings-window:not(.pearl-gtk) .settings-card entry { padding: 6px 12px; min-height: 22px; }
+.settings-window:not(.pearl-gtk) .settings-card spinbutton { padding: 0 0 0 10px; }
+.settings-window:not(.pearl-gtk) .settings-card spinbutton button { padding: 4px 8px; margin: 3px 2px; }
+.settings-window:not(.pearl-gtk) .settings-card dropdown > button { padding: 6px 12px; }
+.settings-window:not(.pearl-gtk) .settings-card button:not(.image-button):not(.flat) { padding: 7px 14px; }
 .settings-card > label, .settings-card > image { margin: 16px 20px; }
 .settings-card > scale { margin: 0 20px 20px; }
-.settings-form-row { padding: 14px 20px; }
+.settings-form-row { padding: 10px 20px; }
+.settings-window .settings-card-body { padding: 4px 20px 16px; }
+.settings-window .settings-raw-card { padding: 16px 20px 20px; }
+.settings-window .settings-raw-card > label { margin: 0; }
+.settings-window.settings-narrow .settings-card-body { padding: 4px 14px 14px; }
 .settings-form-row flowboxchild { padding: 0; }
 .settings-card.about-header { padding: 16px 20px; }
 .settings-links { padding: 10px 8px; }
 .settings-row-title { font-weight: 500; }
+.settings-window .pearl-section-title,
+.settings-window .pearl-card-title,
+.settings-window .settings-card .pearl-title,
+.settings-window .display-arrangement .pearl-title,
+.settings-window .display-editor .pearl-title { font-size: 1em; font-weight: 600; letter-spacing: 0; }
+.settings-window .settings-section-heading .pearl-section-title, .settings-window .aqueous-disclosure .pearl-section-title { font-weight: 500; }
+.settings-window .settings-group-heading { font-weight: 600; margin: 18px 6px 0; }
+.settings-window .settings-group-detail { margin: 0 6px 2px; }
+.settings-window .settings-list-card { padding: 4px 0; }
+.settings-window .settings-list-empty { padding: 14px 20px; }
+.settings-window .network-list { padding: 4px 0; }
+.settings-window .appearance-mode, .settings-window .assistant-mode,
+.settings-window .aqueous-mode, .settings-window .power-mode { padding: 14px 12px; border: 1px solid alpha(currentColor, 0.18); }
+.settings-window .appearance-mode:focus-visible, .settings-window .assistant-mode:focus-visible,
+.settings-window .aqueous-mode:focus-visible, .settings-window .power-mode:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+.settings-window .appearance-mode radio, .settings-window .assistant-mode radio,
+.settings-window .aqueous-mode radio, .settings-window .power-mode radio { margin-right: 8px; }
+.settings-window.pearl-gtk .appearance-mode:checked, .settings-window.pearl-gtk .assistant-mode:checked,
+.settings-window.pearl-gtk .aqueous-mode:checked { background: alpha(@accent_color, 0.15); border-color: @accent_color; }
+.settings-window:not(.pearl-gtk) .settings-content entry,
+.settings-window:not(.pearl-gtk) .settings-content searchentry { padding: 7px 12px; }
 .settings-window .pearl-secondary { font-size: 0.92em; }
-.settings-window button.settings-value { border-radius: 10px; padding: 6px 12px; }
-.settings-footer { padding: 12px 24px; }
+.settings-window button.settings-value { padding: 6px 12px; }
+.settings-footer { padding: 9px 24px; }
 .settings-footer .pearl-secondary { font-size: 0.86em; }
 .settings-footer .settings-draft-badge { font-size: 0.8em; }
+.settings-window .settings-footer-line { min-height: 30px; }
+.settings-window.pearl-root .settings-footer button { padding-top: 4px; padding-bottom: 4px; padding-left: 14px; padding-right: 14px; }
 .settings-status { padding: 0 30px 16px; }
-.settings-window button.settings-category { border-radius: 14px; padding: 18px; }
-.settings-window button.settings-swatch { border-radius: 50%; min-width: 24px; min-height: 24px; padding: 0; }
+.settings-window button.settings-category { padding: 12px 20px; }
+.settings-window .settings-overview-group > flowboxchild { padding: 0; }
+.settings-window .settings-overview-group button.settings-category { border-radius: 0; }
+.settings-window button.settings-swatch { min-width: 24px; min-height: 24px; padding: 0; }
 .settings-window button.lavender { background: #d0bcff; outline: 2px solid #d0bcff; outline-offset: 3px; }
 .settings-window button.blue { background: #abcaf0; }
 .settings-window button.green { background: #acd6bc; }
 .settings-window button.pink { background: #edb8cd; }
-.settings-wallpaper { margin: 16px 20px 0; border-radius: 12px; background: linear-gradient(155deg, #211a2b 10%, #322441 42%, #9576b5 75%, #54406b); }
-.settings-draft-preview { margin: 16px 20px 0; border-radius: 12px; }
-.settings-window .settings-live-card { padding: 14px 20px; }
-.settings-window .settings-live-card > label { margin: 0; }
-.settings-window .settings-live-card > .pearl-card-title { font-size: 1em; font-weight: 500; }
-.settings-live-actions { margin-top: 8px; }
+.settings-wallpaper { margin: 16px 20px 0; background: linear-gradient(155deg, #211a2b 10%, #322441 42%, #9576b5 75%, #54406b); }
+.settings-draft-preview { margin: 16px 20px 0; }
+.settings-window .settings-live-card { padding: 4px 0; }
+.settings-window .settings-live-row .settings-live-actions flowboxchild { padding: 0; }
 .settings-window.settings-narrow .settings-page-header { padding: 18px 16px 16px; }
 .settings-window.settings-narrow .settings-body { padding: 0 16px 18px; }
-.settings-window.settings-narrow .settings-footer { padding: 12px 16px; }
+.settings-window.settings-narrow .settings-footer { padding: 9px 16px; }
 .settings-window.settings-narrow .settings-status { padding: 0 16px 12px; }
-.settings-window.settings-narrow .settings-form-row { padding: 14px; }
+.settings-window.settings-narrow .settings-form-row { padding: 10px 14px; }
 .settings-window.pearl-compact .settings-body { padding-bottom: 16px; }
 .settings-window.pearl-compact .settings-form-row { padding-top: 10px; padding-bottom: 10px; }
 .settings-window.pearl-reduced-motion * { transition: none; animation: none; }
-.settings-window.pearl-gtk .settings-card { background: alpha(currentColor, 0.04); border: 1px solid alpha(currentColor, 0.12); }
-.settings-window.pearl-gtk .settings-sidebar { background: alpha(currentColor, 0.02); border-right: 1px solid alpha(currentColor, 0.15); }
+.settings-window.pearl-gtk .settings-card, .settings-window.pearl-gtk .settings-session-card, .settings-window.pearl-gtk .settings-layout-card { background: alpha(currentColor, 0.04); border: 1px solid alpha(currentColor, 0.12); }
+.settings-window.pearl-gtk .settings-pearl { color: @theme_selected_bg_color; }
+.settings-window.pearl-gtk .settings-shell { background: shade(@theme_bg_color, 0.88); }
+.settings-window.pearl-gtk .settings-content { background: @theme_bg_color; border: 1px solid alpha(currentColor, 0.15); }
 .settings-window.pearl-gtk .settings-footer { border-top: 1px solid alpha(currentColor, 0.15); }
+.settings-window.settings-narrow .settings-content { margin: 0; border-radius: 0; border-width: 0; }
 
-.settings-window headerbar button { border-radius: 9px; min-width: 24px; min-height: 24px; padding: 5px; background: transparent; }
+.settings-window .settings-toolbar button { min-width: 24px; min-height: 24px; padding: 5px; background: transparent; }
 /* Show window-control icons that themes like Breeze hide, and pin sizes so the buttons stay 34px round. */
-.settings-window headerbar > windowhandle > box { padding-top: 8px; padding-bottom: 8px; }
-.settings-window headerbar > windowhandle > box > box > *, .settings-window headerbar > windowhandle > box > box > menubutton > button { margin-top: 0; margin-bottom: 0; }
-.settings-window headerbar windowcontrols { border-spacing: 6px; }
-.settings-window.pearl-root headerbar.titlebar windowcontrols button { min-width: 24px; min-height: 24px; padding: 4px; border: 1px solid transparent; margin: 0; }
-.settings-window.pearl-root headerbar.titlebar menubutton > button { padding-top: 4px; padding-bottom: 4px; }
-.settings-window headerbar windowcontrols button image { color: inherit; padding: 0; margin: 0; min-width: 16px; min-height: 16px; }
+.settings-window .settings-toolbar windowcontrols { border-spacing: 6px; }
+.settings-window.pearl-root .settings-toolbar windowcontrols button { min-width: 24px; min-height: 24px; padding: 4px; border: 1px solid transparent; margin: 0; }
+.settings-window.pearl-root .settings-toolbar menubutton > button { padding-top: 4px; padding-bottom: 4px; }
+.settings-window .settings-toolbar windowcontrols button image { color: inherit; padding: 0; margin: 0; min-width: 16px; min-height: 16px; }
+/* Themes such as Adwaita draw their own disc behind the glyph. */
+.settings-window.pearl-root .settings-toolbar windowcontrols button { border-radius: 999px; background: none; transition: background-color 150ms ease-out, color 150ms ease-out; }
+.settings-window.pearl-root .settings-toolbar windowcontrols button image,
+.settings-window.pearl-root .settings-toolbar windowcontrols button:hover image,
+.settings-window.pearl-root .settings-toolbar windowcontrols button:active image { background: none; box-shadow: none; }
+.settings-window.pearl-root:not(.pearl-gtk) .settings-toolbar windowcontrols button:hover { background: var(--pearl-high); }
+.settings-window.pearl-root:not(.pearl-gtk) .settings-toolbar windowcontrols button:active { background: mix(var(--pearl-high), var(--pearl-text), 0.12); }
+.settings-window.pearl-root:not(.pearl-gtk) .settings-toolbar windowcontrols button.close:hover,
+.settings-window.pearl-root:not(.pearl-gtk) .settings-toolbar windowcontrols button.close:active { background: var(--pearl-error-container); color: var(--pearl-error); }
+.settings-window.pearl-gtk .settings-toolbar windowcontrols button:hover { background: alpha(currentColor, 0.1); }
+.settings-window.pearl-gtk .settings-toolbar windowcontrols button:active { background: alpha(currentColor, 0.18); }
+.settings-window.pearl-gtk .settings-toolbar windowcontrols button.close:hover,
+.settings-window.pearl-gtk .settings-toolbar windowcontrols button.close:active { background: alpha(@error_color, 0.2); color: @error_color; }
 
 /* The display editor follows the approved arrangement / selected screen / position layout. */
-.settings-window .display-arrangement { border-radius: 16px; padding: 20px; }
+.settings-window .display-arrangement { padding: 20px; }
 .settings-window .display-arrangement drawingarea { min-height: 190px; }
 .settings-window .display-arrangement drawingarea:focus-visible { outline: 2px solid #d0bcff; outline-offset: 3px; }
-.settings-window .display-editor { padding: 18px; border-radius: 16px; }
+.settings-window .display-editor { padding: 18px; }
 .settings-window .display-editor dropdown { min-width: 0; }
 .settings-window .display-editor dropdown button { padding: 6px 10px; }
 .settings-window .display-editor spinbutton { min-width: 70px; }
-.settings-window .display-editor .pearl-title { font-size: 1em; font-weight: 600; }
-.settings-window .display-selector { border-radius: 10px; padding: 8px 12px; }
-.settings-window .display-selector:checked { background: #49366b; color: #eee8f4; outline: 1px solid #d0bcff; }
-.settings-window.pearl-light .display-selector:checked { background: #e9ddfa; color: #302045; outline-color: #70509c; }
 /* Type selectors on `expander` never match in this GTK build, and a collapsed
    expander drops its body from the child list, so section chrome is reached
    through classes: bodies carry per-page classes and the internal arrow
    widget is tagged `settings-section-arrow` at construction. */
-.settings-window .settings-section-arrow { margin-left: 4px; }
+.settings-window .settings-section-arrow { margin-left: 8px; margin-right: 20px; }
 .settings-window flowboxchild { padding: 0; }
-.settings-window .display-arrangement .pearl-title { font-size: 1em; font-weight: 600; }
-.settings-window button.display-selector { border-radius: 10px; }
-.settings-window button.display-selector:checked { background: #49366b; color: #eee8f4; }
 .settings-window .display-editor .linked button { padding: 5px 8px; }
 .settings-window .display-arrangement drawingarea { min-height: 160px; }
 .settings-window .display-arrangement .pearl-row { padding: 0; }
 .settings-window.pearl-root .display-arrangement { padding: 18px; }
 .settings-window.pearl-root .display-editor { padding: 18px; }
 .settings-window.pearl-root .display-editor .pearl-row { padding: 0; }
-.settings-window.pearl-root .display-editor dropdown button { border-radius: 8px; }
-.settings-window .display-footer button { border-radius: 10px; padding: 8px 16px; }
+.settings-window .display-footer button { padding: 8px 16px; }
 .settings-window.display-confirmation .pearl-title { font-size: 1.25em; }
-.settings-window.display-confirmation button { border-radius: 10px; padding: 8px 16px; }
-.settings-window .display-editor .linked button { border-radius: 6px; }
+.settings-window.display-confirmation button { padding: 8px 16px; }
 
 /* Ordered bar selections use wrapping GTK groups, never comma-separated entries. */
 .settings-window .bar-group { padding: 12px; }
@@ -113,30 +158,26 @@
 .settings-window.pearl-light .bar-group.pearl-drop-target { outline-color: #70509c; }
 .settings-window .bar-preview { padding: 14px; }
 .settings-window .bar-preview > label { margin: 0; }
-.settings-window .bar-island { border-radius: 12px; background: alpha(currentColor, 0.06); }
+.settings-window .bar-island { background: alpha(currentColor, 0.06); }
 .settings-window .bar-menu { padding: 10px; }
-.settings-window .bar-menu button { padding: 8px 10px; border-radius: 10px; }
-.settings-window .network-card { border-radius: 14px; padding: 16px; }
+.settings-window .bar-menu button { padding: 8px 10px; }
+.settings-window .network-card { padding: 16px; }
 .settings-window .network-view button { min-height: 20px; }
 
 /* Sound keeps primary volume controls visible and secondary routes in menus. */
-.settings-window .sound-card { border-radius: 14px; padding: 16px; }
-.settings-window .power-card { border-radius: 14px; padding: 18px; }
-.settings-window .power-view .pearl-section-title { font-size: 1.15em; font-weight: 600; }
-.settings-window .power-view .settings-row-title { font-weight: 600; }
+.settings-window .sound-card { padding: 16px 20px; }
+.settings-window .power-card { padding: 12px 20px; }
 .settings-window .power-view flowboxchild { padding: 0; }
-.settings-window .power-mode { padding: 16px; border-radius: 12px; border: 1px solid alpha(currentColor, 0.15); }
 .settings-window .power-percentage { font-size: 2.4em; font-weight: 600; }
 .settings-window .power-battery-icon { min-height: 16px; }
 .settings-window .power-view scale { min-width: 60px; }
-.settings-window .power-view button { border-radius: 10px; }
 .settings-window.pearl-gtk .power-card { background: alpha(currentColor, 0.04); border: 1px solid alpha(currentColor, 0.12); }
 .settings-window.pearl-gtk .power-selected { background: alpha(@accent_color, 0.15); border-color: @accent_color; }
-.settings-window .sound-view .pearl-section-title { font-size: 1.15em; font-weight: 600; }
-.settings-window .sound-view .settings-row-title { font-weight: 600; }
+.settings-window .sound-others { margin-top: 12px; }
+.settings-window .sound-others > .sound-device:first-child { border-top: 1px solid alpha(currentColor, 0.12); padding-top: 16px; }
 .settings-window .sound-device + .sound-device { border-top: 1px solid alpha(currentColor, 0.12); padding-top: 16px; }
 .settings-window .sound-view flowboxchild { padding: 0; }
-.settings-window .sound-view button { border-radius: 10px; min-height: 32px; }
+.settings-window .sound-view button { min-height: 32px; }
 .settings-window .sound-view .sound-mute { min-width: 32px; padding: 4px; }
 .settings-window .sound-view scale { min-width: 50px; }
 .settings-window .sound-view .sound-percent { min-width: 0; }
@@ -149,22 +190,16 @@
 
 /* Disclosure sections share one card rhythm: the heading block sits optically
    centred, and nested cards stay flat. */
-.settings-window .settings-section-heading { margin: 14px 6px; }
-.settings-window .settings-section-heading .pearl-section-title { font-size: 1.15em; font-weight: 600; }
+.settings-window .settings-section-heading { margin: 12px 0 12px 20px; }
 .settings-window .settings-section-heading .pearl-secondary { margin: 0; }
 .settings-window .settings-section .settings-card { background: transparent; }
 .settings-window .settings-section-body { padding: 6px 20px 18px; }
 .settings-window.settings-narrow .settings-section-body { padding: 4px 14px 14px; }
 
 /* Appearance shares the settings card rhythm and measures all rows naturally. */
-.settings-window .appearance-view .pearl-section-title { font-size: 1.15em; font-weight: 600; }
 .settings-window .appearance-modes { margin: 0 20px 12px; }
-.settings-window .appearance-mode { padding: 14px 12px; border-radius: 12px; border: 1px solid alpha(currentColor, 0.18); }
-.settings-window .appearance-mode:checked { background: alpha(@accent_color, 0.15); border-color: @accent_color; }
-.settings-window .appearance-mode:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
-.settings-window .appearance-mode radio { margin-right: 8px; }
 .settings-window .appearance-section-body { padding-bottom: 12px; }
-.settings-window .appearance-section-body .pearl-secondary { margin-left: 20px; margin-right: 20px; }
+.settings-window .appearance-section-body > .pearl-secondary { margin-left: 20px; margin-right: 20px; }
 /* Application profiles: the card owns the horizontal inset, so form rows and
    per-app rows never add a second padding and everything shares one left edge. */
 .settings-window .profiles-card { padding: 8px 20px 20px; }
@@ -173,71 +208,103 @@
 .settings-window .profiles-card .settings-form-row { padding-left: 0; padding-right: 0; }
 .settings-window .profiles-app-row { padding: 10px 0 0; }
 .settings-window .profiles-actions { margin-top: 4px; }
-.settings-window .settings-section .profiles-group.settings-card { background: alpha(currentColor, 0.03); border-radius: 12px; }
-.settings-window .profiles-group .settings-section-heading { margin: 10px 12px; }
-.settings-window .profiles-group .settings-section-heading .pearl-section-title { font-size: 1em; }
+.settings-window .settings-section .profiles-group.settings-card { background: alpha(currentColor, 0.03); }
+.settings-window .profiles-group .settings-section-heading { margin: 10px 0 10px 12px; }
 .settings-window .profiles-group-body { padding: 0 12px 12px; }
 .settings-window.settings-narrow .profiles-card { padding: 8px 14px 14px; }
-.settings-window .appearance-preview-layout { margin: 18px 20px; }
-.settings-window .appearance-wallpaper-row { margin: 0 20px 12px; }
 .settings-window .appearance-wallpaper-row .settings-draft-preview { margin: 0; min-width: 96px; min-height: 60px; }
-.settings-window .appearance-desktop-preview { border-radius: 12px; }
 .settings-window .appearance-desktop-preview .settings-draft-preview { margin: 0; }
-.settings-window .appearance-mini-surface { border-radius: 7px; padding: 5px; background: @theme_bg_color; color: @theme_fg_color; }
+.settings-window .appearance-mini-surface { padding: 5px; background: @theme_bg_color; color: @theme_fg_color; }
 .settings-window .appearance-mini-title { font-size: 10px; }
-.settings-window .appearance-mini-selection { border-radius: 5px; padding: 2px 6px; background: alpha(@accent_color, 0.25); }
-.settings-window .appearance-action { margin: 0 20px 16px; }
+.settings-window .appearance-mini-selection { padding: 2px 6px; background: alpha(@accent_color, 0.25); }
 .settings-window.settings-narrow .appearance-modes { margin-left: 14px; margin-right: 14px; }
-.settings-window.settings-narrow .appearance-preview-layout { margin-left: 14px; margin-right: 14px; }
+
+.settings-window .appearance-preview-layout { margin: 20px 20px 8px; }
+.settings-window .appearance-stage .appearance-desktop-preview { min-height: 220px; }
+.settings-window .appearance-stage > .appearance-mode-hint,
+.settings-window .appearance-stage > .appearance-preview-note { margin: 0 20px 12px; }
+.settings-window .appearance-stage > .appearance-stage-divider { margin: 8px 20px 0; }
+.settings-window .appearance-wallpaper-row { margin: 12px 20px 4px; }
+.settings-window .appearance-stage .appearance-section.settings-card,
+.settings-window .appearance-group .appearance-section.settings-card { background: transparent; border: none; border-radius: 0; }
+.settings-window .appearance-group > .appearance-section + .appearance-section,
+.settings-window .appearance-group > .settings-form-row + .appearance-section { border-top: 1px solid alpha(currentColor, 0.1); }
+.settings-window .appearance-stage .settings-section-heading,
+.settings-window .appearance-group .settings-section-heading { margin: 10px 0 10px 20px; }
+.settings-window.settings-narrow .appearance-preview-layout { margin: 14px 14px 8px; }
+.settings-window.settings-narrow .appearance-stage > .appearance-mode-hint,
+.settings-window.settings-narrow .appearance-stage > .appearance-preview-note { margin-left: 14px; margin-right: 14px; }
+.settings-window.settings-narrow .appearance-stage > .appearance-stage-divider,
+.settings-window.settings-narrow .appearance-wallpaper-row { margin-left: 14px; margin-right: 14px; }
+/* Match the 20 px row inset. */
+.settings-window .appearance-section-body > box:not(.profiles-card) { margin-left: 20px; margin-right: 20px; }
+.settings-window .appearance-section-body > button { margin: 4px 20px; }
+.settings-window .settings-row-description { margin: 0; }
+.settings-window .appearance-section-body .pearl-card.themes-body { background: transparent; border: none; border-radius: 0; padding: 4px 0 12px; }
+.settings-window .themes-body .pearl-theme-preview { padding: 16px; margin-top: 4px; }
+.settings-window.settings-narrow .appearance-section-body > box:not(.profiles-card) { margin-left: 14px; margin-right: 14px; }
+.settings-window.settings-narrow .appearance-section-body > button { margin-left: 14px; margin-right: 14px; }
 
 /* Assistant shares the native settings rhythm; forms and actions wrap naturally. */
-.settings-window .assistant-card { padding: 20px; border-radius: 16px; }
+.settings-window .assistant-card { padding: 20px; }
 .settings-window .assistant-card > label { margin: 0; }
-.settings-window .assistant-view .pearl-section-title { font-size: 1.15em; font-weight: 600; }
-.settings-window .assistant-view .settings-row-title { font-weight: 600; }
 .settings-window .assistant-section-body { padding: 0 20px 20px; }
 .settings-window .assistant-card .assistant-section { background: transparent; }
 .settings-window .assistant-card .assistant-section-body { padding-left: 0; padding-right: 0; }
+/* Already inside the card's 20 px inset. */
+.settings-window .assistant-card .settings-section-heading { margin-left: 0; }
+.settings-window .assistant-card .settings-section-arrow { margin-right: 0; }
 .settings-window .assistant-view flowboxchild { padding: 0; }
-.settings-window .assistant-view button { min-height: 32px; border-radius: 10px; }
+.settings-window .assistant-view button { min-height: 32px; }
 .settings-window .assistant-view dropdown { min-width: 0; }
-.settings-window .assistant-mode { padding: 14px 12px; border-radius: 12px; border: 1px solid alpha(currentColor, 0.18); }
-.settings-window .assistant-mode:checked { background: alpha(@accent_color, 0.15); border-color: @accent_color; }
-.settings-window .assistant-mode:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
-.settings-window .assistant-mode radio { margin-right: 8px; }
 .settings-window.settings-narrow .assistant-card { padding: 14px; }
 .settings-window.settings-narrow .assistant-section-body { padding: 0 14px 14px; }
 .settings-window.pearl-gtk .assistant-card { background: alpha(currentColor, 0.04); border: 1px solid alpha(currentColor, 0.12); }
 
 /* Aqueous uses the same cards and disclosure rhythm as Appearance. */
-.settings-window .aqueous-card { padding: 20px; border-radius: 16px; }
+.settings-window .aqueous-card { padding: 20px; }
 .settings-window .aqueous-card > label { margin: 0; }
-.settings-window .aqueous-view .pearl-section-title { font-size: 1.15em; font-weight: 600; }
-.settings-window .aqueous-view .settings-row-title { font-weight: 600; }
-.settings-window .aqueous-field + .aqueous-field { border-top: 1px solid alpha(currentColor, 0.09); padding-top: 12px; }
+.settings-window .aqueous-field + .aqueous-field { border-top: 1px solid alpha(currentColor, 0.09); }
+/* Already inside the card's 20 px inset. */
+.settings-window .aqueous-card .settings-form-row,
+.settings-window .display-editor .settings-form-row,
+.settings-window .power-card .settings-form-row,
+.settings-window .sound-card .settings-form-row,
+.settings-window .assistant-card .settings-form-row,
+.settings-window .network-card .settings-form-row { padding: 10px 0; }
 .settings-window .aqueous-view flowboxchild { padding: 0; }
-.settings-window .aqueous-view button { min-height: 32px; border-radius: 10px; }
 .settings-window .aqueous-view dropdown, .settings-window .aqueous-view entry { min-width: 0; }
 .settings-window .aqueous-view .aqueous-disclosure { padding: 0; background: transparent; border: none; box-shadow: none; }
 .settings-window .aqueous-disclosure:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
-.settings-window .aqueous-mode { padding: 14px 12px; border-radius: 12px; border: 1px solid alpha(currentColor, 0.18); }
-.settings-window .aqueous-mode:checked { background: alpha(@accent_color, 0.15); border-color: @accent_color; }
-.settings-window .aqueous-mode:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
-.settings-window .aqueous-mode radio { margin-right: 8px; }
-.settings-window .aqueous-preview { border-radius: 12px; }
 .settings-window .aqueous-search { margin-bottom: 4px; }
 .settings-window.settings-narrow .aqueous-card { padding: 14px; }
+.settings-window .settings-rule-list { border-top: 1px solid alpha(currentColor, 0.08); border-bottom: 1px solid alpha(currentColor, 0.08); }
+.settings-window .settings-rule-list > label { padding: 14px 0; }
+.settings-window .settings-content .settings-rule-list > .settings-rule-row { background: transparent; border-radius: 0; padding: 12px 0; }
+.settings-window .settings-rule-list > .settings-rule-row + .settings-rule-row { border-top: 1px solid alpha(currentColor, 0.08); }
+.settings-window .settings-footnote label { font-size: 0.9em; }
+.settings-window .settings-footnote { margin-top: 4px; }
+.settings-window .settings-content .settings-disclosure-stack { padding: 0; }
+.settings-window .settings-content .settings-disclosure-stack > .settings-card,
+.settings-window .settings-content .settings-disclosure-stack > * > .settings-card { background: transparent; border-width: 0; box-shadow: none; border-radius: 0; margin: 0; }
+/* Same specificity as the reset above and later, so the hairline wins. */
+.settings-window .settings-content .settings-disclosure-stack > *:not(:first-child) { border-top: 1px solid alpha(currentColor, 0.1); }
+.settings-window .settings-content .settings-disclosure-stack .aqueous-disclosure { border-radius: 0; }
+.settings-window .aqueous-card.aqueous-collapsible { padding: 0; }
+.settings-window .aqueous-view .aqueous-collapsible > .aqueous-disclosure { padding: 12px 20px; border-radius: var(--settings-radius-card); }
+.settings-window .aqueous-view .aqueous-collapsible > .aqueous-disclosure:checked { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.settings-window .aqueous-view .aqueous-collapsible > .aqueous-disclosure:focus-visible { outline-offset: -2px; }
 .settings-window.pearl-gtk .aqueous-card { background: alpha(currentColor, 0.04); border: 1px solid alpha(currentColor, 0.12); }
 
 /* Plugins share the Settings draft and expose runtime diagnostics on demand. */
 .settings-window .plugins-hero { padding: 18px 20px; }
-.settings-window .plugins-scene { border-radius: 12px; padding: 12px; background: alpha(currentColor, 0.06); }
-.settings-window .plugins-mini-surface, .settings-window .plugins-mini-window { border-radius: 8px; padding: 5px 10px; background: @theme_bg_color; color: @theme_fg_color; }
-.settings-window .plugins-mini-selection { border-radius: 6px; padding: 3px 8px; background: alpha(currentColor, 0.12); }
+.settings-window .plugins-scene { padding: 12px; background: alpha(currentColor, 0.06); }
+.settings-window .plugins-mini-surface, .settings-window .plugins-mini-window { padding: 5px 10px; background: @theme_bg_color; color: @theme_fg_color; }
+.settings-window .plugins-mini-selection { padding: 3px 8px; background: alpha(currentColor, 0.12); }
 .settings-window .plugins-card-header { padding: 18px 20px 0; }
 .settings-window .plugins-card > label { margin: 8px 20px; }
 .settings-window .plugins-card .plugins-review { margin: 4px 20px 12px; }
-.settings-window button.plugins-expand { border-radius: 0; padding: 10px 20px; border-top: 1px solid alpha(currentColor, 0.10); }
+.settings-window button.plugins-expand { padding: 10px 20px; border-top: 1px solid alpha(currentColor, 0.10); }
 .settings-window .plugins-diagnostics label { margin: 12px 20px; }
 .settings-window .plugins-discovery { padding: 16px 20px; }
 .settings-window.settings-narrow .plugins-hero { padding: 14px; }
@@ -252,5 +319,43 @@
 .settings-window.settings-narrow .about-body { padding-top: 16px; }
 .settings-window .about-facts .settings-form-row { padding: 10px 20px; }
 .settings-window.settings-narrow .about-facts .settings-form-row { padding: 10px 14px; }
-.settings-card.about-support > box { margin: 0 20px 16px; }
-.settings-window.settings-narrow .settings-card.about-support > box { margin: 0 14px 14px; }
+
+.settings-window .settings-session-card, .settings-window .settings-layout-card { padding: 18px 22px 20px; }
+.settings-window .settings-session-card > .pearl-card-title, .settings-window .settings-layout-card .pearl-card-title { margin-bottom: 4px; }
+.settings-window .settings-session-card > .pearl-secondary, .settings-window .settings-layout-card > .pearl-secondary { margin-bottom: 6px; }
+.settings-window .settings-session-card > .settings-notice { margin: 6px 0 2px; }
+.settings-window .settings-session-body flowboxchild { padding: 0; }
+.settings-window.pearl-root button.settings-session-tile { min-width: 104px; min-height: 84px; padding: 8px; }
+.settings-window.pearl-root button.settings-session-tile.settings-session-end { background: transparent; border-width: 1px; border-style: solid; }
+.settings-window .settings-session-confirm { padding: 12px 14px; }
+.settings-window .settings-session-awake { margin-top: 18px; padding-top: 16px; border-top: 1px solid alpha(currentColor, 0.12); }
+.settings-window .settings-layout-group { font-size: 0.9em; font-weight: 500; margin: 12px 0 8px; opacity: 0.75; }
+.settings-window .settings-layout-gallery flowboxchild, .settings-window .settings-layout-pairs > flowboxchild { padding: 0; }
+.settings-window.pearl-root button.settings-layout-option { padding: 12px 8px 10px; border: 1.5px solid transparent; }
+.settings-window .settings-layout-outputs { padding: 3px; margin-top: 10px; }
+.settings-window.pearl-root .settings-layout-outputs button { padding: 4px 12px; min-height: 0; background: transparent; }
+
+/* Shape scale: declare radii here, not on individual rules. */
+.settings-window { --settings-radius-shell: 24px; --settings-radius-card: 14px; --settings-radius-inset: 10px; --settings-radius-control: 8px; --settings-radius-small: 5px; }
+.settings-content { border-radius: var(--settings-radius-shell); }
+.settings-window.pearl-root .settings-card, .settings-window.pearl-root .settings-session-card, .settings-window.pearl-root .settings-layout-card, .settings-window.pearl-root .pearl-card, .settings-window.pearl-root .network-card, .settings-window.pearl-root .sound-card, .settings-window.pearl-root .power-card, .settings-window.pearl-root .assistant-card, .settings-window.pearl-root .aqueous-card, .settings-window.pearl-root .display-arrangement, .settings-window.pearl-root .display-editor { border-radius: var(--settings-radius-card); }
+.settings-window .settings-wallpaper, .settings-window .settings-draft-preview, .settings-window .settings-notice, .settings-window .bar-island, .settings-window .aqueous-mode, .settings-window .appearance-desktop-preview, .settings-window .pearl-theme-preview, .settings-window .aqueous-preview, .settings-window .plugins-scene, .settings-window.pearl-root button.settings-session-tile, .settings-window.pearl-root button.settings-layout-option, .settings-window .settings-session-confirm, .settings-window .power-mode, .settings-window.pearl-root .profiles-group.settings-card { border-radius: var(--settings-radius-inset); }
+.settings-window.pearl-root button, .settings-window.pearl-root entry, .settings-window.pearl-root searchentry, .settings-window.pearl-root spinbutton, .settings-window .settings-layout-outputs, .settings-window .display-editor .linked { border-radius: var(--settings-radius-control); }
+.settings-window.pearl-root spinbutton button, .settings-window.pearl-root .display-editor dropdown button, .settings-window.pearl-root .display-editor .linked button, .settings-window .appearance-mini-surface, .settings-window .appearance-mini-selection, .settings-window .plugins-mini-surface, .settings-window .plugins-mini-window, .settings-window .plugins-mini-selection { border-radius: var(--settings-radius-small); }
+.settings-window.pearl-root button.settings-category, .settings-window.pearl-root button.plugins-expand { border-radius: 0; }
+.settings-window.pearl-root button.settings-swatch { border-radius: 50%; }
+
+/* GTK mode; Material colors are in settings.css. */
+.settings-window.pearl-gtk button.settings-session-tile, .settings-window.pearl-gtk button.settings-layout-option { background: alpha(currentColor, 0.06); }
+.settings-window.pearl-gtk button.settings-session-tile:hover, .settings-window.pearl-gtk button.settings-layout-option:hover { background: alpha(currentColor, 0.1); }
+.settings-window.pearl-gtk button.settings-session-tile image { color: @accent_color; }
+.settings-window.pearl-gtk button.settings-session-tile.settings-session-end { background: transparent; border-color: alpha(currentColor, 0.18); }
+.settings-window.pearl-gtk button.settings-session-tile.settings-session-end image { color: inherit; }
+.settings-window.pearl-gtk button.settings-session-tile.settings-session-end:hover { background: alpha(currentColor, 0.1); }
+.settings-window.pearl-gtk button.settings-session-tile.settings-session-end.settings-danger:hover { background: alpha(@error_color, 0.18); color: @error_color; border-color: transparent; }
+.settings-window.pearl-gtk button.settings-session-tile.settings-session-end.settings-danger:hover image { color: @error_color; }
+.settings-window.pearl-gtk .settings-session-confirm { background: alpha(@error_color, 0.14); color: @error_color; }
+.settings-window.pearl-gtk button.settings-session-go { background: @error_color; color: @theme_bg_color; }
+.settings-window.pearl-gtk button.settings-layout-option.current, .settings-window.pearl-gtk button.settings-layout-option:checked { border-color: @accent_color; background: alpha(@accent_color, 0.14); color: @accent_color; }
+.settings-window.pearl-gtk .settings-layout-outputs { background: alpha(currentColor, 0.06); }
+.settings-window.pearl-gtk .settings-layout-outputs button:checked { background: alpha(currentColor, 0.12); color: inherit; }

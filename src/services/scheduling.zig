@@ -702,8 +702,7 @@ pub const Service = struct {
         } else {
             const line = p.errorLine(output.stderr);
             log.warn("event=sched-profile-list result=failed detail=\"{s}\"", .{line});
-            var buffer: [400]u8 = undefined;
-            self.setProblem(@import("i18n").fmt(&buffer, "The scheduler catalog could not be read: {s}", .{if (line.len > 0) line[0..@min(line.len, 300)] else "scxcli failed"}));
+            self.setProblem(@import("i18n").dtr("pearl", "The scheduler catalog could not be read. Check that the scx scheduler service is installed and running."));
             self.listingFailed();
         }
         if (self.listing_again) self.reload() else if (self.current_again) self.reloadCurrent();

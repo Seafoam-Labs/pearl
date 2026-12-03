@@ -20,7 +20,7 @@ pub const View = struct {
         const self = try a.create(View);
         const root = gtk.Overlay.new();
         root.as(gtk.Widget).addCssClass("appearance-desktop-preview");
-        root.as(gtk.Widget).setSizeRequest(200, 150);
+        root.as(gtk.Widget).setSizeRequest(200, 220);
         root.as(gtk.Widget).setOverflow(.hidden);
         const picture = gtk.Picture.new();
         picture.setCanShrink(1);
@@ -39,20 +39,15 @@ pub const View = struct {
         const dock = w.row(5);
         root.addOverlay(bar.as(gtk.Widget));
         root.addOverlay(dock.as(gtk.Widget));
-        const layout = w.flow(2);
-        layout.setHomogeneous(1);
+        // The footer already explains drafts, so only live status sits here.
+        root.as(gtk.Widget).setTooltipText(@import("i18n").dtr("pearl", "Illustrative · Default bar and dock."));
+        const layout = w.column(8);
         layout.as(gtk.Widget).addCssClass("appearance-preview-layout");
-        layout.insert(root.as(gtk.Widget), -1);
-        const caption = w.column(8);
-        caption.as(gtk.Widget).setValign(.center);
-        caption.append(w.label(@import("i18n").dtr("pearl", "Desktop preview"), "pearl-section-title").as(gtk.Widget));
-        caption.append(w.label(@import("i18n").dtr("pearl", "Draft · Apply & save to update your desktop."), "pearl-secondary").as(gtk.Widget));
+        layout.append(root.as(gtk.Widget));
+        const caption = w.column(4);
         const status = w.label("", "pearl-secondary");
         caption.append(status.as(gtk.Widget));
-        caption.append(w.label(@import("i18n").dtr("pearl", "Illustrative · Default bar and dock."), "pearl-secondary").as(gtk.Widget));
-        var child = caption.as(gtk.Widget).getFirstChild();
-        while (child) |widget| : (child = widget.getNextSibling()) if (@import("gobject2").ext.cast(gtk.Label, widget)) |label| label.setMaxWidthChars(24);
-        layout.insert(caption.as(gtk.Widget), -1);
+        layout.append(caption.as(gtk.Widget));
         host.append(layout.as(gtk.Widget));
         const provider = gtk.CssProvider.new();
         gtk.StyleContext.addProviderForDisplay(root.as(gtk.Widget).getDisplay(), provider.as(gtk.StyleProvider), 603);
@@ -71,8 +66,8 @@ pub const View = struct {
             return;
         }
         const css = theme.scopedCss(a,
-            \\.settings-window .$scope .appearance-mini-surface { background: $container$; color: $text$; }
-            \\.settings-window .$scope .appearance-mini-selection { background: $primary$; color: $on_primary$; }
+            \\.settings-window .$scope .appearance-mini-surface { background: var(--pearl-container); color: var(--pearl-text); }
+            \\.settings-window .$scope .appearance-mini-selection { background: var(--pearl-primary); color: var(--pearl-on-primary); }
         , "appearance-desktop-preview", colors orelse theme.dark) catch return;
         defer a.free(css);
         self.provider.loadFromString(css);

@@ -157,15 +157,18 @@ pub const View = struct {
         const content = w.column(16);
         host.append(content.as(gtk.Widget));
         const empty = w.label("", "pearl-secondary");
+        empty.as(gtk.Widget).addCssClass("settings-card");
+        empty.as(gtk.Widget).addCssClass("settings-list-empty");
+        empty.setWrap(1);
+        empty.setXalign(0);
         host.append(empty.as(gtk.Widget));
-        const controls = w.flow(2);
-        controls.setHomogeneous(0);
+        const controls = w.actionFlow(2);
         host.append(controls.as(gtk.Widget));
         const previous = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "First page"));
         controls.insert(previous.as(gtk.Widget), -1);
         const next = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Next page"));
         controls.insert(next.as(gtk.Widget), -1);
-        const discovery_section = gtk.Expander.new("Plugin discovery");
+        const discovery_section = w.expander("Plugin discovery");
         discovery_section.as(gtk.Widget).addCssClass("settings-card");
         discovery_section.as(gtk.Widget).addCssClass("plugins-discovery");
         const discovery = w.label("", "pearl-secondary");
@@ -248,6 +251,7 @@ pub const View = struct {
         self.next.as(gtk.Widget).setSensitive(@intFromBool(page.next_offset != null));
         self.next_offset = if (page.next_offset) |offset| std.fmt.parseInt(u64, offset, 10) catch 0 else 0;
         self.previous.as(gtk.Widget).setSensitive(@intFromBool(self.editor.live_offset != 0));
+        self.next.as(gtk.Widget).getParent().?.getParent().?.setVisible(@intFromBool(page.next_offset != null or self.editor.live_offset != 0));
         // Each row owns its own storage and signal bindings. Keep widgets and
         // focus for unaffected IDs, even when neighboring packages change.
         var index: usize = 0;
@@ -414,6 +418,7 @@ pub const View = struct {
         const expand = gtk.ToggleButton.newWithLabel("Settings and placement");
         config.as(gtk.Widget).setSensitive(@intFromBool(info.installed));
         expand.as(gtk.Widget).addCssClass("plugins-expand");
+        expand.as(gtk.Widget).addCssClass("settings-disclosure-toggle");
         const mode = gtk.DropDown.newFromStrings(@ptrCast(&[_:null]?[*:0]const u8{ @import("i18n").dtr("pearl", "Bar"), @import("i18n").dtr("pearl", "Desktop overlay") }));
         field(placement, @import("i18n").dtr("pearl", "Placement"), mode.as(gtk.Widget));
         const overlay = toggle(placement, @import("i18n").dtr("pearl", "Allow desktop overlay"));
@@ -421,6 +426,7 @@ pub const View = struct {
         placement.append(placement_details.as(gtk.Widget));
         const diagnostic_expander = gtk.ToggleButton.newWithLabel("Package details and diagnostics");
         diagnostic_expander.as(gtk.Widget).addCssClass("plugins-expand");
+        diagnostic_expander.as(gtk.Widget).addCssClass("settings-disclosure-toggle");
         const diagnostic_details = gtk.Revealer.new();
         diagnostic_details.as(gtk.Widget).addCssClass("plugins-diagnostics");
         const diagnostics = w.label("", "pearl-secondary");

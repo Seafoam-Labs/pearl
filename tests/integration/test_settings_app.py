@@ -248,6 +248,13 @@ def main():
             checks['ordinary-minimize-maximize-reactivation-and-escape'] = True
             # Real sidebar pointer and keyboard input, with distinct selection.
             request(s, ipc, page='appearance')
+            # Selecting a page can scroll the sidebar to reveal it after the
+            # next layout; click only once the link positions have settled.
+            def settled_links():
+                first = [l['bounds'] for l in probe(s, ipc)['links']]
+                time.sleep(.2)
+                return first == [l['bounds'] for l in probe(s, ipc)['links']]
+            wait_for(settled_links)
             v = probe(s, ipc)
             sound = next(link for link in v['links'] if link['page'] == 'sound')
             click_widget(s, ipc, sound['bounds'])
@@ -273,27 +280,29 @@ def main():
             wait_for(lambda: probe(s, ipc)['page'] == 'network')
             checks['keyboard-focus-distinct-from-selection'] = True
             # Focus a body control, then navigate by pointer away and back.
-            request(s, ipc, page='appearance')
+            request(s, ipc, page='power')
             time.sleep(.15)
             click_widget(s, ipc, probe(s, ipc)['header_bounds'])
             keys(s, 'Tab')
             wait_for(lambda: probe(s, ipc)['focus'] == 'body')
             v = probe(s, ipc)
             click_widget(s, ipc, next(link['bounds'] for link in v['links'] if link['page'] == 'sound'))
-            click_widget(s, ipc, next(link['bounds'] for link in probe(s, ipc)['links'] if link['page'] == 'appearance'))
+            click_widget(s, ipc, next(link['bounds'] for link in probe(s, ipc)['links'] if link['page'] == 'power'))
             assert probe(s, ipc)['focus'] == 'body'
             # Scroll each viewport with real input; fixed chrome never moves.
+            # Power & session is long in the fixture, so it overflows at any
+            # footer height; Appearance only just did.
             click_widget(s, ipc, probe(s, ipc)['body_bounds'])
             pointer_scroll(s, 300); time.sleep(.3)
             before = probe(s, ipc)
             assert before['scroll'] > 0, before
             click_widget(s, ipc, next(link['bounds'] for link in before['links'] if link['page'] == 'sound'))
             assert probe(s, ipc)['scroll'] == 0
-            click_widget(s, ipc, next(link['bounds'] for link in probe(s, ipc)['links'] if link['page'] == 'appearance'))
+            click_widget(s, ipc, next(link['bounds'] for link in probe(s, ipc)['links'] if link['page'] == 'power'))
             after = probe(s, ipc)
             assert abs(before['scroll'] - after['scroll']) < 1, (before, after)
             assert before['header_bounds'] == after['header_bounds'] and before['footer_bounds'] == after['footer_bounds']
-            request(s, ipc, page='appearance'); time.sleep(.15)
+            request(s, ipc, page='power'); time.sleep(.15)
             assert probe(s, ipc)['scroll'] == 0 and probe(s, ipc)['focus'] == 'heading'
             checks['internal-body-focus-and-page-scroll-restoration'] = True
             for mode, variant, label in [('static', 'light', 'light'), ('gtk', 'light', 'gtk'), ('static', 'dark', 'dark')]:

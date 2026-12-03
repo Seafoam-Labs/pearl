@@ -52,6 +52,7 @@ pub const View = struct {
         const root = w.column(20);
         root.as(gtk.Widget).addCssClass("sound-view");
         const status = w.label("", "pearl-secondary");
+        status.as(gtk.Widget).addCssClass("settings-notice");
         root.append(status.as(gtk.Widget));
         const body = w.column(22);
         root.append(body.as(gtk.Widget));
@@ -178,7 +179,10 @@ pub const View = struct {
         try self.remember(mute, gtk.Button.signals.clicked.connect(mute, *Row, muted, row, .{}));
         const hardware = device.kind == .sink or device.kind == .source;
         if (hardware and !device.is_default) {
+            // A stretched flow box child turns the button into a slab.
             const actions = w.column(0);
+            actions.as(gtk.Widget).setHalign(.end);
+            actions.as(gtk.Widget).setValign(.center);
             _ = try self.action(actions, @import("i18n").dtr("pearl", "Use by default"), try std.fmt.allocPrint(alloc, "{s}:{d}/default", .{ @tagName(device.kind), device.index }), .{ .key = row.key, .default = true }, null);
             head.insert(actions.as(gtk.Widget), -1);
         } else {
@@ -235,9 +239,9 @@ pub const View = struct {
         self.clear();
         const alloc = self.arena.allocator();
         for ([_]policy.Kind{ .sink, .source }, 0..) |kind, section| {
-            const group = w.column(12);
+            const group = w.column(8);
             self.body.append(group.as(gtk.Widget));
-            group.append(w.label(if (kind == .sink) @import("i18n").dtr("pearl", "Output") else @import("i18n").dtr("pearl", "Input"), "pearl-section-title").as(gtk.Widget));
+            group.append(w.label(if (kind == .sink) @import("i18n").dtr("pearl", "Output") else @import("i18n").dtr("pearl", "Input"), "settings-group-heading").as(gtk.Widget));
             const main = card();
             group.append(main.as(gtk.Widget));
             var total: usize = 0;
@@ -250,8 +254,9 @@ pub const View = struct {
             if (total == 0) main.append(w.label(if (kind == .sink) @import("i18n").dtr("pearl", "Connect speakers or headphones to play sound.") else @import("i18n").dtr("pearl", "Connect a microphone to record sound."), "pearl-secondary").as(gtk.Widget));
             const others = total - @as(usize, if (default != null) 1 else 0);
             if (others > 0) {
-                const expander = gtk.Expander.new(try std.fmt.allocPrintSentinel(alloc, "{s} ({d})", .{ if (kind == .sink) "Other output devices" else "Other input devices", others }, 0));
+                const expander = w.expander(try std.fmt.allocPrintSentinel(alloc, "{s} ({d})", .{ if (kind == .sink) "Other output devices" else "Other input devices", others }, 0));
                 const list = w.column(16);
+                list.as(gtk.Widget).addCssClass("sound-others");
                 expander.setChild(list.as(gtk.Widget));
                 expander.setExpanded(@intFromBool(expanded[section] or default == null));
                 self.expanders[section] = expander;
@@ -260,9 +265,9 @@ pub const View = struct {
                 for (snapshot.devices) |device| if (device.kind == kind and !device.is_default) try self.addRow(list, device, snapshot);
             }
         }
-        const apps = w.column(12);
+        const apps = w.column(8);
         self.body.append(apps.as(gtk.Widget));
-        apps.append(w.label(@import("i18n").dtr("pearl", "Applications"), "pearl-section-title").as(gtk.Widget));
+        apps.append(w.label(@import("i18n").dtr("pearl", "Applications"), "settings-group-heading").as(gtk.Widget));
         const list = card();
         apps.append(list.as(gtk.Widget));
         var count: usize = 0;

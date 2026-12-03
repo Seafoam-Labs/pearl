@@ -33,9 +33,9 @@ pub fn For(comptime View: type) type {
             vrr_help: *gtk.Label,
             position_help: *gtk.Label,
             enabled: *gtk.Switch,
-            hdr: *gtk.CheckButton,
-            adaptive_sync: *gtk.CheckButton,
-            fullscreen_only: *gtk.CheckButton,
+            hdr: *gtk.Switch,
+            adaptive_sync: *gtk.Switch,
+            fullscreen_only: *gtk.Switch,
             primary: *gtk.Button,
             resolution: *gtk.DropDown,
             refresh: *gtk.DropDown,
@@ -371,7 +371,7 @@ pub fn For(comptime View: type) type {
             try register(f, @tagName(key), input);
             const b = try f.alloc().create(Binding);
             b.* = .{ .form = f, .key = key };
-            if (object.ext.cast(gtk.SpinButton, input)) |spin| f.view.form_signals.add(spin.as(object.Object), gtk.SpinButton.signals.value_changed.connect(spin, *Binding, spun, b, .{})) else if (object.ext.cast(gtk.CheckButton, input)) |check| f.view.form_signals.add(check.as(object.Object), gtk.CheckButton.signals.toggled.connect(check, *Binding, toggled, b, .{})) else if (object.ext.cast(gtk.Button, input)) |button| f.view.form_signals.add(button.as(object.Object), gtk.Button.signals.clicked.connect(button, *Binding, clicked, b, .{})) else f.view.form_signals.add(input.as(object.Object), object.Object.signals.notify.connect(input.as(object.Object), *Binding, changed, b, .{ .detail = if (key == .enabled) "active" else "selected" }));
+            if (object.ext.cast(gtk.SpinButton, input)) |spin| f.view.form_signals.add(spin.as(object.Object), gtk.SpinButton.signals.value_changed.connect(spin, *Binding, spun, b, .{})) else if (object.ext.cast(gtk.Button, input)) |button| f.view.form_signals.add(button.as(object.Object), gtk.Button.signals.clicked.connect(button, *Binding, clicked, b, .{})) else f.view.form_signals.add(input.as(object.Object), object.Object.signals.notify.connect(input.as(object.Object), *Binding, changed, b, .{ .detail = if (object.ext.cast(gtk.Switch, input) != null) "active" else "selected" }));
         }
         pub fn render(view: *View, box: *gtk.Box, base: m.Value) !void {
             const a = view.arena.allocator();
@@ -403,10 +403,13 @@ pub fn For(comptime View: type) type {
             arrangement.append(w.section(w.label(@import("i18n").dtr("pearl", "Click a screen to change its settings."), "pearl-secondary"), null, side_by_side.as(gtk.Widget)).as(gtk.Widget));
             const selectors = w.flow(8);
             selectors.setHomogeneous(0);
+            selectors.setColumnSpacing(2);
+            selectors.setRowSpacing(2);
+            selectors.as(gtk.Widget).setHalign(.start);
+            selectors.as(gtk.Widget).addCssClass("settings-layout-outputs");
             box.append(selectors.as(gtk.Widget));
             for (tabs, 0..) |*tab, i| {
                 tab.* = gtk.ToggleButton.new();
-                tab.*.as(gtk.Widget).addCssClass("display-selector");
                 selectors.insert(tab.*.as(gtk.Widget), -1);
                 const choice = try a.create(Choice);
                 choice.* = .{ .form = f, .index = i };
@@ -427,26 +430,15 @@ pub fn For(comptime View: type) type {
             const enabled = gtk.Switch.new();
             w.name(enabled.as(gtk.Widget), @import("i18n").dtr("pearl", "Enable display"));
             settings.append(w.section(title, subtitle, enabled.as(gtk.Widget)).as(gtk.Widget));
-            const hdr = gtk.CheckButton.newWithLabel(@import("i18n").dtr("pearl", "Enable HDR"));
-            w.name(hdr.as(gtk.Widget), @import("i18n").dtr("pearl", "Enable HDR"));
-            const hdr_row = w.column(4);
-            settings.append(hdr_row.as(gtk.Widget));
-            hdr_row.append(hdr.as(gtk.Widget));
-            const hdr_help = w.label(@import("i18n").dtr("pearl", "Uses automatic settings."), "pearl-secondary");
-            hdr_help.as(gtk.Widget).setMarginStart(24);
-            hdr_row.append(hdr_help.as(gtk.Widget));
-            const adaptive_sync = gtk.CheckButton.newWithLabel(@import("i18n").dtr("pearl", "Adaptive sync (VRR)"));
-            w.name(adaptive_sync.as(gtk.Widget), @import("i18n").dtr("pearl", "Adaptive sync (VRR)"));
-            const vrr_row = w.column(4);
-            settings.append(vrr_row.as(gtk.Widget));
-            vrr_row.append(adaptive_sync.as(gtk.Widget));
-            const vrr_help = w.label("", "pearl-secondary");
-            vrr_help.as(gtk.Widget).setMarginStart(24);
-            vrr_row.append(vrr_help.as(gtk.Widget));
-            const fullscreen_only = gtk.CheckButton.newWithLabel(@import("i18n").dtr("pearl", "Only when a fullscreen app is running"));
-            w.name(fullscreen_only.as(gtk.Widget), @import("i18n").dtr("pearl", "Only when a fullscreen app is running"));
-            fullscreen_only.as(gtk.Widget).setMarginStart(24);
-            vrr_row.append(fullscreen_only.as(gtk.Widget));
+            // Names stay for accessibility and tests.
+            const hdr = gtk.Switch.new();
+            w.formRow(settings, @import("i18n").dtr("pearl", "Enable HDR"), @import("i18n").dtr("pearl", "Uses automatic settings."), hdr.as(gtk.Widget));
+            const hdr_help = w.rowDescription(hdr.as(gtk.Widget));
+            const adaptive_sync = gtk.Switch.new();
+            w.formRow(settings, @import("i18n").dtr("pearl", "Adaptive sync (VRR)"), @import("i18n").dtr("pearl", "Reduces tearing by matching the refresh rate to the content."), adaptive_sync.as(gtk.Widget));
+            const vrr_help = w.rowDescription(adaptive_sync.as(gtk.Widget));
+            const fullscreen_only = gtk.Switch.new();
+            w.formRow(settings, @import("i18n").dtr("pearl", "Only when a fullscreen app is running"), null, fullscreen_only.as(gtk.Widget));
             const primary = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Set as primary"));
             w.name(primary.as(gtk.Widget), @import("i18n").dtr("pearl", "Primary display"));
             primary.as(gtk.Widget).setHalign(.start);
@@ -489,7 +481,7 @@ pub fn For(comptime View: type) type {
             }
             const position_help = w.label("", "pearl-secondary");
             position.append(position_help.as(gtk.Widget));
-            const exact = gtk.Expander.new("Exact position");
+            const exact = w.expander("Exact position");
             exact.setExpanded(@intFromBool(view.display_exact));
             position.append(exact.as(gtk.Widget));
             const exact_box = w.column(10);
@@ -503,7 +495,7 @@ pub fn For(comptime View: type) type {
             field(xy[1], @import("i18n").dtr("pearl", "Vertical (Y)"), y.as(gtk.Widget));
             const warning = w.label("", "pearl-secondary");
             box.append(warning.as(gtk.Widget));
-            const more = gtk.Expander.new("More display options");
+            const more = w.expander("More display options");
             more.setExpanded(@intFromBool(view.display_more));
             box.append(more.as(gtk.Widget));
             const advanced = w.card();
@@ -554,7 +546,7 @@ pub fn For(comptime View: type) type {
             // Native drawing callbacks must be detached before the view arena is reset.
             view.display_canvas = canvas;
             view.display_advanced_box = advanced;
-            const declarations = gtk.Expander.new("Display declarations, profiles and custom settings");
+            const declarations = w.expander("Display declarations, profiles and custom settings");
             advanced.append(declarations.as(gtk.Widget));
             const details = w.column(12);
             declarations.setChild(details.as(gtk.Widget));
@@ -604,9 +596,6 @@ pub fn For(comptime View: type) type {
             edit(b);
         }
         fn clicked(_: *gtk.Button, b: *Binding) callconv(.c) void {
-            edit(b);
-        }
-        fn toggled(_: *gtk.CheckButton, b: *Binding) callconv(.c) void {
             edit(b);
         }
         fn changed(_: *object.Object, _: *object.ParamSpec, b: *Binding) callconv(.c) void {

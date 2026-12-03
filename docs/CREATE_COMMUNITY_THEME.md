@@ -157,16 +157,20 @@ Token fields are optional. Card and control radii accept 0–40, border width
 0–4, padding 0–32, title scale 80–160 percent, and motion 0–1000 milliseconds.
 Pearl disables token-based motion when reduced motion is enabled.
 
-Use `components.css` for small component rules. Palette references let the same
-rule work with either variant:
+Use `components.css` for small component rules. Palette variables let the same
+rule work with either variant. The colors are `--pearl-surface`, `--pearl-low`,
+`--pearl-container`, `--pearl-high`, `--pearl-text`, `--pearl-secondary`,
+`--pearl-primary`, `--pearl-on-primary`, `--pearl-primary-container`,
+`--pearl-on-container`, `--pearl-outline`, `--pearl-error`, and
+`--pearl-error-container`. Older themes that write `$primary$` still work.
 
 ```css
 button:hover {
-  background-color: $primary_container$;
-  color: $on_container$;
+  background-color: var(--pearl-primary-container);
+  color: var(--pearl-on-container);
 }
 entry:focus-visible {
-  border-color: $primary$;
+  border-color: var(--pearl-primary);
   border-width: 2px;
   border-style: solid;
 }

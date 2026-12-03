@@ -9,21 +9,14 @@ pub const Section = struct {
     body: *gtk.Box,
     summary: *gtk.Label,
     pub fn create(host: *gtk.Box, title: [:0]const u8, description: [:0]const u8) Section {
-        const expander = gtk.Expander.new(null);
-        expander.as(gtk.Widget).addCssClass("settings-card");
+        const expander_section = w.disclosure(title, description);
+        const expander = expander_section.expander;
         expander.as(gtk.Widget).addCssClass("assistant-section");
-        expander.as(gtk.Widget).addCssClass("settings-section");
-        w.tagExpanderArrow(expander, "settings-section-arrow");
-        const heading = w.column(5);
-        heading.as(gtk.Widget).addCssClass("settings-section-heading");
-        heading.append(w.label(title, "pearl-section-title").as(gtk.Widget));
-        const summary = w.label(description, "pearl-secondary");
-        heading.append(summary.as(gtk.Widget));
-        expander.setLabelWidget(heading.as(gtk.Widget));
-        w.name(expander.as(gtk.Widget), title);
+        const summary = expander_section.summary;
         const body = w.column(12);
         body.as(gtk.Widget).addCssClass("assistant-section-body");
         expander.setChild(body.as(gtk.Widget));
+        // Plain append: the Assistant page stacks its sections itself.
         host.append(expander.as(gtk.Widget));
         return .{ .expander = expander, .body = body, .summary = summary };
     }
@@ -89,6 +82,11 @@ pub const ComputeChoice = struct {
 };
 
 pub fn card(host: *gtk.Box, title: [:0]const u8) *gtk.Box {
+    if (title.len > 0) host.append(w.label(title, "settings-group-heading").as(gtk.Widget));
+    return statusCard(host, "");
+}
+/// For cards that hide themselves, so the heading hides with them.
+pub fn statusCard(host: *gtk.Box, title: [:0]const u8) *gtk.Box {
     const box = w.column(12);
     box.as(gtk.Widget).addCssClass("settings-card");
     box.as(gtk.Widget).addCssClass("assistant-card");
@@ -112,16 +110,7 @@ pub fn button(host: *gtk.FlowBox, title: [:0]const u8) *gtk.Button {
 }
 
 pub fn row(host: *gtk.Box, title: [:0]const u8, control: *gtk.Widget) void {
-    const flow = w.flow(2);
-    flow.setHomogeneous(0);
-    const label = w.label(title, "settings-row-title");
-    label.setMaxWidthChars(28);
-    flow.insert(label.as(gtk.Widget), -1);
-    control.setHalign(.end);
-    control.setValign(.center);
-    flow.insert(control, -1);
-    w.name(control, title);
-    host.append(flow.as(gtk.Widget));
+    w.formRow(host, title, null, control);
 }
 
 pub fn showRow(control: *gtk.Widget, visible: bool) void {

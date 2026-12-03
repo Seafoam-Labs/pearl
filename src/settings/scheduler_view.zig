@@ -67,14 +67,14 @@ pub const View = struct {
         host.append(self.root.as(gtk.Widget));
         const section = w.column(8);
         const header = w.row(8);
-        const title = w.label(@import("i18n").dtr("pearl", "CPU Scheduler"), "pearl-section-title");
+        const title = w.label(@import("i18n").dtr("pearl", "CPU scheduler"), "settings-group-heading");
         title.as(gtk.Widget).setHexpand(1);
         header.append(title.as(gtk.Widget));
         self.add_button = w.wrappingButton(@import("i18n").dtr("pearl", "Add profile"));
         self.restore_button = w.wrappingButton(@import("i18n").dtr("pearl", "Restore defaults"));
         self.edit_button = w.wrappingButton(@import("i18n").dtr("pearl", "Edit profiles"));
         for ([_]*gtk.Button{ self.add_button, self.restore_button, self.edit_button }) |button| {
-            button.as(gtk.Widget).setValign(.center);
+            button.as(gtk.Widget).setValign(.end);
             header.append(button.as(gtk.Widget));
         }
         _ = gtk.Button.signals.clicked.connect(self.add_button, *View, addClicked, self, .{});
@@ -83,6 +83,7 @@ pub const View = struct {
         section.append(header.as(gtk.Widget));
         self.root.append(section.as(gtk.Widget));
         self.status = w.label("", "pearl-secondary");
+        self.status.as(gtk.Widget).addCssClass("settings-notice");
         self.status.setWrap(1);
         section.append(self.status.as(gtk.Widget));
         // What went wrong goes under the status, above the profiles.

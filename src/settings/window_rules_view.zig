@@ -118,8 +118,7 @@ pub fn For(comptime Parent: type) type {
         pub fn render(self: *Self, host: *gtk.Box, snapshot: m.Value) !void {
             self.host = host;
             const alloc = self.parent.arena.allocator();
-            text(host, "Window rules", "pearl-card-title");
-            text(host, "Rules run from top to bottom. All conditions must match; the first matching rule applies. Later rules do not supply missing settings.", "pearl-secondary");
+            // The section card above already carries the title.
             if (!@import("../config/aqueous_contract.zig").Capabilities.read(snapshot).collections) {
                 text(host, "Structured rules require a newer Aqueous helper with collection schema, identity and precondition support. Use Advanced to inspect your configuration.", "pearl-secondary");
                 return;
@@ -133,21 +132,31 @@ pub fn For(comptime Parent: type) type {
                 return;
             };
             const blocked = projection.hasMove(request) or m.get(m.get(request, "raw_files"), "rules") != .null;
-            self.add = try self.button(host, @import("i18n").dtr("pearl", "Add rule"), "rules.add", .{ .self = self });
+            const toolbar = w.row(12);
+            host.append(toolbar.as(gtk.Widget));
+            const counter = w.label("", "pearl-secondary");
+            counter.as(gtk.Widget).setHexpand(1);
+            counter.as(gtk.Widget).setValign(.center);
+            toolbar.append(counter.as(gtk.Widget));
+            self.add = try self.button(toolbar, @import("i18n").dtr("pearl", "Add rule"), "rules.add", .{ .self = self });
+            self.add.?.as(gtk.Widget).setHalign(.end);
             self.add.?.as(gtk.Widget).setSensitive(@intFromBool(!blocked));
             if (blocked) text(host, "Apply or discard the pending move or raw rules edit before editing rules.", "pearl-secondary");
-            if (rows.len == 0) text(host, "No window rules yet. New windows use normal Aqueous behavior until a rule matches.", "pearl-secondary");
+            const list = w.column(0);
+            list.as(gtk.Widget).addCssClass("settings-rule-list");
+            host.append(list.as(gtk.Widget));
+            if (rows.len == 0) text(list, "No window rules yet. New windows use normal Aqueous behavior until a rule matches.", "pearl-secondary");
             self.page = @min(self.page, if (rows.len == 0) 0 else (rows.len - 1) / page_size);
             const start = self.page * page_size;
             const end = @min(rows.len, start + page_size);
-            text(host, try std.fmt.allocPrintSentinel(alloc, "{d} rules · showing {d}–{d}", .{ rows.len, if (rows.len == 0) 0 else start + 1, end }, 0), "pearl-secondary");
+            counter.setText(try std.fmt.allocPrintSentinel(alloc, "{d} rules · showing {d}–{d}", .{ rows.len, if (rows.len == 0) 0 else start + 1, end }, 0));
             for (rows[start..end], start..) |rule, i| {
                 const card = builder.card();
-                host.append(card.as(gtk.Widget));
+                card.as(gtk.Widget).addCssClass("settings-rule-row");
+                list.append(card.as(gtk.Widget));
                 text(card, try std.fmt.allocPrintSentinel(alloc, "{d}. {s}{s}", .{ i + 1, try summary(alloc, rule.values, true), if (rule.pending != null) " (unsaved)" else "" }, 0), "settings-row-title");
                 text(card, try summary(alloc, rule.values, false), "pearl-secondary");
-                const actions = w.flow(3);
-                actions.setHomogeneous(0);
+                const actions = w.actionFlow(3);
                 card.append(actions.as(gtk.Widget));
                 const id = if (rule.pending) |index| try std.fmt.allocPrint(alloc, "new.{d}", .{index}) else m.str(rule.id);
                 const edit = try self.button(actions, @import("i18n").dtr("pearl", "Edit rule"), try std.fmt.allocPrint(alloc, "rules.edit.{s}", .{id}), .{ .self = self, .rule = rule });
@@ -169,8 +178,12 @@ pub fn For(comptime Parent: type) type {
                     button_.as(gtk.Widget).setSensitive(@intFromBool(if (next) end < rows.len else start > 0));
                 }
             }
-            text(host, "Save rule stages an Aqueous draft. Apply & save saves all pending Aqueous changes. Moving a rule is a separate transaction; apply or discard it before making other edits.", "pearl-secondary");
-            const tester = gtk.Expander.new("Test window");
+            const notes = w.column(4);
+            notes.as(gtk.Widget).addCssClass("settings-footnote");
+            host.append(notes.as(gtk.Widget));
+            text(notes, "Rules run from top to bottom. All conditions must match; the first matching rule applies. Later rules do not supply missing settings.", "pearl-secondary");
+            text(notes, "Saved rules wait for Apply & save. Apply or discard a move before making other edits.", "pearl-secondary");
+            const tester = w.expander("Test window");
             const test_body = w.column(8);
             text(test_body, "Testing requires an Aqueous helper and Pearl backend that expose authoritative window-rule testing. This session does not offer it. Validate checks the draft without creating or moving a window.", "pearl-secondary");
             tester.setChild(test_body.as(gtk.Widget));

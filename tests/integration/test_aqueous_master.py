@@ -85,11 +85,11 @@ def main():
     gui=s.child('settings-overrides',[args.settings.resolve(),'--page','aqueous','--section','input'],G_DEBUG='fatal-warnings')
     gui.expect('event=settings-window-created')
     wait_for(lambda:probe(s,ipc)['aqueous']['ready'])
-    click(s,ipc,'input.repeat_rate');type_text(s,'31');keys(s,'Tab')
+    click(s,ipc,'input.repeat_rate',fraction_x=.15);type_text(s,'31');keys(s,'Tab')
     wait_for(lambda:state(s,args.ctl)['draft'] and not probe(s,ipc)['aqueous']['dirty'])
     assert request(s,ipc,page='aqueous',section='layouts')['ok']
     wait_for(lambda:probe(s,ipc)['section']=='layouts')
-    click(s,ipc,'layout.gaps_outer');type_text(s,'20');keys(s,'Tab')
+    click(s,ipc,'layout.gaps_outer',fraction_x=.15);type_text(s,'20');keys(s,'Tab')
     wait_for(lambda:not probe(s,ipc)['aqueous']['dirty'])
    else:
     stage(s,args.ctl,changes=[dict(id='input.repeat_rate',value=31),dict(id='layout.gaps_outer',value=20)])

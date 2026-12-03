@@ -191,13 +191,14 @@ def main():
         checks['bar-shares-pearl-draft-across-service-pages']=True
         # Normal-window Aqueous field edits use the backend draft authority.
         navigate(s,ipc,'aqueous','layouts');aq_ready(s,ipc,peer)
-        click(s,ipc,'layout.gaps_outer');type_text(s,'18');keys(s,'Tab')
+        # Click the spin button's text; its center is the minus button.
+        click(s,ipc,'layout.gaps_outer',fraction_x=.15);type_text(s,'18');keys(s,'Tab')
         wait_for(lambda:peer.aqueous()['draft']);aq_ready(s,ipc,peer)
         draft=peer.aq_document('draft');assert any(c['id']=='layout.gaps_outer' and c['value']==18 for c in draft['changes']),draft
         capture(s,'aqueous-layouts-draft',output['name'])
         checks['aqueous-real-pointer-edit-and-shared-draft']=True
         # Child navigation transfers edits and preserves independent section positions.
-        click(s,ipc,'layout.gaps_outer');type_text(s,'19')
+        click(s,ipc,'layout.gaps_outer',fraction_x=.15);type_text(s,'19')
         choose_navigation(s,ipc,'aqueous','input')
         aq_ready(s,ipc,peer)
         assert any(c['id']=='layout.gaps_outer' and c['value']==19 for c in peer.aq_document('draft')['changes'])
@@ -205,7 +206,7 @@ def main():
         assert peer.aqueous()['draft']
         v=choose_navigation(s,ipc,'aqueous','input');assert v['section']=='input'
         choose_navigation(s,ipc,'aqueous','layouts')
-        click(s,ipc,'layout.gaps_outer')
+        click(s,ipc,'layout.gaps_outer',fraction_x=.15)
         body=probe(s,ipc)['body_bounds'];win=windows(ipc)[0]['geometry']
         s.run(['wlrctl','pointer','move','-100000','-100000'])
         s.run(['wlrctl','pointer','move',str(round(win['x']+body['x']+body['width']/2)),str(round(win['y']+body['y']+body['height']/2))])
@@ -223,7 +224,7 @@ def main():
         choose_navigation(s,ipc,'aqueous','input')
         choose_navigation(s,ipc,'aqueous','layouts')
         assert peer.aqueous()['draft'] and app.proc.poll() is None
-        click(s,ipc,'layout.gaps_outer');type_text(s,'18');keys(s,'Tab');aq_ready(s,ipc,peer)
+        click(s,ipc,'layout.gaps_outer',fraction_x=.15);type_text(s,'18');keys(s,'Tab');aq_ready(s,ipc,peer)
         checks['aqueous-sublist-draft-transfer-section-restoration-and-rebuild']=True
         for action in ('validate','apply'):
             navigate(s,ipc,'aqueous','advanced' if action=='validate' else 'layouts')

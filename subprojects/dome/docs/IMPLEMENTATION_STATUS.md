@@ -36,8 +36,10 @@ implemented Dome providers. Dome's systemd page is an additional roadmap feature
 ## Build and architecture decisions
 
 The tested toolchain is Zig **0.16.0**, GTK **4.22.5**, GLib **2.88.3**, x86-64
-Linux. The highest GTK API version used is **4.12** (`gtk_css_provider_load_from_string`);
-older GTK/GLib combinations have not been build-tested. Process control requires
+Linux. The GTK floor is **4.16**, because the Pearl theme sheet uses CSS custom
+properties (`var(--pearl-*)`); the highest GTK API version called is **4.12**
+(`gtk_css_provider_load_from_string`). Older GTK/GLib combinations have not been
+build-tested. Process control requires
 Linux pidfds. Unsupported control fails without falling back to unsafe PID signals.
 
 The UI and collectors use a Zig `@cImport` of the installed GTK/GIO/Cairo and

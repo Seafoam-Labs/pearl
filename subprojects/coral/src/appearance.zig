@@ -219,7 +219,8 @@ test "committed palette, font and motion render into the coral sheet" {
     const css = try self.sheet(a);
     defer a.free(css);
     try std.testing.expect(std.mem.indexOf(u8, css, "window.coral.dark") != null);
-    try std.testing.expect(std.mem.indexOf(u8, css, "background: #00ff00") != null);
+    try std.testing.expect(std.mem.indexOf(u8, css, "background: var(--pearl-primary)") != null);
+    try std.testing.expect(std.mem.indexOf(u8, css, "--pearl-primary: #00ff00;") != null);
     try std.testing.expect(std.mem.indexOf(u8, css, "font-size: 16pt") != null);
     try std.testing.expect(std.mem.indexOf(u8, css, "transition-duration: 0ms") != null);
     try std.testing.expect(std.mem.indexOf(u8, css, "$scope") == null);

@@ -468,7 +468,7 @@ pub const Live = struct {
                     try rows.append(alloc, .{ .id = try std.fmt.allocPrint(alloc, "{d}:{d}", .{ record.id, record.serial }), .title = record.summary.slice(), .detail = try std.fmt.allocPrint(alloc, "{s}\n{s}", .{ record.app.slice(), record.body.slice() }), .controls = controls.items });
                 };
             },
-            .overview => summary = "Session controls",
+            .overview => summary = "Workspace and session controls",
             else => {},
         }
         if (route == .overview or route == .power) {
@@ -481,15 +481,17 @@ pub const Live = struct {
             }
             for ([_]bool{ false, true }) |reboot| {
                 const confirmation = if (scope.power_confirmation) |c| if (c.reboot == reboot and c.deadline > glib.getMonotonicTime()) @as(?p.Number, p.num(c.serial)) else null else null;
-                try controls.append(alloc, try ui.button(alloc, if (reboot) "reboot" else "shutdown", if (confirmation != null) (if (reboot) "Confirm restart" else "Confirm shutdown") else if (reboot) "Restart…" else "Shut down…", .@"power.action", .{ .reboot = reboot, .confirmation = confirmation }, if (reboot) self.power.can_reboot else self.power.can_off));
+                try controls.append(alloc, try ui.button(alloc, if (reboot) "reboot" else "shutdown", if (confirmation != null) (if (reboot) "Confirm restart" else "Confirm power off") else if (reboot) "Restart…" else "Power off…", .@"power.action", .{ .reboot = reboot, .confirmation = confirmation }, if (reboot) self.power.can_reboot else self.power.can_off));
             }
             if (scope.power_confirmation) |confirmation| if (confirmation.deadline > glib.getMonotonicTime()) {
                 try controls.append(alloc, try ui.button(alloc, "power-cancel", "Cancel power action", .@"power.action", .{ .reboot = confirmation.reboot, .confirmation = p.num(confirmation.serial), .cancel = true }, true));
             };
-            try rows.append(alloc, .{ .id = "session", .title = "Session", .detail = life.err orelse "", .controls = controls.items });
+            const session: ui.Row = .{ .id = "session", .title = "Session", .detail = life.err orelse "", .controls = controls.items };
+            // The Overview shows Session directly under Workspace layout.
+            if (route == .overview) if (self.layout_rows) |get| try rows.appendSlice(alloc, try get(self.layout_context.?, alloc));
+            try rows.append(alloc, session);
         }
         if (route == .overview) {
-            if (self.layout_rows) |get| try rows.appendSlice(alloc, try get(self.layout_context.?, alloc));
             for (&self.session.media.players) |*player| if (player.name.len > 0) {
                 var controls: std.ArrayList(ui.Control) = .empty;
                 for ([_][]const u8{ "select", "play_pause", "play", "pause", "stop", "next", "previous" }, [_][]const u8{ "Use this player", "Play / pause", "Play", "Pause", "Stop", "Next", "Previous" }) |action, label| try controls.append(alloc, try ui.button(alloc, action, label, .@"media.action", .{ .generation = p.num(player.generation), .action = action }, player.ready and !player.busy and (if (std.mem.eql(u8, action, "select")) true else player.control and (if (std.mem.eql(u8, action, "play")) player.play else if (std.mem.eql(u8, action, "pause")) player.pause else if (std.mem.eql(u8, action, "next")) player.next else if (std.mem.eql(u8, action, "previous")) player.previous else if (std.mem.eql(u8, action, "play_pause")) (if (std.mem.eql(u8, player.playback.slice(), "Playing")) player.pause else player.play) else true))));

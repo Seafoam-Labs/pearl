@@ -97,6 +97,12 @@ pub const View = struct {
         radio_card.append(selector.as(gtk.Widget));
         var sections: [4]*gtk.Box = undefined;
         for (&sections) |*section| section.* = w.column(8);
+        // Settings uses list rows in one card; the control center keeps row cards.
+        if (!compact) for (sections[1..3]) |section| {
+            section.setSpacing(0);
+            section.as(gtk.Widget).addCssClass("settings-card");
+            section.as(gtk.Widget).addCssClass("network-list");
+        };
         radio_card.append(sections[0].as(gtk.Widget));
         const prompt_host = w.column(8);
         prompt_host.as(gtk.Widget).setVisible(0);
@@ -115,7 +121,12 @@ pub const View = struct {
         const nearby_header = w.column(6);
         const refresh = w.wrappingButton(@import("i18n").dtr("pearl", "Refresh"));
         focus.tag(refresh.as(gtk.Widget), "network-refresh", .{});
-        nearby_header.append(w.section(heading(@import("i18n").dtr("pearl", "Nearby networks")), null, refresh.as(gtk.Widget)).as(gtk.Widget));
+        const nearby_title = heading(@import("i18n").dtr("pearl", "Nearby networks"));
+        if (!compact) {
+            nearby_title.as(gtk.Widget).removeCssClass("pearl-section-title");
+            nearby_title.as(gtk.Widget).addCssClass("settings-group-heading");
+        }
+        nearby_header.append(w.section(nearby_title, null, refresh.as(gtk.Widget)).as(gtk.Widget));
         root.append(nearby_header.as(gtk.Widget));
         root.append(sections[1].as(gtk.Widget));
         const nearby_empty = w.label("", "pearl-secondary");
@@ -124,14 +135,8 @@ pub const View = struct {
         root.append(more.as(gtk.Widget));
         root.append(sections[2].as(gtk.Widget));
         const saved_title = @import("i18n").dtr("pearl", "Saved networks");
-        const saved = gtk.Expander.new(null);
-        saved.as(gtk.Widget).addCssClass("settings-card");
-        saved.as(gtk.Widget).addCssClass("settings-section");
-        w.tagExpanderArrow(saved, "settings-section-arrow");
-        const saved_heading = w.column(5);
-        saved_heading.as(gtk.Widget).addCssClass("settings-section-heading");
-        saved_heading.append(w.label(saved_title, "pearl-section-title").as(gtk.Widget));
-        saved.setLabelWidget(saved_heading.as(gtk.Widget));
+        const saved_section = w.disclosure(saved_title, null);
+        const saved = saved_section.expander;
         sections[3].as(gtk.Widget).addCssClass("settings-section-body");
         saved.setChild(sections[3].as(gtk.Widget));
         const saved_empty = w.label(@import("i18n").dtr("pearl", "No saved networks"), "pearl-secondary");
@@ -142,8 +147,7 @@ pub const View = struct {
         saved.as(gtk.Widget).setVisible(@intFromBool(!compact));
         const advanced = w.wrappingButton(@import("i18n").dtr("pearl", "Advanced network settings…"));
         const advanced_box = card();
-        advanced_box.append(advanced.as(gtk.Widget));
-        advanced_box.append(w.label(@import("i18n").dtr("pearl", "VPN, hidden networks, IP & DNS. Opens the network editor."), "pearl-secondary").as(gtk.Widget));
+        w.formRow(advanced_box, @import("i18n").dtr("pearl", "Advanced settings"), @import("i18n").dtr("pearl", "VPN, hidden networks, IP and DNS in the network editor."), advanced.as(gtk.Widget));
         advanced_box.as(gtk.Widget).setVisible(@intFromBool(!compact));
         root.append(advanced_box.as(gtk.Widget));
         self.* = .{ .saved_empty = saved_empty, .status_icon = status_icon, .context = context, .request = request, .compact = compact, .root = root, .prompt_host = prompt_host, .status_title = status_title, .status_detail = status_detail, .radio = radio, .radio_detail = radio_detail, .selector = selector, .selector_names = names, .refresh = refresh, .nearby_empty = nearby_empty, .nearby_header = nearby_header, .sections = sections, .saved = saved, .more = more, .feedback = feedback, .feedback_text = feedback_text, .retry = retry, .cancel = cancel };
@@ -180,8 +184,9 @@ pub const View = struct {
     fn add(self: *View, spec: model.Row) !*Row {
         const row = try a.create(Row);
         const box = w.row(12);
-        box.as(gtk.Widget).addCssClass("network-card");
-        const title = w.label("", "pearl-card-title");
+        const listed = !self.compact and (spec.section == .nearby or spec.section == .ethernet);
+        box.as(gtk.Widget).addCssClass(if (listed) "settings-form-row" else "network-card");
+        const title = w.label("", if (listed) "settings-row-title" else "pearl-card-title");
         const detail = w.label("", "pearl-secondary");
         const labels = w.column(4);
         labels.as(gtk.Widget).setHexpand(1);
@@ -358,6 +363,8 @@ pub const View = struct {
         };
         self.sections[0].as(gtk.Widget).setVisible(@intFromBool(connected > 0));
         self.sections[2].as(gtk.Widget).setVisible(@intFromBool(wired > 0));
+        // An empty Settings list card would still draw its surface.
+        if (!self.compact) self.sections[1].as(gtk.Widget).setVisible(@intFromBool(count > 0));
         self.saved_empty.as(gtk.Widget).setVisible(@intFromBool(saved == 0));
         self.nearby_header.as(gtk.Widget).setVisible(@intFromBool(self.powered));
         self.nearby_empty.as(gtk.Widget).setVisible(@intFromBool(self.powered and count == 0));
