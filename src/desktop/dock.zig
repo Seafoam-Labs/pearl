@@ -25,6 +25,11 @@ const Picker = @import("launcher_picker.zig");
 const Action = enum { activate, launch, pin, unpin, minimize, maximize, close, choose_launcher };
 const Callback = struct { dock: *Dock, action: Action, id: [:0]const u8, value: bool = false, desktop_action: ?[:0]const u8 = null, resolution_hash: u64 = 0, window_id: ?[:0]const u8 = null, desktop_id: ?[:0]const u8 = null, picker: ?Picker.Request = null };
 const Group = struct { key: []const u8, desktop: ?[]const u8, pinned: bool, windows: std.ArrayList(*const e.Window) = .empty, elsewhere: usize = 0 };
+/// A cold launch still opening: the slot id (owned by the c allocator), the
+/// window count in that group when the launch was requested, and the monotonic
+/// millisecond at which the bounce gives up. Cosmetic feedback, not launch
+/// attribution; see `dock_policy.launch_timeout_ms`.
+const Launch = struct { desktop_id: []const u8, requested_with: usize, deadline: i64 };
 /// In-process drag state. Reordering never leaves GTK: a Wayland data-source
 /// drag that ends outside a drop target crashes Aqueous (wlroots XWM
 /// use-after-free in xwm_set_drag_focus), so the dock tracks the pointer
@@ -84,6 +89,10 @@ pub const Dock = struct {
     drag_css: ?*gtk.CssProvider = null,
     /// Id whose reorder just landed; the next build plays the settle animation on its slot.
     landed: ?[:0]u8 = null,
+    /// Slots clicked while their application was not running yet; `build`
+    /// bounces their icons until `update` resolves growth or `launch_timer` expires them.
+    launching: std.ArrayList(Launch) = .empty,
+    launch_timer: c_uint = 0,
     background_opacity: @import("bar_opacity.zig").Config = .{},
     background_color: ?gdk.RGBA = null,
     bounds: placement.Rect = .{ .x = 0, .y = 0, .width = 1, .height = 1 },
@@ -212,6 +221,7 @@ pub const Dock = struct {
     pub fn destroy(self: *Dock) void {
         self.destroying = true;
         if (self.timer != 0) _ = glib.Source.remove(self.timer);
+        if (self.launch_timer != 0) _ = glib.Source.remove(self.launch_timer);
         self.stopFade();
         if (!self.embedded) self.effects.deinit();
         self.clear();
@@ -224,6 +234,8 @@ pub const Dock = struct {
             provider.unref();
         }
         if (self.landed) |id| a.free(id);
+        for (self.launching.items) |entry| a.free(entry.desktop_id);
+        self.launching.deinit(a);
         if (self.embedded) {
             self.overlay.as(gtk.Widget).unparent();
         } else {
@@ -370,6 +382,41 @@ pub const Dock = struct {
             };
         }
         self.count = groups.items.len;
+        // Resolve opening bounces: a matching group that grew past the
+        // launch-time count wins; the deadline is the give-up fallback. The
+        // bounce class lives on live slots, so clearing any entry forces a
+        // rebuild to remove it.
+        var opening = false;
+        var at: usize = 0;
+        while (at < self.launching.items.len) {
+            const entry = self.launching.items[at];
+            if (p.launchExpired(@divTrunc(glib.getMonotonicTime(), 1000), entry.deadline)) {
+                log.debug("event=dock-launch-timeout output={s} desktop={s}", .{ self.output, entry.desktop_id });
+                opening = true;
+            } else {
+                var resolved = false;
+                for (groups.items) |group| if (p.launchResolved(entry.desktop_id, group.desktop, group.windows.items.len, entry.requested_with)) {
+                    resolved = true;
+                    break;
+                };
+                if (!resolved) {
+                    at += 1;
+                    continue;
+                }
+                opening = true;
+            }
+            a.free(entry.desktop_id);
+            _ = self.launching.orderedRemove(at);
+        }
+        if (opening) {
+            if (self.launching.items.len == 0) {
+                if (self.launch_timer != 0) {
+                    _ = glib.Source.remove(self.launch_timer);
+                    self.launch_timer = 0;
+                }
+            } else self.armLaunchTimer();
+            self.hash = null;
+        }
         var digest = std.hash.Wyhash.init(0);
         digest.update(try std.json.Stringify.valueAlloc(alloc, .{ self.index.generation, next, self.preferences.appearance, @import("app_identity.zig").digest(self.preferences.prefs().application_launchers) }, .{}));
         for (groups.items) |group| {
@@ -494,6 +541,9 @@ pub const Dock = struct {
             self.shown = shown;
             self.animate(shown);
         }
+        // An autohidden dock must never loop the opening animation while its
+        // own surface is invisible.
+        if (shown) self.panel.as(gtk.Widget).removeCssClass("pearl-dock-hidden") else self.panel.as(gtk.Widget).addCssClass("pearl-dock-hidden");
         self.sensor.?.as(gtk.Widget).setVisible(@intFromBool(self.config.enabled and !self.locked and self.count != 0));
     }
     /// Fades the dock instead of popping it; autohide and intelligent animate,
@@ -565,6 +615,67 @@ pub const Dock = struct {
         self.hover = false;
         self.showState();
         return 0;
+    }
+    /// Resyncs once the earliest pending launch reaches its deadline; the
+    /// actual resolution runs in `update`, mirroring `hideLater`.
+    fn launchTick(data: ?*anyopaque) callconv(.c) c_int {
+        const self: *Dock = @ptrCast(@alignCast(data.?));
+        self.launch_timer = 0;
+        if (!self.destroying) self.changed(self.context);
+        return 0;
+    }
+    /// (Re)arms the source for the earliest remaining deadline; `update`
+    /// disarms once every pending launch has resolved.
+    fn armLaunchTimer(self: *Dock) void {
+        if (self.launch_timer != 0) {
+            _ = glib.Source.remove(self.launch_timer);
+            self.launch_timer = 0;
+        }
+        var earliest: ?i64 = null;
+        for (self.launching.items) |entry| {
+            if (earliest == null or entry.deadline < earliest.?) {
+                earliest = entry.deadline;
+            }
+        }
+        const deadline = earliest orelse return;
+        const delay = @max(@as(i64, 1), deadline - @divTrunc(glib.getMonotonicTime(), 1000));
+        self.launch_timer = glib.timeoutAdd(@intCast(delay), launchTick, self);
+    }
+    /// Records a successful GIO launch as opening: the slot bounces until the
+    /// group grows past this output's window count right now, or the deadline
+    /// resolves it. Resyncs immediately so the class reaches the live slot.
+    fn markLaunching(self: *Dock, id: []const u8) void {
+        var requested_with: usize = 0;
+        var temp = std.heap.ArenaAllocator.init(a);
+        defer temp.deinit();
+        if (self.client.model.windows(temp.allocator(), .{})) |windows| {
+            for (windows) |win| if (p.eligible(win.*, self.output)) {
+                if (self.match(win)) |desktop| {
+                    if (std.mem.eql(u8, desktop, id)) {
+                        requested_with += 1;
+                    }
+                }
+            };
+        } else |_| {}
+        const deadline = @divTrunc(glib.getMonotonicTime(), 1000) + p.launch_timeout_ms;
+        var found = false;
+        for (self.launching.items) |*entry| if (std.mem.eql(u8, entry.desktop_id, id)) {
+            entry.* = .{ .desktop_id = entry.desktop_id, .requested_with = requested_with, .deadline = deadline };
+            found = true;
+            break;
+        };
+        if (!found) {
+            const copy = a.dupe(u8, id) catch return;
+            self.launching.append(a, .{ .desktop_id = copy, .requested_with = requested_with, .deadline = deadline }) catch {
+                a.free(copy);
+                return;
+            };
+        }
+        self.armLaunchTimer();
+        // The content hash never carries this transient state; force the next
+        // sync to rebuild so the bounce class reaches the slot.
+        self.hash = null;
+        self.changed(self.context);
     }
     fn key(_: *gtk.EventControllerKey, keyval: c_uint, _: c_uint, _: gdk.ModifierType, self: *Dock) callconv(.c) c_int {
         if (keyval == 0xff1b) {
@@ -639,6 +750,11 @@ pub const Dock = struct {
                 box.as(gtk.Widget).addCssClass("pearl-drop-landed");
                 a.free(id);
                 self.landed = null;
+            };
+            // Bounce the icon while a cold launch through this slot is opening.
+            for (self.launching.items) |pending| if (group.desktop != null and std.mem.eql(u8, pending.desktop_id, group.desktop.?)) {
+                box.as(gtk.Widget).addCssClass("pearl-dock-launching");
+                break;
             };
             const minimize_click = target != null and p.minimizeOnClick(group.windows.items.len, focused, target.?.can_minimize);
             const primary = try self.button(description, if (minimize_click) .minimize else if (target != null) .activate else .launch, if (target) |win| win.id else group.desktop.?, minimize_click, null, null, if (target != null) group.desktop else null);
@@ -1092,6 +1208,7 @@ pub const Dock = struct {
             if (desktop.as(gio.AppInfo).launch(null, context.as(gio.AppLaunchContext), &err) == 0) return error.LaunchFailed;
         }
         self.index.remember(id);
+        self.markLaunching(id);
     }
     pub fn pin(self: *Dock, id: []const u8, value: bool) !void {
         if (!p.desktopId(id)) return error.InvalidDesktopId;

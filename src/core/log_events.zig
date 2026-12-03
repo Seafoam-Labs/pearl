@@ -55,6 +55,7 @@ pub const events: []const Event = &.{
     .{ .name = "desktop-action-dropped", .scopes = &.{.ui} },
     .{ .name = "dock-action", .scopes = &.{.desktop} },
     .{ .name = "dock-activate-fallback", .scopes = &.{.desktop} },
+    .{ .name = "dock-launch-timeout", .scopes = &.{.desktop} },
     .{ .name = "dock-reorder", .scopes = &.{.desktop} },
     .{ .name = "document-launch", .scopes = &.{.desktop} },
     .{ .name = "document-load-failed", .scopes = &.{.platform} },

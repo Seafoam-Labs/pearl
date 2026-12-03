@@ -1049,6 +1049,12 @@ pub fn build(b: *std.Build) void {
     dock_runtime_icons.addArtifactArg(ctl);
     dock_runtime_icons.addPassthruArgs();
     b.step("test-dock-runtime-icons", "Verify dock icons for apps installed mid-session resolve after catalog refresh").dependOn(&dock_runtime_icons.step);
+    const dock_launch_animation = b.addSystemCommand(&.{ "python3", "tests/integration/test_dock_launch_animation.py", "--pearl" });
+    dock_launch_animation.addArtifactArg(integration_app);
+    dock_launch_animation.addArg("--ctl");
+    dock_launch_animation.addArtifactArg(ctl);
+    dock_launch_animation.addPassthruArgs();
+    b.step("test-dock-launch-animation", "Verify opening bounce, reduced-motion silence and launch timeout on dock slots").dependOn(&dock_launch_animation.step);
     const desktop_overrides = b.addSystemCommand(&.{ "python3", "tests/integration/test_desktop_overrides.py", "--pearl" });
     desktop_overrides.addArtifactArg(integration_app);
     desktop_overrides.addArg("--ctl");

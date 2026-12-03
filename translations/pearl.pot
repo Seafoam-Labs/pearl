@@ -147,7 +147,7 @@ msgstr ""
 msgid "A profile takes at most 32 options."
 msgstr ""
 
-#: src/desktop/dock.zig:753
+#: src/desktop/dock.zig:869
 msgid "A unique application identity is needed. Existing choices can be removed in Settings."
 msgstr ""
 
@@ -222,7 +222,7 @@ msgstr ""
 msgid "Action unavailable or failed. Try again."
 msgstr ""
 
-#: src/desktop/dock.zig:1003 src/desktop/dock.zig:1024
+#: src/desktop/dock.zig:1119 src/desktop/dock.zig:1140
 msgid "Action unavailable; the application or window may have changed."
 msgstr ""
 
@@ -618,7 +618,7 @@ msgstr ""
 msgid "Applications are still loading. Retry shortly."
 msgstr ""
 
-#: src/desktop/dock.zig:169 src/desktop/dock.zig:208
+#: src/desktop/dock.zig:178 src/desktop/dock.zig:217
 msgid "Applications dock"
 msgstr ""
 
@@ -5096,11 +5096,11 @@ msgstr ""
 msgid "Pearl could not determine whether the interrupted save reached the configuration."
 msgstr ""
 
-#: src/desktop/dock.zig:157
+#: src/desktop/dock.zig:166
 msgid "Pearl dock"
 msgstr ""
 
-#: src/desktop/dock.zig:157
+#: src/desktop/dock.zig:166
 msgid "Pearl dock reveal"
 msgstr ""
 
@@ -8214,7 +8214,7 @@ msgstr ""
 msgid "Use launcher"
 msgstr ""
 
-#: src/desktop/dock.zig:739 src/desktop/dock.zig:740
+#: src/desktop/dock.zig:855 src/desktop/dock.zig:856
 msgid "Use launcher…"
 msgstr ""
 
