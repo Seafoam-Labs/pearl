@@ -154,6 +154,11 @@ pub const Controller = struct {
         const overlay = self.state.mode == .autohide and self.state.visible and self.fullscreen;
         layer.setLayer(self.window, if (overlay) .overlay else .top);
         self.sensor.as(gtk.Widget).setVisible(@intFromBool(self.state.sensor()));
+        // Drop the reveal strip below the fullscreen surface while hidden so the
+        // compositor culls it and direct-scans-out the game (issue #199). It stays
+        // mapped and returns to overlay whenever the bar is revealed or no
+        // fullscreen window covers the output.
+        layer.setLayer(self.sensor, if (self.fullscreen and !self.state.visible) .top else .overlay);
         if (self.shown != self.state.visible) {
             self.shown = self.state.visible;
             self.animate(self.state.visible);

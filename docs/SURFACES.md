@@ -114,7 +114,7 @@ Negative origins and rotation do not introduce another scale multiplication.
 | Wallpaper / `pearl:wallpaper` | background | -1, fills output without reserving space | none / empty |
 | Bar / `pearl:bar` | top | measured thickness, default 48 at top | none / rounded panel only |
 | Autohide bar / `pearl:bar` | top; overlay when revealed above fullscreen | -1, no reservation | none / rounded panel or island union while visible |
-| Bar reveal / `pearl:bar-reveal` | overlay | -1, no reservation | none / 2-logical-pixel strip along the configured edge |
+| Bar reveal / `pearl:bar-reveal` | overlay; top below fullscreen while hidden | -1, no reservation | none / 2-logical-pixel strip along the configured edge |
 | Popup / `pearl:popup` | overlay | 0 | exclusive while visible / usable-area backdrop |
 | OSD / `pearl:osd` | overlay | 0 | none / empty |
 | Frame / `pearl:frame-exclusion` | top | configured strip thickness | none / empty |
@@ -132,6 +132,10 @@ delay. Principal popups on that output and active bar gestures hold it open.
 Neither the hidden nor revealed autohide bar reserves application work area.
 The bar still owns its configured edge for frame conflicts and dock placement.
 Always visible restores the measured reservation and unmaps the reveal strip.
+While a fullscreen window is visible on the output's active workspace and the bar
+is hidden, the reveal strip drops to the top layer below the fullscreen surface so
+the client can direct-scanout (issue #199); it returns to overlay when fullscreen
+ends or the active workspace changes.
 Lock, authentication and inactive-session transitions inhibit autohide input;
 output removal destroys the sensor and cancels its timer.
 

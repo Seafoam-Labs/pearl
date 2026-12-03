@@ -87,12 +87,21 @@ def main():
             win=wins[0];ipc.call('command',action='window.fullscreen',fields=dict(id=win['id'],value=True))
             dock_reason('fullscreen')
             assert next(o for o in status(s,args.ctl)['outputs'] if o['id']==other)['dock']['reason']=='visible'
-            # Pointer reveal is a real two-pixel layer surface at the output edge.
+            # The reveal strip drops below the fullscreen surface so the game can
+            # direct-scanout; an edge click no longer reveals the dock (issue #199).
+            wait_for(lambda:out()['dock']['sensor_layer']=='top')
             bounds=out()['bounds'];click(s,bounds['x']+bounds['width']//2,bounds['y']+bounds['height']-1,ipc.outputs())
-            dock_reason('interaction');capture(s,'fullscreen-reveal',first['connector'])
-            click(s,bounds['x']+30,bounds['y']+bounds['height']//2,ipc.outputs());dock_reason('fullscreen')
+            dock_reason('fullscreen');capture(s,'fullscreen-hidden',first['connector'])
+            # Keyboard reveal still works above fullscreen and releases cleanly.
+            ctl(s,args.ctl,'dock','show','--output',oid);dock_reason('interaction')
+            assert out()['dock']['sensor_layer']=='overlay'
+            keys(s,'Escape');dock_reason('fullscreen')
+            wait_for(lambda:out()['dock']['sensor_layer']=='top')
             ipc.call('command',action='window.fullscreen',fields=dict(id=win['id'],value=False))
-            checks['output-local-fullscreen-hiding-pointer-reveal-and-delay']=True
+            wait_for(lambda:out()['dock']['sensor_layer']=='overlay')
+            # Move the pointer off the reveal strip so the dock is not hovered.
+            click(s,bounds['x']+30,bounds['y']+bounds['height']//2,ipc.outputs())
+            checks['output-local-fullscreen-hiding-drops-reveal-strip']=True
             # Minimized and inactive windows remain grouped, but do not obstruct.
             for win in wins:ipc.call('command',action='window.minimized',fields=dict(id=win['id'],value=True))
             dock_reason('visible');assert out()['dock']['groups']==1
