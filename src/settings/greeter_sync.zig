@@ -106,6 +106,12 @@ pub const View = struct {
         defer glib.free(path);
         self.start(std.mem.span(path));
     }
+    /// Authenticated sync without the image picker: login-section controls
+    /// save through the same writer using the already-configured appearance.
+    pub fn syncNow(self: *View) void {
+        if (@import("build_options").test_hooks) log.info("event=greeter-sync-now", .{});
+        self.start(null);
+    }
     fn start(self: *View, override: ?[]const u8) void {
         if (self.job != null) return;
         const job = a.create(Job) catch return;

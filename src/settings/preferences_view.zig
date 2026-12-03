@@ -10,6 +10,7 @@ const glib = @import("glib2");
 const object = @import("gobject2");
 const pixbuf = @import("gdkpixbuf2");
 const model = @import("../config/preferences.zig");
+const log = std.log.scoped(.settings);
 const Editor = @import("editor.zig").Editor;
 const w = @import("../ui/components/widgets.zig");
 const a = std.heap.c_allocator;
@@ -412,7 +413,7 @@ pub const View = struct {
         _ = object.Object.signals.notify.connect(self.wallpaper_output.as(object.Object), *View, displaySelected, self, .{ .detail = "selected" });
         _ = gtk.SpinButton.signals.value_changed.connect(font_size, *View, spun, self, .{});
         _ = object.Object.signals.notify.connect(motion.as(object.Object), *View, selected, self, .{ .detail = "active" });
-        _ = object.Object.signals.notify.connect(self.clock_12h.as(object.Object), *View, selected, self, .{ .detail = "active" });
+        _ = object.Object.signals.notify.connect(self.clock_12h.as(object.Object), *View, clock12hToggled, self, .{ .detail = "active" });
         _ = gtk.Button.signals.clicked.connect(choose, *View, chooseWallpaper, self, .{});
         _ = gtk.Button.signals.clicked.connect(self.slideshow_choose, *View, chooseFolder, self, .{});
         _ = object.Object.signals.notify.connect(self.slideshow_enabled.as(object.Object), *View, selected, self, .{ .detail = "active" });
@@ -778,6 +779,14 @@ pub const View = struct {
     }
     fn selected(_: *object.Object, _: *object.ParamSpec, self: *View) callconv(.c) void {
         self.saveForm();
+    }
+    fn clock12hToggled(_: *object.Object, _: *object.ParamSpec, self: *View) callconv(.c) void {
+        if (@import("build_options").test_hooks) log.info("event=settings-clock-12h-toggled active={}", .{self.clock_12h.getActive() != 0});
+        if (self.filling or !self.editor.editable()) return;
+        self.saveForm();
+        // The greeter config is administrator-owned: saving the toggle runs
+        // the authenticated sync with the current wallpaper, no picker.
+        self.greeter_sync.syncNow();
     }
     fn spun(_: *gtk.SpinButton, self: *View) callconv(.c) void {
         self.saveForm();

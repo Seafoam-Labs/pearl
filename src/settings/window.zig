@@ -1689,6 +1689,8 @@ pub const Window = struct {
             }
             for ([_]*gtk.Widget{ view.qt_enabled.as(gtk.Widget), view.qt_retry.as(gtk.Widget), view.qt_review.as(gtk.Widget), view.qt_reapply.as(gtk.Widget), view.qt_kde.as(gtk.Widget) }, [_][]const u8{ "qt_enabled", "qt_retry", "qt_review", "qt_reapply", "qt_kde" }) |widget, name|
                 try controls.append(alloc, .{ .field = name, .focused = if (focus) |f| f == widget else false, .bounds = self.bounds(widget) });
+            for ([_]*gtk.Widget{view.clock_12h.as(gtk.Widget)}, [_][]const u8{"login.clock_12h"}) |widget, name|
+                try controls.append(alloc, .{ .field = name, .focused = if (focus) |f| f == widget else false, .bounds = self.bounds(widget) });
         }
         if (self.plugins_view) |view| if (self.target.page == .plugins) {
             inline for (.{ "refresh", "search", "filter", "next", "previous" }) |name| {
