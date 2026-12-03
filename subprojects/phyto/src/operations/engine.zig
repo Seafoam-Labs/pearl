@@ -398,20 +398,28 @@ pub const Job = struct {
     pub fn removeTree(self: *Job, file: *gio.File, depth: usize, cancel: ?*gio.Cancellable) Failure!void {
         if (depth > 128) return error.Limit;
         var err: ?*glib.Error = null;
-        const info = file.queryInfo("standard::type", .{ .nofollow_symlinks = true }, cancel, &err) orelse return self.io(err);
-        defer info.unref();
-        if (info.getFileType() == .directory) {
-            const entries = file.enumerateChildren("standard::name", .{ .nofollow_symlinks = true }, cancel, &err) orelse return self.io(err);
-            defer entries.unref();
-            while (true) {
-                const child = entries.nextFile(cancel, &err) orelse {
-                    if (err != null) return self.io(err);
-                    break;
-                };
-                defer child.unref();
-                const f = file.getChild(child.getName());
-                defer f.unref();
-                try self.removeTree(f, depth + 1, cancel);
+        const uri = file.getUri();
+        defer glib.free(uri);
+        // The gvfs trash backend only deletes whole top-level trash items and
+        // rejects any mutation inside them, so recursing into a trashed folder
+        // fails with "Items in the trash may not be modified". Deleting the
+        // item directly removes its entire contents.
+        if (!std.mem.startsWith(u8, std.mem.span(uri), "trash:")) {
+            const info = file.queryInfo("standard::type", .{ .nofollow_symlinks = true }, cancel, &err) orelse return self.io(err);
+            defer info.unref();
+            if (info.getFileType() == .directory) {
+                const entries = file.enumerateChildren("standard::name", .{ .nofollow_symlinks = true }, cancel, &err) orelse return self.io(err);
+                defer entries.unref();
+                while (true) {
+                    const child = entries.nextFile(cancel, &err) orelse {
+                        if (err != null) return self.io(err);
+                        break;
+                    };
+                    defer child.unref();
+                    const f = file.getChild(child.getName());
+                    defer f.unref();
+                    try self.removeTree(f, depth + 1, cancel);
+                }
             }
         }
         if (file.delete(cancel, &err) == 0) return self.io(err);
