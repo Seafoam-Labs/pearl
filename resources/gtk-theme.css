@@ -91,6 +91,13 @@
 .pearl-root.pearl-gtk .pearl-dock-ghost.pearl-drag-pickup { animation: pearl-dock-pickup 220ms ease-out; }
 @keyframes pearl-dock-landed { from { opacity: 0.35; transform: scale(1.15); } to { opacity: 1; transform: scale(1); } }
 .pearl-root.pearl-gtk .pearl-dock > box.pearl-drop-landed { animation: pearl-dock-landed 240ms ease-out; }
+/* Opening bounce: a slot clicked while its application was cold loops until the window arrives or the dock resolves the launch. */
+@keyframes pearl-dock-launch { 0% { transform: translate(0px, 0px); } 35% { transform: translate(0px, -10px); } 70% { transform: translate(0px, 2px); } 100% { transform: translate(0px, 0px); } }
+.pearl-root.pearl-gtk .pearl-dock > box.pearl-dock-launching button image { animation: pearl-dock-launch 900ms ease-in-out infinite; }
+/* The launching selector outranks the generic reduced-motion reset, so silence it explicitly. */
+.pearl-root.pearl-gtk.pearl-reduced-motion .pearl-dock > box.pearl-dock-launching button image { animation: none; }
+/* Hidden autohide dock: never loop the opening animation on an invisible surface. */
+.pearl-root.pearl-gtk .pearl-dock.pearl-dock-hidden > box.pearl-dock-launching button image { animation: none; }
 .pearl-root.pearl-gtk .pearl-dock-indicator { color: @theme_selected_bg_color; font-size: 0.75em; margin-top: -3px; margin-bottom: -2px; }
 .pearl-root.pearl-gtk .pearl-dock-indicator.pearl-dock-elsewhere { color: alpha(@theme_selected_bg_color, 0.45); }
 .pearl-root.pearl-gtk .pearl-dock-embedded { padding: 2px; }

@@ -43,6 +43,20 @@ pub fn indicator(alloc: std.mem.Allocator, windows: usize, focused: bool, minimi
     if (windows > 0 or elsewhere > 0) return "•";
     return "";
 }
+/// Grace window for the "app is opening" bounce: when the launched
+/// application has not grown its dock group within this window the dock stops
+/// animating the slot. Cosmetic feedback, not launch attribution: a false
+/// positive costs one stopped bounce, so no compositor evidence is required.
+pub const launch_timeout_ms: i64 = 15_000;
+/// A pending launch resolves when the matching local group grows past the
+/// window count recorded when the launch was requested, so "Open new window"
+/// on a running group waits for the new window rather than resolving at once.
+pub fn launchResolved(pending: []const u8, desktop: ?[]const u8, windows: usize, requested_with: usize) bool {
+    return desktop != null and std.mem.eql(u8, pending, desktop.?) and windows > requested_with;
+}
+pub fn launchExpired(now: i64, deadline: i64) bool {
+    return now >= deadline;
+}
 /// Icon size for the bar-embedded strip: the configured size clamped so the
 /// icon plus the measured strip chrome fits the bar's inner cross thickness.
 /// Callers subtract the floating panel's margins before passing `inner`.
@@ -154,6 +168,23 @@ test "dock running indicators cover local, remote and disabled states" {
     try t.expectEqualStrings("•", try indicator(alloc, 0, false, false, 2, true));
     try t.expectEqualStrings("", try indicator(alloc, 0, false, false, 2, false));
     try t.expectEqualStrings("", try indicator(alloc, 3, true, false, 0, false));
+}
+
+test "opening animations resolve only when the group grows and expire at the deadline" {
+    const t = std.testing;
+    // An idle pin resolves when its own group gains a window.
+    try t.expect(launchResolved("App.desktop", "App.desktop", 1, 0));
+    // "Open new window" on a running group resolves only past the launch-time count.
+    try t.expect(!launchResolved("App.desktop", "App.desktop", 1, 1));
+    try t.expect(launchResolved("App.desktop", "App.desktop", 2, 1));
+    // Unrelated groups, ungrouped windows and the idle group never resolve it.
+    try t.expect(!launchResolved("App.desktop", "Other.desktop", 3, 0));
+    try t.expect(!launchResolved("App.desktop", null, 3, 0));
+    try t.expect(!launchResolved("App.desktop", "App.desktop", 0, 0));
+    try t.expect(!launchExpired(1000, 1001));
+    try t.expect(launchExpired(1001, 1001));
+    try t.expect(launchExpired(1002, 1001));
+    try t.expectEqual(@as(i64, 15_000), launch_timeout_ms);
 }
 
 test "desktop IDs accept installed names without allowing paths or control characters" {

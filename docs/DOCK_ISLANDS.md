@@ -42,7 +42,9 @@ the highest matching priority remain separate running groups. No command line is
 guessed from a window title.
 
 Click an icon to activate its window or cycle through the group's windows. An
-installed pin with no windows launches through GIO. Right-click the icon to open
+installed pin with no windows launches through GIO; when that launch starts the
+app cold, its icon bounces in place until its first local window appears or
+about 15 seconds pass, and stays still under reduced motion. Right-click the icon to open
 its action menu, which provides new-window launch, desktop actions, pin/unpin, and per-window activate,
 minimize/restore, maximize/restore and close. Actions retain copied opaque IDs
 and validate against current Aqueous state or the current GIO desktop entry.

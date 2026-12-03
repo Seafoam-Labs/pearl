@@ -1,5 +1,36 @@
 # Pearl implementation progress
 
+## The dock bounces a slot while its app cold-launches, December 3, 2026
+
+Clicking a dock slot for an app that is not running gave no feedback for the
+seconds before its window appeared, so the click read as a failure and invited a
+second one. The dock now records the slot as launching when `launchDesktop()`
+dispatches through GIO, and while the record is pending `build()` adds
+`pearl-dock-launching` to that slot's box (`src/desktop/dock.zig`); CSS bounces
+the icon in place through the `pearl-dock-launch` keyframes in
+`resources/gtk-theme.css` and `resources/style.css` (GTK's `translate()`
+rejects percentages, so the bounce uses pixel offsets).
+
+The record resolves in `update()`, where the window groups are already
+recomputed: `dock_policy.launchResolved()` compares the slot group's local
+window count against the count taken at click time, and the bounce stops when
+the group grows. A launch that never maps a window, because its Exec fails or
+the app exits immediately, is dropped after `launch_timeout_ms` (15 seconds)
+by a GLib timeout that logs `event=dock-launch-timeout`. The animation is gated
+to the icon node rather than the slot box so the dock row never moves, and
+while the dock is autohidden the panel keeps `pearl-dock-hidden`, which the CSS
+uses to stop the animation: a live clock there would keep waking the panel once
+a frame behind the screen edge. Under reduced motion the icon stays still.
+The generic `.pearl-reduced-motion` stop rule is outranked by the dock-scoped
+animation's specificity, so the still state is an explicit override.
+
+`tests/integration/test_dock_launch_animation.py`
+(`zig build test-dock-launch-animation`) drives the real Aqueous session: a
+fixture that sleeps 2.5 seconds before mapping its window is cold-launched from
+a pin, and capture diffs show the icon bouncing, settling when the window
+maps, staying still under reduced motion, ignoring a running slot's click, and
+stopping after the timeout.
+
 ## Wi-Fi profiles created from the panel now persist, October 9, 2026
 
 Connecting a new access point asked NetworkManager for a volatile profile with
