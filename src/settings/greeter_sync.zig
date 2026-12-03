@@ -106,6 +106,12 @@ pub const View = struct {
         defer glib.free(path);
         self.start(std.mem.span(path));
     }
+    /// Authenticated sync without the image picker: login-section controls
+    /// save through the same writer using the already-configured appearance.
+    pub fn syncNow(self: *View) void {
+        if (@import("build_options").test_hooks) log.info("event=greeter-sync-now", .{});
+        self.start(null);
+    }
     fn start(self: *View, override: ?[]const u8) void {
         if (self.job != null) return;
         const job = a.create(Job) catch return;
@@ -255,6 +261,7 @@ const Job = struct {
         // The greeter's frost matches the bar's custom opacity; automatic stays
         // theme-owned on both sides.
         request.surface_opacity = if (prefs.bar.background_opacity.mode == .custom) prefs.bar.background_opacity.percent else null;
+        request.clock_12h = prefs.login.clock_12h;
         if (request.gtk_theme) |name| {
             if (self.gtk_dark) request.gtk_theme = try std.fmt.allocPrint(alloc, "{s}:dark", .{name});
         }

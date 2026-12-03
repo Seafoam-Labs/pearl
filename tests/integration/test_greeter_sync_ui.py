@@ -52,6 +52,13 @@ def main():
         app = s.child('settings', [args.settings.resolve(), '--page', 'appearance'], G_DEBUG='fatal-warnings')
         app.expect('event=settings-window-created')
         ready(s, ipc)
+        # The 12-hour switch saves through the authenticated sync directly,
+        # without opening the image picker.
+        click(s, ipc, 'appearance.section.login')
+        click(s, ipc, 'login.clock_12h')
+        wait_for(lambda: json.loads(config.read_text()).get('clock_12h') is True, 15)
+        click(s, ipc, 'login.clock_12h')
+        wait_for(lambda: json.loads(config.read_text()).get('clock_12h') is False, 15)
         click(s, ipc, 'greeter_sync')
         wait_for(lambda: probe(s, ipc)['greeter_sync_status'].startswith('Synced.'), 15)
         synced = json.loads(config.read_text())

@@ -39,6 +39,8 @@ def main():
         def chunk(kind,data):return struct.pack('>I',len(data))+kind+data+struct.pack('>I',zlib.crc32(kind+data)&0xffffffff)
         wallpaper=session.base/'wallpaper.png'
         wallpaper.write_bytes(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',1,1,8,2,0,0,0))+chunk(b'IDAT',zlib.compress(b'\x00\x1c\x1a\x22'))+chunk(b'IEND',b''))
+        bright=session.base/'bright.png'
+        bright.write_bytes(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',64,64,8,2,0,0,0))+chunk(b'IDAT',zlib.compress(b''.join(b'\x00'+b'\xff'*192 for _ in range(64))))+chunk(b'IEND',b''))
         report['aqueous']={'path':str(session.aqueous),'sha256':hashlib.sha256(session.aqueous.read_bytes()).hexdigest()}
         (root/'pearl.desktop').write_text('[Desktop Entry]\nType=Application\nName=Pearl (Aqueous)\nExec=/usr/bin/true\nDesktopNames=Aqueous;\n')
         (root/'other.desktop').write_text('[Desktop Entry]\nType=Application\nName=Other desktop\nExec=/usr/bin/true\nDesktopNames=Other;\n')
@@ -52,11 +54,11 @@ def main():
         empty_passwd=session.base/'empty-passwd';empty_passwd.write_text('')
         report['screenshots']=[]
         def key(*keys):session.run(['wtype','-s','120',*keys,'-s','120'])
-        for theme in ('material_dark','material_light','gtk','solid','contain','contrast','small','stale','fingerprint','fingerprint_cancel','accounts-switch','accounts-other','accounts-empty','accounts-disabled','power'):
+        for theme in ('material_dark','material_light','gtk','solid','contain','bright','light-on-dark','twelve','contrast','small','stale','fingerprint','fingerprint_cancel','accounts-switch','accounts-other','accounts-empty','accounts-disabled','power'):
             accounts_enabled=theme not in ('contrast','accounts-disabled')
             known_accounts=accounts_enabled and theme!='accounts-empty'
             expected_user='another-user' if theme=='accounts-switch' else 'fixture-user'
-            config.write_text(json.dumps({'theme':theme if theme in ('material_dark','material_light','gtk') else 'material_dark','roots':[{'path':str(root),'type':'wayland'}],'default_session':'wayland:pearl.desktop','accounts':accounts_enabled,'password_first':False,'handoff_hold':False,'power':theme=='power','remember_session':theme=='material_light','fingerprint_hint':theme=='fingerprint','font_size':24 if theme=='fingerprint' else 16,'wallpaper':str(wallpaper) if theme in ('material_light','contain') else None,'wallpaper_fit':'contain' if theme=='contain' else 'cover','wallpaper_color':'#123456' if theme in ('solid','contain') else None}))
+            config.write_text(json.dumps({'theme':'material_light' if theme=='light-on-dark' else theme if theme in ('material_dark','material_light','gtk') else 'material_dark','roots':[{'path':str(root),'type':'wayland'}],'default_session':'wayland:pearl.desktop','accounts':accounts_enabled,'password_first':False,'handoff_hold':False,'power':theme=='power','remember_session':theme=='material_light','fingerprint_hint':theme=='fingerprint','font_size':24 if theme=='fingerprint' else 16,'wallpaper':str(bright) if theme=='bright' else str(wallpaper) if theme in ('material_light','contain','light-on-dark') else None,'wallpaper_fit':'contain' if theme=='contain' else 'cover','wallpaper_color':'#123456' if theme in ('solid','contain') else None,'clock_12h':theme=='twelve'}))
             if theme=='small':session.run(['wlr-randr','--output',primary,'--scale','2'])
             server=socket.socket(socket.AF_UNIX);path=str(session.base/f'greetd-{theme}.sock');server.bind(path);server.listen();server.settimeout(args.idle_seconds+30)
             errors=[];requests=[];info_ack=threading.Event();allow_success=threading.Event();scan_ready=threading.Event();continue_scan=threading.Event()
@@ -102,6 +104,13 @@ def main():
             thread=threading.Thread(target=daemon,daemon=True);thread.start()
             child=session.child('greeter-'+theme,[args.greeter.resolve()],GREETD_SOCK=path,PEARL_TEST_GREETER_CONFIG=str(config),PEARL_TEST_GREETER_STATE=str(session.base/'selections.json'),PEARL_TEST_GREETER_PASSWD=str(empty_passwd if theme=='accounts-empty' else passwd),GTK_A11Y='test',G_DEBUG='fatal-warnings',**({'PEARL_TEST_GREETER_POWER':'1'} if theme=='power' else {}))
             child.expect('event=greeter-ready')
+            if theme in ('bright','material_light','light-on-dark'):
+                expected='true' if theme=='bright' else 'false'
+                wait_for(lambda:any('event=greeter-clock-shadow enabled='+expected in line for line in child.lines))
+            if theme=='light-on-dark':
+                wait_for(lambda:any('event=greeter-clock-shadow enabled=false light=true' in line for line in child.lines))
+            if theme=='twelve':
+                wait_for(lambda:any('event=greeter-clock-format twelve=true' in line for line in child.lines))
             if known_accounts:
                 child.expect('event=greeter-account count=2 selected=0 manual=false')
                 if theme in ('accounts-switch','accounts-other'):
@@ -144,6 +153,23 @@ def main():
                     pixels=screenshot.convert('RGB')
                     assert pixels.getpixel((0,0))==(18,52,86)
                     if theme=='contain':assert pixels.getpixel((pixels.width//2,0))==(28,26,34)
+            if theme=='bright':
+                from PIL import Image
+                with Image.open(session.output/'greeter-bright.png') as screenshot:
+                    pixels=screenshot.convert('RGB')
+                    assert pixels.getpixel((0,0))==(255,255,255)
+                    # The white clock must carry a dark drop shadow on white.
+                    # Stay above the login card so only clock ink is sampled.
+                    band=pixels.crop((pixels.width//5,0,pixels.width*4//5,pixels.height//4))
+                    assert any(sum(p)<640 for p in band.getdata()),'no clock shadow pixels on bright wallpaper'
+            if theme=='light-on-dark':
+                from PIL import Image
+                with Image.open(session.output/'greeter-light-on-dark.png') as screenshot:
+                    pixels=screenshot.convert('RGB')
+                    assert pixels.getpixel((0,0))==(28,26,34)
+                    # The floating clock adapts to light text on dark wallpapers.
+                    band=pixels.crop((pixels.width//5,0,pixels.width*4//5,pixels.height//4))
+                    assert any(sum(p)>600 for p in band.getdata()),'clock did not adapt to light text on dark wallpaper'
             if theme=='power':
                 # The cluster hosts restart/power off inline, mirroring the lock
                 # (a lock surface cannot map a popup). Never activate Confirm:
