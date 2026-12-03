@@ -16,9 +16,10 @@ const a = std.heap.c_allocator;
 const count = std.enums.values(nav.Route).len;
 const Page = struct { scroll: *gtk.ScrolledWindow, body: *gtk.Widget, focus: ?*gtk.Widget = null };
 const navigation_count = nav.entries.len;
-/// The widest the page column grows, padding included: about 880 px of
-/// content, so labels and their controls stay within one glance.
+/// The widest the page column grows, padding included.
 const content_width = 940;
+/// Below this window width the footer text sits above its buttons.
+const footer_stack_width = 560;
 const Link = struct { owner: *Window, target: nav.Target, button: *gtk.ToggleButton };
 const CategoryLink = struct { owner: *Window, target: nav.Target, button: *gtk.Button };
 const Shortcut = struct { owner: *Window, url: ?[:0]const u8 = null, target: ?nav.Target = null };
@@ -44,6 +45,7 @@ pub const Window = struct {
     subtitle: *gtk.Label,
     stack: *gtk.Stack,
     footer: *gtk.Box,
+    footer_line: *gtk.Box,
     footer_text: *gtk.Label,
     save: *gtk.Button,
     merge_button: *gtk.Button,
@@ -259,10 +261,14 @@ pub const Window = struct {
         const draft_badge = w.label(@import("i18n").dtr("pearl", "Unsaved changes"), "settings-draft-badge");
         draft_badge.as(gtk.Widget).setVisible(0);
         footer_labels.as(gtk.Widget).setHexpand(1);
+        footer_labels.as(gtk.Widget).setValign(.center);
         footer_labels.append(draft_badge.as(gtk.Widget));
         footer_labels.append(footer_text.as(gtk.Widget));
-        footer.append(footer_labels.as(gtk.Widget));
-        footer.append(actions.as(gtk.Widget));
+        const footer_line = w.row(16);
+        footer_line.as(gtk.Widget).addCssClass("settings-footer-line");
+        footer_line.append(footer_labels.as(gtk.Widget));
+        footer_line.append(actions.as(gtk.Widget));
+        footer.append(footer_line.as(gtk.Widget));
         const aqueous_footer = w.column(6);
         aqueous_footer.as(gtk.Widget).setVisible(0);
         footer.append(aqueous_footer.as(gtk.Widget));
@@ -285,7 +291,7 @@ pub const Window = struct {
             monitor.getGeometry(&rect);
             win.setDefaultSize(@min(1040, @max(240, rect.f_width - 32)), @min(760, @max(200, rect.f_height - 64)));
         }
-        self.* = .{ .aqueous = aqueous, .aqueous_footer = aqueous_footer, .review_button = review_button, .window = win, .root = root, .sidebar = sidebar, .narrow_brand = narrow_brand, .sections = sections, .popover = popover, .popup_scroll = popup_scroll, .heading = heading, .heading_anchor = page_header.as(gtk.Widget), .heading_slot = heading_slot, .toolbar_row = toolbar_handle.as(gtk.Widget), .header_controls = header_controls_box.as(gtk.Widget), .subtitle = subtitle, .stack = stack, .footer = footer, .footer_text = footer_text, .save = save, .discard = discard, .merge_button = merge_button, .actions = actions, .draft_badge = draft_badge, .editor = editor, .saved_button = saved_button, .retry_button = retry_button, .status = status, .display_count = display_count, .arena = .init(a), .results_arena = .init(a), .context = context, .retry = retry, .close = close, .fixture = fixture, .narrow = true, .css = gtk.CssProvider.new(), .native_css = gtk.CssProvider.new(), .font_css = gtk.CssProvider.new() };
+        self.* = .{ .aqueous = aqueous, .aqueous_footer = aqueous_footer, .review_button = review_button, .window = win, .root = root, .sidebar = sidebar, .narrow_brand = narrow_brand, .sections = sections, .popover = popover, .popup_scroll = popup_scroll, .heading = heading, .heading_anchor = page_header.as(gtk.Widget), .heading_slot = heading_slot, .toolbar_row = toolbar_handle.as(gtk.Widget), .header_controls = header_controls_box.as(gtk.Widget), .subtitle = subtitle, .stack = stack, .footer = footer, .footer_line = footer_line, .footer_text = footer_text, .save = save, .discard = discard, .merge_button = merge_button, .actions = actions, .draft_badge = draft_badge, .editor = editor, .saved_button = saved_button, .retry_button = retry_button, .status = status, .display_count = display_count, .arena = .init(a), .results_arena = .init(a), .context = context, .retry = retry, .close = close, .fixture = fixture, .narrow = true, .css = gtk.CssProvider.new(), .native_css = gtk.CssProvider.new(), .font_css = gtk.CssProvider.new() };
         errdefer self.destroy();
         sidebar_scroll.setChild(self.navigationShell(0).as(gtk.Widget));
         popup_scroll.setChild(self.navigationShell(1).as(gtk.Widget));
@@ -1258,8 +1264,10 @@ pub const Window = struct {
         for (self.live_pages) |page| if (page) |view| view.update();
         self.aqueousChanged();
         const dirty = editor.local != null or editor.state.dirty;
-        self.draft_badge.as(gtk.Widget).setVisible(@intFromBool((dirty or self.aqueous.draft != null) and !(self.target.page == .aqueous and self.aqueous_section == 5)));
+        // Aqueous pages badge their own drafts in the Aqueous footer line.
+        self.draft_badge.as(gtk.Widget).setVisible(@intFromBool((dirty or (self.target.page != .aqueous and self.aqueous.draft != null)) and !(self.target.page == .aqueous and self.aqueous_section == 5)));
         self.review_button.as(gtk.Widget).setVisible(@intFromBool((dirty or self.aqueous.draft != null) and !(self.target.page == .aqueous and self.aqueous_section == 5)));
+        self.syncFooterLine();
         const preference_page = self.target.page == .notifications or self.target.page == .appearance or self.target.page == .assistant or self.target.page == .bar or self.target.page == .advanced or self.target.page == .plugins;
         self.actions.as(gtk.Widget).setVisible(@intFromBool((editor.ready or dirty) and preference_page));
         self.merge_button.as(gtk.Widget).setVisible(@intFromBool(editor.state.conflict or editor.recovery));
@@ -1299,8 +1307,20 @@ pub const Window = struct {
         }
         self.aqueous_footer.as(gtk.Widget).setVisible(@intFromBool(self.target.page == .aqueous or self.target.page == .advanced or self.aqueous.phase != 0));
         self.footer_text.as(gtk.Widget).setVisible(@intFromBool(self.target.page != .aqueous));
-        self.footer.as(gtk.Orientable).setOrientation(if (self.narrow or self.font_size > 18 or self.target.page == .notifications or self.target.page == .aqueous or self.target.page == .advanced or self.aqueous.phase != 0) .vertical else .horizontal);
         self.review_button.as(gtk.Widget).setVisible(@intFromBool((self.editor.state.dirty or self.editor.local != null or self.aqueous.draft != null) and (self.target.page != .aqueous or self.aqueous.recovery)));
+        self.syncFooterLine();
+    }
+    /// Run after the last change to the badge or Review button.
+    fn syncFooterLine(self: *Window) void {
+        const width = self.window.as(gtk.Widget).getWidth();
+        const stacked = (width > 0 and width < footer_stack_width) or self.font_size > 18;
+        self.footer_line.as(gtk.Orientable).setOrientation(if (stacked) .vertical else .horizontal);
+        if (self.aqueous_view) |view| {
+            view.footer_stacked = stacked;
+            view.layoutFooter();
+        }
+        // On Aqueous pages the Pearl line shows only when it has something to say.
+        self.footer_line.as(gtk.Widget).setVisible(@intFromBool(self.target.page != .aqueous or self.draft_badge.as(gtk.Widget).getVisible() != 0 or self.review_button.as(gtk.Widget).getVisible() != 0));
     }
     fn reviewClicked(_: *gtk.Button, self: *Window) callconv(.c) void {
         if (self.aqueous.recovery) {
@@ -1559,7 +1579,7 @@ pub const Window = struct {
         self.placeControls();
         self.popup_scroll.as(gtk.Widget).setSizeRequest(@min(280, @max(160, width - 60)), @max(80, @min(560, self.window.as(gtk.Widget).getHeight() - 120)));
         if (narrow) self.window.as(gtk.Widget).addCssClass("settings-narrow") else self.window.as(gtk.Widget).removeCssClass("settings-narrow");
-        self.footer.as(gtk.Orientable).setOrientation(if (narrow or self.font_size > 18 or self.target.page == .notifications or self.target.page == .aqueous or self.target.page == .advanced or self.aqueous.phase != 0) .vertical else .horizontal);
+        self.syncFooterLine();
         self.actions.as(gtk.Orientable).setOrientation(if (narrow and self.font_size > 18 and !self.fixture) .vertical else .horizontal);
         return 0;
     }

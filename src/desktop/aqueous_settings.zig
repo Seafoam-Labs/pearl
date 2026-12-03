@@ -65,6 +65,9 @@ pub fn ViewFor(comptime ClientType: type) type {
         draft_buttons: [2]*gtk.Button,
         actions: *gtk.FlowBox,
         footer_line: *gtk.Box,
+        /// Set by the settings window; null in the desktop popup.
+        footer_stacked: ?bool = null,
+        badge: *gtk.Label,
         preview_buttons: [2]*gtk.Button,
         preview_actions: *gtk.Box,
         window: *gtk.Window,
@@ -117,12 +120,21 @@ pub fn ViewFor(comptime ClientType: type) type {
             content.as(gtk.Widget).setVexpand(1);
             host.append(content.as(gtk.Widget));
             const message = w.label(@import("i18n").dtr("pearl", "Loading settings…"), "pearl-secondary");
-            const footer_line = w.column(8);
+            message.setWrap(1);
+            const footer_line = w.row(16);
+            footer_line.as(gtk.Widget).addCssClass("settings-footer-line");
             footer.append(footer_line.as(gtk.Widget));
-            footer_line.append(message.as(gtk.Widget));
-            // Natural-width buttons at the trailing edge, like the Pearl footer.
+            const labels = w.column(4);
+            labels.as(gtk.Widget).setHexpand(1);
+            labels.as(gtk.Widget).setValign(.center);
+            const badge = w.label(@import("i18n").dtr("pearl", "Unsaved changes"), "settings-draft-badge");
+            badge.as(gtk.Widget).setVisible(0);
+            labels.append(badge.as(gtk.Widget));
+            labels.append(message.as(gtk.Widget));
+            footer_line.append(labels.as(gtk.Widget));
             const actions = w.actionFlow(5);
             actions.as(gtk.Widget).setHalign(.end);
+            actions.as(gtk.Widget).setValign(.center);
             footer_line.append(actions.as(gtk.Widget));
             const refresh = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Refresh"));
             actions.insert(refresh.as(gtk.Widget), -1);
@@ -148,7 +160,7 @@ pub fn ViewFor(comptime ClientType: type) type {
             preview_actions.append(reload.as(gtk.Widget));
             preview_actions.append(keep.as(gtk.Widget));
             preview_actions.append(revert.as(gtk.Widget));
-            self.* = .{ .issue_button = issue, .host = host, .advanced_host = advanced_host, .client = client, .arena = .init(a), .content = content, .message = message, .actions = actions, .footer_line = footer_line, .buttons = .{ refresh, validate, apply }, .draft_buttons = .{ discard, rebase }, .preview_buttons = .{ keep, revert }, .preview_actions = preview_actions, .reload_button = reload, .resolve_button = resolve, .window = window };
+            self.* = .{ .issue_button = issue, .host = host, .advanced_host = advanced_host, .client = client, .arena = .init(a), .content = content, .message = message, .actions = actions, .footer_line = footer_line, .badge = badge, .buttons = .{ refresh, validate, apply }, .draft_buttons = .{ discard, rebase }, .preview_buttons = .{ keep, revert }, .preview_actions = preview_actions, .reload_button = reload, .resolve_button = resolve, .window = window };
             self.root_signals.add(refresh.as(object.Object), gtk.Button.signals.clicked.connect(refresh, *Self, refreshed, self, .{}));
             self.root_signals.add(issue.as(object.Object), gtk.Button.signals.clicked.connect(issue, *Self, issueClicked, self, .{}));
             self.root_signals.add(discard.as(object.Object), gtk.Button.signals.clicked.connect(discard, *Self, discarded, self, .{}));
@@ -658,11 +670,7 @@ pub fn ViewFor(comptime ClientType: type) type {
                 self.message.setText(layout.map.footer(arena.allocator(), c.baseValue(), draft) catch @import("i18n").dtr("pearl", "Unsaved Aqueous changes"));
             }
             if (simple) self.footer_line.as(gtk.Widget).addCssClass("display-footer") else self.footer_line.as(gtk.Widget).removeCssClass("display-footer");
-            self.footer_line.as(gtk.Orientable).setOrientation(if (simple and self.host.as(gtk.Widget).getWidth() >= 620) .horizontal else .vertical);
-            // The Displays footer lays its actions out across the width;
-            // elsewhere they sit at the trailing edge, like the Pearl footer.
-            self.actions.as(gtk.Widget).setHalign(if (simple) .fill else .end);
-            self.actions.setMinChildrenPerLine(if (simple) 2 else 1);
+            self.badge.as(gtk.Widget).setVisible(@intFromBool(!simple and c.draft != null));
             self.actions.as(gtk.Widget).setSizeRequest(if (simple) 260 else -1, -1);
             self.message.setMaxWidthChars(if (simple) 42 else -1);
             self.preview_actions.as(gtk.Widget).setVisible(@intFromBool(!self.preview_visible));
@@ -673,6 +681,7 @@ pub fn ViewFor(comptime ClientType: type) type {
                 button.as(gtk.Widget).setVisible(@intFromBool(recovery_actions));
                 button.as(gtk.Widget).getParent().?.setVisible(@intFromBool(recovery_actions));
             }
+            self.layoutFooter();
             self.draft_buttons[0].as(gtk.Widget).setSensitive(@intFromBool(c.job == null and c.draft != null));
             self.draft_buttons[0].setLabel(@import("i18n").dtr("pearl", "Discard"));
             self.buttons[2].setLabel(if (c.job != null) @import("i18n").dtr("pearl", "Checking settings…") else if (simple) @import("i18n").dtr("pearl", "Apply changes") else @import("i18n").dtr("pearl", "Review & apply"));
@@ -690,6 +699,21 @@ pub fn ViewFor(comptime ClientType: type) type {
                     self.message.as(gtk.Accessible).announce(self.message.getText(), .medium);
                 }
             }
+        }
+        pub fn layoutFooter(self: *Self) void {
+            const simple = self.page_index == 5 and self.display_canvas != null;
+            var shown: c_uint = 0;
+            var child = self.actions.as(gtk.Widget).getFirstChild();
+            while (child) |item| : (child = item.getNextSibling()) shown += @intFromBool(item.getVisible() != 0);
+            // More than two actions stack below the message, where they can wrap at full width.
+            const host_width = self.host.as(gtk.Widget).getWidth();
+            const stacked = (self.footer_stacked orelse (host_width > 0 and host_width < 560)) or (!simple and shown > 2);
+            self.footer_line.as(gtk.Orientable).setOrientation(if (stacked) .vertical else .horizontal);
+            self.actions.as(gtk.Widget).setHalign(if (simple or stacked) .fill else .end);
+            // A flow box reserves spacing for its whole per-line maximum.
+            self.actions.setMaxChildrenPerLine(if (simple) 5 else @max(1, shown));
+            // One per line at minimum, so the footer never raises the window's minimum width.
+            self.actions.setMinChildrenPerLine(if (simple) 2 else 1);
         }
         fn save(editor: *Editor, value: m.Value) void {
             const self = editor.view;

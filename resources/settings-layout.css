@@ -7,9 +7,9 @@
 .settings-brand { font-size: 15px; font-weight: 700; }
 .settings-pearl { font-size: 18px; color: #d0bcff; }
 .settings-nav { padding: 6px 0 18px 12px; }
-.settings-nav .settings-nav-search, .settings-nav .settings-nav-list { margin-right: 12px; }
-/* A filled field instead of an outlined pill: its icon sits in the nav icon
-   column (12 px nav inset plus 12 px field inset). */
+/* Keep a lane clear for the overlay scrollbar. */
+.settings-nav .settings-nav-search, .settings-nav .settings-nav-list { margin-right: 20px; }
+/* 12 px nav inset plus 12 px field inset puts the icon in the nav icon column. */
 .settings-window:not(.pearl-gtk) .settings-nav .settings-nav-search { margin-bottom: 10px; min-height: 38px; padding: 0 12px; border: 1px solid transparent; box-shadow: none; }
 .settings-nav .settings-nav-search > image { margin-right: 10px; }
 .settings-window.pearl-gtk .settings-nav .settings-nav-search { margin-bottom: 10px; }
@@ -18,7 +18,7 @@
 .settings-window button.settings-search-result label { font-weight: normal; }
 .settings-window button.settings-search-result .settings-row-title { font-weight: 600; }
 .settings-group { font-size: 0.86em; font-weight: 600; margin: 12px 12px 4px; }
-.settings-window button.settings-nav-item { padding: 0 12px; min-height: 44px; }
+.settings-window button.settings-nav-item { padding: 0 12px; min-height: 40px; }
 .settings-window button.settings-nav-item label { font-weight: normal; }
 .settings-window button.settings-nav-item:focus-visible { outline-offset: -3px; outline-width: 2px; outline-style: solid; }
 .settings-window button { min-height: 26px; }
@@ -66,11 +66,12 @@
 .settings-window:not(.pearl-gtk) .settings-content searchentry { padding: 7px 12px; }
 .settings-window .pearl-secondary { font-size: 0.92em; }
 .settings-window button.settings-value { padding: 6px 12px; }
-.settings-footer { padding: 12px 24px; }
+.settings-footer { padding: 9px 24px; }
 .settings-footer .pearl-secondary { font-size: 0.86em; }
 .settings-footer .settings-draft-badge { font-size: 0.8em; }
+.settings-window .settings-footer-line { min-height: 30px; }
+.settings-window.pearl-root .settings-footer button { padding-top: 4px; padding-bottom: 4px; padding-left: 14px; padding-right: 14px; }
 .settings-status { padding: 0 30px 16px; }
-/* Overview rows: flat list rows inside one card per group, split by hairlines. */
 .settings-window button.settings-category { padding: 12px 20px; }
 .settings-window .settings-overview-group > flowboxchild { padding: 0; }
 .settings-window .settings-overview-group button.settings-category { border-radius: 0; }
@@ -85,7 +86,7 @@
 .settings-window .settings-live-row .settings-live-actions flowboxchild { padding: 0; }
 .settings-window.settings-narrow .settings-page-header { padding: 18px 16px 16px; }
 .settings-window.settings-narrow .settings-body { padding: 0 16px 18px; }
-.settings-window.settings-narrow .settings-footer { padding: 12px 16px; }
+.settings-window.settings-narrow .settings-footer { padding: 9px 16px; }
 .settings-window.settings-narrow .settings-status { padding: 0 16px 12px; }
 .settings-window.settings-narrow .settings-form-row { padding: 10px 14px; }
 .settings-window.pearl-compact .settings-body { padding-bottom: 16px; }
