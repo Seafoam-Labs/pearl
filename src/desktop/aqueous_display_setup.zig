@@ -403,10 +403,13 @@ pub fn For(comptime View: type) type {
             arrangement.append(w.section(w.label(@import("i18n").dtr("pearl", "Click a screen to change its settings."), "pearl-secondary"), null, side_by_side.as(gtk.Widget)).as(gtk.Widget));
             const selectors = w.flow(8);
             selectors.setHomogeneous(0);
+            selectors.setColumnSpacing(2);
+            selectors.setRowSpacing(2);
+            selectors.as(gtk.Widget).setHalign(.start);
+            selectors.as(gtk.Widget).addCssClass("settings-layout-outputs");
             box.append(selectors.as(gtk.Widget));
             for (tabs, 0..) |*tab, i| {
                 tab.* = gtk.ToggleButton.new();
-                tab.*.as(gtk.Widget).addCssClass("display-selector");
                 selectors.insert(tab.*.as(gtk.Widget), -1);
                 const choice = try a.create(Choice);
                 choice.* = .{ .form = f, .index = i };

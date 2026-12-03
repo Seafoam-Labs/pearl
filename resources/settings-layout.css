@@ -48,7 +48,7 @@
 .settings-window .settings-card .pearl-title,
 .settings-window .display-arrangement .pearl-title,
 .settings-window .display-editor .pearl-title { font-size: 1em; font-weight: 600; letter-spacing: 0; }
-.settings-window .settings-section-heading .pearl-section-title { font-weight: 500; }
+.settings-window .settings-section-heading .pearl-section-title, .settings-window .aqueous-disclosure .pearl-section-title { font-weight: 500; }
 .settings-window .settings-group-heading { font-weight: 600; margin: 18px 6px 0; }
 .settings-window .settings-group-detail { margin: 0 6px 2px; }
 .settings-window .settings-list-card { padding: 4px 0; }
@@ -127,16 +127,12 @@
 .settings-window .display-editor dropdown { min-width: 0; }
 .settings-window .display-editor dropdown button { padding: 6px 10px; }
 .settings-window .display-editor spinbutton { min-width: 70px; }
-.settings-window .display-selector { padding: 8px 12px; }
-.settings-window .display-selector:checked { background: #49366b; color: #eee8f4; outline: 1px solid #d0bcff; }
-.settings-window.pearl-light .display-selector:checked { background: #e9ddfa; color: #302045; outline-color: #70509c; }
 /* Type selectors on `expander` never match in this GTK build, and a collapsed
    expander drops its body from the child list, so section chrome is reached
    through classes: bodies carry per-page classes and the internal arrow
    widget is tagged `settings-section-arrow` at construction. */
 .settings-window .settings-section-arrow { margin-left: 8px; margin-right: 20px; }
 .settings-window flowboxchild { padding: 0; }
-.settings-window button.display-selector:checked { background: #49366b; color: #eee8f4; }
 .settings-window .display-editor .linked button { padding: 5px 8px; }
 .settings-window .display-arrangement drawingarea { min-height: 160px; }
 .settings-window .display-arrangement .pearl-row { padding: 0; }
@@ -271,12 +267,12 @@
 .settings-window .aqueous-field + .aqueous-field { border-top: 1px solid alpha(currentColor, 0.09); }
 /* Already inside the card's 20 px inset. */
 .settings-window .aqueous-card .settings-form-row,
+.settings-window .display-editor .settings-form-row,
 .settings-window .power-card .settings-form-row,
 .settings-window .sound-card .settings-form-row,
 .settings-window .assistant-card .settings-form-row,
 .settings-window .network-card .settings-form-row { padding: 10px 0; }
 .settings-window .aqueous-view flowboxchild { padding: 0; }
-.settings-window .aqueous-view button { min-height: 32px; }
 .settings-window .aqueous-view dropdown, .settings-window .aqueous-view entry { min-width: 0; }
 .settings-window .aqueous-view .aqueous-disclosure { padding: 0; background: transparent; border: none; box-shadow: none; }
 .settings-window .aqueous-disclosure:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
@@ -344,7 +340,7 @@
 .settings-content { border-radius: var(--settings-radius-shell); }
 .settings-window.pearl-root .settings-card, .settings-window.pearl-root .settings-session-card, .settings-window.pearl-root .settings-layout-card, .settings-window.pearl-root .pearl-card, .settings-window.pearl-root .network-card, .settings-window.pearl-root .sound-card, .settings-window.pearl-root .power-card, .settings-window.pearl-root .assistant-card, .settings-window.pearl-root .aqueous-card, .settings-window.pearl-root .display-arrangement, .settings-window.pearl-root .display-editor { border-radius: var(--settings-radius-card); }
 .settings-window .settings-wallpaper, .settings-window .settings-draft-preview, .settings-window .settings-notice, .settings-window .bar-island, .settings-window .aqueous-mode, .settings-window .appearance-desktop-preview, .settings-window .pearl-theme-preview, .settings-window .aqueous-preview, .settings-window .plugins-scene, .settings-window.pearl-root button.settings-session-tile, .settings-window.pearl-root button.settings-layout-option, .settings-window .settings-session-confirm, .settings-window .power-mode, .settings-window.pearl-root .profiles-group.settings-card { border-radius: var(--settings-radius-inset); }
-.settings-window.pearl-root button, .settings-window.pearl-root entry, .settings-window.pearl-root searchentry, .settings-window.pearl-root spinbutton, .settings-window .display-selector, .settings-window .settings-layout-outputs, .settings-window .display-editor .linked { border-radius: var(--settings-radius-control); }
+.settings-window.pearl-root button, .settings-window.pearl-root entry, .settings-window.pearl-root searchentry, .settings-window.pearl-root spinbutton, .settings-window .settings-layout-outputs, .settings-window .display-editor .linked { border-radius: var(--settings-radius-control); }
 .settings-window.pearl-root spinbutton button, .settings-window.pearl-root .display-editor dropdown button, .settings-window.pearl-root .display-editor .linked button, .settings-window .appearance-mini-surface, .settings-window .appearance-mini-selection, .settings-window .plugins-mini-surface, .settings-window .plugins-mini-window, .settings-window .plugins-mini-selection { border-radius: var(--settings-radius-small); }
 .settings-window.pearl-root button.settings-category, .settings-window.pearl-root button.plugins-expand { border-radius: 0; }
 .settings-window.pearl-root button.settings-swatch { border-radius: 50%; }

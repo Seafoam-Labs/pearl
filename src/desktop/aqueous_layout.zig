@@ -107,17 +107,23 @@ pub fn For(comptime View: type) type {
             box.as(gtk.Widget).addCssClass("settings-layout-choices");
             var count: usize = 0;
             var first: ?*gtk.ToggleButton = null;
+            var pairs: ?*gtk.FlowBox = null;
             for (0..diagram.groups.len + 1) |g| {
                 const flow = diagram.gallery();
-                var shown: usize = 0;
-                for (options, 0..) |option, i| {
-                    if (placed[i]) continue;
-                    const name = m.str(option);
-                    if (g < diagram.groups.len) {
-                        for (diagram.groups[g].names) |known| {
-                            if (std.mem.eql(u8, known, name)) break;
-                        } else continue;
-                    }
+                const start = count;
+                if (g < diagram.groups.len) {
+                    for (diagram.groups[g].names) |known| for (options, 0..) |option, i| if (!placed[i] and std.mem.eql(u8, known, m.str(option))) {
+                        data.order[count] = i;
+                        placed[i] = true;
+                        count += 1;
+                    };
+                } else for (0..options.len) |i| if (!placed[i]) {
+                    data.order[count] = i;
+                    placed[i] = true;
+                    count += 1;
+                };
+                for (data.order[start..count]) |i| {
+                    const name = m.str(options[i]);
                     const button = gtk.ToggleButton.new();
                     const caption = view.readable(@import("i18n").aqueousOption(field_id, name));
                     diagram.option(name, caption, button.as(gtk.Button));
@@ -126,16 +132,31 @@ pub fn For(comptime View: type) type {
                     w.name(button.as(gtk.Widget), caption);
                     if (first) |leader| button.setGroup(leader) else first = button;
                     data.buttons[i] = button;
-                    data.order[count] = i;
-                    placed[i] = true;
-                    count += 1;
-                    shown += 1;
                     flow.insert(button.as(gtk.Widget), -1);
                     try view.layout.controls.append(alloc, .{ .id = try std.fmt.allocPrint(alloc, "aqueous.layout.{s}", .{name}), .widget = button.as(gtk.Widget) });
                 }
+                const shown = count - start;
                 if (shown == 0) continue;
-                if (g < diagram.groups.len) box.append(w.label(@import("i18n").tr(diagram.groups[g].title), "settings-layout-group").as(gtk.Widget));
-                box.append(flow.as(gtk.Widget));
+                if (g == diagram.groups.len) {
+                    box.append(flow.as(gtk.Widget));
+                    continue;
+                }
+                const section = w.column(0);
+                section.append(w.label(@import("i18n").tr(diagram.groups[g].title), "settings-layout-group").as(gtk.Widget));
+                section.append(flow.as(gtk.Widget));
+                if (shown > 3) {
+                    box.append(section.as(gtk.Widget));
+                    continue;
+                }
+                flow.setMaxChildrenPerLine(@intCast(shown));
+                if (pairs == null) {
+                    pairs = w.flow(2);
+                    pairs.?.setColumnSpacing(24);
+                    pairs.?.setRowSpacing(0);
+                    pairs.?.as(gtk.Widget).addCssClass("settings-layout-pairs");
+                    box.append(pairs.?.as(gtk.Widget));
+                }
+                pairs.?.insert(section.as(gtk.Widget), -1);
             }
             data.buttons[dropdown.getSelected()].setActive(1);
             for (data.buttons) |button| view.form_signals.add(button.as(object.Object), gtk.ToggleButton.signals.toggled.connect(button, *Choices, Choices.changed, data, .{}));
@@ -166,9 +187,7 @@ pub fn For(comptime View: type) type {
             view.layout.sections[@backingInt(id)] = s;
             const heading = w.column(4);
             heading.append(w.label(title(view, id), if (spec.collapsed) "pearl-section-title" else "settings-group-heading").as(gtk.Widget));
-            const detail = w.label(@import("i18n").tr(spec.detail_en), "pearl-secondary");
-            if (!spec.collapsed) detail.as(gtk.Widget).addCssClass("settings-group-detail");
-            heading.append(detail.as(gtk.Widget));
+            if (spec.detail_en.len > 0) heading.append(w.label(@import("i18n").tr(spec.detail_en), "pearl-secondary").as(gtk.Widget));
             if (spec.collapsed) {
                 box.as(gtk.Widget).addCssClass("aqueous-collapsible");
                 body.as(gtk.Widget).addCssClass("settings-section-body");

@@ -83,7 +83,6 @@
 .settings-window.$scope .settings-footer { background: var(--pearl-container); border-top: 1px solid alpha(var(--pearl-outline), 0.25); }
 .settings-window.$scope button.display-alignment-selected { background: var(--pearl-primary-container); color: var(--pearl-primary); }
 .settings-window.$scope .display-arrangement, .settings-window.$scope .display-editor { background: var(--pearl-high); }
-.settings-window.$scope button.display-selector:checked { background: var(--pearl-primary-container); color: var(--pearl-primary); }
 .settings-window.$scope .display-editor dropdown > button { background: mix(var(--pearl-high), var(--pearl-outline), 0.1); border: 1px solid alpha(var(--pearl-outline), 0.15); }
 .settings-window.$scope .display-editor .linked { background: mix(var(--pearl-high), var(--pearl-outline), 0.1); padding: 3px; }
 .settings-window.$scope button.settings-session-tile { background: mix(var(--pearl-high), var(--pearl-text), 0.06); border-color: transparent; }
