@@ -158,14 +158,20 @@ pub fn For(comptime View: type) type {
             const box = w.column(12);
             box.as(gtk.Widget).addCssClass("settings-card");
             box.as(gtk.Widget).addCssClass("aqueous-card");
-            host.append(box.as(gtk.Widget));
+            // `outer` holds heading and card, so search hides both.
+            const outer = if (spec.collapsed) box else w.column(8);
+            if (spec.collapsed) w.appendStacked(host, outer.as(gtk.Widget)) else host.append(outer.as(gtk.Widget));
             const body = w.column(12);
-            s.* = .{ .state = &view.layout, .id = id, .box = box, .body = body };
+            s.* = .{ .state = &view.layout, .id = id, .box = outer, .body = body };
             view.layout.sections[@backingInt(id)] = s;
             const heading = w.column(4);
-            heading.append(w.label(title(view, id), "pearl-section-title").as(gtk.Widget));
-            heading.append(w.label(@import("i18n").tr(spec.detail_en), "pearl-secondary").as(gtk.Widget));
+            heading.append(w.label(title(view, id), if (spec.collapsed) "pearl-section-title" else "settings-group-heading").as(gtk.Widget));
+            const detail = w.label(@import("i18n").tr(spec.detail_en), "pearl-secondary");
+            if (!spec.collapsed) detail.as(gtk.Widget).addCssClass("settings-group-detail");
+            heading.append(detail.as(gtk.Widget));
             if (spec.collapsed) {
+                box.as(gtk.Widget).addCssClass("aqueous-collapsible");
+                body.as(gtk.Widget).addCssClass("settings-section-body");
                 const toggle = gtk.ToggleButton.new();
                 toggle.as(gtk.Widget).addCssClass("aqueous-disclosure");
                 toggle.as(gtk.Widget).addCssClass("settings-disclosure-toggle");
@@ -185,7 +191,10 @@ pub fn For(comptime View: type) type {
                 toggle.as(gtk.Accessible).updateState(.expanded, @as(c_int, 0), @as(c_int, -1));
                 toggle.setActive(@intFromBool(view.layout.expanded[@backingInt(id)]));
                 try view.layout.controls.append(view.arena.allocator(), .{ .id = try std.fmt.allocPrint(view.arena.allocator(), "aqueous.section.{s}", .{@tagName(id)}), .widget = toggle.as(gtk.Widget) });
-            } else box.append(heading.as(gtk.Widget));
+            } else {
+                outer.append(heading.as(gtk.Widget));
+                outer.append(box.as(gtk.Widget));
+            }
             box.append(body.as(gtk.Widget));
             return body;
         }

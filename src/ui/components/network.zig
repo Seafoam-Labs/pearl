@@ -97,6 +97,12 @@ pub const View = struct {
         radio_card.append(selector.as(gtk.Widget));
         var sections: [4]*gtk.Box = undefined;
         for (&sections) |*section| section.* = w.column(8);
+        // Settings uses list rows in one card; the control center keeps row cards.
+        if (!compact) for (sections[1..3]) |section| {
+            section.setSpacing(0);
+            section.as(gtk.Widget).addCssClass("settings-card");
+            section.as(gtk.Widget).addCssClass("network-list");
+        };
         radio_card.append(sections[0].as(gtk.Widget));
         const prompt_host = w.column(8);
         prompt_host.as(gtk.Widget).setVisible(0);
@@ -115,7 +121,12 @@ pub const View = struct {
         const nearby_header = w.column(6);
         const refresh = w.wrappingButton(@import("i18n").dtr("pearl", "Refresh"));
         focus.tag(refresh.as(gtk.Widget), "network-refresh", .{});
-        nearby_header.append(w.section(heading(@import("i18n").dtr("pearl", "Nearby networks")), null, refresh.as(gtk.Widget)).as(gtk.Widget));
+        const nearby_title = heading(@import("i18n").dtr("pearl", "Nearby networks"));
+        if (!compact) {
+            nearby_title.as(gtk.Widget).removeCssClass("pearl-section-title");
+            nearby_title.as(gtk.Widget).addCssClass("settings-group-heading");
+        }
+        nearby_header.append(w.section(nearby_title, null, refresh.as(gtk.Widget)).as(gtk.Widget));
         root.append(nearby_header.as(gtk.Widget));
         root.append(sections[1].as(gtk.Widget));
         const nearby_empty = w.label("", "pearl-secondary");
@@ -173,8 +184,9 @@ pub const View = struct {
     fn add(self: *View, spec: model.Row) !*Row {
         const row = try a.create(Row);
         const box = w.row(12);
-        box.as(gtk.Widget).addCssClass("network-card");
-        const title = w.label("", "pearl-card-title");
+        const listed = !self.compact and (spec.section == .nearby or spec.section == .ethernet);
+        box.as(gtk.Widget).addCssClass(if (listed) "settings-form-row" else "network-card");
+        const title = w.label("", if (listed) "settings-row-title" else "pearl-card-title");
         const detail = w.label("", "pearl-secondary");
         const labels = w.column(4);
         labels.as(gtk.Widget).setHexpand(1);
@@ -351,6 +363,8 @@ pub const View = struct {
         };
         self.sections[0].as(gtk.Widget).setVisible(@intFromBool(connected > 0));
         self.sections[2].as(gtk.Widget).setVisible(@intFromBool(wired > 0));
+        // An empty Settings list card would still draw its surface.
+        if (!self.compact) self.sections[1].as(gtk.Widget).setVisible(@intFromBool(count > 0));
         self.saved_empty.as(gtk.Widget).setVisible(@intFromBool(saved == 0));
         self.nearby_header.as(gtk.Widget).setVisible(@intFromBool(self.powered));
         self.nearby_empty.as(gtk.Widget).setVisible(@intFromBool(self.powered and count == 0));

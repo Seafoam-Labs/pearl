@@ -76,7 +76,7 @@ pub const View = struct {
     }
     fn section(self: *View, en: [:0]const u8) *gtk.Box {
         const box = w.column(8);
-        box.append(w.label(en, "pearl-section-title").as(gtk.Widget));
+        box.append(w.label(en, "settings-group-heading").as(gtk.Widget));
         self.root.append(box.as(gtk.Widget));
         return box;
     }

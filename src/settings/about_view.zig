@@ -52,6 +52,7 @@ pub const View = struct {
         header.append(row.as(gtk.Widget));
         body.append(header.as(gtk.Widget));
         body.setSpacing(12);
+        body.append(w.label(@import("i18n").dtr("pearl", "System"), "settings-group-heading").as(gtk.Widget));
         const card = w.column(0);
         card.as(gtk.Widget).addCssClass("settings-card");
         card.as(gtk.Widget).addCssClass("about-facts");
@@ -70,10 +71,10 @@ pub const View = struct {
         self.shell_label = fact(card, alloc, @import("i18n").dtr("pearl", "Pearl shell"), @import("../version.zig").string);
         _ = fact(card, alloc, @import("i18n").dtr("pearl", "Aqueous compositor"), info.commandVersion(alloc, &.{ "aqueous", "-version" }) orelse @import("i18n").dtr("pearl", "Unavailable"));
         body.append(card.as(gtk.Widget));
+        body.append(w.label(@import("i18n").dtr("pearl", "Project & support"), "settings-group-heading").as(gtk.Widget));
         const support = w.column(0);
         support.as(gtk.Widget).addCssClass("settings-card");
         support.as(gtk.Widget).addCssClass("about-support");
-        support.append(w.label(@import("i18n").dtr("pearl", "Project & support"), "pearl-title").as(gtk.Widget));
         const buttons = w.row(8);
         for ([_]struct { text: [:0]const u8, url: [:0]const u8, primary: bool }{
             .{ .text = @import("i18n").dtr("pearl", "GitHub"), .url = links.repository, .primary = false },
@@ -87,7 +88,7 @@ pub const View = struct {
             _ = gtk.Button.signals.clicked.connect(button, *Url, openUrl, url, .{});
             buttons.append(button.as(gtk.Widget));
         }
-        support.append(buttons.as(gtk.Widget));
+        w.formRow(support, @import("i18n").dtr("pearl", "Pearl project"), @import("i18n").dtr("pearl", "Source code, community chat and donations."), buttons.as(gtk.Widget));
         body.append(support.as(gtk.Widget));
         return self;
     }
@@ -109,7 +110,7 @@ pub const View = struct {
 fn fact(card: *gtk.Box, alloc: std.mem.Allocator, title: [:0]const u8, value: []const u8) ?*gtk.Label {
     const row = w.row(16);
     row.as(gtk.Widget).addCssClass("settings-form-row");
-    row.append(w.label(title, null).as(gtk.Widget));
+    row.append(w.label(title, "settings-row-title").as(gtk.Widget));
     // procfs values carry trailing newlines; a wrapping label would reserve
     // an empty second line and stretch the row.
     const trimmed = std.mem.trim(u8, value, " \t\r\n");

@@ -159,7 +159,7 @@ pub const View = struct {
         const page = e.read(Page, arena, std.json.parseFromSliceLeaky(std.json.Value, arena, bytes, .{}) catch return) catch return;
         self.offset = std.fmt.parseInt(u64, page.offset, 10) catch 0;
         self.next_offset = if (page.next_offset) |offset| std.fmt.parseInt(u64, offset, 10) catch null else null;
-        self.host.append(w.label(arena.dupeSentinel(u8, page.summary, 0) catch return, "pearl-secondary").as(gtk.Widget));
+        self.host.append(w.label(arena.dupeSentinel(u8, page.summary, 0) catch return, "settings-group-heading").as(gtk.Widget));
         if (page.pending) self.host.append(w.label(@import("i18n").dtr("pearl", "Request in progress…"), "pearl-secondary").as(gtk.Widget));
         if (page.truncated) self.host.append(w.label(@import("i18n").dtr("pearl", "The service reported more items than it can expose. This list is incomplete."), "pearl-secondary").as(gtk.Widget));
         var shown_rows: std.ArrayList(ui.Row) = .empty;
@@ -171,9 +171,9 @@ pub const View = struct {
         var layout_rows: std.ArrayList(ui.Row) = .empty;
         for (shown_rows.items) |row| if (isLayoutRow(row)) layout_rows.append(arena, row) catch return;
         var layout_shown = false;
+        var lists: [2]?*gtk.Box = .{ null, null };
         for (shown_rows.items) |row| {
-            // Session and workspace layout rows get dedicated cards; they bind
-            // the same controls as the generic card below.
+            // Session and workspace layout rows get their own cards.
             if (std.mem.eql(u8, row.id, "session")) {
                 self.sessionCard(arena, row) catch {};
                 continue;
@@ -183,19 +183,36 @@ pub const View = struct {
                 layout_shown = true;
                 continue;
             }
-            const card = w.column(4);
-            card.as(gtk.Widget).addCssClass("settings-card");
-            card.as(gtk.Widget).addCssClass("settings-live-card");
-            card.append(w.label(arena.dupeSentinel(u8, row.title, 0) catch continue, "pearl-card-title").as(gtk.Widget));
-            if (row.detail.len > 0) card.append(w.label(w.readable(arena, row.detail), "pearl-secondary").as(gtk.Widget));
+            const line = w.flow(2);
+            line.setHomogeneous(0);
+            line.setColumnSpacing(16);
+            line.setRowSpacing(8);
+            line.as(gtk.Widget).addCssClass("settings-form-row");
+            line.as(gtk.Widget).addCssClass("settings-live-row");
+            const heading = w.column(2);
+            heading.as(gtk.Widget).setValign(.center);
+            heading.append(w.label(arena.dupeSentinel(u8, row.title, 0) catch continue, "settings-row-title").as(gtk.Widget));
+            if (row.detail.len > 0) {
+                // Details can be user content, such as notification bodies.
+                const detail = w.label(arena.dupeSentinel(u8, row.detail, 0) catch continue, "pearl-secondary");
+                detail.as(gtk.Widget).addCssClass("settings-row-description");
+                detail.setWrap(1);
+                detail.setMaxWidthChars(64);
+                heading.append(detail.as(gtk.Widget));
+            }
+            line.insert(heading.as(gtk.Widget), -1);
             const actions = w.actionFlow(3);
+            // Cap the line at the row's controls: a flow box sizes for its full maximum.
+            actions.setMaxChildrenPerLine(@intCast(@max(1, @min(3, row.controls.len))));
             actions.as(gtk.Widget).addCssClass("settings-live-actions");
+            actions.as(gtk.Widget).setHalign(.end);
+            actions.as(gtk.Widget).setValign(.center);
             for (row.controls) |spec| {
                 const binding = arena.create(Binding) catch continue;
-                // Backends send identifiers such as `reverse-dwindle`; show them as words.
                 const label = w.readable(arena, spec.label);
                 const widget = switch (spec.kind) {
-                    .button => w.wrappingButton(label).as(gtk.Widget),
+                    // Wrapping labels make the flow box reserve word-per-line heights.
+                    .button => gtk.Button.newWithLabel(label).as(gtk.Widget),
                     .number => gtk.SpinButton.newWithRange(spec.min, spec.max, if (std.mem.eql(u8, spec.field, "position")) 1000000 else 1).as(gtk.Widget),
                     .choice => blk: {
                         const names = arena.alloc(?[*:0]const u8, spec.choices.len + 1) catch continue;
@@ -227,9 +244,17 @@ pub const View = struct {
                     actions.insert(field.as(gtk.Widget), -1);
                 } else actions.insert(widget, -1);
             }
-            card.append(actions.as(gtk.Widget));
-            const target = if (std.mem.eql(u8, row.id, "notifications")) self.header_host orelse self.host else self.host;
-            target.append(card.as(gtk.Widget));
+            line.insert(actions.as(gtk.Widget), -1);
+            const header = std.mem.eql(u8, row.id, "notifications") and self.header_host != null;
+            const slot = &lists[@intFromBool(header)];
+            if (slot.* == null) {
+                const card = w.column(0);
+                card.as(gtk.Widget).addCssClass("settings-card");
+                card.as(gtk.Widget).addCssClass("settings-live-card");
+                (if (header) self.header_host.? else self.host).append(card.as(gtk.Widget));
+                slot.* = card;
+            }
+            slot.*.?.append(line.as(gtk.Widget));
         }
         const pagination = w.row(8);
         const previous = w.wrappingButton(@import("i18n").dtr("pearl", "Previous items"));

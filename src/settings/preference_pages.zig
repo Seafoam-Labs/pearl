@@ -47,7 +47,7 @@ pub const View = struct {
                 card = w.column(0);
                 card.as(gtk.Widget).addCssClass("settings-card");
                 expander.setChild(card.as(gtk.Widget));
-                host.append(expander.as(gtk.Widget));
+                w.appendStacked(host, expander.as(gtk.Widget));
             }
             const widget = switch (spec.kind) {
                 .text => blk: {
@@ -166,7 +166,7 @@ pub const View = struct {
             field.* = .{ .view = self, .connector = connector, .widget = toggle, .signal = 0 };
             field.signal = object.Object.signals.notify.connect(toggle.as(gtk.Widget).as(object.Object), *DisplayField, displayChanged, field, .{ .detail = "active" });
         }
-        self.host.append(expander.as(gtk.Widget));
+        w.appendStacked(self.host, expander.as(gtk.Widget));
         self.displays = try list.toOwnedSlice(a);
     }
     fn displayChanged(_: *object.Object, _: *object.ParamSpec, field: *DisplayField) callconv(.c) void {

@@ -66,7 +66,7 @@ pub fn ViewFor(comptime ClientType: type) type {
         actions: *gtk.FlowBox,
         footer_line: *gtk.Box,
         preview_buttons: [2]*gtk.Button,
-        preview_actions: *gtk.FlowBox,
+        preview_actions: *gtk.Box,
         window: *gtk.Window,
         editors: std.ArrayList(*Editor) = .empty,
         recording: ?*Editor = null,
@@ -120,8 +120,9 @@ pub fn ViewFor(comptime ClientType: type) type {
             const footer_line = w.column(8);
             footer.append(footer_line.as(gtk.Widget));
             footer_line.append(message.as(gtk.Widget));
-            const actions = w.flow(5);
-            actions.setHomogeneous(0);
+            // Natural-width buttons at the trailing edge, like the Pearl footer.
+            const actions = w.actionFlow(5);
+            actions.as(gtk.Widget).setHalign(.end);
             footer_line.append(actions.as(gtk.Widget));
             const refresh = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Refresh"));
             actions.insert(refresh.as(gtk.Widget), -1);
@@ -138,15 +139,15 @@ pub fn ViewFor(comptime ClientType: type) type {
             const issue = w.wrappingButton(@import("i18n").dtr("pearl", "Review issue"));
             actions.insert(issue.as(gtk.Widget), -1);
             apply.as(gtk.Widget).addCssClass("pearl-primary");
-            const preview_actions = w.flow(3);
-            preview_actions.setHomogeneous(0);
+            const preview_actions = w.row(8);
+            preview_actions.as(gtk.Widget).setHalign(.end);
             footer.append(preview_actions.as(gtk.Widget));
             const keep = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Keep displays"));
             const revert = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Revert displays"));
             const reload = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Retry compositor reload"));
-            preview_actions.insert(reload.as(gtk.Widget), -1);
-            preview_actions.insert(keep.as(gtk.Widget), -1);
-            preview_actions.insert(revert.as(gtk.Widget), -1);
+            preview_actions.append(reload.as(gtk.Widget));
+            preview_actions.append(keep.as(gtk.Widget));
+            preview_actions.append(revert.as(gtk.Widget));
             self.* = .{ .issue_button = issue, .host = host, .advanced_host = advanced_host, .client = client, .arena = .init(a), .content = content, .message = message, .actions = actions, .footer_line = footer_line, .buttons = .{ refresh, validate, apply }, .draft_buttons = .{ discard, rebase }, .preview_buttons = .{ keep, revert }, .preview_actions = preview_actions, .reload_button = reload, .resolve_button = resolve, .window = window };
             self.root_signals.add(refresh.as(object.Object), gtk.Button.signals.clicked.connect(refresh, *Self, refreshed, self, .{}));
             self.root_signals.add(issue.as(object.Object), gtk.Button.signals.clicked.connect(issue, *Self, issueClicked, self, .{}));
@@ -607,7 +608,6 @@ pub fn ViewFor(comptime ClientType: type) type {
             self.resolve_button.as(gtk.Widget).getParent().?.setVisible(@intFromBool(c.unresolved and c.job == null));
             self.preview_buttons[0].as(gtk.Widget).setVisible(@intFromBool(c.previewing()));
             self.preview_buttons[1].as(gtk.Widget).setVisible(@intFromBool(c.previewPhase() != 0 and c.previewPhase() != 2));
-            for ([_]*gtk.Button{ self.reload_button, self.preview_buttons[0], self.preview_buttons[1] }) |button| button.as(gtk.Widget).getParent().?.setVisible(button.as(gtk.Widget).getVisible());
             self.preview_buttons[0].as(gtk.Widget).setSensitive(@intFromBool(c.remaining() > 0));
             if (@hasDecl(ClientType, "canChoose")) {
                 self.preview_buttons[0].as(gtk.Widget).setSensitive(@intFromBool(c.remaining() > 0 and c.canChoose()));
@@ -659,7 +659,9 @@ pub fn ViewFor(comptime ClientType: type) type {
             }
             if (simple) self.footer_line.as(gtk.Widget).addCssClass("display-footer") else self.footer_line.as(gtk.Widget).removeCssClass("display-footer");
             self.footer_line.as(gtk.Orientable).setOrientation(if (simple and self.host.as(gtk.Widget).getWidth() >= 620) .horizontal else .vertical);
-            self.actions.as(gtk.Widget).setHalign(.fill);
+            // The Displays footer lays its actions out across the width;
+            // elsewhere they sit at the trailing edge, like the Pearl footer.
+            self.actions.as(gtk.Widget).setHalign(if (simple) .fill else .end);
             self.actions.setMinChildrenPerLine(if (simple) 2 else 1);
             self.actions.as(gtk.Widget).setSizeRequest(if (simple) 260 else -1, -1);
             self.message.setMaxWidthChars(if (simple) 42 else -1);

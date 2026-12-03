@@ -44,7 +44,8 @@ pub const View = struct {
         const root = w.column(8);
         root.as(gtk.Widget).addCssClass("settings-card");
         expander.setChild(root.as(gtk.Widget));
-        host.append(expander.as(gtk.Widget));
+        // Joins Bar displays below it in one card.
+        w.appendStacked(host, expander.as(gtk.Widget));
         self.root = root;
         const hint = w.label(i18n.dtr("pearl", "Start from a shipped layout. A preset changes bar and dock settings and their widgets only: your other preferences, per-display overrides, pinned applications and widget data such as the weather location stay as they are."), "pearl-secondary");
         hint.setWrap(1);

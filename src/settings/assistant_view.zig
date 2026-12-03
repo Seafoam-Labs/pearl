@@ -103,7 +103,8 @@ pub const View = struct {
         const self = try a.create(View);
         host.as(gtk.Widget).addCssClass("assistant-view");
         host.setSpacing(16);
-        const operation = section(host, @import("i18n").dtr("pearl", "Current operation"));
+        // Hides itself when idle, so it keeps its heading inside.
+        const operation = layout.statusCard(host, @import("i18n").dtr("pearl", "Current operation"));
         const status = statusLabel(operation);
         const comparison_status = statusLabel(operation);
         const cancel_button = button(operation, @import("i18n").dtr("pearl", "Cancel operation"));
@@ -174,7 +175,8 @@ pub const View = struct {
         note(runtime_body, "Checks use draft settings and a local model/tool test, without searches or Apply. Stop any current answer first; the idle model unloads before testing.");
         const runtime_status = statusLabel(runtime_section);
         const runtime_cancel = button(runtime_section, @import("i18n").dtr("pearl", "Cancel runtime check"));
-        const engines_section = layout.Section.create(host, "Search engines", "Choose the default engine and edit connections");
+        const more = w.disclosureStack(host);
+        const engines_section = layout.Section.create(more, "Search engines", "Choose the default engine and edit connections");
         const engines = engines_section.body;
         const all = toggle(engines, @import("i18n").dtr("pearl", "Search all enabled engines (maximum 3)"));
         const names = gtk.StringList.new(null);
@@ -214,12 +216,15 @@ pub const View = struct {
         const provider_cancel = button(engines, @import("i18n").dtr("pearl", "Cancel engine operation"));
         // Comparison is one sibling section; all shortcuts reveal this instance.
         const comparison_host = w.column(0);
-        host.append(comparison_host.as(gtk.Widget));
+        comparison_host.as(gtk.Widget).addCssClass("settings-disclosure-member");
+        more.append(comparison_host.as(gtk.Widget));
         const semantic_host = w.column(0);
-        host.append(semantic_host.as(gtk.Widget));
+        semantic_host.as(gtk.Widget).addCssClass("settings-disclosure-member");
+        more.append(semantic_host.as(gtk.Widget));
         const tools_host = w.column(0);
-        host.append(tools_host.as(gtk.Widget));
-        const resources_section = layout.Section.create(host, "Resources & behavior", "Automatic model profile and idle unload");
+        tools_host.as(gtk.Widget).addCssClass("settings-disclosure-member");
+        more.append(tools_host.as(gtk.Widget));
+        const resources_section = layout.Section.create(more, "Resources & behavior", "Automatic model profile and idle unload");
         const resources = resources_section.body;
         const read_pages = toggle(resources, @import("i18n").dtr("pearl", "Read search result pages"));
         const threads = number(resources, @import("i18n").dtr("pearl", "CPU threads (0 = runtime automatic)"), 0, std.math.maxInt(c_int), 1);

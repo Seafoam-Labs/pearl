@@ -16,6 +16,9 @@ const a = std.heap.c_allocator;
 const count = std.enums.values(nav.Route).len;
 const Page = struct { scroll: *gtk.ScrolledWindow, body: *gtk.Widget, focus: ?*gtk.Widget = null };
 const navigation_count = nav.entries.len;
+/// The widest the page column grows, padding included: about 880 px of
+/// content, so labels and their controls stay within one glance.
+const content_width = 940;
 const Link = struct { owner: *Window, target: nav.Target, button: *gtk.ToggleButton };
 const CategoryLink = struct { owner: *Window, target: nav.Target, button: *gtk.Button };
 const Shortcut = struct { owner: *Window, url: ?[:0]const u8 = null, target: ?nav.Target = null };
@@ -214,7 +217,7 @@ pub const Window = struct {
         header_controls_box.append(header_controls.as(gtk.Widget));
         header_controls_box.as(gtk.Widget).setVisible(0);
         const header_overlay = gtk.Overlay.new();
-        header_overlay.setChild(page_header.as(gtk.Widget));
+        header_overlay.setChild(w.clamp(content_width, page_header.as(gtk.Widget)));
         header_overlay.addOverlay(header_controls_box.as(gtk.Widget));
         const header_handle = gtk.WindowHandle.new();
         header_handle.setChild(header_overlay.as(gtk.Widget));
@@ -225,7 +228,7 @@ pub const Window = struct {
         const retry_button = w.wrappingButton(@import("i18n").dtr("pearl", "Retry"));
         status_box.append(status.as(gtk.Widget));
         status_box.append(retry_button.as(gtk.Widget));
-        main.append(status_box.as(gtk.Widget));
+        main.append(w.clamp(content_width, status_box.as(gtk.Widget)));
         const stack = gtk.Stack.new();
         stack.setHhomogeneous(0);
         stack.setVhomogeneous(0);
@@ -295,7 +298,7 @@ pub const Window = struct {
             body.as(gtk.Widget).setValign(.start);
             const scroll = gtk.ScrolledWindow.new();
             scroll.setPolicy(.never, .automatic);
-            scroll.setChild(body.as(gtk.Widget));
+            scroll.setChild(w.clamp(content_width, body.as(gtk.Widget)));
             _ = stack.addNamed(scroll.as(gtk.Widget), route.id());
             self.pages[@backingInt(route)] = .{ .scroll = scroll, .body = body.as(gtk.Widget) };
             self.compose(route, body);
@@ -327,7 +330,7 @@ pub const Window = struct {
             advanced_body.append(aqueous_advanced.as(gtk.Widget));
             aqueous_advanced_host = aqueous_advanced;
             advanced_page.body = advanced_body.as(gtk.Widget);
-            advanced_page.scroll.setChild(advanced_page.body);
+            advanced_page.scroll.setChild(w.clamp(content_width, advanced_page.body));
             for ([_]nav.Route{.bar}, 0..) |route, i| {
                 const host = object.ext.cast(gtk.Box, self.pages[@backingInt(route)].body).?;
                 while (host.as(gtk.Widget).getFirstChild()) |child| host.remove(child);

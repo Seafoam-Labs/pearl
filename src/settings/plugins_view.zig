@@ -157,6 +157,10 @@ pub const View = struct {
         const content = w.column(16);
         host.append(content.as(gtk.Widget));
         const empty = w.label("", "pearl-secondary");
+        empty.as(gtk.Widget).addCssClass("settings-card");
+        empty.as(gtk.Widget).addCssClass("settings-list-empty");
+        empty.setWrap(1);
+        empty.setXalign(0);
         host.append(empty.as(gtk.Widget));
         const controls = w.actionFlow(2);
         host.append(controls.as(gtk.Widget));
@@ -247,6 +251,7 @@ pub const View = struct {
         self.next.as(gtk.Widget).setSensitive(@intFromBool(page.next_offset != null));
         self.next_offset = if (page.next_offset) |offset| std.fmt.parseInt(u64, offset, 10) catch 0 else 0;
         self.previous.as(gtk.Widget).setSensitive(@intFromBool(self.editor.live_offset != 0));
+        self.next.as(gtk.Widget).getParent().?.getParent().?.setVisible(@intFromBool(page.next_offset != null or self.editor.live_offset != 0));
         // Each row owns its own storage and signal bindings. Keep widgets and
         // focus for unaffected IDs, even when neighboring packages change.
         var index: usize = 0;

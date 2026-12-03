@@ -141,7 +141,59 @@ pub fn disclosure(title: [*:0]const u8, summary: ?[*:0]const u8) Disclosure {
     name(result.as(gtk.Widget), title);
     return .{ .expander = result, .heading = heading, .summary = detail };
 }
-/// A row of action buttons at their natural width, wrapping when narrow.
+/// Consecutive collapsed sections share one card.
+pub fn appendStacked(host: *gtk.Box, child: *gtk.Widget) void {
+    if (host.as(gtk.Widget).hasCssClass("settings-disclosure-stack") != 0 or host.as(gtk.Widget).hasCssClass("settings-disclosure-member") != 0) return host.append(child);
+    if (host.as(gtk.Widget).getLastChild()) |last| if (last.hasCssClass("settings-disclosure-stack") != 0) {
+        gobject.ext.cast(gtk.Box, last).?.append(child);
+        return;
+    };
+    disclosureStack(host).append(child);
+}
+/// Members carry `settings-disclosure-member` so sections inside them do not nest.
+pub fn disclosureStack(host: *gtk.Box) *gtk.Box {
+    const stack = column(0);
+    stack.as(gtk.Widget).addCssClass("settings-card");
+    stack.as(gtk.Widget).addCssClass("settings-disclosure-stack");
+    // Rows' hover fills follow the card's rounded corners.
+    stack.as(gtk.Widget).setOverflow(.hidden);
+    host.append(stack.as(gtk.Widget));
+    return stack;
+}
+pub fn clamp(comptime maximum: c_int, child: *gtk.Widget) *gtk.Widget {
+    const Layout = struct {
+        fn width(inner: *gtk.Widget, available: c_int) c_int {
+            var minimum: c_int = 0;
+            inner.measure(.horizontal, -1, &minimum, null, null, null);
+            return @max(minimum, @min(available, maximum));
+        }
+        fn mode(_: *gtk.Widget) callconv(.c) gtk.SizeRequestMode {
+            return .height_for_width;
+        }
+        fn measure(host: *gtk.Widget, orientation: gtk.Orientation, for_size: c_int, minimum: *c_int, natural: *c_int, minimum_baseline: *c_int, natural_baseline: *c_int) callconv(.c) void {
+            minimum.* = 0;
+            natural.* = 0;
+            minimum_baseline.* = -1;
+            natural_baseline.* = -1;
+            const inner = host.getFirstChild() orelse return;
+            if (inner.getVisible() == 0) return;
+            const size = if (orientation == .vertical and for_size >= 0) width(inner, for_size) else for_size;
+            inner.measure(orientation, size, minimum, natural, null, null);
+            if (orientation == .horizontal) natural.* = @max(minimum.*, @min(natural.*, maximum));
+        }
+        fn allocate(host: *gtk.Widget, available: c_int, height: c_int, baseline: c_int) callconv(.c) void {
+            const inner = host.getFirstChild() orelse return;
+            if (inner.getVisible() == 0) return;
+            const used = width(inner, available);
+            const area: gtk.Allocation = .{ .f_x = @divTrunc(available - used, 2), .f_y = 0, .f_width = used, .f_height = height };
+            inner.sizeAllocate(&area, baseline);
+        }
+    };
+    const host = column(0);
+    host.as(gtk.Widget).setLayoutManager(gtk.CustomLayout.new(Layout.mode, Layout.measure, Layout.allocate).as(gtk.LayoutManager));
+    host.append(child);
+    return host.as(gtk.Widget);
+}
 /// A flow box otherwise stretches its children across the full width.
 pub fn actionFlow(maximum: c_uint) *gtk.FlowBox {
     const box = flow(maximum);

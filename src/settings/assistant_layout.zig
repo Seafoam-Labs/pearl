@@ -16,6 +16,7 @@ pub const Section = struct {
         const body = w.column(12);
         body.as(gtk.Widget).addCssClass("assistant-section-body");
         expander.setChild(body.as(gtk.Widget));
+        // Plain append: the Assistant page stacks its sections itself.
         host.append(expander.as(gtk.Widget));
         return .{ .expander = expander, .body = body, .summary = summary };
     }
@@ -81,6 +82,11 @@ pub const ComputeChoice = struct {
 };
 
 pub fn card(host: *gtk.Box, title: [:0]const u8) *gtk.Box {
+    if (title.len > 0) host.append(w.label(title, "settings-group-heading").as(gtk.Widget));
+    return statusCard(host, "");
+}
+/// For cards that hide themselves, so the heading hides with them.
+pub fn statusCard(host: *gtk.Box, title: [:0]const u8) *gtk.Box {
     const box = w.column(12);
     box.as(gtk.Widget).addCssClass("settings-card");
     box.as(gtk.Widget).addCssClass("assistant-card");

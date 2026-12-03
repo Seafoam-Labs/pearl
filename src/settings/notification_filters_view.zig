@@ -71,14 +71,20 @@ pub const View = struct {
         const list = w.column(10);
         list.as(gtk.Widget).addCssClass("settings-card-body");
         card.append(list.as(gtk.Widget));
+        const toolbar = w.row(12);
+        list.append(toolbar.as(gtk.Widget));
         const notice = w.label("", "pearl-secondary");
         notice.setWrap(1);
-        list.append(notice.as(gtk.Widget));
-        const rows = w.column(8);
-        list.append(rows.as(gtk.Widget));
+        notice.as(gtk.Widget).setHexpand(1);
+        notice.as(gtk.Widget).setValign(.center);
+        toolbar.append(notice.as(gtk.Widget));
         const add = w.wrappingButton(@import("i18n").dtr("pearl", "Add filter"));
-        add.as(gtk.Widget).setHalign(.start);
-        list.append(add.as(gtk.Widget));
+        add.as(gtk.Widget).setHalign(.end);
+        add.as(gtk.Widget).setValign(.center);
+        toolbar.append(add.as(gtk.Widget));
+        const rows = w.column(0);
+        rows.as(gtk.Widget).addCssClass("settings-rule-list");
+        list.append(rows.as(gtk.Widget));
         const test_title = @import("i18n").dtr("pearl", "Test filters");
         const expander_section = w.disclosure(test_title, null);
         const expander = expander_section.expander;
@@ -204,6 +210,7 @@ pub const View = struct {
         if (config.rules.len == 0) self.rows.append(w.label(@import("i18n").dtr("pearl", "No filters yet. Add a filter to hide matching notifications."), "pearl-secondary").as(gtk.Widget));
         for (config.rules) |r| {
             const card = builder.card();
+            card.as(gtk.Widget).addCssClass("settings-rule-row");
             const top = w.row(10);
             const title = w.label(try alloc.dupeSentinel(u8, r.name, 0), "settings-row-title");
             title.setWrap(1);
