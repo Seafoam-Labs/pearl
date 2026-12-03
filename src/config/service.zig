@@ -752,8 +752,10 @@ pub const Service = struct {
             defer resource.unref();
             var n: usize = 0;
             const raw = resource.getData(&n).?;
-            if (p.theme.mode == .gtk) break :blk try alloc.dupeSentinel(u8, @as([*]const u8, @ptrCast(raw))[0..n], 0);
-            break :blk try theme.scopedCss(alloc, @as([*]const u8, @ptrCast(raw))[0..n], "pearl-custom", j.palette);
+            const layout = try resourceText(alloc, "/org/aqueous/Pearl/settings-layout.css");
+            if (p.theme.mode == .gtk) break :blk try std.mem.concatWithSentinel(alloc, u8, &.{ @as([*]const u8, @ptrCast(raw))[0..n], "\n", layout }, 0);
+            const template = try std.mem.concat(alloc, u8, &.{ @as([*]const u8, @ptrCast(raw))[0..n], "\n", try resourceText(alloc, "/org/aqueous/Pearl/settings.css") });
+            break :blk try std.mem.concatWithSentinel(alloc, u8, &.{ try theme.scopedCss(alloc, template, "pearl-custom", j.palette), "\n", layout }, 0);
         };
         const font = if (p.font.len > 0) try std.fmt.allocPrint(alloc, ".pearl-root.pearl-shell {{ font-family: \"{s}\", sans-serif; font-size: {d}px; }}\n", .{ p.font, p.font_size }) else if (p.theme.mode != .gtk or p.font_size != 14) try std.fmt.allocPrint(alloc, ".pearl-root.pearl-shell {{ font-size: {d}px; }}\n", .{p.font_size}) else "";
         const wallpaper = if (p.wallpaper.mode == .gradient) "" else try std.fmt.allocPrint(alloc, ".pearl-root.pearl-shell.pearl-wallpaper {{ background: {s}; }}\n", .{p.wallpaper.color});
@@ -1135,6 +1137,13 @@ pub const Service = struct {
         return color;
     }
 };
+fn resourceText(alloc: std.mem.Allocator, path: [*:0]const u8) ![]const u8 {
+    const resource = gio.resourcesLookupData(path, .{}, null) orelse return error.MissingResource;
+    defer resource.unref();
+    var n: usize = 0;
+    const raw: [*]const u8 = @ptrCast(resource.getData(&n).?);
+    return alloc.dupe(u8, raw[0..n]);
+}
 fn cssError(_: *gtk.CssProvider, _: *gtk.CssSection, err: *glib.Error, failed: *bool) callconv(.c) void {
     // Deprecated CSS warnings in otherwise usable third party themes aren't errors.
     if (err.f_domain == gtk.cssParserErrorQuark()) failed.* = true;

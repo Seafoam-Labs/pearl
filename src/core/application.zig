@@ -119,6 +119,11 @@ const State = struct {
     }
 };
 
+fn bytesText(bytes: *glib.Bytes) []const u8 {
+    var length: usize = 0;
+    const data: [*]const u8 = @ptrCast(bytes.getData(&length).?);
+    return data[0..length];
+}
 fn state(data: ?*anyopaque) *State {
     return @ptrCast(@alignCast(data.?));
 }
@@ -503,7 +508,15 @@ pub fn run(mode: Mode, hooks: TestHooks) !u8 {
     defer stylesheet.unref();
     var stylesheet_length: usize = 0;
     const stylesheet_data: [*]const u8 = @ptrCast(stylesheet.getData(&stylesheet_length).?);
-    const generated_css = try theme.css(std.heap.page_allocator, stylesheet_data[0..stylesheet_length]);
+    const settings_colors = gio.resourcesLookupData("/org/aqueous/Pearl/settings.css", .{}, &err) orelse return error.InvalidResources;
+    defer settings_colors.unref();
+    const settings_layout = gio.resourcesLookupData("/org/aqueous/Pearl/settings-layout.css", .{}, &err) orelse return error.InvalidResources;
+    defer settings_layout.unref();
+    const template = try std.mem.concat(std.heap.page_allocator, u8, &.{ stylesheet_data[0..stylesheet_length], "\n", bytesText(settings_colors) });
+    defer std.heap.page_allocator.free(template);
+    const scoped_css = try theme.css(std.heap.page_allocator, template);
+    defer std.heap.page_allocator.free(scoped_css);
+    const generated_css = try std.mem.concatWithSentinel(std.heap.page_allocator, u8, &.{ scoped_css, "\n", bytesText(settings_layout) }, 0);
     defer std.heap.page_allocator.free(generated_css);
     css.loadFromString(generated_css);
     if (self.failed) return error.InvalidCss;

@@ -114,7 +114,6 @@ pub fn ViewFor(comptime ClientType: type) type {
             const self = try a.create(Self);
             if (!@hasDecl(ClientType, "standalone")) {
                 host.append(w.label(@import("i18n").dtr("pearl", "Aqueous settings"), "pearl-title").as(gtk.Widget));
-                host.append(w.label(@import("i18n").dtr("pearl", "Layouts, windows, input and your desktop appearance"), "pearl-secondary").as(gtk.Widget));
             }
             const content = w.column(12);
             content.as(gtk.Widget).setVexpand(1);

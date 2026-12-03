@@ -1753,6 +1753,8 @@ pub const Manager = struct {
                 window.setChild(panel_widget);
             },
             .popup => {
+                // The settings panes share the Settings app's stylesheets, scoped to this class.
+                if (self.pane == .settings or self.pane == .aqueous_settings) window.as(gtk.Widget).addCssClass("settings-window");
                 _ = gtk.Widget.signals.map.connect(window.as(gtk.Widget), *Manager, popupMapped, self, .{});
                 _ = object.Object.signals.notify.connect(window.as(object.Object), *Manager, popupFocusChanged, self, .{ .detail = "is-active" });
                 anchors(window, null);

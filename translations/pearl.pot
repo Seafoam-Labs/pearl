@@ -95,7 +95,7 @@ msgstr ""
 msgid "15 minutes"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:508
+#: src/desktop/aqueous_settings.zig:507
 msgid "180°"
 msgstr ""
 
@@ -103,7 +103,7 @@ msgstr ""
 msgid "24-hour time"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:508
+#: src/desktop/aqueous_settings.zig:507
 msgid "270°"
 msgstr ""
 
@@ -119,7 +119,7 @@ msgstr ""
 msgid "7-day forecast"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:508
+#: src/desktop/aqueous_settings.zig:507
 msgid "90°"
 msgstr ""
 
@@ -135,7 +135,7 @@ msgstr ""
 msgid "A little less noise. A little more space for what matters."
 msgstr ""
 
-#: src/core/application.zig:186
+#: src/core/application.zig:191
 msgid "A place for your day"
 msgstr ""
 
@@ -155,7 +155,7 @@ msgstr ""
 msgid "API key (never included in preferences)"
 msgstr ""
 
-#: src/core/application.zig:184
+#: src/core/application.zig:189
 msgid "AQUEOUS"
 msgstr ""
 
@@ -387,7 +387,7 @@ msgstr ""
 msgid "Additional setup required"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:159 src/desktop/aqueous_settings.zig:292 src/desktop/settings.zig:66 src/desktop/settings_navigation.zig:41 src/settings/search_index.zig:42 src/settings/window.zig:542
+#: src/config/aqueous_presentation.zig:159 src/desktop/aqueous_settings.zig:291 src/desktop/settings.zig:66 src/desktop/settings_navigation.zig:41 src/settings/search_index.zig:42 src/settings/window.zig:542
 msgid "Advanced"
 msgstr ""
 
@@ -423,7 +423,7 @@ msgstr ""
 msgid "Align edges"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:664
+#: src/desktop/aqueous_settings.zig:663
 msgid "All Aqueous settings saved"
 msgstr ""
 
@@ -435,7 +435,7 @@ msgstr ""
 msgid "All caught up"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:693
+#: src/desktop/aqueous_settings.zig:692
 msgid "All display settings saved.\nChanges take effect only when you apply them."
 msgstr ""
 
@@ -622,15 +622,15 @@ msgstr ""
 msgid "Applications dock"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:149 src/desktop/settings.zig:144 src/settings/window.zig:250
+#: src/desktop/aqueous_settings.zig:148 src/desktop/settings.zig:144 src/settings/window.zig:250
 msgid "Apply & save"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:879
+#: src/desktop/aqueous_settings.zig:878
 msgid "Apply all Aqueous changes"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:687
+#: src/desktop/aqueous_settings.zig:686
 msgid "Apply changes"
 msgstr ""
 
@@ -662,7 +662,7 @@ msgstr ""
 msgid "Apply saves all Pearl preferences. Filters affect future arrivals; DND and history actions are immediate."
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:877
+#: src/desktop/aqueous_settings.zig:876
 msgid "Apply validates the candidate. Display effects require a protected preview before saving."
 msgstr ""
 
@@ -859,7 +859,7 @@ msgstr ""
 msgid "Back"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:3110 src/ui/surfaces/manager.zig:3115
+#: src/ui/surfaces/manager.zig:3112 src/ui/surfaces/manager.zig:3117
 msgid "Back to control center"
 msgstr ""
 
@@ -1183,7 +1183,7 @@ msgstr ""
 msgid "Calculation · Enter to copy · = to continue"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:878 src/desktop/aqueous_settings.zig:947 src/desktop/clipboard_capture.zig:146 src/desktop/connectivity.zig:117 src/desktop/services.zig:301 src/desktop/services.zig:316 src/desktop/wallpaper_crop.zig:243 src/services/polkit.zig:315 src/settings/assistant_tools_view.zig:250 src/settings/autostart_view.zig:271 src/settings/bar_view.zig:1144 src/settings/live_view.zig:391 src/settings/notification_filters_view.zig:434 src/settings/scheduler_view.zig:388 src/settings/scheduler_view.zig:441 src/settings/semantic_view.zig:284
+#: src/desktop/aqueous_settings.zig:877 src/desktop/aqueous_settings.zig:946 src/desktop/clipboard_capture.zig:146 src/desktop/connectivity.zig:117 src/desktop/services.zig:301 src/desktop/services.zig:316 src/desktop/wallpaper_crop.zig:243 src/services/polkit.zig:315 src/settings/assistant_tools_view.zig:250 src/settings/autostart_view.zig:271 src/settings/bar_view.zig:1144 src/settings/live_view.zig:391 src/settings/notification_filters_view.zig:434 src/settings/scheduler_view.zig:388 src/settings/scheduler_view.zig:441 src/settings/semantic_view.zig:284
 msgid "Cancel"
 msgstr ""
 
@@ -1390,7 +1390,7 @@ msgstr ""
 msgid "Checking installed runtimes… If installation is needed, complete the package manager prompts in the terminal. Setup continues until the terminal exits."
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:687
+#: src/desktop/aqueous_settings.zig:686
 msgid "Checking settings…"
 msgstr ""
 
@@ -1704,7 +1704,7 @@ msgstr ""
 msgid "Complete the expression"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:450
+#: src/desktop/aqueous_settings.zig:449
 msgid "Compositor borders — all capable apps"
 msgstr ""
 
@@ -1867,7 +1867,7 @@ msgctxt "aqueous.blur.contrast.description"
 msgid "Contrast applied to the blurred backdrop; 1 is neutral."
 msgstr ""
 
-#: src/ui/i18n.zig:13 src/ui/surfaces/manager.zig:3110
+#: src/ui/i18n.zig:13 src/ui/surfaces/manager.zig:3112
 msgid "Control center"
 msgstr ""
 
@@ -2035,7 +2035,7 @@ msgstr ""
 msgid "Current location"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:516
+#: src/desktop/aqueous_settings.zig:515
 msgid "Current mode, or 1920x1080@60"
 msgstr ""
 
@@ -2129,11 +2129,11 @@ msgstr ""
 msgid "Cycle windows requires updated Aqueous"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1851
+#: src/ui/surfaces/manager.zig:1853
 msgid "Cycle →"
 msgstr ""
 
-#: src/core/application.zig:184
+#: src/core/application.zig:189
 msgid "DEMO · SAMPLE CONTENT"
 msgstr ""
 
@@ -2340,19 +2340,19 @@ msgstr ""
 msgid "Disabled button"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:686 src/settings/window.zig:249
+#: src/desktop/aqueous_settings.zig:685 src/settings/window.zig:249
 msgid "Discard"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:879
+#: src/desktop/aqueous_settings.zig:878
 msgid "Discard all Aqueous changes"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:859
+#: src/desktop/aqueous_settings.zig:858
 msgid "Discard all Aqueous changes?"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:141 src/desktop/settings.zig:139
+#: src/desktop/aqueous_settings.zig:140 src/desktop/settings.zig:139
 msgid "Discard draft"
 msgstr ""
 
@@ -2851,7 +2851,7 @@ msgstr ""
 msgid "Exit fullscreen"
 msgstr ""
 
-#: src/core/application.zig:185
+#: src/core/application.zig:190
 msgid "Explore Pearl’s appearance with sample content."
 msgstr ""
 
@@ -2973,19 +2973,19 @@ msgstr ""
 msgid "Flags"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:508
+#: src/desktop/aqueous_settings.zig:507
 msgid "Flipped"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:508
+#: src/desktop/aqueous_settings.zig:507
 msgid "Flipped, 180°"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:508
+#: src/desktop/aqueous_settings.zig:507
 msgid "Flipped, 270°"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:508
+#: src/desktop/aqueous_settings.zig:507
 msgid "Flipped, 90°"
 msgstr ""
 
@@ -3134,7 +3134,7 @@ msgstr ""
 msgid "Full draft request"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:320
+#: src/desktop/aqueous_settings.zig:319
 msgid "Full draft request (JSON). Collection editors: monitor_changes, custom_keybind_changes, window_rule_changes, snap_zone_changes, snap_layouts and default_snap_layout. See docs/AQUEOUS_SETTINGS.md for exact examples. Apply saves personal copies of changed system defaults."
 msgstr ""
 
@@ -3575,7 +3575,7 @@ msgstr ""
 msgid "Keep awake"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:688 src/desktop/aqueous_settings.zig:754
+#: src/desktop/aqueous_settings.zig:687 src/desktop/aqueous_settings.zig:753
 msgid "Keep changes"
 msgstr ""
 
@@ -3583,7 +3583,7 @@ msgstr ""
 msgid "Keep current / omitted"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:157 src/desktop/aqueous_settings.zig:688
+#: src/desktop/aqueous_settings.zig:156 src/desktop/aqueous_settings.zig:687
 msgid "Keep displays"
 msgstr ""
 
@@ -3607,7 +3607,7 @@ msgstr ""
 msgid "Keep the PNG at its selected location. Display overrides remain in Advanced."
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:741 src/desktop/aqueous_settings.zig:747
+#: src/desktop/aqueous_settings.zig:740 src/desktop/aqueous_settings.zig:746
 msgid "Keep these display settings?"
 msgstr ""
 
@@ -3672,11 +3672,11 @@ msgstr ""
 msgid "Last {0} minutes · this session"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:297
+#: src/desktop/aqueous_settings.zig:296
 msgid "Latest native preview and rollback status"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:301
+#: src/desktop/aqueous_settings.zig:300
 msgid "Latest operation receipt and recovery details"
 msgstr ""
 
@@ -3717,7 +3717,7 @@ msgstr ""
 msgid "Layout behavior"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:3098
+#: src/ui/surfaces/manager.zig:3100
 msgid "Layout change unavailable"
 msgstr ""
 
@@ -3782,10 +3782,6 @@ msgstr ""
 
 #: src/config/aqueous_presentation.zig:159 src/settings/search_index.zig:37 src/settings/window.zig:542
 msgid "Layouts"
-msgstr ""
-
-#: src/desktop/aqueous_settings.zig:117
-msgid "Layouts, windows, input and your desktop appearance"
 msgstr ""
 
 #: src/config/aqueous_presentation.zig:208
@@ -3904,7 +3900,7 @@ msgstr ""
 msgid "Loading service state…"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:122
+#: src/desktop/aqueous_settings.zig:121
 msgid "Loading settings…"
 msgstr ""
 
@@ -4216,11 +4212,11 @@ msgstr ""
 msgid "Minimized"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:526
+#: src/desktop/aqueous_settings.zig:525
 msgid "Mirror of (empty for independent)"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:528
+#: src/desktop/aqueous_settings.zig:527
 msgid "Mirror target connector"
 msgstr ""
 
@@ -4611,7 +4607,7 @@ msgstr ""
 msgid "None"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:508 src/settings/notification_filters_view.zig:100 src/settings/notification_filters_view.zig:391
+#: src/desktop/aqueous_settings.zig:507 src/settings/notification_filters_view.zig:100 src/settings/notification_filters_view.zig:391
 msgid "Normal"
 msgstr ""
 
@@ -4701,7 +4697,7 @@ msgstr ""
 msgid "Off · warmer screen colors on supported displays"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:449
+#: src/desktop/aqueous_settings.zig:448
 msgid "Off — applications draw their own"
 msgstr ""
 
@@ -5044,7 +5040,7 @@ msgstr ""
 msgid "Pause automatic idle"
 msgstr ""
 
-#: src/core/application.zig:179 src/ui/surfaces/manager.zig:1642
+#: src/core/application.zig:184 src/ui/surfaces/manager.zig:1642
 msgid "Pearl"
 msgstr ""
 
@@ -5080,7 +5076,7 @@ msgstr ""
 msgid "Pearl bar reveal"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:945
+#: src/desktop/aqueous_settings.zig:944
 msgid "Pearl could not determine whether the interrupted save reached the configuration."
 msgstr ""
 
@@ -5164,11 +5160,11 @@ msgstr ""
 msgid "Pearl switches back to this profile when a scheduler fails, so it cannot be changed."
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:452
+#: src/desktop/aqueous_settings.zig:451
 msgid "Pearl titlebars — all capable apps"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:451
+#: src/desktop/aqueous_settings.zig:450
 msgid "Pearl titlebars — apps that request them"
 msgstr ""
 
@@ -5180,7 +5176,7 @@ msgstr ""
 msgid "Pearl · Component gallery"
 msgstr ""
 
-#: src/core/application.zig:179
+#: src/core/application.zig:184
 msgid "Pearl · Demo gallery"
 msgstr ""
 
@@ -5453,11 +5449,11 @@ msgstr ""
 msgid "Preferences were saved. An export needs attention; your changes remain applied."
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:379
+#: src/desktop/aqueous_settings.zig:378
 msgid "Preserved value"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:1140
+#: src/desktop/aqueous_settings.zig:1139
 msgid "Press a shortcut. Escape cancels; recording ends after 30 seconds."
 msgstr ""
 
@@ -5477,7 +5473,7 @@ msgstr ""
 msgid "Preview only · committed appearance is unchanged. To select a package, choose Use theme, then Apply & save."
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1850
+#: src/ui/surfaces/manager.zig:1852
 msgid "Previous"
 msgstr ""
 
@@ -5602,7 +5598,7 @@ msgstr ""
 msgid "Raw configuration"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:308
+#: src/desktop/aqueous_settings.zig:307
 msgid "Raw edits are retained as you type, including invalid TOML. A file cannot have both raw and structured edits; resolve overlaps in the request below."
 msgstr ""
 
@@ -5626,7 +5622,7 @@ msgstr ""
 msgid "Reading printer capabilities…"
 msgstr ""
 
-#: src/desktop/aqueous_layout.zig:330 src/desktop/aqueous_settings.zig:143
+#: src/desktop/aqueous_layout.zig:330 src/desktop/aqueous_settings.zig:142
 msgid "Rebase draft"
 msgstr ""
 
@@ -5638,11 +5634,11 @@ msgstr ""
 msgid "Recent"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:1004
+#: src/desktop/aqueous_settings.zig:1003
 msgid "Record custom shortcut"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:411
+#: src/desktop/aqueous_settings.zig:410
 msgid "Record shortcut"
 msgstr ""
 
@@ -5678,7 +5674,7 @@ msgstr ""
 msgid "Refine your search for more results"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:139 src/ui/components/network.zig:122 src/ui/components/network.zig:390
+#: src/desktop/aqueous_settings.zig:138 src/ui/components/network.zig:122 src/ui/components/network.zig:390
 msgid "Refresh"
 msgstr ""
 
@@ -5844,15 +5840,15 @@ msgstr ""
 msgid "Resolution"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:937
+#: src/desktop/aqueous_settings.zig:936
 msgid "Resolve the unresolved save?"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:147 src/desktop/aqueous_settings.zig:948
+#: src/desktop/aqueous_settings.zig:146 src/desktop/aqueous_settings.zig:947
 msgid "Resolve unresolved save"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:946
+#: src/desktop/aqueous_settings.zig:945
 msgid "Resolving retires the pending record and unblocks writes. The configuration may already contain the interrupted save; review the current settings before applying again. Your draft is retained."
 msgstr ""
 
@@ -5932,7 +5928,7 @@ msgstr ""
 msgid "Retry committed application themes"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:159
+#: src/desktop/aqueous_settings.zig:158
 msgid "Retry compositor reload"
 msgstr ""
 
@@ -5970,19 +5966,19 @@ msgctxt "aqueous.layout.options.reverse-dwindle.single_window_aspect_ratio.label
 msgid "Reverse-Dwindle: Single window aspect ratio"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:689 src/desktop/aqueous_settings.zig:753
+#: src/desktop/aqueous_settings.zig:688 src/desktop/aqueous_settings.zig:752
 msgid "Revert"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:158 src/desktop/aqueous_settings.zig:689
+#: src/desktop/aqueous_settings.zig:157 src/desktop/aqueous_settings.zig:688
 msgid "Revert displays"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:687
+#: src/desktop/aqueous_settings.zig:686
 msgid "Review & apply"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:859
+#: src/desktop/aqueous_settings.zig:858
 msgid "Review Aqueous changes"
 msgstr ""
 
@@ -6002,7 +5998,7 @@ msgstr ""
 msgid "Review external Qt changes"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:151
+#: src/desktop/aqueous_settings.zig:150
 msgid "Review issue"
 msgstr ""
 
@@ -6066,7 +6062,7 @@ msgctxt "aqueous.layout.options.rows.single_window_aspect_ratio.label"
 msgid "Rows: Single window aspect ratio"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:664
+#: src/desktop/aqueous_settings.zig:663
 msgid "Rule order changed. Review & apply or Discard before making other Aqueous edits."
 msgstr ""
 
@@ -6460,7 +6456,7 @@ msgstr ""
 msgid "Session mismatch. Open Settings from the matching Aqueous session."
 msgstr ""
 
-#: src/core/application.zig:187
+#: src/core/application.zig:192
 msgid "Session services are not available yet."
 msgstr ""
 
@@ -7130,11 +7126,11 @@ msgctxt "aqueous.window_switcher_previous.description"
 msgid "Shortcut for this built-in action."
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:1135
+#: src/desktop/aqueous_settings.zig:1134
 msgid "Shortcut inhibition was revoked."
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:1126 src/desktop/aqueous_settings.zig:1148
+#: src/desktop/aqueous_settings.zig:1125 src/desktop/aqueous_settings.zig:1147
 msgid "Shortcut recording cancelled."
 msgstr ""
 
@@ -7685,7 +7681,7 @@ msgstr ""
 msgid "The preference draft needs repair. Open Advanced to fix it; your text is retained."
 msgstr ""
 
-#: src/ui/i18n.zig:48 src/core/application.zig:422
+#: src/ui/i18n.zig:48 src/core/application.zig:427
 msgid "The preview could not be loaded."
 msgstr ""
 
@@ -7790,7 +7786,7 @@ msgstr ""
 msgid "This Pearl session uses an incompatible Settings version."
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:873
+#: src/desktop/aqueous_settings.zig:872
 msgid "This action includes the complete Aqueous draft. Pearl preferences are separate."
 msgstr ""
 
@@ -8080,15 +8076,15 @@ msgstr ""
 msgid "Unmute"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:670
+#: src/desktop/aqueous_settings.zig:669
 msgid "Unsaved Aqueous changes"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:664
+#: src/desktop/aqueous_settings.zig:663
 msgid "Unsaved Aqueous changes · Review includes every section."
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:130 src/settings/window.zig:261
+#: src/desktop/aqueous_settings.zig:129 src/settings/window.zig:261
 msgid "Unsaved changes"
 msgstr ""
 
@@ -8252,7 +8248,7 @@ msgstr ""
 msgid "Valid palette · preview only until Save palette."
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:145
+#: src/desktop/aqueous_settings.zig:144
 msgid "Validate"
 msgstr ""
 
@@ -8268,7 +8264,7 @@ msgstr ""
 msgid "Validated candidate arrangement"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:305
+#: src/desktop/aqueous_settings.zig:304
 msgid "Validated candidate effects"
 msgstr ""
 
@@ -8330,7 +8326,7 @@ msgstr ""
 msgid "Wait until the profile being applied or saved is done."
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:1110
+#: src/desktop/aqueous_settings.zig:1109
 msgid "Waiting for Aqueous to inhibit shortcuts… Escape cancels."
 msgstr ""
 
@@ -8418,7 +8414,7 @@ msgstr ""
 msgid "Web answer · Enter to ask"
 msgstr ""
 
-#: src/core/application.zig:186
+#: src/core/application.zig:191
 msgid "Welcome to Pearl"
 msgstr ""
 
@@ -8435,7 +8431,7 @@ msgctxt "aqueous.layout.options.scrolling.new_window_position.description"
 msgid "Where new windows are placed relative to the focused window; any explicit position overrides portrait stacking."
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:447
+#: src/desktop/aqueous_settings.zig:446
 msgid "Who draws server-side decorations and which windows get them. Apps that only support client-side decorations always keep their own."
 msgstr ""
 
@@ -8506,7 +8502,7 @@ msgctxt "aqueous.decoration.corner_radius.label"
 msgid "Window corner radius"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:457 src/desktop/aqueous_settings.zig:461
+#: src/desktop/aqueous_settings.zig:456 src/desktop/aqueous_settings.zig:460
 msgid "Window decorations"
 msgstr ""
 
@@ -8562,7 +8558,7 @@ msgstr ""
 msgid "Working…"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1932
+#: src/ui/surfaces/manager.zig:1934
 msgid "Workspace"
 msgstr ""
 
@@ -8608,7 +8604,7 @@ msgstr ""
 msgid "Your desktop, at ease."
 msgstr ""
 
-#: src/core/application.zig:185
+#: src/core/application.zig:190
 msgid "Your desktop, taking shape."
 msgstr ""
 
@@ -8663,7 +8659,7 @@ msgctxt "aqueous.input.touchpad.accel_profile.option"
 msgid "adaptive"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:309
+#: src/desktop/aqueous_settings.zig:308
 msgid "appearance.toml"
 msgstr ""
 
@@ -9098,7 +9094,7 @@ msgstr ""
 msgid "https://search.example.org"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:309
+#: src/desktop/aqueous_settings.zig:308
 msgid "input.toml"
 msgstr ""
 
@@ -9112,7 +9108,7 @@ msgctxt "aqueous.desktop.font.slant.option"
 msgid "italic"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:309
+#: src/desktop/aqueous_settings.zig:308
 msgid "layout.toml"
 msgstr ""
 
@@ -9379,7 +9375,7 @@ msgstr ""
 msgid "outputs"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:309
+#: src/desktop/aqueous_settings.zig:308
 msgid "outputs.toml"
 msgstr ""
 
@@ -9512,7 +9508,7 @@ msgctxt "aqueous.layout.slots.tertiary.option"
 msgid "rows"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:309
+#: src/desktop/aqueous_settings.zig:308
 msgid "rules.toml"
 msgstr ""
 
@@ -9970,7 +9966,7 @@ msgstr ""
 msgid "wm"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:309
+#: src/desktop/aqueous_settings.zig:308
 msgid "wm.toml"
 msgstr ""
 
