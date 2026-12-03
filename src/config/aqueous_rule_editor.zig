@@ -10,7 +10,7 @@ pub fn matcher(name: []const u8) bool {
 /// The v1 compatibility map deliberately does not classify unknown keys.
 pub fn known(name: []const u8) bool {
     if (std.mem.eql(u8, name, "matching")) return true;
-    for ([_][]const u8{ "app_id", "class", "title", "content_type", "layout", "output", "workspace", "floating", "fullscreen", "ignore_struts", "width", "height", "x", "y", "placement_policy", "anchor", "size", "scale", "blur", "opacity", "buffer_scale_policy", "hdr_expand", "overlay_plane", "decoration", "stack_layer", "focus", "fixed_position", "skip_switcher", "skip_taskbar", "scrolling_full_width", "scrolling_width", "tag", "scope", "window_type", "keep_render" }) |k| if (std.mem.eql(u8, name, k)) return true;
+    for ([_][]const u8{ "app_id", "class", "title", "content_type", "layout", "output", "workspace", "floating", "fullscreen", "ignore_struts", "width", "height", "x", "y", "placement_policy", "anchor", "size", "scale", "blur", "opacity", "buffer_scale_policy", "hdr_expand", "overlay_plane", "decoration", "stack_layer", "focus", "fixed_position", "skip_switcher", "skip_taskbar", "scrolling_full_width", "scrolling_width", "scrolling_index", "scrolling_position", "tag", "scope", "window_type", "keep_render" }) |k| if (std.mem.eql(u8, name, k)) return true;
     return false;
 }
 pub fn overlay(a: std.mem.Allocator, original: m.Value, patch: m.Value) !m.Value {
@@ -126,6 +126,26 @@ test "keep_render is a known boolean effect, explicit off survives and null inhe
     const inherited = try overlay(a, off, try m.parse(a, "{\"keep_render\":null}", 4096));
     try std.testing.expect(!inherited.object.contains("keep_render"));
     try std.testing.expect(m.equal(m.get(inherited, "app_id"), .{ .string = "steam_app_*" }));
+}
+
+test "scrolling placement effects project, survive explicit values and inherit on null" {
+    try std.testing.expect(known("scrolling_index"));
+    try std.testing.expect(known("scrolling_position"));
+    try std.testing.expect(!matcher("scrolling_index"));
+    try std.testing.expect(!matcher("scrolling_position"));
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const base = try m.parse(a, "{\"window_rules\":[{\"id\":\"a\",\"values\":{\"app_id\":\"wezterm\",\"matching\":\"startup\"}}]}", 4096);
+    const req = try m.parse(a, "{\"window_rule_changes\":[{\"op\":\"update\",\"id\":\"a\",\"values\":{\"scrolling_index\":1,\"scrolling_position\":\"left\"}}]}", 4096);
+    const rows = try project(a, base, req);
+    try std.testing.expect(m.equal(m.get(rows[0].values, "scrolling_index"), .{ .integer = 1 }));
+    try std.testing.expect(m.equal(m.get(rows[0].values, "scrolling_position"), .{ .string = "left" }));
+    try std.testing.expect(m.equal(m.get(rows[0].values, "matching"), .{ .string = "startup" }));
+    const inherited = try overlay(a, rows[0].values, try m.parse(a, "{\"scrolling_index\":null,\"scrolling_position\":null}", 4096));
+    try std.testing.expect(!inherited.object.contains("scrolling_index"));
+    try std.testing.expect(!inherited.object.contains("scrolling_position"));
+    try std.testing.expect(m.equal(m.get(inherited, "app_id"), .{ .string = "wezterm" }));
 }
 
 test "isolated move projects order and rejects unrelated changes" {

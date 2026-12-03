@@ -241,6 +241,15 @@ case-sensitive byte globs, and the first matching rule wins. Scope alone is not
 a matcher. Rules have no persisted name or enabled switch. Cards show 40 rules
 per page, with source order and generated condition/effect summaries.
 
+Scrolling admission placement (Aqueous issue #141): `scrolling_index` opens a
+window in a fixed 1-based column slot and `scrolling_position` overrides the
+layout's new-window position for one window. Both apply only when the window
+first joins the scrolling order, so manual reordering survives reloads;
+combining `scrolling_index` with Matching timing = Startup rebuilds a base
+layout at login. The rows appear only when the running installation's
+aqueous-config helper publishes the fields in its collection schema; older
+helpers keep existing values visible and unchanged in the draft.
+
 Remove a row to inherit normal behavior. Updating an existing rule sends `null`
 for a removed field; omission leaves it untouched. Explicit Off and zero stay
 explicit. Unknown or invalid newer values are visibly preserved for Advanced.
