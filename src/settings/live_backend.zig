@@ -391,7 +391,7 @@ pub const Live = struct {
                 const devices = try alloc.alloc(ui.SoundDevice, sound.count);
                 for (sound.devices[0..sound.count], devices) |*device, *item| {
                     const current = if (device.key.kind == .sink or device.key.kind == .source) sound.default(device.key.kind) else null;
-                    item.* = .{ .kind = device.key.kind, .index = device.key.index, .label = device.label.slice(), .volume = device.volume, .muted = device.mute, .writable = device.writable, .is_default = if (current) |d| d.key.index == device.key.index else false, .target = device.target };
+                    item.* = .{ .kind = device.key.kind, .index = device.key.index, .label = device.label.slice(), .volume = device.volume, .muted = device.mute, .writable = device.writable, .is_default = if (current) |d| d.key.index == device.key.index else false, .target = device.target, .monitor = device.key.kind == .source and std.mem.endsWith(u8, device.name.slice(), ".monitor") };
                 }
                 sound_snapshot = .{ .generation = try std.fmt.allocPrint(alloc, "{d}", .{sound.generation}), .ready = sound.ready, .pending = pending, .truncated = truncated, .error_message = sound.err orelse "", .devices = devices };
                 for (sound.devices[0..sound.count]) |*device| {
