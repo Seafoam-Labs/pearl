@@ -22,7 +22,7 @@ const Row = struct {
     number: *gtk.SpinButton,
     mute: *gtk.Button,
     desired_mute: ?bool = null,
-    target: ?*gtk.DropDown = null,
+    choices: []const View.Choice = &.{},
     targets: []const u32 = &.{},
     use_default: ?*Action = null,
     default_button: ?*gtk.Button = null,
@@ -107,6 +107,31 @@ pub const View = struct {
         return binding;
     }
 
+    const Choice = struct { button: *gtk.Button, check: *gtk.Image, action: *Action };
+    fn choice(self: *View, host: *gtk.Box, label: [:0]const u8, id: []const u8, write: policy.Write, popover: *gtk.Popover) !Choice {
+        const binding = try self.arena.allocator().create(Action);
+        binding.* = .{ .view = self, .write = write, .popover = popover };
+        const button = gtk.Button.new();
+        const content = w.row(8);
+        const caption = w.label(label, null);
+        caption.setMaxWidthChars(40);
+        content.append(caption.as(gtk.Widget));
+        const check = gtk.Image.newFromIconName("pearl-emblem-ok-symbolic");
+        check.as(gtk.Widget).setVisible(0);
+        content.append(check.as(gtk.Widget));
+        button.setChild(content.as(gtk.Widget));
+        button.as(gtk.Widget).addCssClass("pearl-menu-item");
+        host.append(button.as(gtk.Widget));
+        try self.remember(button, gtk.Button.signals.clicked.connect(button, *Action, actionClicked, binding, .{}));
+        try self.control(id, button.as(gtk.Widget));
+        return .{ .button = button, .check = check, .action = binding };
+    }
+    fn mark(item: Choice, current: bool) void {
+        item.check.as(gtk.Widget).setVisible(@intFromBool(current));
+        item.button.as(gtk.Widget).setSensitive(@intFromBool(!current));
+        item.button.as(gtk.Accessible).updateState(.checked, @as(c_int, @intFromEnum(if (current) gtk.AccessibleTristate.true else gtk.AccessibleTristate.false)), @as(c_int, -1));
+    }
+
     fn card() *gtk.Box {
         const box = w.column(12);
         box.as(gtk.Widget).addCssClass("sound-card");
@@ -117,7 +142,7 @@ pub const View = struct {
         const button = gtk.MenuButton.new();
         if (label) |text| button.setLabel(text) else button.setLabel(@import("i18n").dtr("pearl", "•••"));
         const popover = gtk.Popover.new();
-        const box = w.column(8);
+        const box = w.column(2);
         box.as(gtk.Widget).addCssClass("sound-menu");
         // Large device inventories must not create a screen-height popup.
         const scroll = gtk.ScrolledWindow.new();
@@ -193,33 +218,24 @@ pub const View = struct {
             head.insert(popup.button.as(gtk.Widget), -1);
             if (hardware) {
                 for (snapshot.devices) |target| if (target.kind == device.kind) {
-                    _ = try self.action(popup.box, try alloc.dupeSentinel(u8, target.label, 0), try std.fmt.allocPrint(alloc, "{s}:{d}/default", .{ @tagName(target.kind), target.index }), .{ .key = .{ .generation = self.generation, .kind = target.kind, .index = target.index }, .default = true }, popup.popover);
-                    popup.box.as(gtk.Widget).getLastChild().?.setSensitive(@intFromBool(!target.is_default));
+                    const item = try self.choice(popup.box, try alloc.dupeSentinel(u8, target.label, 0), try std.fmt.allocPrint(alloc, "{s}:{d}/default", .{ @tagName(target.kind), target.index }), .{ .key = .{ .generation = self.generation, .kind = target.kind, .index = target.index }, .default = true }, popup.popover);
+                    mark(item, target.is_default);
                 };
             } else {
-                row.use_default = try self.action(popup.box, @import("i18n").dtr("pearl", "Move to default"), try std.fmt.allocPrint(alloc, "{s}:{d}/default", .{ @tagName(device.kind), device.index }), .{ .key = row.key }, popup.popover);
-                row.default_button = object.ext.cast(gtk.Button, popup.box.as(gtk.Widget).getLastChild().?).?;
-                popup.box.append(w.label(@import("i18n").dtr("pearl", "Choose device"), "pearl-secondary").as(gtk.Widget));
-                var names: std.ArrayList(?[*:0]const u8) = .empty;
+                const use_default = try self.choice(popup.box, @import("i18n").dtr("pearl", "Move to default"), try std.fmt.allocPrint(alloc, "{s}:{d}/default", .{ @tagName(device.kind), device.index }), .{ .key = row.key }, popup.popover);
+                row.use_default = use_default.action;
+                row.default_button = use_default.button;
+                popup.box.append(gtk.Separator.new(.horizontal).as(gtk.Widget));
+                w.name(popup.popover.as(gtk.Widget), try std.fmt.allocPrintSentinel(alloc, "{s}: Device", .{device.label}, 0));
+                var choices: std.ArrayList(Choice) = .empty;
                 var targets: std.ArrayList(u32) = .empty;
                 for (snapshot.devices) |target| if (target.kind == targetKind(device.kind)) {
-                    try names.append(alloc, try alloc.dupeSentinel(u8, target.label, 0));
+                    const item = try self.choice(popup.box, try alloc.dupeSentinel(u8, target.label, 0), try std.fmt.allocPrint(alloc, "{s}:{d}/target:{d}", .{ @tagName(device.kind), device.index, target.index }), .{ .key = row.key, .move = target.index }, popup.popover);
+                    try choices.append(alloc, item);
                     try targets.append(alloc, target.index);
                 };
-                try names.append(alloc, null);
-                const selector = gtk.DropDown.newFromStrings(@ptrCast(names.items.ptr));
-                const factory = gtk.SignalListItemFactory.new();
-                _ = gtk.SignalListItemFactory.signals.setup.connect(factory, ?*anyopaque, choiceSetup, null, .{});
-                _ = gtk.SignalListItemFactory.signals.bind.connect(factory, ?*anyopaque, choiceBind, null, .{});
-                selector.setFactory(factory.as(gtk.ListItemFactory));
-                selector.setListFactory(factory.as(gtk.ListItemFactory));
-                factory.unref();
-                popup.box.append(selector.as(gtk.Widget));
-                w.name(selector.as(gtk.Widget), try std.fmt.allocPrintSentinel(alloc, "{s}: Device", .{device.label}, 0));
-                row.target = selector;
+                row.choices = choices.items;
                 row.targets = targets.items;
-                try self.control(try std.fmt.allocPrint(alloc, "{s}:{d}/target", .{ @tagName(device.kind), device.index }), selector.as(gtk.Widget));
-                try self.remember(selector, object.Object.signals.notify.connect(selector.as(object.Object), *Row, selected, row, .{ .detail = "selected" }));
             }
         }
     }
@@ -342,15 +358,7 @@ pub const View = struct {
             };
             const detail = if (hardware) (if (device.is_default) (if (device.kind == .sink) "Default output" else "Default input") else (if (device.kind == .sink) "Output device" else "Input device")) else (if (device.kind == .playback) "Output" else "Input");
             row.detail.setText(std.mem.printSentinel(&buffer, "{s}{s}{s}{s}{s}", .{ detail, if (hardware) "" else " · ", if (hardware) "" else route, if (device.muted) " · Muted" else "", if (!device.writable) " · Volume unavailable" else "" }, 0) catch "Audio");
-            if (row.target) |selector| {
-                var selected_index: c_uint = gtk.INVALID_LIST_POSITION;
-                for (row.targets, 0..) |target, i| if (target == device.target) {
-                    selected_index = @intCast(i);
-                    break;
-                };
-                selector.setSelected(selected_index);
-                selector.as(gtk.Widget).setSensitive(@intFromBool(row.targets.len > 0));
-            }
+            for (row.choices, row.targets) |item, target| mark(item, target == device.target);
             if (row.use_default) |action_binding| {
                 action_binding.write.move = default;
                 row.default_button.?.as(gtk.Widget).setSensitive(@intFromBool(default != null and default.? != device.target));
@@ -422,25 +430,6 @@ pub const View = struct {
     fn actionClicked(_: *gtk.Button, action_binding: *Action) callconv(.c) void {
         action_binding.view.enqueue(action_binding.write);
         if (action_binding.popover) |popover| popover.popdown();
-    }
-    fn selected(_: *object.Object, _: *object.ParamSpec, row: *Row) callconv(.c) void {
-        if (row.view.filling) return;
-        const index = row.target.?.getSelected();
-        if (index < row.targets.len) row.view.enqueue(.{ .key = row.key, .move = row.targets[index] });
-    }
-    fn choiceSetup(_: *gtk.SignalListItemFactory, obj: *object.Object, _: ?*anyopaque) callconv(.c) void {
-        const item = object.ext.cast(gtk.ListItem, obj).?;
-        const label = w.label("", null);
-        label.setMaxWidthChars(24);
-        label.setEllipsize(.end);
-        item.setChild(label.as(gtk.Widget));
-    }
-    fn choiceBind(_: *gtk.SignalListItemFactory, obj: *object.Object, _: ?*anyopaque) callconv(.c) void {
-        const item = object.ext.cast(gtk.ListItem, obj).?;
-        const label = object.ext.cast(gtk.Label, item.getChild().?).?;
-        const text = object.ext.cast(gtk.StringObject, item.getItem().?).?.getString();
-        label.setText(text);
-        label.as(gtk.Widget).setTooltipText(text);
     }
 };
 

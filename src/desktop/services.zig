@@ -30,7 +30,6 @@ pub const Sound = struct {
         const root = host;
         const sound = w.card();
         root.append(sound.as(gtk.Widget));
-        sound.append(w.label(@import("i18n").dtr("pearl", "Sound"), "pearl-card-title").as(gtk.Widget));
         const state_row = w.row(10);
         state_row.as(gtk.Widget).addCssClass("pearl-state");
         self.state_icon = w.icon("pearl-emblem-ok-symbolic");
@@ -183,7 +182,6 @@ pub const PowerView = struct {
         const root = host;
         const power_card = w.card();
         root.append(power_card.as(gtk.Widget));
-        power_card.append(w.label(@import("i18n").dtr("pearl", "Power and brightness"), "pearl-card-title").as(gtk.Widget));
         const state_row = w.row(10);
         state_row.as(gtk.Widget).addCssClass("pearl-state");
         const battery_icon = w.icon("pearl-battery-symbolic");
@@ -200,12 +198,12 @@ pub const PowerView = struct {
         focus_state.tag(self.brightness.as(gtk.Widget), "brightness", .{});
         self.profile_status = w.label("", "pearl-secondary");
         power_card.append(self.profile_status.as(gtk.Widget));
-        const profile_box = w.row(4);
+        const profile_box = w.row(6);
+        profile_box.setHomogeneous(1);
         power_card.append(profile_box.as(gtk.Widget));
         for (&self.profiles, 0..) |*button, i| {
-            button.* = w.wrappingButton(([_][*:0]const u8{ @import("i18n").dtr("pearl", "Power saver"), @import("i18n").dtr("pearl", "Balanced"), @import("i18n").dtr("pearl", "Performance") })[i]);
-            button.*.as(gtk.Widget).setHexpand(1);
-            button.*.as(gtk.Widget).addCssClass("pearl-pill");
+            button.* = optionTile(([_][*:0]const u8{ "pearl-power-profile-power-saver-symbolic", "pearl-power-profile-balanced-symbolic", "pearl-power-profile-performance-symbolic" })[i], ([_][*:0]const u8{ @import("i18n").dtr("pearl", "Power saver"), @import("i18n").dtr("pearl", "Balanced"), @import("i18n").dtr("pearl", "Performance") })[i]).button;
+            button.*.as(gtk.Widget).addCssClass(([_][*:0]const u8{ "pearl-profile-saver", "pearl-profile-balanced", "pearl-profile-performance" })[i]);
             focus_state.tag(button.*.as(gtk.Widget), "profile:{d}", .{i});
             self.profile_choices[i] = .{ .view = self, .index = @intCast(i) };
             profile_box.append(button.*.as(gtk.Widget));
@@ -272,6 +270,25 @@ pub const PowerView = struct {
     }
 };
 
+fn optionTile(symbol: ?[*:0]const u8, text: [*:0]const u8) w.SessionTile {
+    const button = gtk.Button.new();
+    const content = w.column(4);
+    const image = if (symbol) |name| w.icon(name) else gtk.Image.new();
+    image.setPixelSize(20);
+    content.append(image.as(gtk.Widget));
+    const caption = w.label(text, null);
+    caption.setXalign(0.5);
+    caption.setJustify(.center);
+    caption.setWrap(1);
+    caption.setWrapMode(.word_char);
+    caption.setLines(2);
+    caption.setEllipsize(.end);
+    content.append(caption.as(gtk.Widget));
+    button.setChild(content.as(gtk.Widget));
+    button.as(gtk.Widget).addCssClass("pearl-option-tile");
+    return .{ .button = button, .caption = caption };
+}
+
 /// Shared confirmation controls for the overview and the power page.
 pub const PowerActions = struct {
     power: *Power,
@@ -286,22 +303,24 @@ pub const PowerActions = struct {
     pub fn create(host: *gtk.Box, power: *Power) !*PowerActions {
         const self = try a.create(PowerActions);
         self.* = .{ .power = power, .off = undefined, .reboot = undefined, .error_label = undefined };
-        const actions = w.flow(3);
+        const actions = w.row(6);
+        actions.setHomogeneous(1);
         host.append(actions.as(gtk.Widget));
-        self.off = w.wrappingButton(@import("i18n").dtr("pearl", "Power off…"));
-        self.reboot = w.wrappingButton(@import("i18n").dtr("pearl", "Restart…"));
-        self.off.as(gtk.Widget).addCssClass("pearl-destructive");
+        const off = optionTile("pearl-system-shutdown-symbolic", @import("i18n").dtr("pearl", "Power off…"));
+        const reboot = optionTile("pearl-system-reboot-symbolic", @import("i18n").dtr("pearl", "Restart…"));
+        self.off = off.button;
+        self.reboot = reboot.button;
+        self.off.as(gtk.Widget).addCssClass("pearl-danger");
         for ([_]*gtk.Button{ self.off, self.reboot }) |button| {
-            button.as(gtk.Widget).addCssClass("pearl-pill");
             actions.append(button.as(gtk.Widget));
             self.remember(button.as(object.Object), gtk.Button.signals.clicked.connect(button, *PowerActions, powerClicked, self, .{}), false);
         }
         focus_state.tag(self.off.as(gtk.Widget), "power-off", .{});
         focus_state.tag(self.reboot.as(gtk.Widget), "reboot", .{});
-        const cancel = w.wrappingButton(@import("i18n").dtr("pearl", "Cancel"));
-        cancel.as(gtk.Widget).addCssClass("pearl-pill");
+        const cancel = optionTile(null, @import("i18n").dtr("pearl", "Cancel")).button;
         focus_state.tag(cancel.as(gtk.Widget), "power-cancel", .{});
-        actions.insert(cancel.as(gtk.Widget), -1);
+        actions.append(cancel.as(gtk.Widget));
+        self.list = .{ .off = off.caption, .reboot = reboot.caption, .cancel = cancel };
         self.remember(cancel.as(object.Object), gtk.Button.signals.clicked.connect(cancel, *PowerActions, cancelClicked, self, .{}), false);
         self.error_label = w.label("", "pearl-secondary");
         self.error_label.setWrap(1);

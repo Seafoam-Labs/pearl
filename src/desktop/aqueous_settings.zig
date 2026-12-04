@@ -382,6 +382,12 @@ pub fn ViewFor(comptime ClientType: type) type {
                 editor.widget = input.as(gtk.Widget);
                 self.form_signals.add(input.as(object.Object), object.Object.signals.notify.connect(input.as(object.Object), *Editor, selected, editor, .{ .detail = "selected" }));
                 if (known and opts.len > 0 and opts.len <= 16 and std.mem.eql(u8, m.str(m.get(field, "id")), "layout.default")) editor.widget = try Layout.choices(self, row, input, field);
+            } else if (installedKind(m.str(m.get(field, "id")))) |installed_kind| {
+                const binding = try alloc.create(Installed);
+                binding.* = .{ .editor = editor, .choice = Choice.create(installed_kind, @import("i18n").dtr("pearl", "System default")) };
+                binding.choice.set(m.str(value));
+                editor.widget = binding.choice.dropdown.as(gtk.Widget);
+                self.form_signals.add(editor.widget.as(object.Object), object.Object.signals.notify.connect(editor.widget.as(object.Object), *Installed, chosen, binding, .{ .detail = "selected" }));
             } else {
                 const input = gtk.Entry.new();
                 input.setMaxLength(8192);
@@ -816,6 +822,16 @@ pub fn ViewFor(comptime ClientType: type) type {
             const options = m.list(m.get(editor.field, "options"));
             const index = @as(*gtk.DropDown, @ptrCast(widget)).getSelected();
             if (index < options.len) save(editor, options[index]);
+        }
+        const Choice = @import("../settings/installed_choice.zig").Choice;
+        const Installed = struct { editor: *Editor, choice: Choice };
+        fn installedKind(id: []const u8) ?@import("../settings/installed_choice.zig").Kind {
+            if (std.mem.eql(u8, id, "desktop.font.family")) return .font;
+            if (std.mem.eql(u8, id, "desktop.cursor.theme")) return .cursor;
+            return null;
+        }
+        fn chosen(_: *object.Object, _: *object.ParamSpec, binding: *Installed) callconv(.c) void {
+            save(binding.editor, .{ .string = binding.choice.text() });
         }
         fn edited(widget: *gtk.Editable, editor: *Editor) callconv(.c) void {
             save(editor, .{ .string = std.mem.span(widget.getText()) });

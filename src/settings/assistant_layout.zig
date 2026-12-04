@@ -1,4 +1,5 @@
 //! Shared native presentation for Assistant and model comparison settings.
+const std = @import("std");
 const gtk = @import("gtk4");
 const gdk = @import("gdk4");
 const object = @import("gobject2");
@@ -122,8 +123,38 @@ pub fn wrapChoice(choice: *gtk.DropDown) void {
     _ = gtk.SignalListItemFactory.signals.setup.connect(factory, ?*anyopaque, choiceSetup, null, .{});
     _ = gtk.SignalListItemFactory.signals.bind.connect(factory, ?*anyopaque, choiceBind, null, .{});
     choice.setFactory(factory.as(gtk.ListItemFactory));
-    choice.setListFactory(factory.as(gtk.ListItemFactory));
     factory.unref();
+    const list = gtk.SignalListItemFactory.new();
+    _ = gtk.SignalListItemFactory.signals.setup.connect(list, ?*anyopaque, listSetup, null, .{});
+    _ = gtk.SignalListItemFactory.signals.bind.connect(list, ?*anyopaque, listBind, null, .{});
+    choice.setListFactory(list.as(gtk.ListItemFactory));
+    list.unref();
+}
+// The popup only gets its rows' minimum width, so rows reserve their text up to a cap.
+fn listSetup(_: *gtk.SignalListItemFactory, obj: *object.Object, _: ?*anyopaque) callconv(.c) void {
+    const item = object.ext.cast(gtk.ListItem, obj).?;
+    const line = w.row(8);
+    const label = w.label("", null);
+    label.setWrap(0);
+    label.setEllipsize(.end);
+    label.as(gtk.Widget).setHexpand(0);
+    line.append(label.as(gtk.Widget));
+    const check = gtk.Image.newFromIconName("pearl-emblem-ok-symbolic");
+    check.as(gtk.Widget).setVisible(0);
+    line.append(check.as(gtk.Widget));
+    item.setChild(line.as(gtk.Widget));
+    _ = object.Object.signals.notify.connect(item.as(object.Object), *gtk.Image, listSelected, check, .{ .detail = "selected" });
+}
+fn listBind(_: *gtk.SignalListItemFactory, obj: *object.Object, _: ?*anyopaque) callconv(.c) void {
+    const item = object.ext.cast(gtk.ListItem, obj).?;
+    const label = object.ext.cast(gtk.Label, item.getChild().?.getFirstChild().?).?;
+    const text = object.ext.cast(gtk.StringObject, item.getItem().?).?.getString();
+    label.setText(text);
+    label.setWidthChars(@intCast(@min(std.mem.len(text), 40)));
+    item.getChild().?.getLastChild().?.setVisible(item.getSelected());
+}
+fn listSelected(obj: *object.Object, _: *object.ParamSpec, check: *gtk.Image) callconv(.c) void {
+    check.as(gtk.Widget).setVisible(object.ext.cast(gtk.ListItem, obj).?.getSelected());
 }
 fn choiceSetup(_: *gtk.SignalListItemFactory, obj: *object.Object, _: ?*anyopaque) callconv(.c) void {
     const item = object.ext.cast(gtk.ListItem, obj).?;
