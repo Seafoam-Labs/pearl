@@ -170,6 +170,9 @@
 
 /* Control center flyout: persistent session header, quick sliders, bottom tabs. */
 .pearl-root.$scope .pearl-control-header button.pearl-icon { background: transparent; border-radius: 999px; }
+.pearl-root.$scope .pearl-media-card button.pearl-icon { border-radius: 999px; background: transparent; }
+.pearl-root.$scope .pearl-media-card button.pearl-icon:hover { background: var(--pearl-high); }
+.pearl-root.$scope .pearl-media-card button.pearl-icon.pearl-media-primary { padding: 12px; background: var(--pearl-primary); color: var(--pearl-on-primary); }
 .pearl-root.$scope .pearl-control-header button.pearl-icon:hover { background: var(--pearl-high); }
 .pearl-root.$scope .pearl-control-header button.pearl-icon:active { background: mix(var(--pearl-high), var(--pearl-primary), 0.20); }
 .pearl-root.$scope .pearl-control-header button.pearl-icon.pearl-selected { background: var(--pearl-primary); color: var(--pearl-on-primary); }

@@ -69,6 +69,18 @@
     <file>icons/scalable/actions/pearl-text-size-symbolic.svg</file>
     <file>icons/scalable/actions/pearl-high-contrast-symbolic.svg</file>
     <file>icons/scalable/actions/pearl-power-symbolic.svg</file>
+    <file>icons/scalable/actions/pearl-media-playback-start-symbolic.svg</file>
+    <file>icons/scalable/actions/pearl-media-playback-pause-symbolic.svg</file>
+    <file>icons/scalable/actions/pearl-media-playback-stop-symbolic.svg</file>
+    <file>icons/scalable/actions/pearl-media-skip-backward-symbolic.svg</file>
+    <file>icons/scalable/actions/pearl-media-skip-forward-symbolic.svg</file>
+    <file>icons/scalable/actions/pearl-go-previous-symbolic.svg</file>
+    <file>icons/scalable/actions/pearl-go-next-symbolic.svg</file>
+    <file>icons/scalable/actions/pearl-view-more-symbolic.svg</file>
+    <file>icons/scalable/actions/pearl-edit-clear-all-symbolic.svg</file>
+    <file>icons/scalable/actions/pearl-window-close-symbolic.svg</file>
+    <file>icons/scalable/actions/pearl-document-edit-symbolic.svg</file>
+    <file>icons/scalable/actions/pearl-user-trash-symbolic.svg</file>
     <file>icons/scalable/actions/pearl-power-profile-power-saver-symbolic.svg</file>
     <file>icons/scalable/actions/pearl-power-profile-balanced-symbolic.svg</file>
     <file>icons/scalable/actions/pearl-power-profile-performance-symbolic.svg</file>

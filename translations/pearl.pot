@@ -855,11 +855,11 @@ msgstr ""
 msgid "Available"
 msgstr ""
 
-#: src/desktop/tray.zig:184 src/desktop/tray.zig:185
+#: src/desktop/tray.zig:183
 msgid "Back"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:3127 src/ui/surfaces/manager.zig:3132
+#: src/ui/surfaces/manager.zig:3128 src/ui/surfaces/manager.zig:3133
 msgid "Back to control center"
 msgstr ""
 
@@ -1033,7 +1033,7 @@ msgstr ""
 msgid "Bluetooth on"
 msgstr ""
 
-#: src/settings/live_view.zig:666
+#: src/settings/live_view.zig:673
 msgid "Bluetooth pairing"
 msgstr ""
 
@@ -1183,7 +1183,7 @@ msgstr ""
 msgid "Calculation · Enter to copy · = to continue"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:893 src/desktop/aqueous_settings.zig:962 src/desktop/clipboard_capture.zig:146 src/desktop/connectivity.zig:117 src/desktop/services.zig:320 src/desktop/services.zig:335 src/desktop/wallpaper_crop.zig:243 src/services/polkit.zig:315 src/settings/assistant_tools_view.zig:250 src/settings/autostart_view.zig:271 src/settings/bar_view.zig:1144 src/settings/live_view.zig:391 src/settings/notification_filters_view.zig:434 src/settings/scheduler_view.zig:388 src/settings/scheduler_view.zig:441 src/settings/semantic_view.zig:284
+#: src/desktop/aqueous_settings.zig:893 src/desktop/aqueous_settings.zig:962 src/desktop/clipboard_capture.zig:146 src/desktop/connectivity.zig:117 src/desktop/services.zig:320 src/desktop/services.zig:335 src/desktop/wallpaper_crop.zig:243 src/services/polkit.zig:315 src/settings/assistant_tools_view.zig:250 src/settings/autostart_view.zig:271 src/settings/bar_view.zig:1144 src/settings/live_view.zig:398 src/settings/notification_filters_view.zig:434 src/settings/scheduler_view.zig:388 src/settings/scheduler_view.zig:441 src/settings/semantic_view.zig:284
 msgid "Cancel"
 msgstr ""
 
@@ -1562,7 +1562,7 @@ msgstr ""
 msgid "Close"
 msgstr ""
 
-#: src/desktop/panels.zig:150
+#: src/desktop/panels.zig:149 src/desktop/panels.zig:150
 msgid "Close Network controls"
 msgstr ""
 
@@ -1746,7 +1746,7 @@ msgstr ""
 msgid "Configured, not started at boot"
 msgstr ""
 
-#: src/desktop/connectivity.zig:117 src/settings/live_view.zig:396
+#: src/desktop/connectivity.zig:117 src/settings/live_view.zig:403
 msgid "Confirm"
 msgstr ""
 
@@ -1758,11 +1758,11 @@ msgstr ""
 msgid "Confirm restart"
 msgstr ""
 
-#: src/settings/live_view.zig:385
+#: src/settings/live_view.zig:392
 msgid "Confirm the session action. The request expires after 20 seconds."
 msgstr ""
 
-#: src/desktop/connectivity.zig:235 src/desktop/connectivity.zig:257 src/settings/live_view.zig:688 src/ui/components/network.zig:506
+#: src/desktop/connectivity.zig:235 src/desktop/connectivity.zig:257 src/settings/live_view.zig:695 src/ui/components/network.zig:506
 msgid "Connect"
 msgstr ""
 
@@ -1863,7 +1863,7 @@ msgctxt "aqueous.blur.contrast.description"
 msgid "Contrast applied to the blurred backdrop; 1 is neutral."
 msgstr ""
 
-#: src/ui/i18n.zig:13 src/ui/surfaces/manager.zig:3127
+#: src/ui/i18n.zig:13 src/ui/surfaces/manager.zig:3128
 msgid "Control center"
 msgstr ""
 
@@ -1903,7 +1903,7 @@ msgstr ""
 msgid "Could not apply the crop. Try again."
 msgstr ""
 
-#: src/desktop/wallpapers.zig:271
+#: src/desktop/wallpapers.zig:267
 msgid "Could not apply the wallpaper. Try again."
 msgstr ""
 
@@ -2023,7 +2023,7 @@ msgstr ""
 msgid "Current arrangement; Validate updates the diagram from Aqueous's candidate"
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:285 src/desktop/aqueous_display_setup.zig:426 src/settings/live_view.zig:560
+#: src/desktop/aqueous_display_setup.zig:285 src/desktop/aqueous_display_setup.zig:426 src/settings/live_view.zig:567
 msgid "Current layout"
 msgstr ""
 
@@ -2123,10 +2123,6 @@ msgstr ""
 
 #: src/desktop/bar.zig:672
 msgid "Cycle windows requires updated Aqueous"
-msgstr ""
-
-#: src/ui/surfaces/manager.zig:1868
-msgid "Cycle →"
 msgstr ""
 
 #: src/core/application.zig:189
@@ -2799,7 +2795,7 @@ msgstr ""
 msgid "End minute"
 msgstr ""
 
-#: src/desktop/lifecycle.zig:64 src/settings/live_view.zig:365 src/settings/live_view.zig:407
+#: src/desktop/lifecycle.zig:64 src/settings/live_view.zig:372 src/settings/live_view.zig:414
 msgid "End this session"
 msgstr ""
 
@@ -3313,7 +3309,7 @@ msgstr ""
 msgid "Height"
 msgstr ""
 
-#: src/settings/live_view.zig:331
+#: src/settings/live_view.zig:338
 msgid "Hibernate"
 msgstr ""
 
@@ -3367,7 +3363,7 @@ msgctxt "aqueous.input.touchpad.scroll_method.description"
 msgid "How touchpad scrolling is recognized."
 msgstr ""
 
-#: src/settings/live_view.zig:536
+#: src/settings/live_view.zig:543
 msgid "How windows arrange on this display's active workspace. Changes take effect immediately."
 msgstr ""
 
@@ -3579,7 +3575,7 @@ msgstr ""
 msgid "Keep at least one condition."
 msgstr ""
 
-#: src/desktop/panels.zig:314 src/desktop/panels.zig:316 src/settings/live_view.zig:417
+#: src/desktop/panels.zig:314 src/desktop/panels.zig:316 src/settings/live_view.zig:424
 msgid "Keep awake"
 msgstr ""
 
@@ -3725,7 +3721,7 @@ msgstr ""
 msgid "Layout behavior"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:3115
+#: src/ui/surfaces/manager.zig:3116
 msgid "Layout change unavailable"
 msgstr ""
 
@@ -3936,7 +3932,7 @@ msgstr ""
 msgid "Location search failed. Check your connection and try again."
 msgstr ""
 
-#: src/settings/live_view.zig:327
+#: src/settings/live_view.zig:334
 msgid "Lock"
 msgstr ""
 
@@ -3944,7 +3940,7 @@ msgstr ""
 msgid "Lock after"
 msgstr ""
 
-#: src/settings/live_view.zig:359
+#: src/settings/live_view.zig:366
 msgid "Lock and sleep"
 msgstr ""
 
@@ -3961,7 +3957,7 @@ msgstr ""
 msgid "Lock placement"
 msgstr ""
 
-#: src/settings/live_view.zig:298
+#: src/settings/live_view.zig:305
 msgid "Lock the screen, sleep, or end this session."
 msgstr ""
 
@@ -3969,7 +3965,7 @@ msgstr ""
 msgid "Locked to bar"
 msgstr ""
 
-#: src/desktop/lifecycle.zig:39 src/settings/live_view.zig:345
+#: src/desktop/lifecycle.zig:39 src/settings/live_view.zig:352
 msgid "Log out…"
 msgstr ""
 
@@ -4265,11 +4261,11 @@ msgstr ""
 msgid "More installed themes"
 msgstr ""
 
-#: src/settings/live_view.zig:261
+#: src/settings/live_view.zig:268
 msgid "More items"
 msgstr ""
 
-#: src/desktop/tray.zig:65
+#: src/desktop/tray.zig:41 src/desktop/tray.zig:65
 msgid "More tray items"
 msgstr ""
 
@@ -4390,7 +4386,7 @@ msgstr ""
 msgid "Network"
 msgstr ""
 
-#: src/settings/live_view.zig:666
+#: src/settings/live_view.zig:673
 msgid "Network authentication"
 msgstr ""
 
@@ -4431,6 +4427,10 @@ msgstr ""
 msgid "New zone"
 msgstr ""
 
+#: src/desktop/media.zig:71
+msgid "Next"
+msgstr ""
+
 #: src/desktop/weather_view.zig:67
 msgid "Next 24 hours"
 msgstr ""
@@ -4439,7 +4439,7 @@ msgstr ""
 msgid "Next month"
 msgstr ""
 
-#: src/desktop/wallpapers.zig:90 src/settings/plugins_view.zig:169
+#: src/desktop/wallpapers.zig:86 src/settings/plugins_view.zig:169
 msgid "Next page"
 msgstr ""
 
@@ -4453,6 +4453,10 @@ msgstr ""
 
 #: src/desktop/aqueous_display_setup.zig:500
 msgid "Next to"
+msgstr ""
+
+#: src/ui/surfaces/manager.zig:1869
+msgid "Next window"
 msgstr ""
 
 #: src/desktop/panels.zig:306 src/settings/preferences_view.zig:368
@@ -4475,7 +4479,7 @@ msgstr ""
 msgid "Night light"
 msgstr ""
 
-#: src/desktop/wallpapers.zig:184
+#: src/desktop/wallpapers.zig:180
 msgid "No PNG or JPEG images in this folder."
 msgstr ""
 
@@ -4664,7 +4668,7 @@ msgstr ""
 msgid "Nothing is indexed until you add a folder. The first index pass starts automatically once enabling is saved; Index now re-runs it. Hidden files, symlinks and common cache directories are skipped."
 msgstr ""
 
-#: src/desktop/media.zig:119
+#: src/desktop/media.zig:127
 msgid "Nothing playing"
 msgstr ""
 
@@ -4820,7 +4824,7 @@ msgstr ""
 msgid "Open Sound controls"
 msgstr ""
 
-#: src/desktop/media.zig:120
+#: src/desktop/media.zig:128
 msgid "Open a media player to get started"
 msgstr ""
 
@@ -5044,15 +5048,15 @@ msgstr ""
 msgid "Password"
 msgstr ""
 
-#: src/settings/live_view.zig:684
+#: src/settings/live_view.zig:691
 msgid "Password, PIN or passkey"
 msgstr ""
 
-#: src/desktop/media.zig:135 src/desktop/media.zig:136
+#: src/desktop/media.zig:143
 msgid "Pause"
 msgstr ""
 
-#: src/settings/live_view.zig:418
+#: src/settings/live_view.zig:425
 msgid "Pause automatic dimming, locking and sleep until you turn this off."
 msgstr ""
 
@@ -5295,7 +5299,7 @@ msgstr ""
 msgid "Placement: Bar"
 msgstr ""
 
-#: src/desktop/media.zig:135 src/desktop/media.zig:136
+#: src/desktop/media.zig:70 src/desktop/media.zig:143
 msgid "Play"
 msgstr ""
 
@@ -5303,7 +5307,7 @@ msgstr ""
 msgid "Playback"
 msgstr ""
 
-#: src/desktop/media.zig:46
+#: src/desktop/media.zig:47
 msgid "Playback position"
 msgstr ""
 
@@ -5407,7 +5411,7 @@ msgstr ""
 msgid "Power mode"
 msgstr ""
 
-#: src/settings/live_view.zig:396
+#: src/settings/live_view.zig:403
 msgid "Power off"
 msgstr ""
 
@@ -5419,11 +5423,11 @@ msgstr ""
 msgid "Power off is unavailable or requires permission"
 msgstr ""
 
-#: src/settings/live_view.zig:383
+#: src/settings/live_view.zig:390
 msgid "Power off this computer? Unsaved work in open apps may be lost."
 msgstr ""
 
-#: src/desktop/services.zig:309 src/desktop/services.zig:334 src/desktop/services.zig:369 src/settings/live_view.zig:349
+#: src/desktop/services.zig:309 src/desktop/services.zig:334 src/desktop/services.zig:369 src/settings/live_view.zig:356
 msgid "Power off…"
 msgstr ""
 
@@ -5493,11 +5497,11 @@ msgstr ""
 msgid "Preview only · committed appearance is unchanged. To select a package, choose Use theme, then Apply & save."
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1867
+#: src/desktop/media.zig:69
 msgid "Previous"
 msgstr ""
 
-#: src/settings/live_view.zig:260
+#: src/settings/live_view.zig:267
 msgid "Previous items"
 msgstr ""
 
@@ -5505,12 +5509,16 @@ msgstr ""
 msgid "Previous month"
 msgstr ""
 
-#: src/desktop/wallpapers.zig:85
+#: src/desktop/wallpapers.zig:83
 msgid "Previous page"
 msgstr ""
 
 #: src/settings/window_rules_view.zig:258
 msgid "Previous rules"
+msgstr ""
+
+#: src/ui/surfaces/manager.zig:1868
+msgid "Previous window"
 msgstr ""
 
 #: src/desktop/aqueous_display_setup.zig:169 src/desktop/aqueous_display_setup.zig:475
@@ -5634,7 +5642,7 @@ msgstr ""
 msgid "Read search result pages"
 msgstr ""
 
-#: src/settings/live_view.zig:517
+#: src/settings/live_view.zig:524
 msgid "Read the current layout"
 msgstr ""
 
@@ -5702,7 +5710,7 @@ msgstr ""
 msgid "Refine your search for more results"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:138 src/ui/components/network.zig:122 src/ui/components/network.zig:390
+#: src/desktop/aqueous_settings.zig:138 src/ui/components/network.zig:122 src/ui/components/network.zig:390 src/ui/components/network.zig:392
 msgid "Refresh"
 msgstr ""
 
@@ -5738,7 +5746,7 @@ msgstr ""
 msgid "Refresh, retry and Starship review"
 msgstr ""
 
-#: src/ui/components/network.zig:390
+#: src/ui/components/network.zig:390 src/ui/components/network.zig:392
 msgid "Refreshing…"
 msgstr ""
 
@@ -5892,7 +5900,7 @@ msgstr ""
 msgid "Response"
 msgstr ""
 
-#: src/settings/live_view.zig:396
+#: src/settings/live_view.zig:403
 msgid "Restart"
 msgstr ""
 
@@ -5904,11 +5912,11 @@ msgstr ""
 msgid "Restart is unavailable or requires permission"
 msgstr ""
 
-#: src/settings/live_view.zig:381
+#: src/settings/live_view.zig:388
 msgid "Restart this computer? Unsaved work in open apps may be lost."
 msgstr ""
 
-#: src/desktop/services.zig:310 src/desktop/services.zig:333 src/desktop/services.zig:370 src/settings/live_view.zig:347
+#: src/desktop/services.zig:310 src/desktop/services.zig:333 src/desktop/services.zig:370 src/settings/live_view.zig:354
 msgid "Restart…"
 msgstr ""
 
@@ -6409,6 +6417,10 @@ msgstr ""
 msgid "Seed color"
 msgstr ""
 
+#: src/desktop/media.zig:73
+msgid "Seek"
+msgstr ""
+
 #: src/settings/benchmark_view.zig:233
 msgid "Select Show samples to inspect answers, settings and telemetry. GPU memory and separate reasoning throughput are unavailable unless reported; RAM is sampled process-tree RSS plus OS high-water information, which may miss brief child peaks."
 msgstr ""
@@ -6492,7 +6504,7 @@ msgstr ""
 msgid "Session services are not available yet."
 msgstr ""
 
-#: src/desktop/wallpapers.zig:181
+#: src/desktop/wallpapers.zig:177
 msgid "Set a wallpaper folder in Settings → Appearance → Slideshow."
 msgstr ""
 
@@ -7409,6 +7421,10 @@ msgstr ""
 msgid "Static light"
 msgstr ""
 
+#: src/desktop/media.zig:72
+msgid "Stop"
+msgstr ""
+
 #: src/desktop/connectivity.zig:77
 msgid "Stop discovery"
 msgstr ""
@@ -7454,7 +7470,7 @@ msgctxt "aqueous.input.touchpad.dwt.description"
 msgid "Suppress touchpad motion while typing."
 msgstr ""
 
-#: src/settings/live_view.zig:329
+#: src/settings/live_view.zig:336
 msgid "Suspend"
 msgstr ""
 
@@ -7629,7 +7645,7 @@ msgstr ""
 msgid "That folder is already granted."
 msgstr ""
 
-#: src/desktop/wallpapers.zig:265
+#: src/desktop/wallpapers.zig:261
 msgid "That selection is not a usable wallpaper."
 msgstr ""
 
@@ -7637,11 +7653,11 @@ msgstr ""
 msgid "The administrator's scheduler catalog is removed for every user, and the profiles that came with scx are used again. If the running profile changes, it is applied again. This asks for an administrator password."
 msgstr ""
 
-#: src/settings/live_view.zig:713
+#: src/settings/live_view.zig:720
 msgid "The answer could not be sent. Please try again."
 msgstr ""
 
-#: src/settings/live_view.zig:703
+#: src/settings/live_view.zig:710
 msgid "The answer is too long. Please try again."
 msgstr ""
 
@@ -8594,7 +8610,7 @@ msgstr ""
 msgid "Working…"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1949
+#: src/ui/surfaces/manager.zig:1950
 msgid "Workspace"
 msgstr ""
 
@@ -8603,7 +8619,7 @@ msgctxt "aqueous.workspace_transition.enabled.label"
 msgid "Workspace animation"
 msgstr ""
 
-#: src/desktop/panels.zig:331 src/settings/live_view.zig:449
+#: src/desktop/panels.zig:331 src/settings/live_view.zig:456
 msgid "Workspace layout"
 msgstr ""
 
@@ -10113,10 +10129,6 @@ msgstr ""
 msgid "{0}. The next start runs {1}."
 msgstr ""
 
-#: src/desktop/panels.zig:149
-msgid "×"
-msgstr ""
-
 #: src/desktop/bar.zig:699 src/desktop/bar.zig:711 src/desktop/bar.zig:760 src/desktop/bar.zig:770 src/desktop/bar.zig:789 src/desktop/clock_view.zig:69 src/desktop/resource_view.zig:275
 msgid "—"
 msgstr ""
@@ -10133,19 +10145,11 @@ msgstr ""
 msgid "…"
 msgstr ""
 
-#: src/desktop/media.zig:65 src/desktop/tray.zig:182 src/desktop/wallpapers.zig:83
-msgid "‹"
-msgstr ""
-
-#: src/desktop/media.zig:65 src/desktop/tray.zig:143 src/desktop/wallpapers.zig:88
-msgid "›"
-msgstr ""
-
 #: src/desktop/launcher.zig:456
 msgid "↑ ↓ to choose · Enter to copy calculation · = to continue"
 msgstr ""
 
-#: src/desktop/tray.zig:41 src/settings/bar_view.zig:438
+#: src/settings/bar_view.zig:438
 msgid "⋯"
 msgstr ""
 

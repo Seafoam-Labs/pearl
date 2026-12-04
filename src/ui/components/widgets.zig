@@ -95,6 +95,13 @@ pub fn icon(symbol: [*:0]const u8) *gtk.Image {
     image.setPixelSize(20);
     return image;
 }
+/// Mirrored for right-to-left languages.
+pub fn backIcon() [*:0]const u8 {
+    return if (@import("i18n").rtl()) "pearl-go-next-symbolic" else "pearl-go-previous-symbolic";
+}
+pub fn forwardIcon() [*:0]const u8 {
+    return if (@import("i18n").rtl()) "pearl-go-previous-symbolic" else "pearl-go-next-symbolic";
+}
 pub fn iconButton(symbol: [*:0]const u8, tooltip: [*:0]const u8) *gtk.Button {
     const button = gtk.Button.new();
     button.setChild(icon(symbol).as(gtk.Widget));
