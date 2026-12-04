@@ -294,7 +294,7 @@ msgstr ""
 msgid "Add application…"
 msgstr ""
 
-#: src/settings/window_rules_view.zig:442
+#: src/settings/window_rules_view.zig:723
 msgid "Add at least one condition and one setting for a new rule. Scope alone is not a condition."
 msgstr ""
 
@@ -306,7 +306,7 @@ msgstr ""
 msgid "Add clock"
 msgstr ""
 
-#: src/settings/notification_filters_view.zig:419 src/settings/window_rules_view.zig:311
+#: src/settings/notification_filters_view.zig:419 src/settings/window_rules_view.zig:592
 msgid "Add condition"
 msgstr ""
 
@@ -339,7 +339,7 @@ msgstr ""
 msgid "Add repository"
 msgstr ""
 
-#: src/settings/window_rules_view.zig:141
+#: src/settings/window_rules_view.zig:169
 msgid "Add rule"
 msgstr ""
 
@@ -351,7 +351,7 @@ msgstr ""
 msgid "Add search engine"
 msgstr ""
 
-#: src/settings/window_rules_view.zig:311
+#: src/settings/window_rules_view.zig:592
 msgid "Add setting"
 msgstr ""
 
@@ -467,7 +467,7 @@ msgstr ""
 msgid "All workspaces · All displays"
 msgstr ""
 
-#: src/settings/window_rules_view.zig:289
+#: src/settings/window_rules_view.zig:570
 msgid "Allow an explicit empty pattern (advanced)"
 msgstr ""
 
@@ -2557,6 +2557,10 @@ msgstr ""
 msgid "Draft result"
 msgstr ""
 
+#: src/settings/window_rules_view.zig:271
+msgid "Drag a rule handle to reorder, or focus it and press Up/Down. One Apply saves the new order."
+msgstr ""
+
 #: src/desktop/aqueous_display_setup.zig:393
 msgid "Drag screens to match how they sit on your desk."
 msgstr ""
@@ -2652,7 +2656,7 @@ msgstr ""
 msgid "Edit profiles..."
 msgstr ""
 
-#: src/settings/window_rules_view.zig:162
+#: src/settings/window_rules_view.zig:199
 msgid "Edit rule"
 msgstr ""
 
@@ -2815,7 +2819,7 @@ msgstr ""
 msgid "Enter a name of at most 64 characters."
 msgstr ""
 
-#: src/settings/window_rules_view.zig:444
+#: src/settings/window_rules_view.zig:725
 msgid "Enter a pattern, or explicitly allow an empty pattern in the advanced option."
 msgstr ""
 
@@ -4289,11 +4293,11 @@ msgstr ""
 msgid "Move down"
 msgstr ""
 
-#: src/settings/window_rules_view.zig:166
+#: src/settings/window_rules_view.zig:207
 msgid "Move earlier"
 msgstr ""
 
-#: src/settings/window_rules_view.zig:166
+#: src/settings/window_rules_view.zig:207
 msgid "Move later"
 msgstr ""
 
@@ -4439,7 +4443,7 @@ msgstr ""
 msgid "Next repository page"
 msgstr ""
 
-#: src/settings/window_rules_view.zig:173
+#: src/settings/window_rules_view.zig:258
 msgid "Next rules"
 msgstr ""
 
@@ -5501,7 +5505,7 @@ msgstr ""
 msgid "Previous page"
 msgstr ""
 
-#: src/settings/window_rules_view.zig:173
+#: src/settings/window_rules_view.zig:258
 msgid "Previous rules"
 msgstr ""
 
@@ -5738,7 +5742,7 @@ msgstr ""
 msgid "Remainder layout, fallback and spacing"
 msgstr ""
 
-#: src/settings/assistant_tools_view.zig:173 src/settings/assistant_tools_view.zig:174 src/settings/autostart_view.zig:150 src/settings/notification_filters_view.zig:377 src/settings/semantic_view.zig:243 src/settings/window_rules_view.zig:299
+#: src/settings/assistant_tools_view.zig:173 src/settings/assistant_tools_view.zig:174 src/settings/autostart_view.zig:150 src/settings/notification_filters_view.zig:377 src/settings/semantic_view.zig:243 src/settings/window_rules_view.zig:580
 msgid "Remove"
 msgstr ""
 
@@ -7774,7 +7778,7 @@ msgstr ""
 msgid "The shared draft changed. Reopen settings before discarding it."
 msgstr ""
 
-#: src/settings/window_rules_view.zig:441
+#: src/settings/window_rules_view.zig:722
 msgid "The shared draft or snapshot changed. Your input is retained. Cancel and reopen the rule to review the latest version."
 msgstr ""
 
@@ -7822,7 +7826,7 @@ msgstr ""
 msgid "This display mirrors another screen."
 msgstr ""
 
-#: src/settings/window_rules_view.zig:443
+#: src/settings/window_rules_view.zig:724
 msgid "This helper treats a new empty value as removal. Enter a value or remove the row. Existing empty values are preserved; Launch tag supports explicit empty patterns."
 msgstr ""
 

@@ -5,7 +5,7 @@ import hashlib
 import json
 import time
 from pathlib import Path
-from test_settings_app import ROOT, PrivateSession, IPC, wait_for, capture, probe, keys, resize, clean, ctl, click_widget
+from test_settings_app import ROOT, PrivateSession, IPC, wait_for, capture, probe, keys, resize, clean, ctl, click_widget, windows
 from pearl_session import fixture_prefix, fixture_source
 from test_settings_appearance import ready, click, type_text, control
 from test_settings_services import Peer, aq_ready, navigate, accept_aqueous_review
@@ -40,6 +40,63 @@ def dialog_click(s, ipc, field):
 def choose(s, ipc, field, index):
     dialog_click(s, ipc, field)
     keys(s, 'Home', *(['Down']*index), 'Return')
+
+
+def drag_rule(s, ipc, source_field, target_field):
+    """Reorder with a real held drag using absolute pointer moves: scroll the
+    source into view, dwell at the viewport edge so auto-scroll reveals the
+    target, then drop above it."""
+    from wayland_test_input import Wire, stamp, uints, _outputs
+    boxes = [o['bounds'] for o in _outputs(s)]
+    left = min(r['x'] for r in boxes)
+    top = min(r['y'] for r in boxes)
+    width = max(r['x']+r['width'] for r in boxes) - left
+    height = max(r['y']+r['height'] for r in boxes) - top
+    win = windows(ipc)[0]['geometry']
+    body = probe(s, ipc)['body_bounds']
+    s.run(['wlrctl','pointer','move','-100000','-100000'])
+    s.run(['wlrctl','pointer','move',str(round(win['x']+body['x']+body['width']/2)),str(round(win['y']+body['y']+body['height']/2))])
+    for _ in range(30):
+        h = control(s, ipc, source_field)
+        if h['y'] >= body['y'] and h['y']+h['height'] <= body['y']+body['height']:
+            break
+        s.run(['wlrctl','pointer','scroll','120','0'])
+        time.sleep(.1)
+    else:
+        raise AssertionError(('source handle unreachable', source_field))
+    src = control(s, ipc, source_field)
+    x = round(win['x']+src['x']+src['width']/2)
+    y = round(win['y']+src['y']+src['height']/2)
+    with Wire(s) as wire:
+        pointer = wire.pointer()
+        def move_abs(px, py):
+            wire.send(pointer, 1, uints(stamp(), round((px-left)*256), round((py-top)*256), width*256, height*256))
+            wire.send(pointer, 4); wire.sync()
+        move_abs(x, y)
+        time.sleep(.2)
+        wire.send(pointer, 2, uints(stamp(), 0x110, 1)); wire.send(pointer, 4); wire.sync()
+        time.sleep(.4)
+        tgt = control(s, ipc, target_field)
+        if not (tgt['y'] >= body['y'] and tgt['y']+tgt['height'] <= body['y']+body['height']):
+            move_abs(x, win['y'] + body['y'] + 10)
+            for _ in range(60):
+                tgt = control(s, ipc, target_field)
+                if tgt['y'] >= body['y'] + 90 and tgt['y']+tgt['height'] <= body['y']+body['height']:
+                    break
+                time.sleep(.15)
+            else:
+                raise AssertionError(('auto-scroll never revealed', target_field))
+            # Leave the edge zone so auto-scroll stops, then aim at settled bounds.
+            move_abs(x, win['y'] + body['y'] + body['height']/2)
+            time.sleep(.4)
+            tgt = control(s, ipc, target_field)
+        drop_x = round(win['x']+tgt['x']+tgt['width']/2)
+        drop_y = round(max(win['y']+body['y']+8, win['y']+tgt['y']-40))
+        move_abs(drop_x, drop_y)
+        time.sleep(.4)
+        move_abs(drop_x, drop_y+1)
+        time.sleep(.2)
+        wire.send(pointer, 2, uints(stamp(), 0x110, 0)); wire.send(pointer, 4); wire.sync()
 
 
 def add_field(s, ipc, base, key, configured):
@@ -148,9 +205,21 @@ def main():
         assert peer.aq_document('draft')['window_rule_changes'][0]['values']['title'] == '*external*'
         passed('competing-draft-keeps-modal-input-and-rejects-stale-save')
         peer.aq_action('discard'); aq_ready(s,ipc,peer)
-        click(s,ipc,'rules.up.'+rid); aq_ready(s,ipc,peer)
-        draft = peer.aq_document('draft')
-        assert draft['window_rule_changes'] == [dict(op='move',id=rid,direction=-1)], draft
+        caps = peer.aq_document('committed').get('capabilities') or []
+        if 'window_rule_move_index_v1' in caps:
+            first_id = peer.aq_document('committed')['window_rules'][0]['id']
+            # Keyboard path stages the same single absolute move as a drag.
+            click_widget(s, ipc, control(s, ipc, 'rules.drag.'+rid))
+            keys(s, 'Up')
+            wait_for(lambda: peer.aq_document('draft'))
+            aq_ready(s,ipc,peer)
+            draft = peer.aq_document('draft')
+            assert draft['window_rule_changes'] == [dict(op='move',id=rid,index=0)], draft
+            assert not any(c['field'].startswith(('rules.up.','rules.down.')) for c in probe(s,ipc)['controls'])
+        else:
+            click(s,ipc,'rules.up.'+rid); aq_ready(s,ipc,peer)
+            draft = peer.aq_document('draft')
+            assert draft['window_rule_changes'] == [dict(op='move',id=rid,direction=-1)], draft
         assert not next(c for c in probe(s,ipc)['controls'] if c['field']=='rules.add')['enabled']
         mixed = dict(draft, changes=[dict(id='layout.gaps_outer',value=19)])
         rejected = peer.aq_keep(mixed)
@@ -158,6 +227,73 @@ def main():
         assert peer.aq_document('draft') == draft
         passed('move-projects-order-and-blocks-cross-page-mutations')
         peer.aq_action('discard'); aq_ready(s,ipc,peer)
+        # Drag reorder: one gesture stages one absolute move, applied once.
+        # The pinned fixture helper may predate the capability; then the UI
+        # must keep the button-only fallback without offering drag handles.
+        if 'window_rule_move_index_v1' in caps:
+            with rule_file.open('a') as f:
+                f.write('\n[[window]]\napp_id="pearl-drag-a"\nfloating=true\n\n[[window]]\napp_id="pearl-drag-b"\nfloating=true\n')
+            ipc.call('command',action='session.reload',fields={})
+            peer.aq_action('refresh'); aq_ready(s,ipc,peer)
+            order = [r['id'] for r in peer.aq_document('committed')['window_rules']]
+            before = [r['values'].get('app_id') for r in peer.aq_document('committed')['window_rules']]
+            assert len(order) == 4, order
+            drag_rule(s, ipc, 'rules.drag.'+order[-1], 'rules.drag.'+order[0])
+            wait_for(lambda: peer.aq_document('draft'))
+            aq_ready(s,ipc,peer)
+            draft = peer.aq_document('draft')
+            assert draft['window_rule_changes'] == [dict(op='move',id=order[-1],index=0)], draft
+            assert not next(c for c in probe(s,ipc)['controls'] if c['field']=='rules.add')['enabled']
+            capture(s,'native-rules-drag-draft',output['name'])
+            click_widget(s,ipc,control(s,ipc,'aqueous.apply'))
+            accept_aqueous_review(s,ipc)
+            wait_for(lambda:peer.aqueous()['outcome']=='saved' and not peer.aqueous()['busy'] and not peer.aqueous()['draft'],45)
+            aq_ready(s,ipc,peer)
+            # Rule IDs are positional and regenerate on apply; compare values.
+            moved = [r['values'].get('app_id') for r in peer.aq_document('committed')['window_rules']]
+            assert moved == [before[-1]]+before[:-1], moved
+            passed('drag-reorder-stages-one-absolute-move-and-applies-once')
+            # Releasing above the list (over the page header) stages nothing.
+            from wayland_test_input import Wire, stamp, uints, _outputs
+            boxes = [o['bounds'] for o in _outputs(s)]
+            left = min(r['x'] for r in boxes)
+            top = min(r['y'] for r in boxes)
+            width = max(r['x']+r['width'] for r in boxes) - left
+            height = max(r['y']+r['height'] for r in boxes) - top
+            win = windows(ipc)[0]['geometry']
+            first_id = peer.aq_document('committed')['window_rules'][0]['id']
+            handle = control(s, ipc, 'rules.drag.'+first_id)
+            x = round(win['x'] + handle['x'] + handle['width']/2)
+            y = round(win['y'] + handle['y'] + handle['height']/2)
+            with Wire(s) as wire:
+                pointer = wire.pointer()
+                def move_abs(px, py):
+                    wire.send(pointer, 1, uints(stamp(), round((px-left)*256), round((py-top)*256), width*256, height*256))
+                    wire.send(pointer, 4); wire.sync()
+                move_abs(x, y)
+                time.sleep(.2)
+                wire.send(pointer, 2, uints(stamp(), 0x110, 1)); wire.send(pointer, 4); wire.sync()
+                time.sleep(.3)
+                move_abs(x, win['y'] + 30)
+                time.sleep(.3)
+                wire.send(pointer, 2, uints(stamp(), 0x110, 0)); wire.send(pointer, 4); wire.sync()
+            aq_ready(s,ipc,peer)
+            assert not peer.aqueous()['draft'], peer.aqueous()
+            passed('drag-release-outside-the-list-stages-nothing')
+            # Keyboard parity without step buttons: arrows on the focused handle.
+            click_widget(s, ipc, control(s, ipc, 'rules.drag.'+first_id))
+            keys(s, 'Down')
+            wait_for(lambda: peer.aq_document('draft'))
+            aq_ready(s,ipc,peer)
+            draft = peer.aq_document('draft')
+            assert draft['window_rule_changes'] == [dict(op='move',id=first_id,index=1)], draft
+            peer.aq_action('discard'); aq_ready(s,ipc,peer)
+            passed('keyboard-arrows-on-handle-stage-one-move')
+            rid = next(r['id'] for r in peer.aq_document('committed')['window_rules'] if r['values'].get('app_id') == 'firefox')
+        else:
+            assert not any(c['field'].startswith('rules.drag.') for c in probe(s,ipc)['controls'])
+            assert any(c['field'].startswith('rules.up.') for c in probe(s,ipc)['controls'])
+            passed('older-helper-keeps-button-only-reorder')
         click(s,ipc,'rules.edit.'+rid); wait_for(lambda:dialog(s,ipc)['dialog'])
         choose(s,ipc,'rules.value.floating',1); save(s,ipc,peer)
         # Exercise the existing receipt/impact/protected apply route.
