@@ -178,6 +178,20 @@ def main():
    ctl(s,args.ctl,'aqueous','apply');v=settled(s,args.ctl);assert v['err'] is not None and not v['unresolved'] and v['draft'],v
    checks['hardware-only-color-change-gated']=True
    ctl(s,args.ctl,'aqueous','discard')
+   # A live output change must refresh the cached snapshot on its own: Settings
+   # serves that cache, so a stale connector would otherwise keep showing as the
+   # current display until a manual Refresh.
+   ctl(s,args.ctl,'aqueous','refresh');settled(s,args.ctl)
+   def cached_scale():
+       v=state(s,args.ctl,'display_observation')['value']
+       return next(o for o in v['outputs'] if o['connector']==connector)['actual']['scale']
+   rest_scale=ipc.call('display.snapshot')['outputs'][0]['actual']['scale']
+   probe_scale=1.5 if rest_scale!=1.5 else 1.25
+   s.run(['wlr-randr','--output',connector,'--scale',str(probe_scale)])
+   wait_for(lambda:cached_scale()==probe_scale,15)
+   checks['output-change-auto-refreshes-cached-snapshot']=True
+   s.run(['wlr-randr','--output',connector,'--scale',str(rest_scale)])
+   wait_for(lambda:cached_scale()==rest_scale,15)
    for failure,expected in [('missing-capability','HelperUpgradeRequired'),('wrong-impact-version','UnsupportedContractVersion'),('wrong-digest','CandidateMismatch'),('unknown-effect','UnclassifiedCandidate')]:
     stage(s,args.ctl,changes=[dict(id='layout.gaps_outer',value=24)])
     fault.write_text(failure);ctl(s,args.ctl,'aqueous','apply');v=settled(s,args.ctl);assert v['err']==expected and not v['unresolved'],v

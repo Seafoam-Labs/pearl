@@ -21,6 +21,8 @@ pub const events: []const Event = &.{
     .{ .name = "application-launch", .scopes = &.{.desktop} },
     .{ .name = "aqueous-availability", .scopes = &.{.pearl} },
     .{ .name = "aqueous-disconnected", .scopes = &.{.pearl} },
+    .{ .name = "aqueous-outputs-refresh", .scopes = &.{.ui} },
+    .{ .name = "aqueous-outputs-refresh-failed", .scopes = &.{.ui} },
     .{ .name = "assistant-answer-failed", .scopes = &.{.ui} },
     .{ .name = "autostart-add-failed", .scopes = &.{.settings} },
     .{ .name = "autostart-launch-failed", .scopes = &.{.services} },
