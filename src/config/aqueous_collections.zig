@@ -133,3 +133,16 @@ test "successive rule updates merge deltas including explicit removals" {
     const deleted = try stage(a, base, second, "window_rule_changes", try m.parse(a, "{\"op\":\"delete\",\"id\":\"a\"}", 4096));
     try std.testing.expect(m.get(m.list(m.get(try m.parse(a, deleted, 4096), "window_rule_changes"))[0], "values") == .null);
 }
+
+test "index move stages alone and keeps the move isolation guard" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const base = try m.parse(a, "{\"generation\":\"0123456789abcdef\",\"capabilities\":[\"collection_schema_v1\",\"collection_preconditions_v1\",\"collection_identity_v1\"]}", 4096);
+    const staged = try stage(a, base, try @import("aqueous_draft.zig").empty(a, base), "window_rule_changes", try m.parse(a, "{\"op\":\"move\",\"id\":\"a\",\"index\":0}", 4096));
+    const changes = m.list(m.get(try m.parse(a, staged, 4096), "window_rule_changes"));
+    try std.testing.expectEqual(@as(usize, 1), changes.len);
+    try std.testing.expect(m.equal(m.get(changes[0], "index"), .{ .integer = 0 }));
+    try std.testing.expectError(error.SaveRuleMoveFirst, stage(a, base, staged, "window_rule_changes", try m.parse(a, "{\"op\":\"update\",\"id\":\"b\",\"values\":{\"floating\":true}}", 4096)));
+    try std.testing.expectError(error.SaveRuleMoveFirst, stage(a, base, staged, "window_rule_changes", try m.parse(a, "{\"op\":\"move\",\"id\":\"b\",\"index\":1}", 4096)));
+}

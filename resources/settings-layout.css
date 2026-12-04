@@ -282,6 +282,10 @@
 .settings-window .settings-rule-list > label { padding: 14px 0; }
 .settings-window .settings-content .settings-rule-list > .settings-rule-row { background: transparent; border-radius: 0; padding: 12px 0; }
 .settings-window .settings-rule-list > .settings-rule-row + .settings-rule-row { border-top: 1px solid alpha(currentColor, 0.08); }
+/* In-process drag reorder indicators, shared visual language with the bar editor. */
+.settings-window .settings-rule-row.pearl-dragging { opacity: 0.45; }
+.settings-window .settings-rule-row.pearl-drop-above { box-shadow: 0 -2px 0 0 #d0bcff; }
+.settings-window .settings-rule-row.pearl-drop-below { box-shadow: 0 2px 0 0 #d0bcff; }
 .settings-window .settings-footnote label { font-size: 0.9em; }
 .settings-window .settings-footnote { margin-top: 4px; }
 .settings-window .settings-content .settings-disclosure-stack { padding: 0; }

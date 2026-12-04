@@ -294,7 +294,7 @@ msgstr ""
 msgid "Add application…"
 msgstr ""
 
-#: src/settings/window_rules_view.zig:442
+#: src/settings/window_rules_view.zig:606
 msgid "Add at least one condition and one setting for a new rule. Scope alone is not a condition."
 msgstr ""
 
@@ -306,7 +306,7 @@ msgstr ""
 msgid "Add clock"
 msgstr ""
 
-#: src/settings/notification_filters_view.zig:419 src/settings/window_rules_view.zig:311
+#: src/settings/notification_filters_view.zig:419 src/settings/window_rules_view.zig:475
 msgid "Add condition"
 msgstr ""
 
@@ -339,7 +339,7 @@ msgstr ""
 msgid "Add repository"
 msgstr ""
 
-#: src/settings/window_rules_view.zig:141
+#: src/settings/window_rules_view.zig:162
 msgid "Add rule"
 msgstr ""
 
@@ -351,7 +351,7 @@ msgstr ""
 msgid "Add search engine"
 msgstr ""
 
-#: src/settings/window_rules_view.zig:311
+#: src/settings/window_rules_view.zig:475
 msgid "Add setting"
 msgstr ""
 
@@ -467,7 +467,7 @@ msgstr ""
 msgid "All workspaces · All displays"
 msgstr ""
 
-#: src/settings/window_rules_view.zig:289
+#: src/settings/window_rules_view.zig:453
 msgid "Allow an explicit empty pattern (advanced)"
 msgstr ""
 
@@ -2561,12 +2561,20 @@ msgstr ""
 msgid "Draft result"
 msgstr ""
 
+#: src/settings/window_rules_view.zig:240
+msgid "Drag a rule handle to move it any distance in one step."
+msgstr ""
+
 #: src/desktop/aqueous_display_setup.zig:393
 msgid "Drag screens to match how they sit on your desk."
 msgstr ""
 
 #: src/desktop/wallpaper_crop.zig:199
 msgid "Drag to place, scroll to zoom. The frame is this display's shape."
+msgstr ""
+
+#: src/settings/window_rules_view.zig:200
+msgid "Drag to reorder"
 msgstr ""
 
 #: tests/fixtures/aqueous-master/snapshot.json
@@ -2656,7 +2664,7 @@ msgstr ""
 msgid "Edit profiles..."
 msgstr ""
 
-#: src/settings/window_rules_view.zig:162
+#: src/settings/window_rules_view.zig:191
 msgid "Edit rule"
 msgstr ""
 
@@ -2819,7 +2827,7 @@ msgstr ""
 msgid "Enter a name of at most 64 characters."
 msgstr ""
 
-#: src/settings/window_rules_view.zig:444
+#: src/settings/window_rules_view.zig:608
 msgid "Enter a pattern, or explicitly allow an empty pattern in the advanced option."
 msgstr ""
 
@@ -4293,11 +4301,11 @@ msgstr ""
 msgid "Move down"
 msgstr ""
 
-#: src/settings/window_rules_view.zig:166
+#: src/settings/window_rules_view.zig:195
 msgid "Move earlier"
 msgstr ""
 
-#: src/settings/window_rules_view.zig:166
+#: src/settings/window_rules_view.zig:195
 msgid "Move later"
 msgstr ""
 
@@ -4443,7 +4451,7 @@ msgstr ""
 msgid "Next repository page"
 msgstr ""
 
-#: src/settings/window_rules_view.zig:173
+#: src/settings/window_rules_view.zig:227
 msgid "Next rules"
 msgstr ""
 
@@ -5509,7 +5517,7 @@ msgstr ""
 msgid "Previous page"
 msgstr ""
 
-#: src/settings/window_rules_view.zig:173
+#: src/settings/window_rules_view.zig:227
 msgid "Previous rules"
 msgstr ""
 
@@ -5746,7 +5754,7 @@ msgstr ""
 msgid "Remainder layout, fallback and spacing"
 msgstr ""
 
-#: src/settings/assistant_tools_view.zig:173 src/settings/assistant_tools_view.zig:174 src/settings/autostart_view.zig:150 src/settings/notification_filters_view.zig:377 src/settings/semantic_view.zig:243 src/settings/window_rules_view.zig:299
+#: src/settings/assistant_tools_view.zig:173 src/settings/assistant_tools_view.zig:174 src/settings/autostart_view.zig:150 src/settings/notification_filters_view.zig:377 src/settings/semantic_view.zig:243 src/settings/window_rules_view.zig:463
 msgid "Remove"
 msgstr ""
 
@@ -7782,7 +7790,7 @@ msgstr ""
 msgid "The shared draft changed. Reopen settings before discarding it."
 msgstr ""
 
-#: src/settings/window_rules_view.zig:441
+#: src/settings/window_rules_view.zig:605
 msgid "The shared draft or snapshot changed. Your input is retained. Cancel and reopen the rule to review the latest version."
 msgstr ""
 
@@ -7830,7 +7838,7 @@ msgstr ""
 msgid "This display mirrors another screen."
 msgstr ""
 
-#: src/settings/window_rules_view.zig:443
+#: src/settings/window_rules_view.zig:607
 msgid "This helper treats a new empty value as removal. Enter a value or remove the row. Existing empty values are preserved; Launch tag supports explicit empty patterns."
 msgstr ""
 

@@ -5,7 +5,7 @@ import hashlib
 import json
 import time
 from pathlib import Path
-from test_settings_app import ROOT, PrivateSession, IPC, wait_for, capture, probe, keys, resize, clean, ctl, click_widget
+from test_settings_app import ROOT, PrivateSession, IPC, wait_for, capture, probe, keys, resize, clean, ctl, click_widget, windows
 from pearl_session import fixture_prefix, fixture_source
 from test_settings_appearance import ready, click, type_text, control
 from test_settings_services import Peer, aq_ready, navigate, accept_aqueous_review
@@ -40,6 +40,22 @@ def dialog_click(s, ipc, field):
 def choose(s, ipc, field, index):
     dialog_click(s, ipc, field)
     keys(s, 'Home', *(['Down']*index), 'Return')
+
+
+def drag_rule(s, ipc, source_field, target_field, drop_dy=-24):
+    """Reorder a saved rule with a real held-button drag on its handle."""
+    from test_settings_displays import drag_pointer
+    win = windows(ipc)[0]['geometry']
+    source = control(s, ipc, source_field)
+    target = control(s, ipc, target_field)
+    x = round(win['x'] + source['x'] + source['width']/2)
+    y = round(win['y'] + source['y'] + source['height']/2)
+    s.run(['wlrctl','pointer','move','-100000','-100000'])
+    s.run(['wlrctl','pointer','move',str(x),str(y)])
+    time.sleep(.1)
+    drop_x = round(win['x'] + target['x'] + target['width']/2)
+    drop_y = round(win['y'] + target['y'] + drop_dy)
+    drag_pointer(s, drop_x - x, drop_y - y)
 
 
 def add_field(s, ipc, base, key, configured):
@@ -158,6 +174,48 @@ def main():
         assert peer.aq_document('draft') == draft
         passed('move-projects-order-and-blocks-cross-page-mutations')
         peer.aq_action('discard'); aq_ready(s,ipc,peer)
+        # Drag reorder: one gesture stages one absolute move, applied once.
+        # The pinned fixture helper may predate the capability; then the UI
+        # must keep the button-only fallback without offering drag handles.
+        caps = peer.aq_document('committed').get('capabilities') or []
+        if 'window_rule_move_index_v1' in caps:
+            with rule_file.open('a') as f:
+                f.write('\n[[window]]\napp_id="pearl-drag-a"\nfloating=true\n\n[[window]]\napp_id="pearl-drag-b"\nfloating=true\n')
+            ipc.call('command',action='session.reload',fields={})
+            peer.aq_action('refresh'); aq_ready(s,ipc,peer)
+            order = [r['id'] for r in peer.aq_document('committed')['window_rules']]
+            assert len(order) == 4, order
+            drag_rule(s, ipc, 'rules.drag.'+order[-1], 'rules.drag.'+order[0])
+            aq_ready(s,ipc,peer)
+            draft = peer.aq_document('draft')
+            assert draft['window_rule_changes'] == [dict(op='move',id=order[-1],index=0)], draft
+            assert not next(c for c in probe(s,ipc)['controls'] if c['field']=='rules.add')['enabled']
+            capture(s,'native-rules-drag-draft',output['name'])
+            click_widget(s,ipc,control(s,ipc,'aqueous.apply'))
+            accept_aqueous_review(s,ipc)
+            wait_for(lambda:peer.aqueous()['outcome']=='saved' and not peer.aqueous()['busy'],45)
+            aq_ready(s,ipc,peer)
+            moved = [r['id'] for r in peer.aq_document('committed')['window_rules']]
+            assert moved == [order[-1]]+order[:-1], moved
+            passed('drag-reorder-stages-one-absolute-move-and-applies-once')
+            # Releasing outside the list declines the drop; nothing is staged.
+            from test_settings_displays import drag_pointer
+            win = windows(ipc)[0]['geometry']
+            handle = control(s, ipc, 'rules.drag.'+moved[-1])
+            x = round(win['x'] + handle['x'] + handle['width']/2)
+            y = round(win['y'] + handle['y'] + handle['height']/2)
+            s.run(['wlrctl','pointer','move','-100000','-100000'])
+            s.run(['wlrctl','pointer','move',str(x),str(y)])
+            time.sleep(.1)
+            drag_pointer(s, 0, win['height'] + 120 - round(handle['y'] + handle['height']/2))
+            aq_ready(s,ipc,peer)
+            assert not peer.aqueous()['draft'], peer.aqueous()
+            passed('drag-release-outside-the-list-stages-nothing')
+            rid = next(r['id'] for r in peer.aq_document('committed')['window_rules'] if r['values'].get('app_id') == 'firefox')
+        else:
+            assert not any(c['field'].startswith('rules.drag.') for c in probe(s,ipc)['controls'])
+            assert any(c['field'].startswith('rules.up.') for c in probe(s,ipc)['controls'])
+            passed('older-helper-keeps-button-only-reorder')
         click(s,ipc,'rules.edit.'+rid); wait_for(lambda:dialog(s,ipc)['dialog'])
         choose(s,ipc,'rules.value.floating',1); save(s,ipc,peer)
         # Exercise the existing receipt/impact/protected apply route.

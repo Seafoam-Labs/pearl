@@ -42,16 +42,47 @@ pub fn project(a: std.mem.Allocator, base: m.Value, request: m.Value) ![]Rule {
                 _ = rules.orderedRemove(i);
             } else if (std.mem.eql(u8, op, "move")) {
                 const d = m.get(change, "direction");
-                if (d != .integer or (d.integer != -1 and d.integer != 1)) return error.InvalidCollection;
-                const target = @as(i64, @intCast(i)) + d.integer;
-                if (target < 0 or target >= rules.items.len) return error.CannotMoveFurther;
-                std.mem.swap(Rule, &rules.items[i], &rules.items[@intCast(target)]);
+                const absolute = m.get(change, "index");
+                if (d != .null and absolute != .null) return error.InvalidCollection;
+                if (absolute != .null) {
+                    if (absolute != .integer or absolute.integer < 0) return error.InvalidCollection;
+                    var saved: usize = 0;
+                    for (rules.items) |r| if (r.pending == null) {
+                        saved += 1;
+                    };
+                    if (absolute.integer >= saved) return error.CannotMoveFurther;
+                    try moveSaved(a, &rules, i, @intCast(absolute.integer));
+                } else {
+                    if (d != .integer or (d.integer != -1 and d.integer != 1)) return error.InvalidCollection;
+                    const target = @as(i64, @intCast(i)) + d.integer;
+                    if (target < 0 or target >= rules.items.len) return error.CannotMoveFurther;
+                    std.mem.swap(Rule, &rules.items[i], &rules.items[@intCast(target)]);
+                }
             } else return error.InvalidCollection;
             break;
         }
         if (!found) return error.StaleDraft;
     }
     return rules.toOwnedSlice(a);
+}
+/// Absolute moves address the saved-rule order; unsaved additions stay last.
+fn moveSaved(a: std.mem.Allocator, rules: *std.ArrayList(Rule), i: usize, target: usize) !void {
+    const moved = rules.orderedRemove(i);
+    var seen: usize = 0;
+    var at: ?usize = null;
+    var first_pending: ?usize = null;
+    for (rules.items, 0..) |r, j| {
+        if (r.pending != null) {
+            if (first_pending == null) first_pending = j;
+            continue;
+        }
+        if (seen == target) {
+            at = j;
+            break;
+        }
+        seen += 1;
+    }
+    try rules.insert(a, at orelse first_pending orelse rules.items.len, moved);
 }
 /// Omitted keys mean untouched; null explicitly removes an existing key.
 pub fn delta(a: std.mem.Allocator, before: m.Value, after: m.Value) !m.Value {
@@ -159,6 +190,41 @@ test "isolated move projects order and rejects unrelated changes" {
     try std.testing.expect(m.equal(rows[0].id, .{ .string = "b" }));
     try req.object.put(a, "sync_cursor", .{ .bool = true });
     try std.testing.expectError(error.SaveRuleMoveFirst, checkMove(req));
+}
+
+test "index move projects any distance in one isolated change" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const base = try m.parse(a, "{\"window_rules\":[{\"id\":\"a\",\"values\":{}},{\"id\":\"b\",\"values\":{}},{\"id\":\"c\",\"values\":{}},{\"id\":\"d\",\"values\":{}}]}", 4096);
+    var req = try m.parse(a, "{\"window_rule_changes\":[{\"op\":\"move\",\"id\":\"d\",\"index\":0}]}", 4096);
+    try checkMove(req);
+    var rows = try project(a, base, req);
+    for ([_][]const u8{ "d", "a", "b", "c" }, 0..) |id, i| try std.testing.expectEqualStrings(id, m.str(rows[i].id));
+    req = try m.parse(a, "{\"window_rule_changes\":[{\"op\":\"move\",\"id\":\"a\",\"index\":3}]}", 4096);
+    rows = try project(a, base, req);
+    for ([_][]const u8{ "b", "c", "d", "a" }, 0..) |id, i| try std.testing.expectEqualStrings(id, m.str(rows[i].id));
+    req = try m.parse(a, "{\"window_rule_changes\":[{\"op\":\"move\",\"id\":\"b\",\"index\":1}]}", 4096);
+    rows = try project(a, base, req);
+    for ([_][]const u8{ "a", "b", "c", "d" }, 0..) |id, i| try std.testing.expectEqualStrings(id, m.str(rows[i].id));
+    req = try m.parse(a, "{\"window_rule_changes\":[{\"op\":\"move\",\"id\":\"a\",\"index\":4}]}", 4096);
+    try std.testing.expectError(error.CannotMoveFurther, project(a, base, req));
+    req = try m.parse(a, "{\"window_rule_changes\":[{\"op\":\"move\",\"id\":\"a\",\"index\":-1}]}", 4096);
+    try std.testing.expectError(error.InvalidCollection, project(a, base, req));
+    req = try m.parse(a, "{\"window_rule_changes\":[{\"op\":\"move\",\"id\":\"a\",\"index\":0,\"direction\":1}]}", 4096);
+    try std.testing.expectError(error.InvalidCollection, project(a, base, req));
+}
+
+test "index move keeps unsaved additions after the saved order" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const base = try m.parse(a, "{\"window_rules\":[{\"id\":\"a\",\"values\":{}},{\"id\":\"b\",\"values\":{}}]}", 4096);
+    const req = try m.parse(a, "{\"window_rule_changes\":[{\"op\":\"add\",\"values\":{\"app_id\":\"new\"}},{\"op\":\"move\",\"id\":\"a\",\"index\":1}]}", 4096);
+    const rows = try project(a, base, req);
+    try std.testing.expectEqualStrings("b", m.str(rows[0].id));
+    try std.testing.expectEqualStrings("a", m.str(rows[1].id));
+    try std.testing.expectEqual(@as(?usize, 0), rows[2].pending);
 }
 
 /// Current collection v1 helpers use empty strings as removals except for tag.

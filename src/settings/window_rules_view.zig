@@ -1,6 +1,7 @@
 //! Ordered window rules; Aqueous owns the schema, draft and apply lifecycle.
 const std = @import("std");
 const gtk = @import("gtk4");
+const gdk = @import("gdk4");
 const object = @import("gobject2");
 const glib = @import("glib2");
 const m = @import("../config/aqueous_model.zig");
@@ -13,6 +14,9 @@ pub fn For(comptime Parent: type) type {
     return struct {
         const Self = @This();
         const Action = struct { self: *Self, rule: ?projection.Rule = null, direction: ?i64 = null };
+        /// Lives in the view arena, not the page arena: a rebuild mid-drag
+        /// disconnects the gesture but must not free the binding.
+        const DragBinding = struct { self: *Self, handle: *gtk.Widget, card: *gtk.Widget, id: []const u8, source: usize };
         const Field = struct { self: *Self, spec: m.Value, row: *gtk.Box, input: *gtk.Widget, active: bool, empty: ?*gtk.CheckButton = null };
         parent: *Parent,
         host: ?*gtk.Box = null,
@@ -34,6 +38,15 @@ pub fn For(comptime Parent: type) type {
         focus_id: ?[]const u8 = null,
         focus_source: c_uint = 0,
         page: usize = 0,
+        list: ?*gtk.Box = null,
+        drag_active: bool = false,
+        drag_gap: ?usize = null,
+        drag_origin_x: f64 = 0,
+        drag_origin_y: f64 = 0,
+        drag_start_x: f64 = 0,
+        drag_start_y: f64 = 0,
+        drag_page_saved_start: usize = 0,
+        drag_page_saved_count: usize = 0,
         const page_size = 40;
         pub fn create(parent: *Parent) !*Self {
             const self = try a.create(Self);
@@ -43,6 +56,9 @@ pub fn For(comptime Parent: type) type {
         pub fn detach(self: *Self) void {
             self.host = null;
             self.add = null;
+            self.list = null;
+            self.drag_active = false;
+            self.drag_gap = null;
             self.controls.clearRetainingCapacity();
         }
         pub fn destroy(self: *Self) void {
@@ -119,7 +135,8 @@ pub fn For(comptime Parent: type) type {
             self.host = host;
             const alloc = self.parent.arena.allocator();
             // The section card above already carries the title.
-            if (!@import("../config/aqueous_contract.zig").Capabilities.read(snapshot).collections) {
+            const caps = @import("../config/aqueous_contract.zig").Capabilities.read(snapshot);
+            if (!caps.collections) {
                 text(host, "Structured rules require a newer Aqueous helper with collection schema, identity and precondition support. Use Advanced to inspect your configuration.", "pearl-secondary");
                 return;
             }
@@ -132,6 +149,10 @@ pub fn For(comptime Parent: type) type {
                 return;
             };
             const blocked = projection.hasMove(request) or m.get(m.get(request, "raw_files"), "rules") != .null;
+            const can_drag = caps.rule_move_index and !blocked and self.parent.client.draft == null;
+            // A rebuild cancels any in-flight drag; its gesture is disconnected.
+            self.drag_active = false;
+            self.drag_gap = null;
             const toolbar = w.row(12);
             host.append(toolbar.as(gtk.Widget));
             const counter = w.label("", "pearl-secondary");
@@ -145,14 +166,22 @@ pub fn For(comptime Parent: type) type {
             const list = w.column(0);
             list.as(gtk.Widget).addCssClass("settings-rule-list");
             host.append(list.as(gtk.Widget));
+            self.list = list;
             if (rows.len == 0) text(list, "No window rules yet. New windows use normal Aqueous behavior until a rule matches.", "pearl-secondary");
             self.page = @min(self.page, if (rows.len == 0) 0 else (rows.len - 1) / page_size);
             const start = self.page * page_size;
             const end = @min(rows.len, start + page_size);
+            var saved_total: usize = 0;
+            for (rows) |r| if (r.pending == null) {
+                saved_total += 1;
+            };
+            self.drag_page_saved_start = @min(start, saved_total);
+            self.drag_page_saved_count = @min(end, saved_total) - self.drag_page_saved_start;
             counter.setText(try std.fmt.allocPrintSentinel(alloc, "{d} rules · showing {d}–{d}", .{ rows.len, if (rows.len == 0) 0 else start + 1, end }, 0));
             for (rows[start..end], start..) |rule, i| {
                 const card = builder.card();
                 card.as(gtk.Widget).addCssClass("settings-rule-row");
+                if (rule.pending != null) card.as(gtk.Widget).addCssClass("settings-rule-pending");
                 list.append(card.as(gtk.Widget));
                 text(card, try std.fmt.allocPrintSentinel(alloc, "{d}. {s}{s}", .{ i + 1, try summary(alloc, rule.values, true), if (rule.pending != null) " (unsaved)" else "" }, 0), "settings-row-title");
                 text(card, try summary(alloc, rule.values, false), "pearl-secondary");
@@ -166,6 +195,31 @@ pub fn For(comptime Parent: type) type {
                     const button_ = try self.button(actions, if (d == -1) @import("i18n").dtr("pearl", "Move earlier") else @import("i18n").dtr("pearl", "Move later"), try std.fmt.allocPrint(alloc, "rules.{s}.{s}", .{ if (d == -1) "up" else "down", id }), .{ .self = self, .rule = rule, .direction = d });
                     w.name(button_.as(gtk.Widget), try std.fmt.allocPrintSentinel(alloc, "Move rule {d} {s}", .{ i + 1, if (d == -1) "earlier" else "later" }, 0));
                     button_.as(gtk.Widget).setSensitive(@intFromBool(self.parent.client.draft == null and rule.pending == null and (if (d == -1) i > 0 else i + 1 < rows.len)));
+                }
+                if (can_drag and rule.pending == null) {
+                    const handle = w.iconButton("open-menu-symbolic", @import("i18n").dtr("pearl", "Drag to reorder"));
+                    const binding = try self.arena.allocator().create(DragBinding);
+                    binding.* = .{ .self = self, .handle = handle.as(gtk.Widget), .card = card.as(gtk.Widget), .id = try self.arena.allocator().dupe(u8, m.str(rule.id)), .source = i };
+                    w.name(handle.as(gtk.Widget), try std.fmt.allocPrintSentinel(alloc, "Reorder rule {d}", .{i + 1}, 0));
+                    actions.insert(handle.as(gtk.Widget), 0);
+                    const gesture = gtk.GestureDrag.new();
+                    self.parent.form_signals.add(gesture.as(object.Object), gtk.GestureDrag.signals.drag_begin.connect(gesture, *DragBinding, dragBegan, binding, .{}));
+                    self.parent.form_signals.add(gesture.as(object.Object), gtk.GestureDrag.signals.drag_update.connect(gesture, *DragBinding, dragMoved, binding, .{}));
+                    self.parent.form_signals.add(gesture.as(object.Object), gtk.GestureDrag.signals.drag_end.connect(gesture, *DragBinding, dragDone, binding, .{}));
+                    // GtkGesture cancel is not exposed in the bindings; connect it
+                    // directly so a claimed sequence still clears the indicator.
+                    _ = object.signalConnectClosureById(
+                        @ptrCast(@alignCast(gesture)),
+                        object.signalLookup("cancel", gtk.GestureDrag.getGObjectType()),
+                        glib.quarkFromString(null),
+                        object.CClosure.new(@ptrCast(&dragCancelled), binding, null),
+                        0,
+                    );
+                    handle.as(gtk.Widget).addController(gesture.as(gtk.EventController));
+                    const keys = gtk.EventControllerKey.new();
+                    self.parent.form_signals.add(keys.as(object.Object), gtk.EventControllerKey.signals.key_pressed.connect(keys, *DragBinding, dragKey, binding, .{}));
+                    handle.as(gtk.Widget).addController(keys.as(gtk.EventController));
+                    try self.control(try std.fmt.allocPrint(alloc, "rules.drag.{s}", .{id}), handle.as(gtk.Widget), false);
                 }
             }
             if (rows.len > page_size) {
@@ -183,6 +237,7 @@ pub fn For(comptime Parent: type) type {
             host.append(notes.as(gtk.Widget));
             text(notes, "Rules run from top to bottom. All conditions must match; the first matching rule applies. Later rules do not supply missing settings.", "pearl-secondary");
             text(notes, "Saved rules wait for Apply & save. Apply or discard a move before making other edits.", "pearl-secondary");
+            if (caps.rule_move_index) text(notes, @import("i18n").dtr("pearl", "Drag a rule handle to move it any distance in one step."), "pearl-secondary");
             const tester = w.expander("Test window");
             const test_body = w.column(8);
             text(test_body, "Testing requires an Aqueous helper and Pearl backend that expose authoritative window-rule testing. This session does not offer it. Validate checks the draft without creating or moving a window.", "pearl-secondary");
@@ -209,6 +264,115 @@ pub fn For(comptime Parent: type) type {
             try self.parent.client.keepDraft(try mutations.stage(alloc, self.parent.client.baseValue(), try self.parent.client.emptyDraft(alloc), projection.key, change));
             self.parent.syncRequest();
             try self.parent.build();
+        }
+        /// One absolute move per draft: the whole drag lands in one review/apply.
+        fn moveTo(self: *Self, id: []const u8, index: usize) !void {
+            if (!self.editable() or self.parent.client.draft != null) return error.SaveRuleMoveFirst;
+            var scratch = std.heap.ArenaAllocator.init(a);
+            defer scratch.deinit();
+            const alloc = scratch.allocator();
+            const change = try m.parse(alloc, try std.json.Stringify.valueAlloc(alloc, .{ .op = "move", .id = id, .index = index }, .{}), 8192);
+            try self.parent.client.keepDraft(try mutations.stage(alloc, self.parent.client.baseValue(), try self.parent.client.emptyDraft(alloc), projection.key, change));
+            self.parent.syncRequest();
+            try self.parent.build();
+        }
+        fn dragBegan(gesture: *gtk.GestureDrag, _: f64, _: f64, binding: *DragBinding) callconv(.c) void {
+            const self = binding.self;
+            if (!self.editable() or self.parent.client.draft != null) return;
+            const list = self.list orelse return;
+            var ox: f64 = 0;
+            var oy: f64 = 0;
+            if (binding.handle.translateCoordinates(list.as(gtk.Widget), 0, 0, &ox, &oy) == 0) return;
+            self.drag_active = true;
+            self.drag_gap = null;
+            self.drag_origin_x = ox;
+            self.drag_origin_y = oy;
+            _ = gesture.getStartPoint(&self.drag_start_x, &self.drag_start_y);
+            binding.card.addCssClass("pearl-dragging");
+        }
+        fn dragMoved(_: *gtk.GestureDrag, off_x: f64, off_y: f64, binding: *DragBinding) callconv(.c) void {
+            const self = binding.self;
+            if (!self.drag_active) return;
+            const list = self.list orelse return;
+            const px = self.drag_origin_x + self.drag_start_x + off_x;
+            const py = self.drag_origin_y + self.drag_start_y + off_y;
+            // Releasing outside the list declines the drop instead of clamping
+            // to an end, so a sweep past the section never stages a move.
+            if (px < 0 or py < 0 or px >= @as(f64, @floatFromInt(list.as(gtk.Widget).getWidth())) or py >= @as(f64, @floatFromInt(list.as(gtk.Widget).getHeight()))) {
+                if (self.drag_gap != null) {
+                    self.drag_gap = null;
+                    self.clearDropIndicator();
+                }
+                return;
+            }
+            var gap: usize = self.drag_page_saved_count;
+            var k: usize = 0;
+            var child = list.as(gtk.Widget).getFirstChild();
+            while (child) |card| : (child = card.getNextSibling()) {
+                if (!isSavedCard(card)) continue;
+                var rect: gtk.Allocation = undefined;
+                card.getAllocation(&rect);
+                if (py < @as(f64, @floatFromInt(rect.f_y)) + @as(f64, @floatFromInt(rect.f_height)) / 2) {
+                    gap = k;
+                    break;
+                }
+                k += 1;
+            }
+            const global = self.drag_page_saved_start + gap;
+            if (self.drag_gap == global) return;
+            self.drag_gap = global;
+            var idx: usize = 0;
+            child = list.as(gtk.Widget).getFirstChild();
+            while (child) |card| : (child = card.getNextSibling()) {
+                card.removeCssClass("pearl-drop-above");
+                card.removeCssClass("pearl-drop-below");
+                if (!isSavedCard(card)) continue;
+                if (gap < self.drag_page_saved_count) {
+                    if (idx == gap) card.addCssClass("pearl-drop-above");
+                } else if (idx + 1 == self.drag_page_saved_count) card.addCssClass("pearl-drop-below");
+                idx += 1;
+            }
+        }
+        fn dragDone(_: *gtk.GestureDrag, _: f64, _: f64, binding: *DragBinding) callconv(.c) void {
+            const self = binding.self;
+            binding.card.removeCssClass("pearl-dragging");
+            if (!self.drag_active) return;
+            self.drag_active = false;
+            const gap = self.drag_gap orelse return;
+            self.drag_gap = null;
+            self.clearDropIndicator();
+            const final = if (gap <= binding.source) gap else gap - 1;
+            if (final == binding.source) return;
+            self.moveTo(binding.id, final) catch |err| self.parent.fail(err);
+        }
+        fn dragCancelled(_: *gtk.GestureDrag, _: ?*anyopaque, binding: *DragBinding) callconv(.c) void {
+            binding.card.removeCssClass("pearl-dragging");
+            const self = binding.self;
+            if (!self.drag_active) return;
+            self.drag_active = false;
+            self.drag_gap = null;
+            self.clearDropIndicator();
+        }
+        fn dragKey(_: *gtk.EventControllerKey, key: c_uint, _: c_uint, _: gdk.ModifierType, binding: *DragBinding) callconv(.c) c_int {
+            if (key != gdk.KEY_Escape) return 0;
+            const self = binding.self;
+            if (!self.drag_active) return 0;
+            binding.card.removeCssClass("pearl-dragging");
+            self.drag_active = false;
+            self.drag_gap = null;
+            self.clearDropIndicator();
+            return 1;
+        }
+        fn clearDropIndicator(self: *Self) void {
+            const list = self.list orelse return;
+            var child = list.as(gtk.Widget).getFirstChild();
+            while (child) |card| : (child = card.getNextSibling()) {
+                card.removeCssClass("pearl-drop-above");
+                card.removeCssClass("pearl-drop-below");
+            }
+        }
+        fn isSavedCard(card: *gtk.Widget) bool {
+            return card.hasCssClass("settings-rule-row") != 0 and card.hasCssClass("settings-rule-pending") == 0;
         }
         fn close(self: *Self) void {
             self.dialog_controls.clearRetainingCapacity();
