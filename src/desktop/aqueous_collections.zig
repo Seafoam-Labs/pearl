@@ -182,7 +182,7 @@ pub fn For(comptime View: type) type {
                     break :blk toggle.as(gtk.Widget);
                 } else if (options.len > 0) {
                     const strings = try a.allocSentinel(?[*:0]const u8, options.len, null);
-                    for (options, 0..) |option, i| strings[i] = view.readable(m.str(option));
+                    for (options, 0..) |option, i| strings[i] = view.readable(@import("../config/aqueous_presentation.zig").optionLabel("", m.str(option)));
                     field.input = gtk.DropDown.newFromStrings(@ptrCast(strings.ptr)).as(gtk.Widget);
                 } else if (std.mem.eql(u8, typ, "integer") or std.mem.eql(u8, typ, "number")) {
                     const range = m.list(m.get(spec, "range"));
