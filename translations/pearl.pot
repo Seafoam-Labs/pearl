@@ -250,11 +250,7 @@ msgstr ""
 msgid "Adapter unavailable"
 msgstr ""
 
-#: src/desktop/connectivity.zig:82
-msgid "Adapters and devices"
-msgstr ""
-
-#: src/desktop/connectivity.zig:82
+#: src/desktop/connectivity.zig:95
 msgid "Adapters, nearby and saved networks"
 msgstr ""
 
@@ -1017,11 +1013,11 @@ msgstr ""
 msgid "Blocked — no popup or history"
 msgstr ""
 
-#: src/ui/i18n.zig:19 src/desktop/settings_navigation.zig:30
+#: src/ui/i18n.zig:19 src/desktop/connectivity.zig:87 src/desktop/settings_navigation.zig:30
 msgid "Bluetooth"
 msgstr ""
 
-#: src/desktop/connectivity.zig:112
+#: src/desktop/connectivity.zig:125
 msgid "Bluetooth PIN or passkey"
 msgstr ""
 
@@ -1033,7 +1029,7 @@ msgstr ""
 msgid "Bluetooth on"
 msgstr ""
 
-#: src/settings/live_view.zig:673
+#: src/settings/live_view.zig:730
 msgid "Bluetooth pairing"
 msgstr ""
 
@@ -1183,7 +1179,7 @@ msgstr ""
 msgid "Calculation · Enter to copy · = to continue"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:893 src/desktop/aqueous_settings.zig:962 src/desktop/clipboard_capture.zig:146 src/desktop/connectivity.zig:117 src/desktop/services.zig:320 src/desktop/services.zig:335 src/desktop/wallpaper_crop.zig:243 src/services/polkit.zig:315 src/settings/assistant_tools_view.zig:250 src/settings/autostart_view.zig:271 src/settings/bar_view.zig:1144 src/settings/live_view.zig:398 src/settings/notification_filters_view.zig:434 src/settings/scheduler_view.zig:388 src/settings/scheduler_view.zig:441 src/settings/semantic_view.zig:284
+#: src/desktop/aqueous_settings.zig:893 src/desktop/aqueous_settings.zig:962 src/desktop/clipboard_capture.zig:146 src/desktop/connectivity.zig:130 src/desktop/services.zig:320 src/desktop/services.zig:335 src/desktop/wallpaper_crop.zig:243 src/services/polkit.zig:315 src/settings/assistant_tools_view.zig:250 src/settings/autostart_view.zig:271 src/settings/bar_view.zig:1144 src/settings/live_view.zig:445 src/settings/notification_filters_view.zig:434 src/settings/scheduler_view.zig:388 src/settings/scheduler_view.zig:441 src/settings/semantic_view.zig:284
 msgid "Cancel"
 msgstr ""
 
@@ -1207,7 +1203,7 @@ msgstr ""
 msgid "Cancel operation"
 msgstr ""
 
-#: src/desktop/connectivity.zig:78
+#: src/desktop/connectivity.zig:91
 msgid "Cancel request"
 msgstr ""
 
@@ -1746,7 +1742,7 @@ msgstr ""
 msgid "Configured, not started at boot"
 msgstr ""
 
-#: src/desktop/connectivity.zig:117 src/settings/live_view.zig:403
+#: src/desktop/connectivity.zig:130 src/settings/live_view.zig:450
 msgid "Confirm"
 msgstr ""
 
@@ -1758,11 +1754,11 @@ msgstr ""
 msgid "Confirm restart"
 msgstr ""
 
-#: src/settings/live_view.zig:392
+#: src/settings/live_view.zig:439
 msgid "Confirm the session action. The request expires after 20 seconds."
 msgstr ""
 
-#: src/desktop/connectivity.zig:235 src/desktop/connectivity.zig:257 src/settings/live_view.zig:695 src/ui/components/network.zig:506
+#: src/desktop/connectivity.zig:271 src/desktop/connectivity.zig:298 src/settings/live_view.zig:752 src/ui/components/network.zig:506
 msgid "Connect"
 msgstr ""
 
@@ -1778,11 +1774,11 @@ msgstr ""
 msgid "Connect power now to avoid losing unsaved work."
 msgstr ""
 
-#: src/desktop/connectivity.zig:243
+#: src/desktop/connectivity.zig:279
 msgid "Connect saved"
 msgstr ""
 
-#: src/desktop/connectivity.zig:117
+#: src/desktop/connectivity.zig:130
 msgid "Connect securely"
 msgstr ""
 
@@ -1790,7 +1786,7 @@ msgstr ""
 msgid "Connect speakers or headphones to play sound."
 msgstr ""
 
-#: src/desktop/connectivity.zig:185
+#: src/desktop/connectivity.zig:204
 msgid "Connect to"
 msgstr ""
 
@@ -2023,7 +2019,7 @@ msgstr ""
 msgid "Current arrangement; Validate updates the diagram from Aqueous's candidate"
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:266 src/desktop/aqueous_display_setup.zig:394 src/settings/live_view.zig:567
+#: src/desktop/aqueous_display_setup.zig:266 src/desktop/aqueous_display_setup.zig:394 src/settings/live_view.zig:614
 msgid "Current layout"
 msgstr ""
 
@@ -2297,7 +2293,7 @@ msgstr ""
 msgid "Desktop typography and synchronization"
 msgstr ""
 
-#: src/desktop/settings_navigation.zig:81
+#: src/desktop/connectivity.zig:95 src/desktop/settings_navigation.zig:81
 msgid "Devices"
 msgstr ""
 
@@ -2356,7 +2352,7 @@ msgstr ""
 msgid "Discard untransferred changes and close"
 msgstr ""
 
-#: src/desktop/connectivity.zig:227 src/desktop/connectivity.zig:257 src/ui/components/network.zig:507
+#: src/desktop/connectivity.zig:263 src/desktop/connectivity.zig:298 src/ui/components/network.zig:507
 msgid "Disconnect"
 msgstr ""
 
@@ -2368,7 +2364,7 @@ msgstr ""
 msgid "Disconnected · enp3s0"
 msgstr ""
 
-#: src/desktop/connectivity.zig:252
+#: src/desktop/connectivity.zig:289
 msgid "Discover"
 msgstr ""
 
@@ -2791,7 +2787,7 @@ msgstr ""
 msgid "End minute"
 msgstr ""
 
-#: src/desktop/lifecycle.zig:64 src/settings/live_view.zig:372 src/settings/live_view.zig:414
+#: src/desktop/lifecycle.zig:64 src/settings/live_view.zig:419 src/settings/live_view.zig:461
 msgid "End this session"
 msgstr ""
 
@@ -2823,7 +2819,7 @@ msgstr ""
 msgid "Enter a region inside this output: x,y,width,height"
 msgstr ""
 
-#: src/desktop/connectivity.zig:185
+#: src/desktop/connectivity.zig:204
 msgid "Enter this network’s Wi-Fi password."
 msgstr ""
 
@@ -3305,7 +3301,7 @@ msgstr ""
 msgid "Height"
 msgstr ""
 
-#: src/settings/live_view.zig:338
+#: src/settings/live_view.zig:385
 msgid "Hibernate"
 msgstr ""
 
@@ -3359,7 +3355,7 @@ msgctxt "aqueous.input.touchpad.scroll_method.description"
 msgid "How touchpad scrolling is recognized."
 msgstr ""
 
-#: src/settings/live_view.zig:543
+#: src/settings/live_view.zig:590
 msgid "How windows arrange on this display's active workspace. Changes take effect immediately."
 msgstr ""
 
@@ -3571,7 +3567,7 @@ msgstr ""
 msgid "Keep at least one condition."
 msgstr ""
 
-#: src/desktop/panels.zig:314 src/desktop/panels.zig:316 src/settings/live_view.zig:424
+#: src/desktop/panels.zig:314 src/desktop/panels.zig:316 src/settings/live_view.zig:471
 msgid "Keep awake"
 msgstr ""
 
@@ -3928,7 +3924,7 @@ msgstr ""
 msgid "Location search failed. Check your connection and try again."
 msgstr ""
 
-#: src/settings/live_view.zig:334
+#: src/settings/live_view.zig:381
 msgid "Lock"
 msgstr ""
 
@@ -3936,7 +3932,7 @@ msgstr ""
 msgid "Lock after"
 msgstr ""
 
-#: src/settings/live_view.zig:366
+#: src/settings/live_view.zig:413
 msgid "Lock and sleep"
 msgstr ""
 
@@ -3953,7 +3949,7 @@ msgstr ""
 msgid "Lock placement"
 msgstr ""
 
-#: src/settings/live_view.zig:305
+#: src/settings/live_view.zig:352
 msgid "Lock the screen, sleep, or end this session."
 msgstr ""
 
@@ -3961,7 +3957,7 @@ msgstr ""
 msgid "Locked to bar"
 msgstr ""
 
-#: src/desktop/lifecycle.zig:39 src/settings/live_view.zig:352
+#: src/desktop/lifecycle.zig:39 src/settings/live_view.zig:399
 msgid "Log out…"
 msgstr ""
 
@@ -4257,7 +4253,7 @@ msgstr ""
 msgid "More installed themes"
 msgstr ""
 
-#: src/settings/live_view.zig:268
+#: src/settings/live_view.zig:315
 msgid "More items"
 msgstr ""
 
@@ -4382,11 +4378,11 @@ msgstr ""
 msgid "Network"
 msgstr ""
 
-#: src/settings/live_view.zig:673
+#: src/settings/live_view.zig:730
 msgid "Network authentication"
 msgstr ""
 
-#: src/desktop/connectivity.zig:76
+#: src/desktop/connectivity.zig:79
 msgid "Network editor…"
 msgstr ""
 
@@ -5007,7 +5003,7 @@ msgstr ""
 msgid "Paired · Not connected"
 msgstr ""
 
-#: src/desktop/connectivity.zig:257
+#: src/desktop/connectivity.zig:298
 msgid "Pair…"
 msgstr ""
 
@@ -5044,7 +5040,7 @@ msgstr ""
 msgid "Password"
 msgstr ""
 
-#: src/settings/live_view.zig:691
+#: src/settings/live_view.zig:748
 msgid "Password, PIN or passkey"
 msgstr ""
 
@@ -5052,7 +5048,7 @@ msgstr ""
 msgid "Pause"
 msgstr ""
 
-#: src/settings/live_view.zig:425
+#: src/settings/live_view.zig:472
 msgid "Pause automatic dimming, locking and sleep until you turn this off."
 msgstr ""
 
@@ -5407,7 +5403,7 @@ msgstr ""
 msgid "Power mode"
 msgstr ""
 
-#: src/settings/live_view.zig:403
+#: src/settings/live_view.zig:450
 msgid "Power off"
 msgstr ""
 
@@ -5419,11 +5415,11 @@ msgstr ""
 msgid "Power off is unavailable or requires permission"
 msgstr ""
 
-#: src/settings/live_view.zig:390
+#: src/settings/live_view.zig:437
 msgid "Power off this computer? Unsaved work in open apps may be lost."
 msgstr ""
 
-#: src/desktop/services.zig:309 src/desktop/services.zig:334 src/desktop/services.zig:369 src/settings/live_view.zig:356
+#: src/desktop/services.zig:309 src/desktop/services.zig:334 src/desktop/services.zig:369 src/settings/live_view.zig:403
 msgid "Power off…"
 msgstr ""
 
@@ -5497,7 +5493,7 @@ msgstr ""
 msgid "Previous"
 msgstr ""
 
-#: src/settings/live_view.zig:267
+#: src/settings/live_view.zig:314
 msgid "Previous items"
 msgstr ""
 
@@ -5638,7 +5634,7 @@ msgstr ""
 msgid "Read search result pages"
 msgstr ""
 
-#: src/settings/live_view.zig:524
+#: src/settings/live_view.zig:571
 msgid "Read the current layout"
 msgstr ""
 
@@ -5786,7 +5782,7 @@ msgstr ""
 msgid "Remove this engine"
 msgstr ""
 
-#: src/desktop/connectivity.zig:260
+#: src/desktop/connectivity.zig:301
 msgid "Remove trust"
 msgstr ""
 
@@ -5828,7 +5824,7 @@ msgstr ""
 msgid "Replacement PNGs in your artwork folder must be"
 msgstr ""
 
-#: src/settings/live_view.zig:163
+#: src/settings/live_view.zig:164
 msgid "Request in progress…"
 msgstr ""
 
@@ -5888,7 +5884,7 @@ msgstr ""
 msgid "Response"
 msgstr ""
 
-#: src/settings/live_view.zig:403
+#: src/settings/live_view.zig:450
 msgid "Restart"
 msgstr ""
 
@@ -5900,11 +5896,11 @@ msgstr ""
 msgid "Restart is unavailable or requires permission"
 msgstr ""
 
-#: src/settings/live_view.zig:388
+#: src/settings/live_view.zig:435
 msgid "Restart this computer? Unsaved work in open apps may be lost."
 msgstr ""
 
-#: src/desktop/services.zig:310 src/desktop/services.zig:333 src/desktop/services.zig:370 src/settings/live_view.zig:354
+#: src/desktop/services.zig:310 src/desktop/services.zig:333 src/desktop/services.zig:370 src/settings/live_view.zig:401
 msgid "Restart…"
 msgstr ""
 
@@ -6253,7 +6249,7 @@ msgstr ""
 msgid "Scale"
 msgstr ""
 
-#: src/desktop/connectivity.zig:229
+#: src/desktop/connectivity.zig:265
 msgid "Scan Wi-Fi"
 msgstr ""
 
@@ -6342,6 +6338,10 @@ msgstr ""
 
 #: src/settings/bar_view.zig:660
 msgid "Search for a city…"
+msgstr ""
+
+#: src/desktop/connectivity.zig:81
+msgid "Search for devices"
 msgstr ""
 
 #: src/desktop/launcher.zig:284
@@ -7413,12 +7413,12 @@ msgstr ""
 msgid "Stop"
 msgstr ""
 
-#: src/desktop/connectivity.zig:77
-msgid "Stop discovery"
-msgstr ""
-
 #: src/settings/semantic_view.zig:111
 msgid "Stop indexing"
+msgstr ""
+
+#: src/desktop/connectivity.zig:82
+msgid "Stop searching"
 msgstr ""
 
 #: src/settings/assistant_view.zig:517
@@ -7458,7 +7458,7 @@ msgctxt "aqueous.input.touchpad.dwt.description"
 msgid "Suppress touchpad motion while typing."
 msgstr ""
 
-#: src/settings/live_view.zig:336
+#: src/settings/live_view.zig:383
 msgid "Suspend"
 msgstr ""
 
@@ -7641,11 +7641,11 @@ msgstr ""
 msgid "The administrator's scheduler catalog is removed for every user, and the profiles that came with scx are used again. If the running profile changes, it is applied again. This asks for an administrator password."
 msgstr ""
 
-#: src/settings/live_view.zig:720
+#: src/settings/live_view.zig:777
 msgid "The answer could not be sent. Please try again."
 msgstr ""
 
-#: src/settings/live_view.zig:710
+#: src/settings/live_view.zig:767
 msgid "The answer is too long. Please try again."
 msgstr ""
 
@@ -7786,7 +7786,7 @@ msgstr ""
 msgid "The selected file is not an EmbeddingGemma 2 text backbone."
 msgstr ""
 
-#: src/settings/live_view.zig:164
+#: src/settings/live_view.zig:165
 msgid "The service reported more items than it can expose. This list is incomplete."
 msgstr ""
 
@@ -7870,7 +7870,7 @@ msgstr ""
 msgid "This local copy has not been resubmitted. Copy it before discarding, or use Rebase to reconcile independent changes."
 msgstr ""
 
-#: src/desktop/connectivity.zig:185
+#: src/desktop/connectivity.zig:204
 msgid "This network will be saved after you connect."
 msgstr ""
 
@@ -8019,7 +8019,7 @@ msgstr ""
 msgid "Travel & Places"
 msgstr ""
 
-#: src/desktop/connectivity.zig:260
+#: src/desktop/connectivity.zig:301
 msgid "Trust device"
 msgstr ""
 
@@ -8035,11 +8035,11 @@ msgstr ""
 msgid "Try again"
 msgstr ""
 
-#: src/desktop/connectivity.zig:198
+#: src/desktop/connectivity.zig:217
 msgid "Turn Wi-Fi off"
 msgstr ""
 
-#: src/desktop/connectivity.zig:198
+#: src/desktop/connectivity.zig:217
 msgid "Turn Wi-Fi on"
 msgstr ""
 
@@ -8047,7 +8047,7 @@ msgstr ""
 msgid "Turn display off during screensaver"
 msgstr ""
 
-#: src/desktop/connectivity.zig:251
+#: src/desktop/connectivity.zig:288
 msgid "Turn off"
 msgstr ""
 
@@ -8055,7 +8055,7 @@ msgstr ""
 msgid "Turn off display"
 msgstr ""
 
-#: src/desktop/connectivity.zig:251
+#: src/desktop/connectivity.zig:288
 msgid "Turn on"
 msgstr ""
 
@@ -8230,7 +8230,7 @@ msgstr ""
 msgid "Use launcher…"
 msgstr ""
 
-#: src/desktop/connectivity.zig:235 src/desktop/connectivity.zig:243
+#: src/desktop/connectivity.zig:271 src/desktop/connectivity.zig:279
 msgid "Use network editor…"
 msgstr ""
 
@@ -8480,7 +8480,7 @@ msgctxt "aqueous.decoration.renderer.description"
 msgid "Who draws server-side window decorations: the compositor's built-in borders, or the Pearl shell's themed titlebars. Pearl must be running for shell rendering; otherwise borders remain."
 msgstr ""
 
-#: src/ui/i18n.zig:17 src/desktop/bar.zig:760 src/desktop/connectivity.zig:75 src/ui/components/network.zig:89 src/ui/components/network.zig:92
+#: src/ui/i18n.zig:17 src/desktop/bar.zig:760 src/desktop/connectivity.zig:78 src/ui/components/network.zig:89 src/ui/components/network.zig:92
 msgid "Wi-Fi"
 msgstr ""
 
@@ -8500,7 +8500,7 @@ msgstr ""
 msgid "Wi-Fi on"
 msgstr ""
 
-#: src/desktop/connectivity.zig:112
+#: src/desktop/connectivity.zig:125
 msgid "Wi-Fi password"
 msgstr ""
 
@@ -8607,7 +8607,7 @@ msgctxt "aqueous.workspace_transition.enabled.label"
 msgid "Workspace animation"
 msgstr ""
 
-#: src/desktop/panels.zig:331 src/settings/live_view.zig:456
+#: src/desktop/panels.zig:331 src/settings/live_view.zig:503
 msgid "Workspace layout"
 msgstr ""
 
