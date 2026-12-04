@@ -290,6 +290,7 @@
 .pearl-root.$scope notebook > header { background: var(--pearl-low); color: var(--pearl-secondary); border: none; border-radius: 12px; padding: 4px; }
 .pearl-root.$scope notebook > header tab { color: var(--pearl-secondary); border: none; padding: 8px 14px; }
 .pearl-root.$scope notebook > header tab:checked { color: var(--pearl-on-container); background: var(--pearl-primary-container); border-radius: 10px; box-shadow: none; }
+.pearl-root.$scope notebook > header tab:hover:not(:checked) { color: var(--pearl-text); background: alpha(var(--pearl-outline), 0.12); border-radius: 10px; }
 .pearl-root.$scope textview, .pearl-root.$scope textview text { background: var(--pearl-low); color: var(--pearl-text); caret-color: var(--pearl-primary); }
 .pearl-root.$scope textview { padding: 12px; border-radius: 12px; }
 .pearl-root.$scope spinbutton { background: var(--pearl-high); color: var(--pearl-text); border-radius: 12px; }
