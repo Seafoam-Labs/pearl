@@ -184,12 +184,16 @@ def main():
             command(fixture,capability='CanSeek',value=False);await_state(s,args.ctl,lambda v:not v['media']['players'][0]['seek']);action(s,args.ctl,'seek',generation=gen,position=100,code=4)
             command(fixture,deny=True);action(s,args.ctl,'next',generation=gen);await_state(s,args.ctl,lambda v:v['media']['err'] is not None);time.sleep(.3);assert state(s,args.ctl)['media']['err'] is not None;command(fixture,deny=False)
             checks['media-keyboard-controls-position-capabilities-and-rejection']=True
-            command(fixture,title='Remote artwork',art='https://invalid.example/cover.png');await_state(s,args.ctl,lambda v:v['media']['players'][0]['title']=='Remote artwork');wait_for(lambda:not status(s,args.ctl)['artwork'] and not status(s,args.ctl)['artwork_pending'])
+            command(fixture,title='Remote artwork',art='https://127.0.0.1:1/cover.png');await_state(s,args.ctl,lambda v:v['media']['players'][0]['title']=='Remote artwork');wait_for(lambda:not status(s,args.ctl)['artwork'] and not status(s,args.ctl)['artwork_pending'])
             big=s.base/'oversized.png';big.write_bytes(b'X'*(2*1024*1024+1));command(fixture,title='Oversized',art=big.as_uri());await_state(s,args.ctl,lambda v:v['media']['players'][0]['title']=='Oversized');wait_for(lambda:not status(s,args.ctl)['artwork_pending']);assert not status(s,args.ctl)['artwork']
             fifo=s.base/'cover-fifo';os.mkfifo(fifo);command(fixture,title='FIFO',art=fifo.as_uri());await_state(s,args.ctl,lambda v:v['media']['players'][0]['title']=='FIFO');wait_for(lambda:not status(s,args.ctl)['artwork_pending'])
+            http_base=next(line.split('url=',1)[1] for line in fixture.lines if line.startswith('event=art-http'))
+            command(fixture,title='HTTP artwork',art=http_base+'/cover.png');await_state(s,args.ctl,lambda v:v['media']['players'][0]['title']=='HTTP artwork');wait_for(lambda:status(s,args.ctl)['artwork'])
+            capture(s,'media-card-http-art',output['connector'])
+            command(fixture,title='HTTP oversized',art=http_base+'/oversized.png');await_state(s,args.ctl,lambda v:v['media']['players'][0]['title']=='HTTP oversized');wait_for(lambda:not status(s,args.ctl)['artwork_pending']);assert not status(s,args.ctl)['artwork']
             ctl(s,args.ctl,'popup','hide');assert status(s,args.ctl)['media_views']==0
             time.sleep(.3);assert not state(s,args.ctl)['media']['timer']
-            checks['bounded-cancellable-artwork-local-only-and-hidden-view-timers']=True
+            checks['bounded-cancellable-artwork-local-and-http-and-hidden-view-timers']=True
             command(fixture,release_tray=True)
             await_state(s,args.ctl,lambda v:v['tray']['count']==0)
             command(fixture,extra_trays=True)
@@ -304,7 +308,9 @@ def main():
         with PrivateSession(args.output/'ownership') as s:
             s.env['PEARL_TEST_SESSION_LOG']=str(s.output/'clients.jsonl');Path(s.env['PEARL_TEST_SESSION_LOG']).write_text('')
             fixture=s.child('existing-services',['python3',FIX,'--conflict'],input_pipe=True);fixture.expect('event=ready')
-            pearl=s.child('pearl',[args.production_pearl],G_DEBUG='fatal-warnings');pearl.expect('event=control-ready')
+            # gvfs keeps GIO's shared bus connection, which cannot survive this session's
+            # bus restart; its teardown AddMatch on the dead connection aborts fatal-warnings.
+            pearl=s.child('pearl',[args.production_pearl],G_DEBUG='fatal-warnings',GIO_USE_VFS='local');pearl.expect('event=control-ready')
             live=await_state(s,args.ctl,lambda v:v['tray']['external'] and v['tray']['count']==1 and v['tray']['items'][0]['ready'])
             assert not live['notifications']['available'] and not live['tray']['watcher']
             wait_for(lambda:any(r['kind']=='call' and r['method']=='RegisterStatusNotifierHost' for r in records(s)))
