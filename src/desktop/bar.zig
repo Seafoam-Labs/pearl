@@ -842,7 +842,7 @@ pub const Bar = struct {
                 std.hash.autoHashStrat(&hash, ws.id, .Deep);
                 std.hash.autoHashStrat(&hash, ws.name, .Deep);
                 std.hash.autoHash(&hash, ws.number);
-                hash.update(&.{ @intFromBool(ws.active), @intFromBool(ws.urgent) });
+                hash.update(&.{ @intFromBool(ws.active), @intFromBool(ws.urgent), @intFromBool(self.occupied(ws.id)) });
             }
             const value = hash.final();
             if (self.workspace_hash == null or value != self.workspace_hash.?) {
@@ -860,12 +860,19 @@ pub const Bar = struct {
                     w.name(button.as(gtk.Widget), tooltip);
                     button.as(gtk.Widget).addCssClass(if (ws.active) "pearl-workspace-active" else "pearl-workspace");
                     if (ws.urgent) button.as(gtk.Widget).addCssClass("pearl-urgent");
+                    if (self.occupied(ws.id)) button.as(gtk.Widget).addCssClass("pearl-workspace-occupied");
+                    button.as(gtk.Widget).setValign(.center);
                     box.attach(button.as(gtk.Widget), @intCast(i), 0, 1, 1);
                 }
             }
         }
         self.layoutWorkspaces();
         self.fitTasks();
+    }
+    fn occupied(self: *Bar, workspace: []const u8) bool {
+        const list = self.client.model.windows(a, .{ .workspace = workspace }) catch return false;
+        defer a.free(list);
+        return list.len > 0;
     }
     fn layoutWorkspaces(self: *Bar) void {
         const host = self.widgets[@backingInt(policy.Item.workspaces)] orelse return;
@@ -887,13 +894,17 @@ pub const Bar = struct {
             available -= (if (self.compact and !self.vertical) minimum else natural) + 4;
         }
         var cell: c_int = 1;
+        var count: c_int = 0;
         var child = host.getFirstChild();
         while (child) |widget| : (child = widget.getNextSibling()) {
             var natural: c_int = 0;
             widget.measure(orientation, -1, null, &natural, null, null);
             cell = @max(cell, natural);
+            count += 1;
         }
-        const per_line = @max(1, @divTrunc(available + 2, cell + 2));
+        // Wrap only when one line does not fit. The grid is homogeneous, so every
+        // column is as wide as the widest button.
+        const per_line = if (count * (cell + 2) <= available + 2) @max(1, count) else @max(1, @divTrunc(available + 2, cell + 2));
         const layout = host.getLayoutManager().?;
         child = host.getFirstChild();
         var i: c_int = 0;
