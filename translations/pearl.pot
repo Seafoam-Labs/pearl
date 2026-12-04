@@ -43,7 +43,7 @@ msgstr ""
 msgid "#RRGGBB"
 msgstr ""
 
-#: src/settings/sound_view.zig:166
+#: src/settings/sound_view.zig:191
 msgid "%"
 msgstr ""
 
@@ -71,15 +71,15 @@ msgstr ""
 msgid "0 keeps the existing value."
 msgstr ""
 
-#: src/settings/power_view.zig:214 src/settings/power_view.zig:412
+#: src/settings/power_view.zig:214 src/settings/power_view.zig:413
 msgid "1 hour"
 msgstr ""
 
-#: src/settings/power_view.zig:214 src/settings/power_view.zig:412
+#: src/settings/power_view.zig:214 src/settings/power_view.zig:413
 msgid "1 minute"
 msgstr ""
 
-#: src/settings/power_view.zig:214 src/settings/power_view.zig:412
+#: src/settings/power_view.zig:214 src/settings/power_view.zig:413
 msgid "10 minutes"
 msgstr ""
 
@@ -91,7 +91,7 @@ msgstr ""
 msgid "12-hour time"
 msgstr ""
 
-#: src/settings/power_view.zig:214 src/settings/power_view.zig:412
+#: src/settings/power_view.zig:214 src/settings/power_view.zig:413
 msgid "15 minutes"
 msgstr ""
 
@@ -107,11 +107,11 @@ msgstr ""
 msgid "270°"
 msgstr ""
 
-#: src/settings/power_view.zig:214 src/settings/power_view.zig:412
+#: src/settings/power_view.zig:214 src/settings/power_view.zig:413
 msgid "30 minutes"
 msgstr ""
 
-#: src/settings/power_view.zig:214 src/settings/power_view.zig:412
+#: src/settings/power_view.zig:214 src/settings/power_view.zig:413
 msgid "5 minutes"
 msgstr ""
 
@@ -194,11 +194,11 @@ msgstr ""
 msgid "About {0} h {1} min left"
 msgstr ""
 
-#: src/desktop/text.zig:28 src/settings/power_view.zig:312
+#: src/desktop/text.zig:28 src/settings/power_view.zig:313
 msgid "About {0} h {1} min remaining"
 msgstr ""
 
-#: src/desktop/text.zig:26 src/settings/power_view.zig:312
+#: src/desktop/text.zig:26 src/settings/power_view.zig:313
 msgid "About {0} h {1} min until full"
 msgstr ""
 
@@ -606,11 +606,11 @@ msgstr ""
 msgid "Application themes"
 msgstr ""
 
-#: src/desktop/bar.zig:451 src/settings/autostart_view.zig:54 src/settings/sound_view.zig:270
+#: src/desktop/bar.zig:451 src/settings/autostart_view.zig:54 src/settings/sound_view.zig:286
 msgid "Applications"
 msgstr ""
 
-#: src/settings/sound_view.zig:278
+#: src/settings/sound_view.zig:294
 msgid "Applications appear here when they play or record audio."
 msgstr ""
 
@@ -674,7 +674,7 @@ msgstr ""
 msgid "Applying brightness…"
 msgstr ""
 
-#: src/settings/power_view.zig:325
+#: src/settings/power_view.zig:326
 msgid "Applying power mode…"
 msgstr ""
 
@@ -946,7 +946,7 @@ msgctxt "aqueous.desktop.cursor.size.description"
 msgid "Base cursor size in pixels before output scaling."
 msgstr ""
 
-#: src/desktop/text.zig:14 src/settings/power_view.zig:310
+#: src/desktop/text.zig:14 src/settings/power_view.zig:311
 msgid "Battery"
 msgstr ""
 
@@ -954,15 +954,15 @@ msgstr ""
 msgid "Battery empty"
 msgstr ""
 
-#: src/settings/power_view.zig:313
+#: src/settings/power_view.zig:314
 msgid "Battery health unavailable"
 msgstr ""
 
-#: src/settings/power_view.zig:313
+#: src/settings/power_view.zig:314
 msgid "Battery health: {0} ({1}%)"
 msgstr ""
 
-#: src/settings/power_view.zig:391
+#: src/settings/power_view.zig:392
 msgid "Battery service unavailable"
 msgstr ""
 
@@ -1123,7 +1123,7 @@ msgctxt "aqueous.blur.brightness.description"
 msgid "Brightness applied to the blurred backdrop; 1 is neutral."
 msgstr ""
 
-#: src/settings/power_view.zig:350 src/settings/power_view.zig:351
+#: src/settings/power_view.zig:351 src/settings/power_view.zig:352
 msgid "Brightness control is unavailable for this display"
 msgstr ""
 
@@ -1309,7 +1309,7 @@ msgstr ""
 msgid "Centered"
 msgstr ""
 
-#: src/settings/sound_view.zig:189
+#: src/settings/sound_view.zig:214
 msgid "Change device"
 msgstr ""
 
@@ -1350,11 +1350,11 @@ msgstr ""
 msgid "Charge is running low."
 msgstr ""
 
-#: src/desktop/services.zig:247 src/settings/power_view.zig:303
+#: src/desktop/services.zig:247 src/settings/power_view.zig:304
 msgid "Charge unavailable"
 msgstr ""
 
-#: src/desktop/text.zig:9 src/settings/power_view.zig:307
+#: src/desktop/text.zig:9 src/settings/power_view.zig:308
 msgid "Charging"
 msgstr ""
 
@@ -1470,10 +1470,6 @@ msgstr ""
 msgid "Choose an installed time zone, such as Europe/London, UTC or local."
 msgstr ""
 
-#: src/settings/sound_view.zig:202
-msgid "Choose device"
-msgstr ""
-
 #: src/settings/preferences_view.zig:261
 msgid "Choose folder…"
 msgstr ""
@@ -1583,7 +1579,7 @@ msgctxt "aqueous.layout.options.float.move_step_coarse.label"
 msgid "Coarse move step"
 msgstr ""
 
-#: src/settings/power_view.zig:315
+#: src/settings/power_view.zig:316
 msgid "Collecting battery history…"
 msgstr ""
 
@@ -1770,7 +1766,7 @@ msgstr ""
 msgid "Connect"
 msgstr ""
 
-#: src/settings/sound_view.zig:254
+#: src/settings/sound_view.zig:270
 msgid "Connect a microphone to record sound."
 msgstr ""
 
@@ -1790,7 +1786,7 @@ msgstr ""
 msgid "Connect securely"
 msgstr ""
 
-#: src/settings/sound_view.zig:254
+#: src/settings/sound_view.zig:270
 msgid "Connect speakers or headphones to play sound."
 msgstr ""
 
@@ -2109,7 +2105,7 @@ msgstr ""
 msgid "Custom times"
 msgstr ""
 
-#: src/settings/power_view.zig:411
+#: src/settings/power_view.zig:412
 msgid "Custom: {0} seconds"
 msgstr ""
 
@@ -3167,7 +3163,7 @@ msgctxt "aqueous.state.fullscreen_hides_bar.label"
 msgid "Fullscreen hides bar"
 msgstr ""
 
-#: src/desktop/text.zig:12 src/settings/power_view.zig:309
+#: src/desktop/text.zig:12 src/settings/power_view.zig:310
 msgid "Fully charged"
 msgstr ""
 
@@ -3247,7 +3243,7 @@ msgctxt "aqueous.input.pointer_acceleration_factor.description"
 msgid "Global libinput pointer speed."
 msgstr ""
 
-#: src/settings/power_view.zig:313
+#: src/settings/power_view.zig:314
 msgid "Good"
 msgstr ""
 
@@ -3387,7 +3383,7 @@ msgstr ""
 msgid "Identity changed. Authenticate to continue."
 msgstr ""
 
-#: src/settings/power_view.zig:424
+#: src/settings/power_view.zig:425
 msgid "Idle notifications unavailable"
 msgstr ""
 
@@ -3456,7 +3452,7 @@ msgctxt "aqueous.layout.gaps_inner.label"
 msgid "Inner gaps"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:159 src/desktop/services.zig:116 src/desktop/services.zig:121 src/settings/search_index.zig:38 src/settings/sound_view.zig:244 src/settings/window.zig:542
+#: src/config/aqueous_presentation.zig:159 src/desktop/services.zig:116 src/desktop/services.zig:121 src/settings/search_index.zig:38 src/settings/sound_view.zig:260 src/settings/window.zig:542
 msgid "Input"
 msgstr ""
 
@@ -3672,7 +3668,7 @@ msgstr ""
 msgid "Larger text"
 msgstr ""
 
-#: src/settings/power_view.zig:315
+#: src/settings/power_view.zig:316
 msgid "Last {0} minutes · this session"
 msgstr ""
 
@@ -4319,7 +4315,7 @@ msgstr ""
 msgid "Move to Trash"
 msgstr ""
 
-#: src/desktop/services.zig:94 src/settings/sound_view.zig:200
+#: src/desktop/services.zig:94 src/settings/sound_view.zig:225
 msgid "Move to default"
 msgstr ""
 
@@ -4340,7 +4336,7 @@ msgctxt "aqueous.input.focus_crosses_workspaces.description"
 msgid "Moving focus left or right past the last window continues into the previous or next workspace, wrapping between the last workspace and workspace 1."
 msgstr ""
 
-#: src/desktop/services.zig:85 src/desktop/services.zig:130 src/settings/sound_view.zig:151
+#: src/desktop/services.zig:85 src/desktop/services.zig:130 src/settings/sound_view.zig:176
 msgid "Mute"
 msgstr ""
 
@@ -4406,7 +4402,7 @@ msgstr ""
 msgid "Network unavailable"
 msgstr ""
 
-#: src/settings/power_view.zig:214 src/settings/power_view.zig:412
+#: src/settings/power_view.zig:214 src/settings/power_view.zig:413
 msgid "Never"
 msgstr ""
 
@@ -4495,11 +4491,11 @@ msgstr ""
 msgid "No connected displays. Refresh after reconnecting to Aqueous."
 msgstr ""
 
-#: src/settings/sound_view.zig:253
+#: src/settings/sound_view.zig:269
 msgid "No default input device"
 msgstr ""
 
-#: src/settings/sound_view.zig:253
+#: src/settings/sound_view.zig:269
 msgid "No default output device"
 msgstr ""
 
@@ -4725,7 +4721,7 @@ msgstr ""
 msgid "On"
 msgstr ""
 
-#: src/desktop/text.zig:11 src/settings/power_view.zig:120 src/settings/power_view.zig:308
+#: src/desktop/text.zig:11 src/settings/power_view.zig:120 src/settings/power_view.zig:309
 msgid "On battery"
 msgstr ""
 
@@ -4927,7 +4923,7 @@ msgctxt "aqueous.layout.gaps_outer.label"
 msgid "Outer gaps"
 msgstr ""
 
-#: src/desktop/services.zig:116 src/desktop/services.zig:121 src/settings/sound_view.zig:244
+#: src/desktop/services.zig:116 src/desktop/services.zig:121 src/settings/sound_view.zig:260
 msgid "Output"
 msgstr ""
 
@@ -5682,7 +5678,7 @@ msgstr ""
 msgid "Reduce motion"
 msgstr ""
 
-#: src/settings/power_view.zig:313
+#: src/settings/power_view.zig:314
 msgid "Reduced"
 msgstr ""
 
@@ -6241,7 +6237,7 @@ msgstr ""
 msgid "Saving launcher choice…"
 msgstr ""
 
-#: src/settings/power_view.zig:391
+#: src/settings/power_view.zig:392
 msgid "Saving power settings…"
 msgstr ""
 
@@ -6269,7 +6265,7 @@ msgstr ""
 msgid "Screen is off. Move the mouse or press a key to wake."
 msgstr ""
 
-#: src/settings/power_view.zig:424
+#: src/settings/power_view.zig:425
 msgid "Screen power control unavailable"
 msgstr ""
 
@@ -7454,7 +7450,7 @@ msgstr ""
 msgid "Suspend after"
 msgstr ""
 
-#: src/settings/power_view.zig:424
+#: src/settings/power_view.zig:425
 msgid "Suspend needs a lock timeout first."
 msgstr ""
 
@@ -7870,7 +7866,7 @@ msgstr ""
 msgid "This plugin requests no optional permissions."
 msgstr ""
 
-#: src/settings/power_view.zig:323
+#: src/settings/power_view.zig:324
 msgid "This power mode is unavailable"
 msgstr ""
 
@@ -8071,7 +8067,7 @@ msgstr ""
 msgid "Turns sched_ext schedulers off: the kernel's built-in scheduler runs."
 msgstr ""
 
-#: src/settings/sound_view.zig:304
+#: src/settings/sound_view.zig:320
 msgid "Unable to display sound controls."
 msgstr ""
 
@@ -8182,7 +8178,7 @@ msgstr ""
 msgid "Use built-in theme"
 msgstr ""
 
-#: src/settings/sound_view.zig:186
+#: src/settings/sound_view.zig:211
 msgid "Use by default"
 msgstr ""
 
@@ -10117,7 +10113,7 @@ msgstr ""
 msgid "• • •"
 msgstr ""
 
-#: src/settings/sound_view.zig:118
+#: src/settings/sound_view.zig:143
 msgid "•••"
 msgstr ""
 

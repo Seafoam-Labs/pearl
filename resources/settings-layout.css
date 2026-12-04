@@ -30,8 +30,10 @@
 .settings-window:not(.pearl-gtk) .settings-card entry { padding: 6px 12px; min-height: 22px; }
 .settings-window:not(.pearl-gtk) .settings-card spinbutton { padding: 0 0 0 10px; }
 .settings-window:not(.pearl-gtk) .settings-card spinbutton button { padding: 4px 8px; margin: 3px 2px; }
-.settings-window:not(.pearl-gtk) .settings-card dropdown > button { padding: 6px 12px; }
-.settings-window:not(.pearl-gtk) .settings-card button:not(.image-button):not(.flat) { padding: 7px 14px; }
+.settings-window:not(.pearl-gtk) .settings-card dropdown > button, .settings-window:not(.pearl-gtk) .sound-card dropdown > button { padding: 6px 12px; }
+.settings-window:not(.pearl-gtk) .settings-card button:not(.image-button):not(.flat):not(.pearl-menu-item),
+.settings-window:not(.pearl-gtk) .sound-card button:not(.image-button):not(.flat):not(.pearl-menu-item) { padding: 9px 14px; }
+.settings-window:not(.pearl-gtk) .settings-card menubutton > button, .settings-window:not(.pearl-gtk) .sound-card menubutton > button { padding: 8px 12px; }
 .settings-card > label, .settings-card > image { margin: 16px 20px; }
 .settings-card > scale { margin: 0 20px 20px; }
 .settings-form-row { padding: 10px 20px; }
@@ -177,14 +179,14 @@
 .settings-window .sound-others > .sound-device:first-child { border-top: 1px solid alpha(currentColor, 0.12); padding-top: 16px; }
 .settings-window .sound-device + .sound-device { border-top: 1px solid alpha(currentColor, 0.12); padding-top: 16px; }
 .settings-window .sound-view flowboxchild { padding: 0; }
-.settings-window .sound-view button { min-height: 32px; }
-.settings-window .sound-view .sound-mute { min-width: 32px; padding: 4px; }
+.settings-window .sound-view .sound-mute { min-width: 28px; min-height: 28px; padding: 4px; }
 .settings-window .sound-view scale { min-width: 50px; }
 .settings-window .sound-view .sound-percent { min-width: 0; }
 .settings-window .sound-view .sound-percent button { min-width: 12px; min-height: 20px; padding: 2px; }
 .settings-window .sound-view .sound-percent text { min-width: 2em; padding: 4px; }
-.settings-window .sound-menu { padding: 8px; }
-.settings-window .sound-menu button { min-height: 32px; }
+.settings-window .sound-menu { padding: 2px; }
+.settings-window .sound-menu separator { margin: 4px 8px; }
+.settings-window popover button.pearl-menu-item { padding: 8px 10px; }
 .settings-window.pearl-gtk .sound-card { background: alpha(currentColor, 0.04); border: 1px solid alpha(currentColor, 0.12); }
 .settings-window .sound-muted { outline: 1px solid currentColor; outline-offset: -2px; }
 
@@ -255,7 +257,6 @@
 .settings-window .assistant-card .settings-section-heading { margin-left: 0; }
 .settings-window .assistant-card .settings-section-arrow { margin-right: 0; }
 .settings-window .assistant-view flowboxchild { padding: 0; }
-.settings-window .assistant-view button { min-height: 32px; }
 .settings-window .assistant-view dropdown { min-width: 0; }
 .settings-window.settings-narrow .assistant-card { padding: 14px; }
 .settings-window.settings-narrow .assistant-section-body { padding: 0 14px 14px; }
