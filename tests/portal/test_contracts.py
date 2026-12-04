@@ -301,6 +301,19 @@ def client(binary):
         print('PASS background app state, autostart file management and safe background consent',flush=True)
         assert call('org.freedesktop.impl.portal.DynamicLauncher','RequestInstallToken',GLib.Variant('(sa{sv})',('org.example.Untrusted',{}))).unpack()==(2,)
         print('PASS request cancellation, owner isolation, removal and noninteractive installation denial',flush=True)
+        # InputCapture: pinned v2 properties and graceful degradation when no
+        # authorized compositor bridge is available in the private session.
+        ic='org.freedesktop.impl.portal.InputCapture'
+        props=call('org.freedesktop.DBus.Properties','GetAll',GLib.Variant('(s)',(ic,))).unpack()[0]
+        assert props['version']==2 and props['SupportedCapabilities']==3,props
+        expect_error(lambda:call(ic,'CreateSession2',GLib.Variant('(osa{sv})',(path+'/session/test/ic_unavail','org.example.Test',{}))),'Failed')
+        expect_error(lambda:call(ic,'CreateSession',GLib.Variant('(oossa{sv})',(path+'/request/test/ic_unavail',path+'/session/test/ic_unavail','org.example.Test','',{'capabilities':GLib.Variant('u',3)}))),'Failed')
+        expect_error(lambda:call(ic,'Enable',GLib.Variant('(osa{sv})',(path+'/session/test/ic_missing','org.example.Test',{}))),'InvalidArgument')
+        expect_error(lambda:call(ic,'Disable',GLib.Variant('(osa{sv})',(path+'/session/test/ic_missing','org.example.Test',{}))),'InvalidArgument')
+        expect_error(lambda:call(ic,'Release',GLib.Variant('(osa{sv})',(path+'/session/test/ic_missing','org.example.Test',{}))),'InvalidArgument')
+        expect_error(lambda:call(ic,'ConnectToEIS',GLib.Variant('(osa{sv})',(path+'/session/test/ic_missing','org.example.Test',{}))),'InvalidArgument')
+        expect_error(lambda:call(ic,'Start',GLib.Variant('(oossa{sv})',(path+'/request/test/ic_missing',path+'/session/test/ic_missing','org.example.Test','',{'capabilities':GLib.Variant('u',2)}))),'InvalidArgument')
+        print('PASS InputCapture pinned properties, v1/v2 creation and unavailable-bridge degradation',flush=True)
         handle=path+'/request/test/ownerloss'
         result=request('Access','AccessDialog',GLib.Variant('(osssssa{sv})',(handle,'org.example.Test','','Permission','Allow?','',{})))
         time.sleep(.3)

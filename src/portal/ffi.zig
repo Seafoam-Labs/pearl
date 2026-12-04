@@ -594,6 +594,10 @@ pub extern fn g_settings_schema_unref(schema: ?*GSettingsSchema) void;
 
 pub extern fn g_variant_get_boolean(value: ?*GVariant) gboolean;
 
+pub extern fn g_variant_get_uint32(value: ?*GVariant) guint32;
+
+pub extern fn g_dbus_method_invocation_return_value_with_unix_fd_list(invocation: ?*GDBusMethodInvocation, parameters: ?*GVariant, fd_list: [*c]GUnixFDList) void;
+
 pub extern fn g_variant_new_strv(strv: [*c]const [*c]const gchar, length: gssize) ?*GVariant;
 
 pub extern fn gdk_display_get_default() ?*GdkDisplay;

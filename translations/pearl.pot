@@ -1183,7 +1183,7 @@ msgstr ""
 msgid "Calculation · Enter to copy · = to continue"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:877 src/desktop/aqueous_settings.zig:946 src/desktop/clipboard_capture.zig:146 src/desktop/connectivity.zig:117 src/desktop/services.zig:301 src/desktop/services.zig:316 src/desktop/wallpaper_crop.zig:243 src/services/polkit.zig:315 src/settings/assistant_tools_view.zig:250 src/settings/autostart_view.zig:271 src/settings/bar_view.zig:1144 src/settings/live_view.zig:391 src/settings/notification_filters_view.zig:434 src/settings/scheduler_view.zig:388 src/settings/scheduler_view.zig:441 src/settings/semantic_view.zig:284
+#: src/desktop/aqueous_settings.zig:877 src/desktop/aqueous_settings.zig:946 src/desktop/clipboard_capture.zig:146 src/desktop/connectivity.zig:117 src/desktop/services.zig:301 src/desktop/services.zig:316 src/desktop/wallpaper_crop.zig:243 src/portal/input_capture.zig:768 src/services/polkit.zig:315 src/settings/assistant_tools_view.zig:250 src/settings/autostart_view.zig:271 src/settings/bar_view.zig:1144 src/settings/live_view.zig:391 src/settings/notification_filters_view.zig:434 src/settings/scheduler_view.zig:388 src/settings/scheduler_view.zig:441 src/settings/semantic_view.zig:284
 msgid "Cancel"
 msgstr ""
 
@@ -3460,6 +3460,10 @@ msgstr ""
 msgid "Input"
 msgstr ""
 
+#: src/portal/input_capture.zig:732
+msgid "Input capture request"
+msgstr ""
+
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.float.snap_gap.description"
 msgid "Inset around committed snap regions."
@@ -5473,6 +5477,10 @@ msgstr ""
 msgid "Preserved value"
 msgstr ""
 
+#: src/portal/input_capture.zig:763
+msgid "Press Enter to allow, R to remember this decision, or Escape to cancel."
+msgstr ""
+
 #: src/desktop/aqueous_settings.zig:1139
 msgid "Press a shortcut. Escape cancels; recording ends after 30 seconds."
 msgstr ""
@@ -5828,7 +5836,7 @@ msgstr ""
 msgid "Request in progress…"
 msgstr ""
 
-#: src/portal/backend.zig:536
+#: src/portal/backend.zig:552 src/portal/input_capture.zig:752
 msgid "Requested by {0}"
 msgstr ""
 
@@ -7820,6 +7828,18 @@ msgstr ""
 
 #: src/ui/i18n.zig:50
 msgid "This action is unavailable in the sample desktop."
+msgstr ""
+
+#: src/portal/input_capture.zig:758
+msgid "This application wants to capture keyboard input."
+msgstr ""
+
+#: src/portal/input_capture.zig:756
+msgid "This application wants to capture pointer and keyboard input."
+msgstr ""
+
+#: src/portal/input_capture.zig:760
+msgid "This application wants to capture pointer input."
 msgstr ""
 
 #: src/desktop/aqueous_display_setup.zig:188

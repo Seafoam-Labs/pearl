@@ -35,6 +35,7 @@ const xml_DynamicLauncher = @import("contracts.zig").xml_DynamicLauncher;
 const xml_Email = @import("contracts.zig").xml_Email;
 const xml_FileChooser = @import("contracts.zig").xml_FileChooser;
 const xml_Inhibit = @import("contracts.zig").xml_Inhibit;
+const xml_InputCapture = @import("contracts.zig").xml_InputCapture;
 const xml_Lockdown = @import("contracts.zig").xml_Lockdown;
 const xml_Notification = @import("contracts.zig").xml_Notification;
 const xml_Print = @import("contracts.zig").xml_Print;
@@ -46,6 +47,8 @@ pub var request_node: [*c]ffi.GDBusNodeInfo = null;
 const pearl_portal_appearance_start = @import("appearance.zig").start;
 
 const pearl_portal_appearance_stop = @import("appearance.zig").stop;
+
+const portal_input_capture = @import("input_capture.zig");
 
 const implemented = [_][*:0]const u8{
     "FileChooser",
@@ -60,6 +63,7 @@ const implemented = [_][*:0]const u8{
     "Print",
     "Inhibit",
     "Background",
+    "InputCapture",
 };
 
 pub fn close_request(_: ?*ffi.GDBusConnection, sender: [*c]const u8, _: [*c]const u8, _: [*c]const u8, _: [*c]const u8, _: ?*ffi.GVariant, call: ?*ffi.GDBusMethodInvocation, data: ffi.gpointer) callconv(.c) void {
@@ -123,6 +127,10 @@ pub fn method(_: ?*ffi.GDBusConnection, sender: [*c]const u8, _: [*c]const u8, i
         portal_background(p, member, params, call);
         return;
     }
+    if (ffi.strcmp(iface, "org.freedesktop.impl.portal.InputCapture") == 0) {
+        portal_input_capture.call(p, member, params, call);
+        return;
+    }
     if (ffi.strcmp(member, "RequestInstallToken") == 0) {
         ffi.g_dbus_method_invocation_return_value(call, ffi.g_variant_new("(u)", @as(c_int, 2)));
         return;
@@ -158,6 +166,10 @@ pub fn method(_: ?*ffi.GDBusConnection, sender: [*c]const u8, _: [*c]const u8, i
 pub fn property(_: ?*ffi.GDBusConnection, _: [*c]const u8, _: [*c]const u8, iface: [*c]const u8, name: [*c]const u8, @"error": [*c][*c]ffi.GError, data: ffi.gpointer) callconv(.c) ?*ffi.GVariant {
     const p: [*c]Portal = @ptrCast(@alignCast(data));
     if (ffi.strcmp(iface, "org.freedesktop.impl.portal.Lockdown") == 0) return portal_settings_property(p, name, @"error");
+    if (ffi.strcmp(iface, "org.freedesktop.impl.portal.InputCapture") == 0) {
+        if (ffi.strcmp(name, "version") == 0) return ffi.g_variant_new_uint32(2);
+        if (ffi.strcmp(name, "SupportedCapabilities") == 0) return ffi.g_variant_new_uint32(3);
+    }
     if (ffi.strcmp(name, "SupportedLauncherTypes") == 0) return ffi.g_variant_new_uint32(3);
     if (ffi.strcmp(name, "SupportedOptions") == 0) return portal_empty();
     if (ffi.strcmp(iface, "org.freedesktop.impl.portal.Notification") == 0 and ffi.strcmp(name, "version") == 0) return ffi.g_variant_new_uint32(2);
@@ -181,6 +193,7 @@ pub const vtable: ffi.GDBusInterfaceVTable = ffi.GDBusInterfaceVTable{
 pub fn cancel_all(p: [*c]Portal) callconv(.c) void {
     portal_print_clear(p);
     portal_inhibit_clear(p);
+    portal_input_capture.cancelAll();
     while (ffi.g_hash_table_size(p.*.requests) != 0) {
         var iter: ffi.GHashTableIter = undefined;
         var r: ffi.gpointer = undefined;
@@ -252,7 +265,7 @@ pub fn run(argc: c_int, argv: [*c][*c]u8) callconv(.c) c_int {
     ffi.g_dbus_connection_set_exit_on_close(p.bus, 0);
     _ = ffi.g_signal_connect_data(@ptrCast(@alignCast(p.bus)), "closed", @as(ffi.GCallback, @ptrCast(@alignCast(@constCast(&disconnected)))), @ptrCast(@alignCast(&p)), null, 0);
     request_node = ffi.g_dbus_node_info_new_for_xml(@ptrCast(@alignCast(&xml_Request)), null);
-    const xmls: [12][*c]const u8 = [12][*c]const u8{
+    const xmls: [13][*c]const u8 = [13][*c]const u8{
         @ptrCast(@alignCast(&xml_FileChooser)),
         @ptrCast(@alignCast(&xml_AppChooser)),
         @ptrCast(@alignCast(&xml_Access)),
@@ -265,6 +278,7 @@ pub fn run(argc: c_int, argv: [*c][*c]u8) callconv(.c) c_int {
         @ptrCast(@alignCast(&xml_Print)),
         @ptrCast(@alignCast(&xml_Inhibit)),
         @ptrCast(@alignCast(&xml_Background)),
+        @ptrCast(@alignCast(&xml_InputCapture)),
     };
     var ids = @as([xmls.len]ffi.guint, @splat(0));
     portal_print_init(&p);
@@ -272,6 +286,7 @@ pub fn run(argc: c_int, argv: [*c][*c]u8) callconv(.c) c_int {
     portal_background_init(&p);
     portal_settings_init(&p);
     portal_notifications_init(&p);
+    portal_input_capture.init(&p);
     pearl_portal_appearance_start();
     {
         var i: ffi.guint = 0;
@@ -312,6 +327,7 @@ pub fn run(argc: c_int, argv: [*c][*c]u8) callconv(.c) c_int {
     }
     ffi.g_bus_unwatch_name(p.owner_watch);
     pearl_portal_appearance_stop();
+    portal_input_capture.stop();
     portal_settings_stop(&p);
     portal_print_stop(&p);
     portal_inhibit_stop(&p);

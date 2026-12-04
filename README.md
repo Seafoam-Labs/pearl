@@ -49,6 +49,7 @@ acceptance remains pending. Clipboard history, SDR output/region capture, floati
 - [Experimental WebAssembly plugins](docs/PLUGINS.md): C, Zig and Rust components, native widgets and companion overlays, with controls in the main Settings app. [Implementation roadmap](docs/WASM_PLUGIN_IMPLEMENTATION_PLAN.md).
 - [Plugin development guide](docs/PLUGIN_DEVELOPMENT.md): build your first clickable widget, install and test it, then add settings, timers or an animated companion.
 - [Live plugin input activity plan](docs/PLUGIN_INPUT_ACTIVITY_IMPLEMENTATION_PLAN.md): implemented Aqueous integration for typing reactions, with permission and authentication controls; physical hardware acceptance remains open.
+- [InputCapture portal plan](docs/INPUT_CAPTURE_IMPLEMENTATION_PLAN.md): `org.freedesktop.portal.InputCapture` support for issue #198; libei pointer/keyboard capture with an Aqueous capture engine and Pearl portal backend. Implemented and privately accepted; shell UX and physical hardware acceptance remain open.
 - [Live plugin discovery plan](docs/PLUGIN_LIVE_RELOAD_IMPLEMENTATION_PLAN.md): install, update and remove plugins without restarting Pearl, with automatic discovery and package approval.
 - [Settings-flyout navigation plan](docs/SETTINGS_NAVIGATION_PLAN.md): proposed direct bar shortcuts and separate compact settings pages.
 - [Workspace window switcher plan](docs/WINDOW_SWITCHER_IMPLEMENTATION_PLAN.md): cycle through the current workspace with a sliding window stack; includes an interactive mockup and required Aqueous integration.

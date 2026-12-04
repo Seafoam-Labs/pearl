@@ -10,7 +10,7 @@ parser=configparser.ConfigParser();parser.optionxform=str
 parser.read(ROOT/'packaging/portal/pearl.portal')
 interfaces=set(parser['portal']['Interfaces'].strip(';').split(';'))
 implemented=set(subprocess.check_output([ROOT/'zig-out/bin/xdg-desktop-portal-pearl','--interfaces'],text=True).splitlines())
-assert len(interfaces)==11 and interfaces==implemented
+assert len(interfaces)==13 and interfaces==implemented
 routes=configparser.ConfigParser();routes.optionxform=str
 routes.read(ROOT/'packaging/portal/pearl-portals.conf');routing=routes['preferred']
 assert routing['default']=='pearl'
@@ -24,7 +24,7 @@ with tempfile.TemporaryDirectory(prefix='pearl-portal-package-') as tmp:
         assert (stage/path).is_file(),path
     assert not (stage/'usr/lib/systemd/user/graphical-session.target.wants').exists()
 subprocess.run(['python3',ROOT/'tests/portal/generate_contracts.py','--check'],check=True)
-print('PASS eleven implemented routes, Aqueous capture routing, staged activation and pinned contract generation')
+print('PASS thirteen implemented routes, Aqueous capture routing, staged activation and pinned contract generation')
 # Co-installable identities share no package-owned paths. Build the Git candidate
 # with --prefix zig-out/portal-git before this acceptance check.
 git_binaries=ROOT/'zig-out/portal-git/bin'

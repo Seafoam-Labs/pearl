@@ -936,6 +936,401 @@
       ]
     },
     {
+      "name": "org.freedesktop.impl.portal.InputCapture",
+      "xml": "org.freedesktop.impl.portal.InputCapture.xml",
+      "sha256": "9e4cdf06dbcc6f1d6c982b808921169c21d18e477ea244d30242f390a6ee2ac0",
+      "baseline": true,
+      "members": [
+        {
+          "kind": "method",
+          "name": "CreateSession",
+          "args": [
+            {
+              "type": "o",
+              "name": "handle",
+              "direction": "in"
+            },
+            {
+              "type": "o",
+              "name": "session_handle",
+              "direction": "in"
+            },
+            {
+              "type": "s",
+              "name": "app_id",
+              "direction": "in"
+            },
+            {
+              "type": "s",
+              "name": "parent_window",
+              "direction": "in"
+            },
+            {
+              "type": "a{sv}",
+              "name": "options",
+              "direction": "in"
+            },
+            {
+              "type": "u",
+              "name": "response",
+              "direction": "out"
+            },
+            {
+              "type": "a{sv}",
+              "name": "results",
+              "direction": "out"
+            }
+          ]
+        },
+        {
+          "kind": "method",
+          "name": "CreateSession2",
+          "args": [
+            {
+              "type": "o",
+              "name": "session_handle",
+              "direction": "in"
+            },
+            {
+              "type": "s",
+              "name": "app_id",
+              "direction": "in"
+            },
+            {
+              "type": "a{sv}",
+              "name": "options",
+              "direction": "in"
+            },
+            {
+              "type": "a{sv}",
+              "name": "results",
+              "direction": "out"
+            }
+          ]
+        },
+        {
+          "kind": "method",
+          "name": "Start",
+          "args": [
+            {
+              "type": "o",
+              "name": "handle",
+              "direction": "in"
+            },
+            {
+              "type": "o",
+              "name": "session_handle",
+              "direction": "in"
+            },
+            {
+              "type": "s",
+              "name": "app_id",
+              "direction": "in"
+            },
+            {
+              "type": "s",
+              "name": "parent_window",
+              "direction": "in"
+            },
+            {
+              "type": "a{sv}",
+              "name": "options",
+              "direction": "in"
+            },
+            {
+              "type": "u",
+              "name": "response",
+              "direction": "out"
+            },
+            {
+              "type": "a{sv}",
+              "name": "results",
+              "direction": "out"
+            }
+          ]
+        },
+        {
+          "kind": "method",
+          "name": "GetZones",
+          "args": [
+            {
+              "type": "o",
+              "name": "handle",
+              "direction": "in"
+            },
+            {
+              "type": "o",
+              "name": "session_handle",
+              "direction": "in"
+            },
+            {
+              "type": "s",
+              "name": "app_id",
+              "direction": "in"
+            },
+            {
+              "type": "a{sv}",
+              "name": "options",
+              "direction": "in"
+            },
+            {
+              "type": "u",
+              "name": "response",
+              "direction": "out"
+            },
+            {
+              "type": "a{sv}",
+              "name": "results",
+              "direction": "out"
+            }
+          ]
+        },
+        {
+          "kind": "method",
+          "name": "SetPointerBarriers",
+          "args": [
+            {
+              "type": "o",
+              "name": "handle",
+              "direction": "in"
+            },
+            {
+              "type": "o",
+              "name": "session_handle",
+              "direction": "in"
+            },
+            {
+              "type": "s",
+              "name": "app_id",
+              "direction": "in"
+            },
+            {
+              "type": "a{sv}",
+              "name": "options",
+              "direction": "in"
+            },
+            {
+              "type": "aa{sv}",
+              "name": "barriers",
+              "direction": "in"
+            },
+            {
+              "type": "u",
+              "name": "zone_set",
+              "direction": "in"
+            },
+            {
+              "type": "u",
+              "name": "response",
+              "direction": "out"
+            },
+            {
+              "type": "a{sv}",
+              "name": "results",
+              "direction": "out"
+            }
+          ]
+        },
+        {
+          "kind": "method",
+          "name": "Enable",
+          "args": [
+            {
+              "type": "o",
+              "name": "session_handle",
+              "direction": "in"
+            },
+            {
+              "type": "s",
+              "name": "app_id",
+              "direction": "in"
+            },
+            {
+              "type": "a{sv}",
+              "name": "options",
+              "direction": "in"
+            },
+            {
+              "type": "u",
+              "name": "response",
+              "direction": "out"
+            },
+            {
+              "type": "a{sv}",
+              "name": "results",
+              "direction": "out"
+            }
+          ]
+        },
+        {
+          "kind": "method",
+          "name": "Disable",
+          "args": [
+            {
+              "type": "o",
+              "name": "session_handle",
+              "direction": "in"
+            },
+            {
+              "type": "s",
+              "name": "app_id",
+              "direction": "in"
+            },
+            {
+              "type": "a{sv}",
+              "name": "options",
+              "direction": "in"
+            },
+            {
+              "type": "u",
+              "name": "response",
+              "direction": "out"
+            },
+            {
+              "type": "a{sv}",
+              "name": "results",
+              "direction": "out"
+            }
+          ]
+        },
+        {
+          "kind": "method",
+          "name": "Release",
+          "args": [
+            {
+              "type": "o",
+              "name": "session_handle",
+              "direction": "in"
+            },
+            {
+              "type": "s",
+              "name": "app_id",
+              "direction": "in"
+            },
+            {
+              "type": "a{sv}",
+              "name": "options",
+              "direction": "in"
+            },
+            {
+              "type": "u",
+              "name": "response",
+              "direction": "out"
+            },
+            {
+              "type": "a{sv}",
+              "name": "results",
+              "direction": "out"
+            }
+          ]
+        },
+        {
+          "kind": "method",
+          "name": "ConnectToEIS",
+          "args": [
+            {
+              "type": "o",
+              "name": "session_handle",
+              "direction": "in"
+            },
+            {
+              "type": "s",
+              "name": "app_id",
+              "direction": "in"
+            },
+            {
+              "type": "a{sv}",
+              "name": "options",
+              "direction": "in"
+            },
+            {
+              "type": "h",
+              "name": "fd",
+              "direction": "out"
+            }
+          ]
+        },
+        {
+          "kind": "signal",
+          "name": "Disabled",
+          "args": [
+            {
+              "type": "o",
+              "name": "session_handle",
+              "direction": "out"
+            },
+            {
+              "type": "a{sv}",
+              "name": "options",
+              "direction": "out"
+            }
+          ]
+        },
+        {
+          "kind": "signal",
+          "name": "Activated",
+          "args": [
+            {
+              "type": "o",
+              "name": "session_handle",
+              "direction": "out"
+            },
+            {
+              "type": "a{sv}",
+              "name": "options",
+              "direction": "out"
+            }
+          ]
+        },
+        {
+          "kind": "signal",
+          "name": "Deactivated",
+          "args": [
+            {
+              "type": "o",
+              "name": "session_handle",
+              "direction": "out"
+            },
+            {
+              "type": "a{sv}",
+              "name": "options",
+              "direction": "out"
+            }
+          ]
+        },
+        {
+          "kind": "signal",
+          "name": "ZonesChanged",
+          "args": [
+            {
+              "type": "o",
+              "name": "session_handle",
+              "direction": "out"
+            },
+            {
+              "type": "a{sv}",
+              "name": "options",
+              "direction": "out"
+            }
+          ]
+        },
+        {
+          "kind": "property",
+          "name": "SupportedCapabilities",
+          "type": "u",
+          "access": "read",
+          "args": []
+        },
+        {
+          "kind": "property",
+          "name": "version",
+          "type": "u",
+          "access": "read",
+          "args": []
+        }
+      ]
+    },
+    {
       "name": "org.freedesktop.impl.portal.Request",
       "xml": "org.freedesktop.impl.portal.Request.xml",
       "sha256": "2b14d9374835d10ea0add907cff7115dfc3850302fbd7a0128347615015d28da",
