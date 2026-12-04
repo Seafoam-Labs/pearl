@@ -19,7 +19,7 @@ msgstr ""
 msgid " · Activation unavailable"
 msgstr ""
 
-#: src/desktop/services.zig:115
+#: src/desktop/services.zig:145
 msgid " · Applying…"
 msgstr ""
 
@@ -43,7 +43,7 @@ msgstr ""
 msgid "#RRGGBB"
 msgstr ""
 
-#: src/settings/sound_view.zig:191
+#: src/settings/sound_view.zig:194
 msgid "%"
 msgstr ""
 
@@ -602,11 +602,11 @@ msgstr ""
 msgid "Application themes"
 msgstr ""
 
-#: src/desktop/bar.zig:451 src/settings/autostart_view.zig:54 src/settings/sound_view.zig:286
+#: src/desktop/bar.zig:451 src/settings/autostart_view.zig:54 src/settings/sound_view.zig:299
 msgid "Applications"
 msgstr ""
 
-#: src/settings/sound_view.zig:294
+#: src/settings/sound_view.zig:307
 msgid "Applications appear here when they play or record audio."
 msgstr ""
 
@@ -674,7 +674,7 @@ msgstr ""
 msgid "Applying power mode…"
 msgstr ""
 
-#: src/desktop/services.zig:257
+#: src/desktop/services.zig:296
 msgid "Applying power profile…"
 msgstr ""
 
@@ -763,7 +763,7 @@ msgstr ""
 msgid "Attach bar to screen edge"
 msgstr ""
 
-#: src/desktop/bar.zig:705 src/desktop/services.zig:115
+#: src/desktop/bar.zig:705 src/desktop/services.zig:145
 msgid "Audio unavailable"
 msgstr ""
 
@@ -889,7 +889,7 @@ msgstr ""
 msgid "Balance performance, battery life, sleep and locking."
 msgstr ""
 
-#: src/desktop/services.zig:205 src/settings/power_view.zig:155
+#: src/desktop/services.zig:244 src/settings/power_view.zig:155
 msgid "Balanced"
 msgstr ""
 
@@ -1179,7 +1179,7 @@ msgstr ""
 msgid "Calculation · Enter to copy · = to continue"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:893 src/desktop/aqueous_settings.zig:962 src/desktop/clipboard_capture.zig:146 src/desktop/connectivity.zig:130 src/desktop/services.zig:320 src/desktop/services.zig:335 src/desktop/wallpaper_crop.zig:243 src/services/polkit.zig:315 src/settings/assistant_tools_view.zig:250 src/settings/autostart_view.zig:271 src/settings/bar_view.zig:1144 src/settings/live_view.zig:445 src/settings/notification_filters_view.zig:434 src/settings/scheduler_view.zig:388 src/settings/scheduler_view.zig:441 src/settings/semantic_view.zig:284
+#: src/desktop/aqueous_settings.zig:893 src/desktop/aqueous_settings.zig:962 src/desktop/clipboard_capture.zig:146 src/desktop/connectivity.zig:130 src/desktop/services.zig:359 src/desktop/services.zig:374 src/desktop/wallpaper_crop.zig:243 src/services/polkit.zig:315 src/settings/assistant_tools_view.zig:250 src/settings/autostart_view.zig:271 src/settings/bar_view.zig:1144 src/settings/live_view.zig:445 src/settings/notification_filters_view.zig:434 src/settings/scheduler_view.zig:388 src/settings/scheduler_view.zig:441 src/settings/semantic_view.zig:284
 msgid "Cancel"
 msgstr ""
 
@@ -1305,10 +1305,6 @@ msgstr ""
 msgid "Centered"
 msgstr ""
 
-#: src/settings/sound_view.zig:214
-msgid "Change device"
-msgstr ""
-
 #: src/settings/preferences_view.zig:268
 msgid "Change every (seconds)"
 msgstr ""
@@ -1346,7 +1342,7 @@ msgstr ""
 msgid "Charge is running low."
 msgstr ""
 
-#: src/desktop/services.zig:245 src/settings/power_view.zig:304
+#: src/desktop/services.zig:284 src/settings/power_view.zig:304
 msgid "Charge unavailable"
 msgstr ""
 
@@ -1746,11 +1742,11 @@ msgstr ""
 msgid "Confirm"
 msgstr ""
 
-#: src/desktop/services.zig:369
+#: src/desktop/services.zig:408
 msgid "Confirm power off"
 msgstr ""
 
-#: src/desktop/services.zig:370
+#: src/desktop/services.zig:409
 msgid "Confirm restart"
 msgstr ""
 
@@ -1762,7 +1758,7 @@ msgstr ""
 msgid "Connect"
 msgstr ""
 
-#: src/settings/sound_view.zig:270
+#: src/settings/sound_view.zig:283
 msgid "Connect a microphone to record sound."
 msgstr ""
 
@@ -1782,7 +1778,7 @@ msgstr ""
 msgid "Connect securely"
 msgstr ""
 
-#: src/settings/sound_view.zig:270
+#: src/settings/sound_view.zig:283
 msgid "Connect speakers or headphones to play sound."
 msgstr ""
 
@@ -3452,7 +3448,7 @@ msgctxt "aqueous.layout.gaps_inner.label"
 msgid "Inner gaps"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:159 src/desktop/services.zig:115 src/desktop/services.zig:120 src/settings/search_index.zig:38 src/settings/sound_view.zig:260 src/settings/window.zig:544
+#: src/config/aqueous_presentation.zig:159 src/desktop/services.zig:145 src/settings/search_index.zig:38 src/settings/sound_view.zig:273 src/settings/window.zig:544
 msgid "Input"
 msgstr ""
 
@@ -4315,7 +4311,7 @@ msgstr ""
 msgid "Move to Trash"
 msgstr ""
 
-#: src/desktop/services.zig:93 src/settings/sound_view.zig:225
+#: src/desktop/services.zig:99 src/settings/sound_view.zig:233
 msgid "Move to default"
 msgstr ""
 
@@ -4336,7 +4332,7 @@ msgctxt "aqueous.input.focus_crosses_workspaces.description"
 msgid "Moving focus left or right past the last window continues into the previous or next workspace, wrapping between the last workspace and workspace 1."
 msgstr ""
 
-#: src/desktop/services.zig:84 src/desktop/services.zig:129 src/settings/sound_view.zig:176
+#: src/desktop/services.zig:104 src/desktop/services.zig:161 src/settings/sound_view.zig:176
 msgid "Mute"
 msgstr ""
 
@@ -4483,11 +4479,11 @@ msgstr ""
 msgid "No Wi-Fi adapter found"
 msgstr ""
 
-#: src/desktop/services.zig:115
+#: src/desktop/services.zig:145
 msgid "No audio devices"
 msgstr ""
 
-#: src/desktop/services.zig:241
+#: src/desktop/services.zig:280
 msgid "No battery reported"
 msgstr ""
 
@@ -4499,11 +4495,11 @@ msgstr ""
 msgid "No connected displays. Refresh after reconnecting to Aqueous."
 msgstr ""
 
-#: src/settings/sound_view.zig:269
+#: src/settings/sound_view.zig:282
 msgid "No default input device"
 msgstr ""
 
-#: src/settings/sound_view.zig:269
+#: src/settings/sound_view.zig:282
 msgid "No default output device"
 msgstr ""
 
@@ -4931,7 +4927,7 @@ msgctxt "aqueous.layout.gaps_outer.label"
 msgid "Outer gaps"
 msgstr ""
 
-#: src/desktop/services.zig:115 src/desktop/services.zig:120 src/settings/sound_view.zig:260
+#: src/desktop/services.zig:145 src/settings/sound_view.zig:273
 msgid "Output"
 msgstr ""
 
@@ -4945,10 +4941,6 @@ msgstr ""
 
 #: src/ui/surfaces/osd.zig:67 src/ui/surfaces/osd.zig:78 src/ui/surfaces/osd.zig:94
 msgid "Output volume"
-msgstr ""
-
-#: src/desktop/services.zig:43 src/desktop/services.zig:44
-msgid "Output, input and applications"
 msgstr ""
 
 #: src/desktop/launcher.zig:508
@@ -5208,7 +5200,7 @@ msgstr ""
 msgid "People & Body"
 msgstr ""
 
-#: src/desktop/services.zig:205 src/settings/power_view.zig:155
+#: src/desktop/services.zig:244 src/settings/power_view.zig:155
 msgid "Performance"
 msgstr ""
 
@@ -5297,10 +5289,6 @@ msgstr ""
 
 #: src/desktop/media.zig:70 src/desktop/media.zig:143
 msgid "Play"
-msgstr ""
-
-#: src/desktop/services.zig:120
-msgid "Playback"
 msgstr ""
 
 #: src/desktop/media.zig:47
@@ -5411,11 +5399,11 @@ msgstr ""
 msgid "Power off"
 msgstr ""
 
-#: src/desktop/services.zig:366
+#: src/desktop/services.zig:405
 msgid "Power off after confirmation"
 msgstr ""
 
-#: src/desktop/services.zig:366
+#: src/desktop/services.zig:405
 msgid "Power off is unavailable or requires permission"
 msgstr ""
 
@@ -5423,19 +5411,19 @@ msgstr ""
 msgid "Power off this computer? Unsaved work in open apps may be lost."
 msgstr ""
 
-#: src/desktop/services.zig:309 src/desktop/services.zig:334 src/desktop/services.zig:369 src/settings/live_view.zig:403
+#: src/desktop/services.zig:348 src/desktop/services.zig:373 src/desktop/services.zig:408 src/settings/live_view.zig:403
 msgid "Power off…"
 msgstr ""
 
-#: src/desktop/services.zig:251
+#: src/desktop/services.zig:290
 msgid "Power profile"
 msgstr ""
 
-#: src/desktop/services.zig:251
+#: src/desktop/services.zig:290
 msgid "Power profiles unavailable"
 msgstr ""
 
-#: src/desktop/services.zig:205 src/settings/power_view.zig:155
+#: src/desktop/services.zig:244 src/settings/power_view.zig:155
 msgid "Power saver"
 msgstr ""
 
@@ -5674,10 +5662,6 @@ msgstr ""
 msgid "Record shortcut"
 msgstr ""
 
-#: src/desktop/services.zig:120
-msgid "Recording"
-msgstr ""
-
 #: src/desktop/aqueous_layout.zig:312
 msgid "Recording waits for Aqueous to inhibit shortcuts. Escape cancels."
 msgstr ""
@@ -5900,11 +5884,11 @@ msgstr ""
 msgid "Restart"
 msgstr ""
 
-#: src/desktop/services.zig:367
+#: src/desktop/services.zig:406
 msgid "Restart after confirmation"
 msgstr ""
 
-#: src/desktop/services.zig:367
+#: src/desktop/services.zig:406
 msgid "Restart is unavailable or requires permission"
 msgstr ""
 
@@ -5912,7 +5896,7 @@ msgstr ""
 msgid "Restart this computer? Unsaved work in open apps may be lost."
 msgstr ""
 
-#: src/desktop/services.zig:310 src/desktop/services.zig:333 src/desktop/services.zig:370 src/settings/live_view.zig:401
+#: src/desktop/services.zig:349 src/desktop/services.zig:372 src/desktop/services.zig:409 src/settings/live_view.zig:401
 msgid "Restart…"
 msgstr ""
 
@@ -6514,10 +6498,6 @@ msgstr ""
 
 #: src/desktop/aqueous_display_setup.zig:169 src/desktop/aqueous_display_setup.zig:474
 msgid "Set as primary"
-msgstr ""
-
-#: src/desktop/services.zig:93
-msgid "Set default"
 msgstr ""
 
 #: src/desktop/aqueous_display_editor.zig:76
@@ -8095,7 +8075,7 @@ msgstr ""
 msgid "Turns sched_ext schedulers off: the kernel's built-in scheduler runs."
 msgstr ""
 
-#: src/settings/sound_view.zig:320
+#: src/settings/sound_view.zig:333
 msgid "Unable to display sound controls."
 msgstr ""
 
@@ -8124,7 +8104,7 @@ msgstr ""
 msgid "Unload after idle seconds"
 msgstr ""
 
-#: src/desktop/services.zig:129
+#: src/desktop/services.zig:161
 msgid "Unmute"
 msgstr ""
 
@@ -8206,7 +8186,7 @@ msgstr ""
 msgid "Use built-in theme"
 msgstr ""
 
-#: src/settings/sound_view.zig:211
+#: src/settings/sound_view.zig:214
 msgid "Use by default"
 msgstr ""
 
@@ -8270,6 +8250,10 @@ msgstr ""
 
 #: src/settings/themes_view.zig:312
 msgid "Use theme"
+msgstr ""
+
+#: src/desktop/services.zig:99
+msgid "Use this device"
 msgstr ""
 
 #: src/desktop/launcher_picker.zig:50
@@ -8398,7 +8382,7 @@ msgstr ""
 msgid "Waiting for the network service to reconnect."
 msgstr ""
 
-#: src/desktop/services.zig:257 src/desktop/services.zig:375
+#: src/desktop/services.zig:296 src/desktop/services.zig:414
 msgid "Waiting for the power service…"
 msgstr ""
 
@@ -10135,10 +10119,6 @@ msgstr ""
 
 #: src/settings/appearance_preview.zig:100
 msgid "• • •"
-msgstr ""
-
-#: src/settings/sound_view.zig:143
-msgid "•••"
 msgstr ""
 
 #: src/desktop/bar.zig:760 src/desktop/bar.zig:789

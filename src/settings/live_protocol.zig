@@ -33,6 +33,7 @@ pub const SoundDevice = struct {
     writable: bool,
     is_default: bool,
     target: u32,
+    monitor: bool = false,
 };
 pub const Sound = struct {
     generation: []const u8,

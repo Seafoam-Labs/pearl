@@ -13,14 +13,17 @@ const log = std.log.scoped(.desktop);
 const a = std.heap.c_allocator;
 const focus_state = @import("focus_state.zig");
 const Connection = struct { object: *object.Object, id: c_ulong };
-const Row = struct { view: *Sound, key: Audio.Key, title: *gtk.Label, scale: *gtk.Scale, mute: *gtk.Button, route: *gtk.Button, muted: bool = false };
+const Row = struct { view: *Sound, key: Audio.Key, title: *gtk.Label, scale: *gtk.Scale, mute: *gtk.Button, route: *gtk.Button, value: *gtk.Label, box: *gtk.Box, muted: bool = false };
 pub const Sound = struct {
     audio: *Audio.Audio,
     devices: *gtk.Box,
     audio_status: *gtk.Label,
     state_icon: *gtk.Image,
+    state_row: *gtk.Box = undefined,
     rows: [128]Row = undefined,
     count: usize = 0,
+    /// Default input at the last rebuild; monitor rows and headings follow it.
+    default_source: ?u32 = null,
     updating: bool = false,
     connections: std.ArrayList(Connection) = .empty,
     row_connections: std.ArrayList(Connection) = .empty,
@@ -40,13 +43,8 @@ pub const Sound = struct {
         state_row.append(self.audio_status.as(gtk.Widget));
         sound.append(state_row.as(gtk.Widget));
         self.devices = w.column(12);
-        const expander = gtk.Expander.new(@import("i18n").dtr("pearl", "Output, input and applications"));
-        const expander_label = w.label(@import("i18n").dtr("pearl", "Output, input and applications"), "pearl-section-title");
-        expander.setLabelWidget(expander_label.as(gtk.Widget));
-        focus_state.tag(expander.as(gtk.Widget), "audio-expander", .{});
-        expander.setChild(self.devices.as(gtk.Widget));
-        expander.setExpanded(1);
-        sound.append(expander.as(gtk.Widget));
+        self.state_row = state_row;
+        sound.append(self.devices.as(gtk.Widget));
         self.update();
         return self;
     }
@@ -69,36 +67,64 @@ pub const Sound = struct {
         disconnect(&self.row_connections);
         while (self.devices.as(gtk.Widget).getFirstChild()) |child| self.devices.remove(child);
         self.count = self.audio.count;
-        for (self.audio.devices[0..self.count], 0..) |d, i| {
-            const row = &self.rows[i];
-            const box = w.column(6);
-            box.as(gtk.Widget).addCssClass("pearl-row-card");
-            self.devices.append(box.as(gtk.Widget));
-            const head = w.row(10);
-            box.append(head.as(gtk.Widget));
-            head.append(w.icon(if (d.key.kind == .source or d.key.kind == .recording) "pearl-microphone-symbolic" else "pearl-audio-volume-high-symbolic").as(gtk.Widget));
-            const title = w.label(d.label.z(), null);
-            title.setEllipsize(.end);
-            title.setXalign(0);
-            head.append(title.as(gtk.Widget));
-            const mute = w.iconButton("pearl-audio-volume-high-symbolic", @import("i18n").dtr("pearl", "Mute"));
-            head.append(mute.as(gtk.Widget));
-            const controls = w.row(8);
-            box.append(controls.as(gtk.Widget));
-            const scale = gtk.Scale.newWithRange(.horizontal, 0, 100, 1);
-            scale.setDrawValue(0);
-            scale.setDigits(0);
-            scale.as(gtk.Widget).setHexpand(1);
-            controls.append(scale.as(gtk.Widget));
-            const route = w.wrappingButton(if (d.key.kind == .sink or d.key.kind == .source) @import("i18n").dtr("pearl", "Set default") else @import("i18n").dtr("pearl", "Move to default"));
-            route.as(gtk.Widget).addCssClass("pearl-pill");
-            controls.append(route.as(gtk.Widget));
-            for ([_]*gtk.Widget{ scale.as(gtk.Widget), mute.as(gtk.Widget), route.as(gtk.Widget) }, 0..) |widget, control| focus_state.tag(widget, "audio:{d}:{s}:{d}:{d}", .{ d.key.generation, @tagName(d.key.kind), d.key.index, control });
-            row.* = .{ .view = self, .key = d.key, .title = title, .scale = scale, .mute = mute, .route = route };
-            self.remember(scale.as(object.Object), gtk.Range.signals.value_changed.connect(scale.as(gtk.Range), *Row, volumeChanged, row, .{}), true);
-            self.remember(mute.as(object.Object), gtk.Button.signals.clicked.connect(mute, *Row, muteClicked, row, .{}), true);
-            self.remember(route.as(object.Object), gtk.Button.signals.clicked.connect(route, *Row, routeClicked, row, .{}), true);
+        const groups = [_]struct { kinds: [2]Audio.Kind, title: [:0]const u8 }{
+            .{ .kinds = .{ .sink, .sink }, .title = "Output" },
+            .{ .kinds = .{ .source, .source }, .title = "Input" },
+            .{ .kinds = .{ .playback, .recording }, .title = "Applications" },
+        };
+        for (groups) |group| {
+            var heading: ?*gtk.Label = null;
+            for (self.audio.devices[0..self.count], 0..) |d, i| {
+                if (d.key.kind != group.kinds[0] and d.key.kind != group.kinds[1]) continue;
+                const row = &self.rows[i];
+                const box = w.column(6);
+                box.as(gtk.Widget).addCssClass("pearl-row-card");
+                if (heading == null) {
+                    heading = w.label(@import("i18n").dtr("pearl", group.title), "pearl-section-title");
+                    heading.?.setXalign(0);
+                    heading.?.as(gtk.Widget).setVisible(0);
+                    self.devices.append(heading.?.as(gtk.Widget));
+                }
+                if (self.shown(d)) heading.?.as(gtk.Widget).setVisible(1);
+                self.devices.append(box.as(gtk.Widget));
+                const head = w.row(10);
+                box.append(head.as(gtk.Widget));
+                const app = d.key.kind == .playback or d.key.kind == .recording;
+                head.append(w.icon(if (d.key.kind == .recording or d.key.kind == .source) "pearl-microphone-symbolic" else if (app) "pearl-media-playback-start-symbolic" else "pearl-audio-volume-high-symbolic").as(gtk.Widget));
+                const title = w.label(d.label.z(), null);
+                title.setEllipsize(.end);
+                title.setXalign(0);
+                title.as(gtk.Widget).setHexpand(1);
+                head.append(title.as(gtk.Widget));
+                const route = w.iconButton("pearl-emblem-ok-symbolic", if (app) @import("i18n").dtr("pearl", "Move to default") else @import("i18n").dtr("pearl", "Use this device"));
+                route.as(gtk.Widget).addCssClass("pearl-audio-route");
+                head.append(route.as(gtk.Widget));
+                const controls = w.row(8);
+                box.append(controls.as(gtk.Widget));
+                const mute = w.iconButton("pearl-audio-volume-high-symbolic", @import("i18n").dtr("pearl", "Mute"));
+                controls.append(mute.as(gtk.Widget));
+                const scale = gtk.Scale.newWithRange(.horizontal, 0, 100, 1);
+                scale.setDrawValue(0);
+                scale.setDigits(0);
+                scale.as(gtk.Widget).setHexpand(1);
+                controls.append(scale.as(gtk.Widget));
+                const value = w.label("", "pearl-secondary");
+                value.setWidthChars(4);
+                value.setXalign(1);
+                controls.append(value.as(gtk.Widget));
+                for ([_]*gtk.Widget{ scale.as(gtk.Widget), mute.as(gtk.Widget), route.as(gtk.Widget) }, 0..) |widget, control| focus_state.tag(widget, "audio:{d}:{s}:{d}:{d}", .{ d.key.generation, @tagName(d.key.kind), d.key.index, control });
+                row.* = .{ .view = self, .key = d.key, .title = title, .scale = scale, .mute = mute, .route = route, .value = value, .box = box, .muted = !d.mute };
+                self.remember(scale.as(object.Object), gtk.Range.signals.value_changed.connect(scale.as(gtk.Range), *Row, volumeChanged, row, .{}), true);
+                self.remember(mute.as(object.Object), gtk.Button.signals.clicked.connect(mute, *Row, muteClicked, row, .{}), true);
+                self.remember(route.as(object.Object), gtk.Button.signals.clicked.connect(route, *Row, routeClicked, row, .{}), true);
+            }
         }
+    }
+    /// Monitor sources only echo an output; one stays listed while it is the default input.
+    fn shown(self: *Sound, d: Audio.Device) bool {
+        if (d.key.kind != .source or !std.mem.endsWith(u8, d.name.slice(), ".monitor")) return true;
+        const input = self.audio.default(.source) orelse return false;
+        return input.key.index == d.key.index;
     }
     pub fn update(self: *Sound) void {
         self.updating = true;
@@ -110,29 +136,42 @@ pub const Sound = struct {
                 break;
             }
         };
-        if (different) self.rebuild();
+        const source = if (self.audio.default(.source)) |d| d.key.index else null;
+        if (different or source != self.default_source) {
+            self.default_source = source;
+            self.rebuild();
+        }
         var buffer: [1024]u8 = undefined;
         const sound_text = if (!self.audio.ready) @import("i18n").dtr("pearl", "Audio unavailable") else if (self.audio.count == 0) @import("i18n").dtr("pearl", "No audio devices") else std.mem.printSentinel(&buffer, "{s}: {s}\n{s}: {s}{s}", .{ @import("i18n").dtr("pearl", "Output"), if (self.audio.default(.sink)) |d| d.label.slice() else "—", @import("i18n").dtr("pearl", "Input"), if (self.audio.default(.source)) |d| d.label.slice() else "—", if (self.audio.active != null or self.audio.queue.len > 0 or self.audio.feedback != null) @import("i18n").dtr("pearl", " · Applying…") else "" }, 0) catch "Audio";
         self.audio_status.setText(sound_text);
         if (self.audio.err) |message| self.audio_status.setText(std.mem.printSentinel(&buffer, "{s}", .{message}, 0) catch "Audio unavailable");
+        const pending = self.audio.active != null or self.audio.queue.len > 0 or self.audio.feedback != null;
+        self.state_row.as(gtk.Widget).setVisible(@intFromBool(self.audio.err != null or !self.audio.ready or self.audio.count == 0));
         self.state_icon.setFromIconName(if (self.audio.err != null or !self.audio.ready) "pearl-dialog-warning-symbolic" else "pearl-emblem-ok-symbolic");
         for (self.rows[0..self.count], self.audio.devices[0..self.count]) |*row, d| {
-            const kind = if (d.key.kind == .sink) @import("i18n").dtr("pearl", "Output") else if (d.key.kind == .source) @import("i18n").dtr("pearl", "Input") else if (d.key.kind == .playback) @import("i18n").dtr("pearl", "Playback") else @import("i18n").dtr("pearl", "Recording");
-            row.title.setText(std.mem.printSentinel(&buffer, "{s} · {s}", .{ kind, d.label.slice() }, 0) catch d.label.z());
+            row.title.setText(d.label.z());
+            row.value.setText(std.mem.printSentinel(&buffer, "{d}%", .{d.volume}, 0) catch "");
             row.scale.as(gtk.Widget).setTooltipText(row.title.getText());
-            const pending = self.audio.active != null or self.audio.queue.len > 0 or self.audio.feedback != null;
             if (!pending) row.scale.as(gtk.Range).setValue(@floatFromInt(d.volume));
             row.scale.as(gtk.Widget).setSensitive(@intFromBool(d.writable));
             if (row.muted != d.mute) {
                 row.muted = d.mute;
-                row.mute.setChild(w.icon(if (d.mute) "pearl-audio-volume-muted-symbolic" else "pearl-audio-volume-high-symbolic").as(gtk.Widget));
+                const input = d.key.kind == .source or d.key.kind == .recording;
+                row.mute.setChild(w.icon(if (input) (if (d.mute) "pearl-microphone-muted-symbolic" else "pearl-microphone-symbolic") else if (d.mute) "pearl-audio-volume-muted-symbolic" else "pearl-audio-volume-high-symbolic").as(gtk.Widget));
                 const mute_name = if (d.mute) @import("i18n").dtr("pearl", "Unmute") else @import("i18n").dtr("pearl", "Mute");
                 row.mute.as(gtk.Widget).setTooltipText(mute_name);
                 w.name(row.mute.as(gtk.Widget), mute_name);
             }
             const device = if (d.key.kind == .sink or d.key.kind == .playback) self.audio.default(.sink) else self.audio.default(.source);
             const is_default = if (device) |target| target.key.index == d.key.index and target.key.kind == d.key.kind else false;
+            const app = d.key.kind == .playback or d.key.kind == .recording;
+            const on_default = if (device) |target| d.target == target.key.index else true;
             row.route.as(gtk.Widget).setSensitive(@intFromBool(!is_default and (d.key.kind == .sink or d.key.kind == .source or device != null)));
+            if (is_default) row.route.as(gtk.Widget).addCssClass("pearl-selected") else row.route.as(gtk.Widget).removeCssClass("pearl-selected");
+            row.route.as(gtk.Widget).setVisible(@intFromBool(!app or !on_default));
+            row.box.as(gtk.Widget).setVisible(@intFromBool(self.shown(d)));
+            // Other devices are pickers: choose one, then adjust it.
+            row.scale.as(gtk.Widget).getParent().?.setVisible(@intFromBool(app or is_default));
         }
     }
     fn volumeChanged(range: *gtk.Range, row: *Row) callconv(.c) void {

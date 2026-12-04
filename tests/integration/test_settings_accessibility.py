@@ -162,8 +162,8 @@ def main():
                 ctl(s, args.ctl, 'control-center', 'show', '--page', page); ready(page)
                 nodes = inspect(); trees[page] = nodes
                 assert any(n['name'] == TITLES[page] and n['role'] == 'heading' for n in nodes), nodes
-                forbidden = {'Workspace layout', 'Adapters, nearby and saved networks', 'Devices', 'Output, input and applications', 'Power and brightness'}
-                own = dict(overview='Workspace layout', network='Adapters, nearby and saved networks', bluetooth='Devices', sound='Output, input and applications', power='Power and brightness')[page]
+                forbidden = {'Workspace layout', 'Adapters, nearby and saved networks', 'Devices', 'Power and brightness'}
+                own = dict(overview='Workspace layout', network='Adapters, nearby and saved networks', bluetooth='Devices', sound=None, power='Power and brightness')[page]
                 assert not {n['name'] for n in nodes}.intersection(forbidden-{own}), (page, nodes)
                 choose_page(s, args.ctl, PAGES[(PAGES.index(page)+1)%len(PAGES)])
             (args.output/'page-accessibility.json').write_text(json.dumps(trees, indent=2)+'\n')
