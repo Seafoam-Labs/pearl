@@ -203,16 +203,23 @@ pub const View = struct {
             line.insert(heading.as(gtk.Widget), -1);
             const actions = w.actionFlow(3);
             // Cap the line at the row's controls: a flow box sizes for its full maximum.
-            actions.setMaxChildrenPerLine(@intCast(@max(1, @min(3, row.controls.len))));
+            var icons: usize = 0;
+            var shown: usize = 0;
+            for (row.controls) |spec| if (!spec.hidden) {
+                shown += 1;
+                if (spec.icon.len > 0) icons += 1;
+            };
+            actions.setMaxChildrenPerLine(@intCast(@max(1, @min(@as(usize, if (icons > 0) 6 else 3), shown))));
             actions.as(gtk.Widget).addCssClass("settings-live-actions");
             actions.as(gtk.Widget).setHalign(.end);
             actions.as(gtk.Widget).setValign(.center);
             for (row.controls) |spec| {
+                if (spec.hidden) continue;
                 const binding = arena.create(Binding) catch continue;
                 const label = w.readable(arena, spec.label);
                 const widget = switch (spec.kind) {
                     // Wrapping labels make the flow box reserve word-per-line heights.
-                    .button => gtk.Button.newWithLabel(label).as(gtk.Widget),
+                    .button => if (spec.icon.len > 0) w.iconButton(arena.dupeSentinel(u8, spec.icon, 0) catch continue, label).as(gtk.Widget) else gtk.Button.newWithLabel(label).as(gtk.Widget),
                     .number => gtk.SpinButton.newWithRange(spec.min, spec.max, if (std.mem.eql(u8, spec.field, "position")) 1000000 else 1).as(gtk.Widget),
                     .choice => blk: {
                         const names = arena.alloc(?[*:0]const u8, spec.choices.len + 1) catch continue;

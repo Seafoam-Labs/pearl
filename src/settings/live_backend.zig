@@ -494,7 +494,14 @@ pub const Live = struct {
         if (route == .overview) {
             for (&self.session.media.players) |*player| if (player.name.len > 0) {
                 var controls: std.ArrayList(ui.Control) = .empty;
-                for ([_][]const u8{ "select", "play_pause", "play", "pause", "stop", "next", "previous" }, [_][]const u8{ "Use this player", "Play / pause", "Play", "Pause", "Stop", "Next", "Previous" }) |action, label| try controls.append(alloc, try ui.button(alloc, action, label, .@"media.action", .{ .generation = p.num(player.generation), .action = action }, player.ready and !player.busy and (if (std.mem.eql(u8, action, "select")) true else player.control and (if (std.mem.eql(u8, action, "play")) player.play else if (std.mem.eql(u8, action, "pause")) player.pause else if (std.mem.eql(u8, action, "next")) player.next else if (std.mem.eql(u8, action, "previous")) player.previous else if (std.mem.eql(u8, action, "play_pause")) (if (std.mem.eql(u8, player.playback.slice(), "Playing")) player.pause else player.play) else true))));
+                // Kept for protocol clients; the toggle replaces them on screen.
+                const playing = std.mem.eql(u8, player.playback.slice(), "Playing");
+                for ([_][]const u8{ "select", "previous", "play_pause", "next", "stop", "play", "pause" }, [_][]const u8{ "Use this player", "Previous", if (playing) "Pause" else "Play", "Next", "Stop", "Play", "Pause" }, [_][]const u8{ "", "pearl-media-skip-backward-symbolic", if (playing) "pearl-media-playback-pause-symbolic" else "pearl-media-playback-start-symbolic", "pearl-media-skip-forward-symbolic", "pearl-media-playback-stop-symbolic", "", "" }) |action, label, icon| {
+                    var control = try ui.button(alloc, action, label, .@"media.action", .{ .generation = p.num(player.generation), .action = action }, player.ready and !player.busy and (if (std.mem.eql(u8, action, "select")) true else player.control and (if (std.mem.eql(u8, action, "play")) player.play else if (std.mem.eql(u8, action, "pause")) player.pause else if (std.mem.eql(u8, action, "next")) player.next else if (std.mem.eql(u8, action, "previous")) player.previous else if (std.mem.eql(u8, action, "play_pause")) (if (std.mem.eql(u8, player.playback.slice(), "Playing")) player.pause else player.play) else true)));
+                    control.icon = icon;
+                    control.hidden = std.mem.eql(u8, action, "play") or std.mem.eql(u8, action, "pause");
+                    try controls.append(alloc, control);
+                }
                 var seek = try ui.button(alloc, "seek", "Position (seconds)", .@"media.action", .{ .generation = p.num(player.generation), .action = "seek" }, player.seek and !player.busy);
                 seek.kind = .number;
                 seek.field = "position";

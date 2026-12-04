@@ -135,7 +135,7 @@ pub fn ViewFor(comptime ClientType: type) type {
             actions.as(gtk.Widget).setHalign(.end);
             actions.as(gtk.Widget).setValign(.center);
             footer_line.append(actions.as(gtk.Widget));
-            const refresh = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Refresh"));
+            const refresh = w.iconButton("pearl-view-refresh-symbolic", @import("i18n").dtr("pearl", "Refresh"));
             actions.insert(refresh.as(gtk.Widget), -1);
             const discard = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Discard draft"));
             actions.insert(discard.as(gtk.Widget), -1);

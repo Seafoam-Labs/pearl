@@ -14,6 +14,10 @@ pub const Control = struct {
     min: f64 = 0,
     max: f64 = 100,
     choices: []const Choice = &.{},
+    /// Symbolic icon shown in place of the label.
+    icon: []const u8 = "",
+    /// Kept for protocol clients but not shown.
+    hidden: bool = false,
 };
 pub const Choice = struct { label: []const u8, value: []const u8 };
 pub const Row = struct { id: []const u8, title: []const u8, detail: []const u8 = "", controls: []const Control = &.{} };

@@ -240,7 +240,7 @@ pub const View = struct {
                 text.as(gtk.Widget).setHexpand(1);
                 text.setEllipsize(.middle);
                 row.append(text.as(gtk.Widget));
-                const remove_button = w.wrappingButton(@import("i18n").dtr("pearl", "Remove"));
+                const remove_button = w.iconButton("pearl-user-trash-symbolic", @import("i18n").dtr("pearl", "Remove"));
                 const row_data = a.create(Row) catch continue;
                 row_data.* = .{ .view = self, .index = i };
                 self.rows.append(a, row_data) catch {
