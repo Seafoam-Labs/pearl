@@ -108,7 +108,8 @@ pub const View = struct {
     scheme: *gtk.DropDown,
     fit: *gtk.DropDown,
     density: *gtk.DropDown,
-    entries: [5]*gtk.Entry,
+    entries: [4]*gtk.Entry,
+    font: @import("installed_choice.zig").Choice,
     font_size: *gtk.SpinButton,
     language: *gtk.DropDown = undefined,
     language_arena: std.heap.ArenaAllocator = .init(a),
@@ -276,8 +277,8 @@ pub const View = struct {
         row(text_section.body, @import("i18n").tr("Interface language"), language.as(gtk.Widget));
         w.describeRow(language.as(gtk.Widget), @import("i18n").tr("Install language packs with your package manager. Changes take full effect after signing out and back in."));
         const typography = text_section.body;
-        const font = entry(typography, @import("i18n").dtr("pearl", "Font family"), 96);
-        font.setPlaceholderText(@import("i18n").dtr("pearl", "System default"));
+        const font = @import("installed_choice.zig").Choice.create(.font, @import("i18n").dtr("pearl", "System default"));
+        row(typography, @import("i18n").dtr("pearl", "Font family"), font.dropdown.as(gtk.Widget));
         const font_size = gtk.SpinButton.newWithRange(10, 24, 1);
         row(typography, @import("i18n").dtr("pearl", "Font size"), font_size.as(gtk.Widget));
         const density = dropdown(typography, @import("i18n").dtr("pearl", "Density"), &.{ "Comfortable", "Compact" });
@@ -336,7 +337,7 @@ pub const View = struct {
         raw_view.setRightMargin(24);
         w.name(raw_view.as(gtk.Widget), @import("i18n").dtr("pearl", "Full Pearl preferences JSON"));
         // The caller installs raw_view directly in Advanced's sole viewport.
-        self.* = .{ .editor = editor, .window = window, .host = host, .raw_view = raw_view, .raw = raw_view.getBuffer(), .arena = .init(a), .mode = mode, .desktop_preview = desktop_preview, .wallpaper_summary = wallpaper_summary, .wallpaper_thumbnail = thumbnail, .wallpaper_output = wallpaper_output, .image_section = image_section, .text_section = text_section, .variant = variant, .source = source, .scheme = scheme, .fit = fit, .density = density, .entries = .{ gtk_name, seed, path, color, font }, .font_size = font_size, .motion = motion, .picture = picture, .preview_note = preview_note, .preview_css = gtk.CssProvider.new(), .choose = choose, .message = message, .mode_hint = hint, .qt_enabled = qt_enabled, .qt5 = qt5, .qt6 = qt6, .qt_palette = qt_palette, .qt_font = qt_font, .qt_icon = qt_icon, .qt_radius = qt_radius, .qt_motion = qt_motion, .qt_density = qt_density, .qt_kde = qt_kde, .qt_status = qt_status, .qt_retry = qt_retry, .qt_review = qt_review, .qt_reapply = qt_reapply, .qt_comparison = qt_comparison, .slideshow_enabled = slideshow_enabled, .slideshow_folder = slideshow_folder, .slideshow_choose = slideshow_choose, .slideshow_interval = slideshow_interval, .slideshow_order = slideshow_order, .slideshow_transition = slideshow_transition, .slideshow_duration = slideshow_duration };
+        self.* = .{ .editor = editor, .window = window, .host = host, .raw_view = raw_view, .raw = raw_view.getBuffer(), .arena = .init(a), .mode = mode, .desktop_preview = desktop_preview, .wallpaper_summary = wallpaper_summary, .wallpaper_thumbnail = thumbnail, .wallpaper_output = wallpaper_output, .image_section = image_section, .text_section = text_section, .variant = variant, .source = source, .scheme = scheme, .fit = fit, .density = density, .entries = .{ gtk_name, seed, path, color }, .font = font, .font_size = font_size, .motion = motion, .picture = picture, .preview_note = preview_note, .preview_css = gtk.CssProvider.new(), .choose = choose, .message = message, .mode_hint = hint, .qt_enabled = qt_enabled, .qt5 = qt5, .qt6 = qt6, .qt_palette = qt_palette, .qt_font = qt_font, .qt_icon = qt_icon, .qt_radius = qt_radius, .qt_motion = qt_motion, .qt_density = qt_density, .qt_kde = qt_kde, .qt_status = qt_status, .qt_retry = qt_retry, .qt_review = qt_review, .qt_reapply = qt_reapply, .qt_comparison = qt_comparison, .slideshow_enabled = slideshow_enabled, .slideshow_folder = slideshow_folder, .slideshow_choose = slideshow_choose, .slideshow_interval = slideshow_interval, .slideshow_order = slideshow_order, .slideshow_transition = slideshow_transition, .slideshow_duration = slideshow_duration };
         self.language = language;
         self.qt_section = qt_section;
         self.profiles_section = profiles_section;
@@ -418,6 +419,7 @@ pub const View = struct {
         _ = gtk.Editable.signals.changed.connect(qt_icon.as(gtk.Editable), *View, edited, self, .{});
         _ = gtk.SpinButton.signals.value_changed.connect(qt_radius, *View, spun, self, .{});
         for (self.entries) |control| _ = gtk.Editable.signals.changed.connect(control.as(gtk.Editable), *View, edited, self, .{});
+        _ = object.Object.signals.notify.connect(self.font.dropdown.as(object.Object), *View, selected, self, .{ .detail = "selected" });
         for (mode.buttons) |control| _ = gtk.CheckButton.signals.toggled.connect(control, *View, modeChosen, self, .{});
         for ([_]*gtk.DropDown{ variant, source, scheme, fit, density }) |control| _ = object.Object.signals.notify.connect(control.as(object.Object), *View, selected, self, .{ .detail = "selected" });
         _ = object.Object.signals.notify.connect(self.wallpaper_output.as(object.Object), *View, displaySelected, self, .{ .detail = "selected" });
@@ -622,7 +624,8 @@ pub const View = struct {
         self.source.setSelected(@backingInt(prefs.theme.source));
         self.scheme.setSelected(@backingInt(prefs.theme.scheme));
         self.density.setSelected(@backingInt(prefs.density));
-        for ([_]*gtk.Entry{ self.entries[0], self.entries[1], self.entries[4] }, [_][]const u8{ prefs.theme.gtk_name, prefs.theme.seed, prefs.font }) |control, value| control.as(gtk.Editable).setText(self.arena.allocator().dupeSentinel(u8, value, 0) catch "");
+        for ([_]*gtk.Entry{ self.entries[0], self.entries[1] }, [_][]const u8{ prefs.theme.gtk_name, prefs.theme.seed }) |control, value| control.as(gtk.Editable).setText(self.arena.allocator().dupeSentinel(u8, value, 0) catch "");
+        self.font.set(prefs.font);
         self.fillWallpaper(prefs);
         self.font_size.setValue(@floatFromInt(prefs.font_size));
         self.motion.setActive(@intFromBool(prefs.reduced_motion));
@@ -759,7 +762,7 @@ pub const View = struct {
                 .transition_ms = @intCast(self.slideshow_duration.getValueAsInt()),
             },
         };
-        prefs.font = text(self.entries[4]);
+        prefs.font = self.font.text();
         prefs.language = self.language_codes.items[@min(self.language.getSelected(), self.language_codes.items.len - 1)];
         prefs.font_size = @intCast(self.font_size.getValueAsInt());
         prefs.density = @fromBackingInt(@intCast(self.density.getSelected()));

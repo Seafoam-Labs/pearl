@@ -115,7 +115,7 @@ def main():
         checks['five-reference-pages-dark-light-native-narrow-and-large-text']=True
         apply_preferences(s,args.ctl,theme=dict(mode='static',variant='dark',gtk_name=''),font_size=14)
         # Preserve an acknowledged draft through scale, size and monitor changes.
-        navigate(s,ipc,'appearance');click(s,ipc,'font');type_text(s,'Sans');keys(s,'Tab');ready(s,ipc)
+        navigate(s,ipc,'appearance');click(s,ipc,'font');type_text(s,'Sans');keys(s,'Down');keys(s,'Return');ready(s,ipc)
         candidate=peer.document();assert peer.state()['dirty']
         for scale in (1,1.25,1.5,2):
             s.run(['wlr-randr','--output',connector,'--scale',str(scale)])
