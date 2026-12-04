@@ -342,24 +342,43 @@ pub const Live = struct {
             },
             .bluetooth => {
                 const b = self.bluetooth;
-                summary = b.err orelse b.peer.err orelse if (b.peer.owner.len == 0) "Bluetooth service unavailable" else if (b.pending) "Waiting for device…" else "Bluetooth devices";
+                summary = b.err orelse b.peer.err orelse if (b.peer.owner.len == 0) "Bluetooth service unavailable" else "Bluetooth devices";
                 pending = b.pending or b.discovery_waiting;
                 truncated = b.truncated;
-                try rows.append(alloc, .{ .id = "bluetooth", .title = "Discovery", .detail = "Discovery starts only when requested and stops after 30 seconds.", .controls = try alloc.dupe(ui.Control, &.{
-                    try ui.button(alloc, "stop", "Stop discovery", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = "", .action = "stop_discovery" }, scope.bluetooth != null and b.discovery_owner == scope.bluetooth),
-                    try ui.button(alloc, "cancel", "Cancel request", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = "", .action = "cancel" }, scope.bluetooth != null and b.operation_owner == scope.bluetooth and b.pending),
+                const searching = scope.bluetooth != null and b.discovery_owner == scope.bluetooth;
+                // Kept for protocol clients; the device row offers Cancel instead.
+                try rows.append(alloc, .{ .id = "bluetooth", .title = "Bluetooth requests", .hidden = true, .controls = try alloc.dupe(ui.Control, &.{
+                    try ui.button(alloc, "stop", "Stop searching", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = "", .action = "stop_discovery" }, searching),
+                    try ui.button(alloc, "cancel", "Cancel", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = "", .action = "cancel" }, scope.bluetooth != null and b.operation_owner == scope.bluetooth and b.pending),
                 }) });
-                for (b.adapters[0..b.adapter_count]) |*adapter| try rows.append(alloc, .{ .id = adapter.path.slice(), .title = adapter.label.slice(), .detail = if (adapter.powered) "On" else "Off", .controls = try alloc.dupe(ui.Control, &.{
-                    try ui.button(alloc, "power", if (adapter.powered) "Turn off" else "Turn on", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = adapter.path.slice(), .action = if (adapter.powered) "power_off" else "power_on" }, !b.pending),
-                    try ui.button(alloc, "discover", "Discover", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = adapter.path.slice(), .action = "discover" }, adapter.powered and b.discovery_path.len == 0),
-                }) });
-                for (b.devices[0..b.device_count]) |*device| {
-                    const powered = if (b.findAdapter(device.adapter.slice())) |adapter| adapter.powered else false;
-                    try rows.append(alloc, .{ .id = device.path.slice(), .title = device.label.slice(), .detail = try std.fmt.allocPrint(alloc, "{s} · {s}{s}", .{ device.address.slice(), if (device.connected) "Connected" else if (device.paired) "Paired" else "Not paired", if (device.trusted) " · Trusted" else "" }), .controls = try alloc.dupe(ui.Control, &.{
-                        try ui.button(alloc, "connect", if (device.connected) "Disconnect" else if (device.paired) "Connect" else "Pair", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = device.path.slice(), .action = if (device.connected) "disconnect" else if (device.paired) "connect" else "pair" }, powered and !device.blocked and !b.pending),
-                        try ui.button(alloc, "trust", if (device.trusted) "Remove trust" else "Trust", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = device.path.slice(), .action = if (device.trusted) "untrust" else "trust" }, powered and device.paired and !device.blocked and !b.pending),
-                    }) });
+                for (b.adapters[0..b.adapter_count]) |*adapter| {
+                    var power = try ui.button(alloc, "power", if (adapter.powered) "Turn off" else "Turn on", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = adapter.path.slice(), .action = if (adapter.powered) "power_off" else "power_on" }, !b.pending);
+                    power.kind = .toggle;
+                    power.value = if (b.poweredView(adapter)) 1 else 0;
+                    const here = searching and std.mem.eql(u8, b.discovery_path.slice(), adapter.path.slice());
+                    var stop = try ui.button(alloc, "stop", "Stop searching", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = "", .action = "stop_discovery" }, here);
+                    stop.hidden = !here;
+                    var discover = try ui.button(alloc, "discover", "Search for devices", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = adapter.path.slice(), .action = "discover" }, adapter.powered and b.discovery_path.len == 0);
+                    discover.hidden = searching or !adapter.powered;
+                    try rows.append(alloc, .{ .id = adapter.path.slice(), .icon = "pearl-bluetooth-active-symbolic", .title = if (b.adapter_count > 1) adapter.label.slice() else "Bluetooth", .detail = try std.fmt.allocPrint(alloc, "{s} · {s}", .{ if (!adapter.powered) "Off" else if (adapter.discovering) "On, searching for devices…" else "On", adapter.label.slice() }), .controls = try alloc.dupe(ui.Control, &.{ discover, stop, power }) });
                 }
+                for ([_]bool{ true, false }) |paired| for (b.devices[0..b.device_count]) |*device| {
+                    if (device.paired != paired) continue;
+                    const powered = if (b.findAdapter(device.adapter.slice())) |adapter| adapter.powered else false;
+                    const state: []const u8 = if (device.connected) "Connected" else if (device.paired) "Not connected" else "Ready to pair";
+                    const detail = if (device.battery) |level| try std.fmt.allocPrint(alloc, "{s} · {d}% battery", .{ state, level }) else state;
+                    var trust = try ui.button(alloc, "trust", "More", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = device.path.slice(), .action = if (device.trusted) "untrust" else "trust" }, powered and device.paired and !device.blocked and !b.pending);
+                    trust.kind = .menu;
+                    trust.choices = try alloc.dupe(ui.Choice, &.{.{ .label = if (device.trusted) "Stop trusting" else "Trust this device", .value = trust.params }});
+                    trust.hidden = !device.paired;
+                    try rows.append(alloc, .{ .id = device.path.slice(), .icon = @import("../services/bluetooth.zig").iconName(device.icon.slice()), .section = if (paired) "My devices" else "Other devices", .title = device.label.slice(), .detail = detail, .controls = try alloc.dupe(ui.Control, &.{
+                        if (b.pending and scope.bluetooth != null and b.operation_owner == scope.bluetooth and std.mem.eql(u8, b.target.slice(), device.path.slice()))
+                            try ui.button(alloc, "cancel", "Cancel", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = "", .action = "cancel" }, !b.cancelling)
+                        else
+                            try ui.button(alloc, "connect", if (device.connected) "Disconnect" else if (device.paired) "Connect" else "Pair", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = device.path.slice(), .action = if (device.connected) "disconnect" else if (device.paired) "connect" else "pair" }, powered and !device.blocked and !b.pending),
+                        trust,
+                    }) });
+                };
                 if (scope.bluetooth) |owner| if (b.ownsPrompt(owner) and b.prompt_kind != .none) {
                     prompt = .{ .service = .bluetooth, .serial = p.num(b.prompt_serial), .kind = @tagName(b.prompt_kind), .title = b.title.slice(), .challenge = b.prompt_text.slice(), .secret = b.prompt_kind == .pin or b.prompt_kind == .passkey, .editable = b.prompt_kind != .display };
                 };
