@@ -346,7 +346,7 @@ pub fn ViewFor(comptime ClientType: type) type {
             const row = w.column(0);
             row.as(gtk.Widget).addCssClass("aqueous-field");
             box.append(row.as(gtk.Widget));
-            const title = self.readable(@import("i18n").aqueousField(m.str(m.get(field, "id")), .label, m.str(m.get(field, "label"))));
+            const title = self.readable(layout.map.fieldLabel(m.str(m.get(field, "id")), m.str(m.get(field, "label"))));
             const description = self.z(@import("i18n").aqueousField(m.str(m.get(field, "id")), .description, m.str(m.get(field, "description"))));
             const editor = try alloc.create(Editor);
             editor.* = .{ .view = self, .field = field, .widget = undefined, .row = row, .group = group_id };
@@ -372,7 +372,7 @@ pub fn ViewFor(comptime ClientType: type) type {
                 const strings = try alloc.allocSentinel(?[*:0]const u8, opts.len + @intFromBool(!known), null);
                 var selected_index: c_uint = @intCast(opts.len);
                 for (opts, 0..) |option, i| {
-                    strings[i] = self.readable(@import("i18n").aqueousOption(m.str(m.get(field, "id")), m.str(option)));
+                    strings[i] = self.readable(layout.map.optionLabel(m.str(m.get(field, "id")), m.str(option)));
                     if (m.equal(option, value)) selected_index = @intCast(i);
                 }
                 if (!known) strings[opts.len] = self.z(try std.fmt.allocPrint(alloc, "{s}: {s}", .{ @import("i18n").dtr("pearl", "Preserved value"), try std.json.Stringify.valueAlloc(alloc, value, .{}) }));
