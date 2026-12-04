@@ -265,16 +265,19 @@ Repeated saved-rule edits merge earlier field deltas. A changed snapshot or
 shared draft rejects Save and retains the dialog input for review. Cancel
 abandons only modal edits; Discard abandons the shared Aqueous draft.
 
-Move earlier/later is available only with no pending Aqueous edits. Apply or
-Discard that move before making other mutations, including changes on other
-Aqueous pages. When the helper advertises `window_rule_move_index_v1`, saved
-rules also offer a drag handle: one drag stages a single absolute move
+When the helper advertises `window_rule_move_index_v1`, reordering is
+drag-only: each saved rule offers a drag handle and the Move earlier/later
+buttons are not rendered. One drag stages a single absolute move
 (`{"op":"move","id":"rule:INDEX","index":N}`, the final zero-based position),
-so any distance costs one review and apply. Releasing outside the list or
-pressing Escape cancels the drag without staging. Older helpers keep the
-button-only behavior. Generation/source checks, protected collection
-confirmation, receipts and reload outcomes follow the ordinary Aqueous Apply
-path.
+so any distance costs one review and apply. Dragging near the viewport edge
+auto-scrolls long lists. Releasing outside the list or pressing Escape cancels
+the drag without staging; focusing a handle and pressing Up/Down stages the
+same single move for keyboard users. Moves are available only with no pending
+Aqueous edits; Apply or Discard a move before making other mutations, including
+changes on other Aqueous pages. Helpers without the capability keep the
+Move earlier/later buttons as their only reorder path. Generation/source
+checks, protected collection confirmation, receipts and reload outcomes follow
+the ordinary Aqueous Apply path.
 
 The Test window disclosure currently explains the missing authoritative tester.
 The installed helper has no window-rule testing capability. The separately

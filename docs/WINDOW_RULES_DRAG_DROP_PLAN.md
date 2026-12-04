@@ -1,13 +1,25 @@
 # Plan: drag-and-drop reordering for Aqueous window rules
 
-Status: implemented in the working tree (Pearl model/UI/tests/docs and the
-sibling Aqueous helper backend). The private-session integration checks are
-capability-aware: the pinned `aqueous-master` fixture helper predates
-`window_rule_move_index_v1`, so the drag assertions activate when the fixture
-pin is refreshed from the updated Aqueous source; until then the tests assert
-the button-only fallback and the helper's rejection of the new shape.
-`AQUEOUS_CAPABILITY_COVERAGE.md` is generated from the pinned contract and is
-refreshed with the pin, not hand-edited. Supports
+Status: implemented and verified end-to-end in a private session (Pearl
+model/UI/tests/docs and the sibling Aqueous helper backend). Reordering is
+drag-only when the helper advertises `window_rule_move_index_v1`: no Move
+earlier/later buttons are rendered; keyboard users focus a handle and press
+Up/Down. Helpers without the capability keep the step buttons as their only
+reorder path. Verified: a long drag (last rule to first, source below the fold)
+auto-scrolls, stages one absolute move and applies once; release outside the
+list stages nothing; the pinned older-helper fixture still passes the
+button-only fallback suite. Implementation notes: the handle gesture stays
+unclaimed (a claimed sequence stops delivering motion once the handle scrolls
+out of view, and claiming lets the button click cancel the drag); a passive
+motion controller on the list tracks the pointer in content coordinates; the
+stage+rebuild is deferred to an idle callback because rebuilding inside the
+release event frees the handle whose event is still propagating (GTK
+segfault). The private-session integration checks are capability-aware: the
+pinned `aqueous-master` fixture helper predates the capability, so the drag
+assertions activate when the fixture pin is refreshed from the updated Aqueous
+source; until then the tests assert the button-only fallback and the helper's
+rejection of the new shape. `AQUEOUS_CAPABILITY_COVERAGE.md` is generated from
+the pinned contract and is refreshed with the pin, not hand-edited. Supports
 [Seafoam-Labs/pearl#112](https://github.com/Seafoam-Labs/pearl/issues/112).
 Companion to `WINDOW_RULES_BUILDER_IMPLEMENTATION_PLAN.md`, which explicitly
 deferred this work: "Future batched reorder needs generation-aware projection
