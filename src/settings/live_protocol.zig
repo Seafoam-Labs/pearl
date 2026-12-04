@@ -8,15 +8,21 @@ pub const Control = struct {
     op: Op,
     params: []const u8,
     enabled: bool = true,
-    kind: enum { button, number, choice } = .button,
+    /// menu: each choice carries complete params in `value`.
+    kind: enum { button, number, choice, toggle, menu } = .button,
     field: []const u8 = "",
     value: f64 = 0,
     min: f64 = 0,
     max: f64 = 100,
     choices: []const Choice = &.{},
+    /// Symbolic icon shown in place of the label.
+    icon: []const u8 = "",
+    /// Kept for protocol clients but not shown.
+    hidden: bool = false,
 };
 pub const Choice = struct { label: []const u8, value: []const u8 };
-pub const Row = struct { id: []const u8, title: []const u8, detail: []const u8 = "", controls: []const Control = &.{} };
+/// A new section starts a headed card; hidden rows stay protocol-only.
+pub const Row = struct { id: []const u8, title: []const u8, detail: []const u8 = "", controls: []const Control = &.{}, icon: []const u8 = "", section: []const u8 = "", hidden: bool = false };
 /// Complete bounded audio inventory, independent of the generic row pagination.
 pub const SoundDevice = struct {
     kind: @import("../services/policy.zig").Kind,
@@ -27,6 +33,7 @@ pub const SoundDevice = struct {
     writable: bool,
     is_default: bool,
     target: u32,
+    monitor: bool = false,
 };
 pub const Sound = struct {
     generation: []const u8,

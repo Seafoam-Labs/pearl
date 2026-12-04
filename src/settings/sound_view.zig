@@ -140,7 +140,7 @@ pub const View = struct {
 
     fn menu(label: ?[:0]const u8) struct { button: *gtk.MenuButton, popover: *gtk.Popover, box: *gtk.Box } {
         const button = gtk.MenuButton.new();
-        if (label) |text| button.setLabel(text) else button.setLabel(@import("i18n").dtr("pearl", "•••"));
+        if (label) |text| button.setLabel(text) else button.setIconName("pearl-view-more-symbolic");
         const popover = gtk.Popover.new();
         const box = w.column(2);
         box.as(gtk.Widget).addCssClass("sound-menu");
@@ -187,6 +187,9 @@ pub const View = struct {
         number.as(gtk.Editable).setWidthChars(3);
         number.as(gtk.Editable).setMaxWidthChars(3);
         number.as(gtk.Widget).addCssClass("sound-percent");
+        // Typing stays; the slider does the stepping.
+        var part = number.as(gtk.Widget).getFirstChild();
+        while (part) |child| : (part = child.getNextSibling()) if (object.ext.cast(gtk.Button, child) != null) child.setVisible(0);
         line.append(number.as(gtk.Widget));
         const percent = w.label(@import("i18n").dtr("pearl", "%"), "pearl-secondary");
         percent.as(gtk.Widget).setHexpand(0);
@@ -211,13 +214,18 @@ pub const View = struct {
             _ = try self.action(actions, @import("i18n").dtr("pearl", "Use by default"), try std.fmt.allocPrint(alloc, "{s}:{d}/default", .{ @tagName(device.kind), device.index }), .{ .key = row.key, .default = true }, null);
             head.insert(actions.as(gtk.Widget), -1);
         } else {
-            const popup = menu(if (hardware) @import("i18n").dtr("pearl", "Change device") else null);
-            popup.button.as(gtk.Widget).setHalign(.end);
+            const popup = menu(if (hardware) try alloc.dupeSentinel(u8, device.label, 0) else null);
+            popup.button.as(gtk.Widget).setHalign(if (hardware) .start else .end);
+            if (hardware) popup.button.as(gtk.Widget).addCssClass("sound-device-picker");
             w.name(popup.button.as(gtk.Widget), try std.fmt.allocPrintSentinel(alloc, "{s}: {s}", .{ device.label, if (hardware) "Change device" else "Routing options" }, 0));
             try self.control(try std.fmt.allocPrint(alloc, "{s}:{d}/menu", .{ @tagName(device.kind), device.index }), popup.button.as(gtk.Widget));
-            head.insert(popup.button.as(gtk.Widget), -1);
             if (hardware) {
-                for (snapshot.devices) |target| if (target.kind == device.kind) {
+                // The picker names the device, above the state line.
+                labels.remove(labels.as(gtk.Widget).getFirstChild().?);
+                labels.prepend(popup.button.as(gtk.Widget));
+            } else head.insert(popup.button.as(gtk.Widget), -1);
+            if (hardware) {
+                for (snapshot.devices) |target| if (target.kind == device.kind and listed(target)) {
                     const item = try self.choice(popup.box, try alloc.dupeSentinel(u8, target.label, 0), try std.fmt.allocPrint(alloc, "{s}:{d}/default", .{ @tagName(target.kind), target.index }), .{ .key = .{ .generation = self.generation, .kind = target.kind, .index = target.index }, .default = true }, popup.popover);
                     mark(item, target.is_default);
                 };
@@ -238,6 +246,11 @@ pub const View = struct {
                 row.targets = targets.items;
             }
         }
+    }
+
+    /// Monitor sources stay hidden unless one is the default input.
+    fn listed(device: ui.SoundDevice) bool {
+        return !device.monitor or device.is_default;
     }
 
     fn rebuild(self: *View, snapshot: ui.Sound) !void {
@@ -262,7 +275,7 @@ pub const View = struct {
             group.append(main.as(gtk.Widget));
             var total: usize = 0;
             var default: ?ui.SoundDevice = null;
-            for (snapshot.devices) |device| if (device.kind == kind) {
+            for (snapshot.devices) |device| if (device.kind == kind and listed(device)) {
                 total += 1;
                 if (device.is_default) default = device;
             };
@@ -278,7 +291,7 @@ pub const View = struct {
                 self.expanders[section] = expander;
                 main.append(expander.as(gtk.Widget));
                 try self.control(if (kind == .sink) "sound/other-outputs" else "sound/other-inputs", expander.as(gtk.Widget));
-                for (snapshot.devices) |device| if (device.kind == kind and !device.is_default) try self.addRow(list, device, snapshot);
+                for (snapshot.devices) |device| if (device.kind == kind and !device.is_default and listed(device)) try self.addRow(list, device, snapshot);
             }
         }
         const apps = w.column(8);
@@ -344,7 +357,7 @@ pub const View = struct {
                 row.desired_mute = null;
             }
             for ([_]*gtk.Widget{ row.number.as(gtk.Widget), row.scale.as(gtk.Widget), row.mute.as(gtk.Widget) }) |widget| widget.setSensitive(@intFromBool(device.writable));
-            row.mute.setChild(w.icon(if (device.muted) "pearl-audio-volume-muted-symbolic" else if (targetKind(device.kind) == .source) "pearl-microphone-symbolic" else "pearl-audio-volume-high-symbolic").as(gtk.Widget));
+            row.mute.setChild(w.icon(if (targetKind(device.kind) == .source) (if (device.muted) "pearl-microphone-muted-symbolic" else "pearl-microphone-symbolic") else if (device.muted) "pearl-audio-volume-muted-symbolic" else "pearl-audio-volume-high-symbolic").as(gtk.Widget));
             const mute_name = std.mem.printSentinel(&buffer, "{s}: {s}", .{ device.label, if (device.muted) "Unmute" else "Mute" }, 0) catch "Mute";
             w.name(row.mute.as(gtk.Widget), mute_name);
             row.mute.as(gtk.Widget).setTooltipText(mute_name);

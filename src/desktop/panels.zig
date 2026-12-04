@@ -146,7 +146,7 @@ pub const Control = struct {
         heading_box.as(gtk.Widget).addCssClass("pearl-settings-heading");
         w.name(heading_box.as(gtk.Widget), title(initial));
         heading_box.append(heading.as(gtk.Widget));
-        const network_close = w.wrappingButton(@import("i18n").dtr("pearl", "×"));
+        const network_close = w.iconButton("pearl-window-close-symbolic", @import("i18n").dtr("pearl", "Close Network controls"));
         w.name(network_close.as(gtk.Widget), @import("i18n").dtr("pearl", "Close Network controls"));
         network_close.as(gtk.Widget).setVisible(@intFromBool(initial == .network));
         heading_box.append(network_close.as(gtk.Widget));

@@ -80,14 +80,10 @@ pub const View = struct {
         host.append(scroll.as(gtk.Widget));
         const footer = w.row(12);
         footer.as(gtk.Widget).setHalign(.center);
-        const previous = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "‹"));
-        previous.as(gtk.Widget).addCssClass("pearl-icon");
-        w.name(previous.as(gtk.Widget), @import("i18n").dtr("pearl", "Previous page"));
+        const previous = w.iconButton(w.backIcon(), @import("i18n").dtr("pearl", "Previous page"));
         const page_label = gtk.Label.new("");
         page_label.as(gtk.Widget).addCssClass("pearl-secondary");
-        const next = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "›"));
-        next.as(gtk.Widget).addCssClass("pearl-icon");
-        w.name(next.as(gtk.Widget), @import("i18n").dtr("pearl", "Next page"));
+        const next = w.iconButton(w.forwardIcon(), @import("i18n").dtr("pearl", "Next page"));
         footer.append(previous.as(gtk.Widget));
         footer.append(page_label.as(gtk.Widget));
         footer.append(next.as(gtk.Widget));
