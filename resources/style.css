@@ -234,9 +234,15 @@
 .pearl-root.$scope .pearl-control-center .pearl-section-caption { font-weight: 600; }
 .pearl-root.$scope .pearl-control-center button.pearl-link { background: transparent; color: var(--pearl-primary); padding: 2px 8px; min-height: 0; }
 .pearl-root.$scope .pearl-control-center button.pearl-link:hover { background: alpha(var(--pearl-primary), 0.12); }
-.pearl-root.$scope .pearl-control-center button.pearl-layout-option { background: var(--pearl-low); color: var(--pearl-secondary); border: 1.5px solid transparent; border-radius: 10px; padding: 8px 2px 6px; font-size: 0.8em; }
-.pearl-root.$scope .pearl-control-center button.pearl-layout-option:hover { border-color: alpha(var(--pearl-outline), 0.6); }
-.pearl-root.$scope .pearl-control-center button.pearl-layout-option.pearl-selected { background: mix(var(--pearl-low), var(--pearl-primary-container), 0.5); color: var(--pearl-primary); border-color: var(--pearl-primary); }
+.pearl-root.$scope .pearl-control-center button.pearl-layout-option, .pearl-root.$scope .pearl-control-center button.pearl-option-tile { background: var(--pearl-low); color: var(--pearl-secondary); border: 1.5px solid transparent; border-radius: 10px; padding: 8px 2px 6px; font-size: 0.8em; }
+.pearl-root.$scope .pearl-control-center button.pearl-layout-option:hover, .pearl-root.$scope .pearl-control-center button.pearl-option-tile:hover { border-color: alpha(var(--pearl-outline), 0.6); }
+.pearl-root.$scope .pearl-control-center button.pearl-layout-option.pearl-selected, .pearl-root.$scope .pearl-control-center button.pearl-option-tile.pearl-selected { background: mix(var(--pearl-low), var(--pearl-primary-container), 0.5); color: var(--pearl-primary); border-color: var(--pearl-primary); }
+.pearl-root.$scope .pearl-control-center button.pearl-option-tile { padding: 8px 4px 6px; color: var(--pearl-text); }
+.pearl-root.$scope .pearl-control-center button.pearl-option-tile image { color: var(--pearl-primary); }
+.pearl-root.$scope .pearl-control-center button.pearl-option-tile.pearl-danger image { color: var(--pearl-error); }
+.pearl-root.$scope .pearl-control-center button.pearl-profile-saver image { color: mix(var(--pearl-primary), #4caf50, 0.7); }
+.pearl-root.$scope .pearl-control-center button.pearl-profile-performance image { color: mix(var(--pearl-primary), #e0a030, 0.7); }
+.pearl-root.$scope .pearl-control-center button.pearl-option-tile.pearl-danger:hover { background: var(--pearl-error-container); color: var(--pearl-error); border-color: transparent; }
 .pearl-root.$scope .pearl-control-center button.pearl-quick-link { background: transparent; border: 1px solid alpha(var(--pearl-outline), 0.35); padding: 8px 12px; }
 .pearl-root.$scope .pearl-control-center button.pearl-quick-link image { color: var(--pearl-primary); }
 .pearl-root.$scope .pearl-control-center button.pearl-quick-link:hover { background: var(--pearl-high); }
