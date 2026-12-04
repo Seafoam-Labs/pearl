@@ -12,16 +12,15 @@ no Flatpak-wide support is claimed. Before downgrade/removal, disable Qt managem
 and complete conditional restoration using the [recovery procedure](QT_THEMING.md#shared-files-conflicts-and-recovery).
 Preserve user ownership records; package scripts must not remove them.
 
-Pearl `0.6.0` targets Aqueous exclusively and builds with exactly Zig 0.17.1.
-This release exposes adaptive sync (VRR) per display in Settings, adds a Windows
-10 bar preset and KDE-style click-to-minimize for focused single-window apps, and
-fixes the server-side decoration crash when windows snap. Phyto gains a Properties
-dialog with permission editing, one-click tar.xz archives and live folder
-refreshes; Dome reports combined AMD video activity and orders GPU temperature
-labels by an explicit list. The package bundles Phyto `0.1.4`, Dome `0.1.3` and
-Coral `0.1.2` with the Pearl Material VS Code theme `1.0.1` and refreshed Arch and
-Devario packaging. Pair it with Aqueous `1.3.0`: the compositor keeps minimized
-windows in its switcher and reserves Pearl titlebar extents inside tiles.
+Pearl `1.0.0` targets Aqueous exclusively and builds with exactly Zig 0.17.1.
+This release overhauls Settings with shared cards, rows and choice styles, adds
+font and cursor theme pickers, a compact desktop control center and dock opening
+animations, and fixes the standalone dock reveal during fullscreen games and
+desktop trash handling. Window rules gain scrolling admission placement. The
+package bundles Phyto `1.0.0`, Dome `1.0.0` and Coral `1.0.0` with the Pearl
+Material VS Code theme `1.0.1` and refreshed Arch and Devario packaging. Pair it
+with Aqueous `1.4.0`: the compositor keeps minimized windows in its switcher and
+reserves Pearl titlebar extents inside tiles.
 This is a release candidate: physical, actual login-session, screen-reader and
 visual/presentation signoffs remain required. The project also needs its owner's
 license selection; `LicenseRef-Pearl-Unlicensed` records the current absence of a
@@ -47,11 +46,11 @@ session dispatcher and asynchronous capture-backend patch together. See the
 [capture picker implementation record](FILE_CHOOSER_IMPLEMENTATION_PLAN.md#capture-picker-implementation-record)
 for verification and rebuild details.
 
-The checked-in `packaging/arch/PKGBUILD` targets the source archive for `v0.6.0`.
+The checked-in `packaging/arch/PKGBUILD` targets the source archive for `v1.0.0`.
 Both stable PKGBUILDs and their `.SRCINFO` files use `SKIP` for the Pearl source
 archive, matching Aqueous packaging, so publishing a tag requires no checksum refresh.
-Its Arch version is `1:0.6.0-1`; the epoch allows upgrades from the earlier
-`1.0.0rc2` packages. The local source and runtime version are also `0.6.0`.
+Its Arch version is `1:1.0.0-1`; the epoch allows upgrades from the earlier
+`1.0.0rc2` packages. The local source and runtime version are also `1.0.0`.
 The Devario [standard split recipe](../packaging/Devario/pearl/PKGBUILD) uses the
 same archive and produces `pearl` and `pearl-greeter` from one source tree and build.
 The [Devario Git split recipe](../packaging/Devario/pearl-git/PKGBUILD) tracks the
@@ -64,7 +63,7 @@ Each output has its own runtime dependencies and backups; installing either
 shell alone does not install a greeter. Installing a greeter retains the existing
 next-boot setup hook. PKGBUILDs and pacman install hooks use shell because these
 are the package manager's required integration format; application builds use Zig.
-Publish `v0.6.0` from the commit containing this version bump before these recipes
+Publish `v1.0.0` from the commit containing this version bump before these recipes
 can fetch the release. The standard packages install
 `pearl-agent`; Git packages install `pearl-agent-git` and the matching desktop entry.
 Git sources
