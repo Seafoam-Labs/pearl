@@ -74,13 +74,17 @@ pub fn outputs(base: m.Value) []const m.Value {
 pub fn connector(output: m.Value) []const u8 {
     return m.str(m.get(output, "connector"));
 }
-fn exactName(d: m.Value, name: []const u8) bool {
+pub fn declarationName(d: m.Value) []const u8 {
     for (m.list(m.get(d, "entries"))) |e| {
         if (!std.mem.eql(u8, m.str(m.get(e, "key")), "name")) continue;
         const raw = std.mem.trim(u8, m.str(m.get(e, "raw")), " \t");
-        if (raw.len >= 2 and (raw[0] == '\'' or raw[0] == '"') and raw[raw.len - 1] == raw[0]) return std.mem.eql(u8, raw[1 .. raw.len - 1], name);
+        if (raw.len >= 2 and (raw[0] == '\'' or raw[0] == '"') and raw[raw.len - 1] == raw[0]) return raw[1 .. raw.len - 1];
+        return raw;
     }
-    return false;
+    return "";
+}
+fn exactName(d: m.Value, name: []const u8) bool {
+    return name.len > 0 and std.mem.eql(u8, declarationName(d), name);
 }
 pub fn activeParent(base: m.Value) m.Value {
     const profile = m.str(m.get(m.get(base, "display_observation"), "active_profile"));
@@ -102,6 +106,77 @@ pub fn target(base: m.Value, output: m.Value) m.Value {
         if (eligible and std.mem.eql(u8, m.str(m.get(d, "source")), "outputs") and exactName(d, connector(output))) result = d;
     }
     return result;
+}
+/// A saved output declaration whose connector no longer exists, paired with the
+/// live head that now carries that monitor. A port swap (DP-2 -> DP-1) renames the
+/// connector but not the monitor, so name matching alone orphans the declaration
+/// and the head looks unconfigured. Reported only when exactly one orphan and one
+/// unmatched head exist and the head's monitor identity is unambiguous, so the
+/// pairing is certain rather than a guess.
+pub const RenamedDisplay = struct { declaration: m.Value, output: m.Value };
+pub fn renamedDisplay(base: m.Value) ?RenamedDisplay {
+    if (activeParent(base) != .null) return null; // profiles reconcile in the advanced editor
+    const heads = outputs(base);
+    var orphan: m.Value = .null;
+    var orphans: usize = 0;
+    for (m.list(m.get(base, "display_declarations"))) |d| {
+        if (!std.mem.eql(u8, m.str(m.get(d, "kind")), "output") or !std.mem.eql(u8, m.str(m.get(d, "source")), "outputs")) continue;
+        const name = declarationName(d);
+        if (name.len == 0) continue;
+        var live = false;
+        for (heads) |h| if (std.mem.eql(u8, connector(h), name)) {
+            live = true;
+            break;
+        };
+        if (!live) {
+            orphan = d;
+            orphans += 1;
+        }
+    }
+    if (orphans != 1) return null;
+    var found: m.Value = .null;
+    var unmatched: usize = 0;
+    for (heads) |h| {
+        if (target(base, h) != .null) continue;
+        if (m.equal(m.get(m.get(h, "monitor_identity"), "ambiguous"), .{ .bool = true })) continue;
+        found = h;
+        unmatched += 1;
+    }
+    if (unmatched != 1) return null;
+    return .{ .declaration = orphan, .output = found };
+}
+/// Reconcile a renamed connector by renaming its orphaned declaration to the live
+/// connector, so the monitor's saved settings follow it across ports. Reuses the
+/// declaration-update machinery and source-token guarding the normal editor uses.
+pub fn stageReconcile(a: A, base: m.Value, bytes: []const u8) ![]u8 {
+    const pair = renamedDisplay(base) orelse return error.NoDisplayToReconcile;
+    var req = try m.request(a, base, bytes, "");
+    _ = req.object.swapRemove("backup_dir");
+    var batch = m.get(req, "display_declaration_changes");
+    if (batch == .null) batch = try m.parse(a, "{\"version\":1,\"sources\":{},\"operations\":[]}", 1024);
+    var ops = m.get(batch, "operations");
+    var index: ?usize = null;
+    for (ops.array.items, 0..) |op, i| if (m.equal(m.get(op, "id"), m.get(pair.declaration, "id"))) {
+        index = i;
+        break;
+    };
+    var op: m.Value = if (index) |i| ops.array.items[i] else try m.parse(a, "{\"source\":\"outputs\",\"op\":\"update\",\"set\":{},\"unset\":[]}", 1024);
+    if (index == null) try op.object.put(a, "id", m.get(pair.declaration, "id"));
+    var set = m.get(op, "set");
+    if (set == .null) set = .{ .object = .empty };
+    try set.object.put(a, "name", .{ .string = connector(pair.output) });
+    try op.object.put(a, "set", set);
+    if (index) |i| ops.array.items[i] = op else try ops.array.append(op);
+    var tokens: m.Value = .{ .object = .empty };
+    for (ops.array.items) |o| {
+        const src = m.str(m.get(o, "source"));
+        try tokens.object.put(a, src, m.get(m.get(base, "display_source_ids"), src));
+    }
+    try batch.object.put(a, "sources", tokens);
+    try batch.object.put(a, "operations", ops);
+    try req.object.put(a, "display_declaration_changes", batch);
+    try mutations.check(base, req);
+    return std.json.Stringify.valueAlloc(a, req, .{ .whitespace = .indent_2 });
 }
 pub fn reference(a: A, output: m.Value) ![]const u8 {
     return std.fmt.allocPrint(a, "pearl{X}", .{std.hash.Wyhash.hash(0, connector(output))});
@@ -362,6 +437,37 @@ test "simple display edits coalesce and leave unrelated fields intact" {
     try std.testing.expect(m.get(draft, "display_declaration_changes") == .null);
     const scale_back = try stage(a, base, empty, output, "scale", .{ .float = 1 });
     try std.testing.expectEqual(@as(usize, 0), changeCount(try m.parse(a, scale_back, m.max_request)));
+}
+
+test "a renamed connector reconciles to its orphaned declaration by identity" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const base = try m.parse(a,
+        \\{"generation":"1111111111111111","capabilities":["display_declaration_mutations_v1"],"display_source_ids":{"outputs":"display-v1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"display_observation":{"active_profile":"","outputs":[{"connector":"DP-1","instance":"3","monitor_identity":{"ambiguous":false},"actual":{},"configured":{}}]},"display_declarations":[{"id":"display-v1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","kind":"output","source":"outputs","entries":[{"key":"name","raw":"'DP-2'"},{"key":"mode","raw":"'1920x1080@60'"}]}]}
+    , 4096);
+    const pair = renamedDisplay(base) orelse return error.TestUnexpectedResult;
+    try std.testing.expectEqualStrings("DP-1", connector(pair.output));
+    try std.testing.expectEqualStrings("DP-2", declarationName(pair.declaration));
+    const empty = try @import("aqueous_draft.zig").empty(a, base);
+    const bytes = try stageReconcile(a, base, empty);
+    const draft = try m.parse(a, bytes, m.max_request);
+    const ops = m.list(m.get(m.get(draft, "display_declaration_changes"), "operations"));
+    try std.testing.expectEqual(@as(usize, 1), ops.len);
+    try std.testing.expectEqualStrings("update", m.str(m.get(ops[0], "op")));
+    try std.testing.expectEqualStrings("display-v1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", m.str(m.get(ops[0], "id")));
+    try std.testing.expectEqualStrings("DP-1", m.str(m.get(m.get(ops[0], "set"), "name")));
+    // Once the declaration names the live connector, there is nothing to reconcile.
+    const matched = try m.parse(a,
+        \\{"generation":"1111111111111111","capabilities":["display_declaration_mutations_v1"],"display_source_ids":{"outputs":"display-v1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"display_observation":{"active_profile":"","outputs":[{"connector":"DP-1","instance":"3","monitor_identity":{"ambiguous":false},"actual":{},"configured":{}}]},"display_declarations":[{"id":"display-v1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","kind":"output","source":"outputs","entries":[{"key":"name","raw":"'DP-1'"}]}]}
+    , 4096);
+    try std.testing.expect(renamedDisplay(matched) == null);
+    try std.testing.expectError(error.NoDisplayToReconcile, stageReconcile(a, matched, try @import("aqueous_draft.zig").empty(a, matched)));
+    // An ambiguous monitor identity must not guess a pairing.
+    const ambiguous = try m.parse(a,
+        \\{"generation":"1111111111111111","capabilities":["display_declaration_mutations_v1"],"display_source_ids":{"outputs":"display-v1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"display_observation":{"active_profile":"","outputs":[{"connector":"DP-1","instance":"3","monitor_identity":{"ambiguous":true},"actual":{},"configured":{}}]},"display_declarations":[{"id":"display-v1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","kind":"output","source":"outputs","entries":[{"key":"name","raw":"'DP-2'"}]}]}
+    , 4096);
+    try std.testing.expect(renamedDisplay(ambiguous) == null);
 }
 
 /// Plain-language disclosure for the other sections in the shared draft.
