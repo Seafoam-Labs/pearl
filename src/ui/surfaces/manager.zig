@@ -213,6 +213,7 @@ pub const Manager = struct {
     power_profile: ?*gio.PowerProfileMonitor = null,
     slideshow: @import("../../config/slideshow.zig").Engine = undefined,
     border_theme: @import("../../config/border_theme.zig").Sync = .{},
+    outputs_sync: @import("../../config/aqueous_client.zig").OutputsSync = .{},
     identifiers: std.ArrayList(*Surface) = .empty,
     identify_timer: c_uint = 0,
     osd_view: ?Osd.View = null,
@@ -523,6 +524,19 @@ pub const Manager = struct {
                 }
             },
         }
+    }
+    /// Hotplug and external mode changes invalidate the cached config snapshot
+    /// that Settings serves. Re-read it once the client is idle so the displays
+    /// page never keeps reporting a connector the compositor has already gone.
+    fn syncAqueousOutputs(self: *Manager) void {
+        const c = &self.aqueous_settings;
+        const idle = c.job == null and c.reload_ticket == null and !c.recording and !c.unresolved;
+        if (!self.outputs_sync.next(self.client.model.outputsSignature(), c.live != null, idle)) return;
+        log.debug("event=aqueous-outputs-refresh", .{});
+        c.begin(.refresh) catch |err| {
+            log.debug("event=aqueous-outputs-refresh-failed error={s}", .{@errorName(err)});
+            self.outputs_sync.pending = true;
+        };
     }
     fn aqueousCanRecord(context: *anyopaque) bool {
         const self: *Manager = @ptrCast(@alignCast(context));
@@ -1377,6 +1391,7 @@ pub const Manager = struct {
             self.clear();
             return error.SessionDisplayMismatch;
         }
+        self.syncAqueousOutputs();
         if (self.decorations) |*decorations| {
             const live_palette = if (self.preferences.live) |live| live.palette else @import("../../theme/theme.zig").dark;
             const prefs = self.preferences.prefs();
