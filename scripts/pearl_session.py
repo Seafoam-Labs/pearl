@@ -175,8 +175,14 @@ class PrivateSession:
                         DBUS_SYSTEM_BUS_ADDRESS='unix:path=' + str(self.runtime / 'no-system-bus'),
                         PULSE_SERVER='unix:' + str(self.runtime / 'pulse/native'))
         config = self.base / 'bus.conf'
+        # Only gvfs is activatable: full service dirs would start xdg-desktop-portal
+        # without a backend, and GDK's Settings portal probe aborts under fatal-warnings.
+        services = self.base / 'services'
+        services.mkdir()
+        for vfs_service in Path('/usr/share/dbus-1/services').glob('org.gtk.vfs.*.service'):
+            (services / vfs_service.name).write_text(vfs_service.read_text())
         config.write_text('<busconfig><type>session</type><listen>' + escape(self.env['DBUS_SESSION_BUS_ADDRESS']) +
-                          '</listen><auth>EXTERNAL</auth><policy context="default"><allow own="*"/>'
+                          '</listen><servicedir>' + escape(str(services)) + '</servicedir><auth>EXTERNAL</auth><policy context="default"><allow own="*"/>'
                           '<allow send_destination="*"/><allow receive_sender="*"/></policy></busconfig>')
         bus = self.child('bus', ['dbus-daemon', '--nofork', '--config-file=' + str(config)])
         def bus_ready():

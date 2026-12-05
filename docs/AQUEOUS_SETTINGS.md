@@ -265,10 +265,19 @@ Repeated saved-rule edits merge earlier field deltas. A changed snapshot or
 shared draft rejects Save and retains the dialog input for review. Cancel
 abandons only modal edits; Discard abandons the shared Aqueous draft.
 
-Move earlier/later is available only with no pending Aqueous edits. Apply or
-Discard that move before making other mutations, including changes on other
-Aqueous pages. Generation/source checks, protected collection confirmation,
-receipts and reload outcomes follow the ordinary Aqueous Apply path.
+When the helper advertises `window_rule_move_index_v1`, reordering is
+drag-only: each saved rule offers a drag handle and the Move earlier/later
+buttons are not rendered. One drag stages a single absolute move
+(`{"op":"move","id":"rule:INDEX","index":N}`, the final zero-based position),
+so any distance costs one review and apply. Dragging near the viewport edge
+auto-scrolls long lists. Releasing outside the list or pressing Escape cancels
+the drag without staging; focusing a handle and pressing Up/Down stages the
+same single move for keyboard users. Moves are available only with no pending
+Aqueous edits; Apply or Discard a move before making other mutations, including
+changes on other Aqueous pages. Helpers without the capability keep the
+Move earlier/later buttons as their only reorder path. Generation/source
+checks, protected collection confirmation, receipts and reload outcomes follow
+the ordinary Aqueous Apply path.
 
 The Test window disclosure currently explains the missing authoritative tester.
 The installed helper has no window-rule testing capability. The separately
@@ -314,7 +323,7 @@ selectors and expandable inventories on each page and must stay attached to that
 | Custom keybindings | `"custom_keybind_changes": [{"op":"add","chord":"Super+E","command":"spawn:nemo"}]` |
 | Update/delete custom binding | `{"op":"update","id":"custom:INDEX","chord":"Super+E","command":"spawn:nemo"}` or `{"op":"delete","id":"custom:INDEX"}` |
 | Window rule | `"window_rule_changes": [{"op":"add","values":{"app_id":"example","floating":true}}]` (the helper validates supported keys) |
-| Update/delete/reorder rule | `{"op":"update","id":"rule:INDEX","values":{...}}`, `{"op":"delete","id":"rule:INDEX"}`, or a separate `{"op":"move","id":"rule:INDEX","direction":1}` operation |
+| Update/delete/reorder rule | `{"op":"update","id":"rule:INDEX","values":{...}}`, `{"op":"delete","id":"rule:INDEX"}`, or a separate `{"op":"move","id":"rule:INDEX","direction":1}` operation; with `window_rule_move_index_v1`, `{"op":"move","id":"rule:INDEX","index":0}` moves to a final zero-based position in one apply |
 | Snap layouts | `"snap_layouts": [{"id":"halves","zones":[{"id":"left","x":0,"y":0,"width":0.5,"height":1}]}], "default_snap_layout":"halves"` |
 | Legacy snap zone | `"snap_zone_changes": [{"id":"ID_FROM_SNAPSHOT","x":0,"y":0,"width":0.5,"height":1}]` |
 | Display | `"monitor_changes": [{"id":"live:DP-1","name":"DP-1","x":0,"y":0,"scale":1.25,"transform":"normal"}]` |

@@ -262,6 +262,22 @@ def main():
     assert state(s,args.ctl,key)['value'],key
     ctl(s,args.ctl,'aqueous','discard')
    assert not (s.base/'must-not-run').exists();checks['protected-collections-save-and-roundtrip']=True
+   # Absolute index moves reorder any distance in one reviewed apply when the
+   # helper negotiates the capability; older helpers must reject the shape.
+   if settled(s,args.ctl)['capabilities'].get('rule_move_index'):
+    stage(s,args.ctl,window_rule_changes=[dict(op='add',values=dict(app_id='pearl-second-*',floating=True))])
+    ctl(s,args.ctl,'aqueous','apply');v=settled(s,args.ctl);assert v['outcome']=='saved' and not v['draft'],v
+    rules=state(s,args.ctl,'window_rules')['value'];assert len(rules)==2,rules
+    stage(s,args.ctl,window_rule_changes=[dict(op='move',id=rules[1]['id'],index=0)])
+    ctl(s,args.ctl,'aqueous','validate');v=settled(s,args.ctl);assert v['outcome']=='validated',v
+    ctl(s,args.ctl,'aqueous','apply');v=settled(s,args.ctl);assert v['outcome']=='saved' and not v['draft'],v
+    moved=state(s,args.ctl,'window_rules')['value']
+    assert [r['values']['app_id'] for r in moved]==['pearl-second-*','pearl-test-*'],moved
+    checks['absolute-index-move-roundtrip']=True
+   else:
+    stage(s,args.ctl,window_rule_changes=[dict(op='move',id=state(s,args.ctl,'window_rules')['value'][0]['id'],index=0)])
+    ctl(s,args.ctl,'aqueous','validate');v=settled(s,args.ctl);assert v['err'] and v['draft'],v
+    ctl(s,args.ctl,'aqueous','discard');checks['older-helper-rejects-index-move']=True
    stage(s,args.ctl,snap_zone_changes=[dict(id='a',x=0.9,y=0,width=0.5,height=1)])
    ctl(s,args.ctl,'aqueous','validate');v=settled(s,args.ctl);assert v['err'] and v['draft'],v
    ctl(s,args.ctl,'aqueous','discard');checks['invalid-snap-geometry-rejected']=True

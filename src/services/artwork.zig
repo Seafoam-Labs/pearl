@@ -1,5 +1,5 @@
 //! One cancellable worker, 2 MiB input, validated PNG/JPEG dimensions, 256px output.
-//! Local file URIs only; remote art never initiates network traffic.
+//! Local files read directly; http(s) art streams through GVFS under the same bounds.
 const std = @import("std");
 const gio = @import("gio2");
 const glib = @import("glib2");
@@ -26,7 +26,9 @@ pub const Art = struct {
         if (self.job) |job| job.cancel.cancel() else self.launch();
     }
     fn launch(self: *Art) void {
-        if (!std.mem.startsWith(u8, self.uri.slice(), "file:///") or self.uri.len >= 512) return;
+        const uri = self.uri.slice();
+        const remote = std.mem.startsWith(u8, uri, "http://") or std.mem.startsWith(u8, uri, "https://");
+        if ((!remote and !std.mem.startsWith(u8, uri, "file:///")) or self.uri.len >= 512) return;
         const job = a.create(Job) catch return;
         job.* = .{ .art = self, .uri = self.uri, .epoch = self.epoch, .cancel = gio.Cancellable.new() };
         self.job = job;
@@ -43,27 +45,10 @@ pub const Art = struct {
         task.returnPointer(load(job), null);
     }
     fn load(job: *Job) ?*pixbuf.Pixbuf {
-        const file = gio.File.newForUri(job.uri.z());
-        defer file.unref();
-        const path = file.getPath() orelse return null;
-        defer glib.free(path);
-        // O_NONBLOCK prevents malicious FIFO/device opens from hanging a worker.
-        const fd = std.c.open(path, .{ .ACCMODE = .RDONLY, .CLOEXEC = true, .NONBLOCK = true }, @as(c_uint, 0));
-        if (fd < 0) return null;
-        defer _ = std.c.close(fd);
-        var stat: std.os.linux.Statx = undefined;
-        if (std.os.linux.statx(fd, "", std.os.linux.AT.EMPTY_PATH, .{ .TYPE = true, .SIZE = true }, &stat) != 0 or !stat.mask.TYPE or !stat.mask.SIZE or stat.mode & std.c.S.IFMT != std.c.S.IFREG or stat.size < 1 or stat.size > limit) return null;
         const bytes = a.alloc(u8, limit + 1) catch return null;
         defer a.free(bytes);
-        var used: usize = 0;
-        while (used < bytes.len) {
-            if (job.cancel.isCancelled() != 0) return null;
-            const n = std.c.read(fd, bytes[used..].ptr, @min(65536, bytes.len - used));
-            if (n < 0) return null;
-            if (n == 0) break;
-            used += @intCast(n);
-        }
-        if (used > limit or !dimensions(bytes[0..used])) return null;
+        const used = if (std.mem.startsWith(u8, job.uri.slice(), "file:///")) readLocal(job, bytes) else readRemote(job, bytes);
+        if (used == 0 or used > limit or !dimensions(bytes[0..used])) return null;
         const storage = glib.Bytes.new(bytes.ptr, used);
         defer storage.unref();
         const stream = gio.MemoryInputStream.newFromBytes(storage);
@@ -72,6 +57,50 @@ pub const Art = struct {
         const image = pixbuf.Pixbuf.newFromStreamAtScale(stream.as(gio.InputStream), 256, 256, 1, job.cancel, &err);
         if (err) |e| e.free();
         return image;
+    }
+    fn readLocal(job: *Job, bytes: []u8) usize {
+        const file = gio.File.newForUri(job.uri.z());
+        defer file.unref();
+        const path = file.getPath() orelse return 0;
+        defer glib.free(path);
+        // O_NONBLOCK prevents malicious FIFO/device opens from hanging a worker.
+        const fd = std.c.open(path, .{ .ACCMODE = .RDONLY, .CLOEXEC = true, .NONBLOCK = true }, @as(c_uint, 0));
+        if (fd < 0) return 0;
+        defer _ = std.c.close(fd);
+        var stat: std.os.linux.Statx = undefined;
+        if (std.os.linux.statx(fd, "", std.os.linux.AT.EMPTY_PATH, .{ .TYPE = true, .SIZE = true }, &stat) != 0 or !stat.mask.TYPE or !stat.mask.SIZE or stat.mode & std.c.S.IFMT != std.c.S.IFREG or stat.size < 1 or stat.size > limit) return 0;
+        var used: usize = 0;
+        while (used < bytes.len) {
+            if (job.cancel.isCancelled() != 0) return 0;
+            const n = std.c.read(fd, bytes[used..].ptr, @min(65536, bytes.len - used));
+            if (n < 0) return 0;
+            if (n == 0) break;
+            used += @intCast(n);
+        }
+        return used;
+    }
+    fn readRemote(job: *Job, bytes: []u8) usize {
+        const file = gio.File.newForUri(job.uri.z());
+        defer file.unref();
+        var err: ?*glib.Error = null;
+        const stream = file.read(job.cancel, &err) orelse {
+            if (err) |e| e.free();
+            return 0;
+        };
+        defer stream.unref();
+        const input = stream.as(gio.InputStream);
+        var used: usize = 0;
+        while (used < bytes.len) {
+            if (job.cancel.isCancelled() != 0) return 0;
+            const n = input.read(bytes[used..].ptr, bytes.len - used, job.cancel, &err);
+            if (err) |e| {
+                e.free();
+                return 0;
+            }
+            if (n <= 0) break;
+            used += @intCast(n);
+        }
+        return used;
     }
     fn completed(_: ?*object.Object, result: *gio.AsyncResult, data: ?*anyopaque) callconv(.c) void {
         const job: *Job = @ptrCast(@alignCast(data.?));

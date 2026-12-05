@@ -10,6 +10,7 @@ pub const Capabilities = struct {
     collections: bool = false,
     protected_collections: bool = false,
     display_mutations: bool = false,
+    rule_move_index: bool = false,
     pub fn read(v: Value) Capabilities {
         var result: Capabilities = .{ .apply = true };
         for (required) |cap| if (!m.has(v, cap)) {
@@ -22,6 +23,7 @@ pub const Capabilities = struct {
         result.collections = m.has(v, "collection_schema_v1") and m.has(v, "collection_preconditions_v1") and m.has(v, "collection_identity_v1");
         result.protected_collections = result.apply and result.collections and m.has(v, "protected_collection_apply_v1") and m.has(v, "collection_preconditions_v2");
         result.display_mutations = m.has(v, "display_declaration_mutations_v1");
+        result.rule_move_index = result.collections and m.has(v, "window_rule_move_index_v1");
         return result;
     }
 };
