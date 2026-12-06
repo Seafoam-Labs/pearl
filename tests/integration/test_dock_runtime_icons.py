@@ -80,11 +80,12 @@ def main():
                 change()
                 eventually_status(s, args.ctl, lambda v: v['apps']['generation'] > generation)
 
-            def green_pixels(name):
-                ctl(s, args.ctl, 'dock', 'show', '--output', oid)
+            def green_pixels(name, output_id=None):
+                output_id = output_id or oid
+                ctl(s, args.ctl, 'dock', 'show', '--output', output_id)
                 time.sleep(.3)
-                image = capture(s, name, first['connector'])
-                out = next(o for o in status(s, args.ctl)['outputs'] if o['id'] == oid)
+                out = next(o for o in status(s, args.ctl)['outputs'] if o['id'] == output_id)
+                image = capture(s, name, out['connector'])
                 r, b = out['dock']['rect'], out['bounds']
                 crop = image.crop((r['x'] - b['x'], r['y'] - b['y'], r['x'] - b['x'] + r['width'], r['y'] - b['y'] + r['height']))
                 return sum(max(abs(px[i] - COLOR[i]) for i in range(3)) < 12 for px in crop.get_flattened_data())
@@ -106,6 +107,23 @@ def main():
             installed = green_pixels('installed-icon')
             assert installed >= 1000, installed
             checks['runtime-installed-icon-resolves'] = True
+
+            # Fluxer regression: Electron installers generate a NoDisplay desktop
+            # file whose ID is the window app_id. The dock must still match it and
+            # show its icon instead of the placeholder executable.
+            ctl(s, args.ctl, 'dock', 'unpin', '--output', oid, '--text', 'Runtime.desktop')
+            settled(s, args.ctl)
+            nodisplay = user / 'org.pearl.NoDisplayRuntime.desktop'
+            refresh(lambda: nodisplay.write_text('[Desktop Entry]\nType=Application\nName=NoDisplay Runtime\n'
+                f'Exec=/usr/bin/python3 {FIXTURE} --id org.pearl.NoDisplayRuntime --mark nodisplay\n'
+                f'Icon={ICON}\nNoDisplay=true\n'))
+            fixture = s.child('nodisplay-app', ['python3', FIXTURE, '--id', 'org.pearl.NoDisplayRuntime', '--mark', 'nodisplay'])
+            fixture.expect('event=fixture-ready nodisplay')
+            wo = wait_for(lambda: next((o for o in status(s, args.ctl)['outputs'] if o['dock']['groups'] == 1), None))
+            nodisplay_pixels = green_pixels('nodisplay-icon', wo['id'])
+            assert nodisplay_pixels >= 1000, nodisplay_pixels
+            checks['nodisplay-window-identity-resolves-dock-icon'] = True
+            fixture.stop()
 
             ctl(s, args.ctl, 'quit')
             clean(app)

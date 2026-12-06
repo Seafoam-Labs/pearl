@@ -104,7 +104,8 @@ def main():
             app = s.child('pearl',[args.pearl,'--log-level','debug'],G_DEBUG='fatal-warnings')
             app.expect('event=control-ready'); app.expect('event=app-index-ready')
             live = eventually_status(s,args.ctl,lambda v:len(v['outputs'])==2 and v['apps']['ready'])
-            assert live['apps']['count'] == 2009, live['apps']
+            # NoDisplay stays in the catalog (hidden) for window identity matching.
+            assert live['apps']['count'] == 2010, live['apps']
             tid=first['id']; oid=second['id']
             capture(s,'bar')
             checks['gio-hidden-nodisplay-showin-tryexec-filtering'] = True
