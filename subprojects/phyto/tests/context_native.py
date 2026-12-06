@@ -135,6 +135,12 @@ def main():
                 s.run(['wlrctl', 'pointer', 'click', 'left'])
                 time.sleep(0.15)
 
+            def expect_text_clipboard(expected):
+                wait_for(lambda: s.run(['wl-paste', '--no-newline'], check=False).stdout == expected)
+                wait_for(lambda: (v := probe())['clipboard_count'] == 0 and not v['clipboard_cut'])
+                formats = s.run(['wl-paste', '--list-types']).stdout.splitlines()
+                assert 'x-special/gnome-copied-files' not in formats and 'text/uri-list' not in formats, formats
+
             def passed(label):
                 report['checks'].append(label)
                 print('PASS', label, flush=True)
@@ -165,6 +171,13 @@ def main():
             assert probe()['context_open']
             key('Escape')
             passed('Secondary-click and keyboard context menu')
+            click('one.txt', button='right')
+            click('Copy path', menu=True)
+            expect_text_clipboard(str(source / 'one.txt'))
+            click('one.txt', button='right')
+            click('Copy name', menu=True)
+            expect_text_clipboard('one.txt')
+            passed('Copy path and Copy name use plain text for the captured file')
             click('one.txt')
             key('a', 'ctrl')
             v = probe()
@@ -173,7 +186,12 @@ def main():
             v = probe()
             assert v['context_count'] == 3
             capture('multiple-selection')
-            key('Escape')
+            click('Copy path', menu=True)
+            expect_text_clipboard('\n'.join(str(source / name) for name in ('Folder', 'one.txt', 'two.txt')))
+            click('two.txt', button='right')
+            click('Copy name', menu=True)
+            expect_text_clipboard('Folder\none.txt\ntwo.txt')
+            passed('Copy path and Copy name preserve multi-selection in view order')
             key('c', 'ctrl')
             wait_for(lambda: probe()['clipboard_count'] == 3)
             navigate(dest)
@@ -337,6 +355,13 @@ def main():
             assert payload[0] == 'cut' and unquote(urlsplit(payload[1]).path) == str(external / odd.name)
             report['clipboard_formats'] = s.run(['wl-paste', '--list-types']).stdout.splitlines()
             passed('Cross-process clipboard copy and exported Cut intent preserve quoted Unicode filenames')
+            click(odd.name, button='right')
+            click('Copy path', menu=True)
+            expect_text_clipboard(str(external / odd.name))
+            click(odd.name, button='right')
+            click('Copy name', menu=True)
+            expect_text_clipboard(odd.name)
+            passed('Text clipboard preserves literal Unicode and spaces and replaces Cut intent')
             navigate(external)
             click(odd.name, button='right')
             assert not any((w['label'] == 'Unavailable provider' for w in probe()['widgets']))
