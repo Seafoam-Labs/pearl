@@ -77,7 +77,7 @@ pub const PearlEntry = struct {
 /// bar_view control id, "launchers", or "raw"); reveal falls back to the page
 /// heading when a control cannot be resolved.
 pub const pearl_manifest = [_]PearlEntry{
-    .{ .id = "bar.presets", .label = "Layout presets", .description = "Start from a shipped bar and dock layout", .route = .bar, .breadcrumb = "Bar & dock › Layout presets", .keywords = "preset presets layout macos windows taskbar menu bar dock" },
+    .{ .id = "bar.presets", .label = "Layout presets", .description = "Start from a shipped bar and dock layout", .route = .bar, .breadcrumb = "Bar & dock › Layout presets", .keywords = "preset presets layout cupertino redmond taskbar menu bar dock" },
     .{ .id = "bar.widget.launcher", .label = "Launcher", .description = "Open your applications", .route = .bar, .breadcrumb = "Bar & dock › Widgets", .keywords = "launcher applications start menu app button" },
     .{ .id = "bar.icon.expand", .label = "Launcher icon", .description = "Change the launcher button icon", .route = .bar, .breadcrumb = "Bar & dock › Launcher", .keywords = "launcher icon image picture" },
     .{ .id = "launchers", .label = "Application launchers", .description = "Remove remembered launcher choices", .route = .bar, .breadcrumb = "Bar & dock › Application launchers", .keywords = "launcher remembered default applications choices" },

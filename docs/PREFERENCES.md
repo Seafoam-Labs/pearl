@@ -154,8 +154,8 @@ Pearl. The implementation uses Zig 0.16.0 and the pinned Ghostty GTK/GIO binding
 ## Standalone editor
 
 **Bar & dock → Layout presets** starts the bar and dock from a shipped layout —
-**macOS** (slim top bar, always-visible bottom dock), **Windows 11** (bottom
-taskbar with the applications strip centered in the bar) and **Windows 10**
+**Cupertino** (slim top bar, always-visible bottom dock), **Redmond** (bottom
+taskbar with the applications strip centered in the bar) and **Redmond Classic**
 (bottom taskbar with launcher and applications on the left). A preset rewrites only the bar
 and dock settings it names and their widgets; everything else — other
 preferences, per-display overrides, pinned applications and widget data such as
@@ -163,7 +163,7 @@ the weather location and custom clocks — is left exactly as it was. Installed
 plugin widgets and custom clock references keep their place in the group they
 were in.
 
-The Windows 10 preset does not change compositor settings. On Aqueous, the
+The Redmond Classic preset does not change compositor settings. On Aqueous, the
 optional [window behavior example](aqueous-windows-10.example.json) enables
 Pearl titlebars for apps that request server-side decorations, removes the
 floating snap gap and edge resistance, and maximizes windows dragged to the
@@ -194,7 +194,7 @@ universal fallback. A missing or undecodable image leaves the tile without a
 picture.
 
 The JSON field is the top-level `bar_dock_preset`, recording the id of the last
-applied preset (for example `"macos"`). It is informational only: the `bar` and
+applied preset (for example `"macos"` for Cupertino). It is informational only: the `bar` and
 `dock` values remain the source of truth. Changing any bar or dock setting, or
 moving a widget, clears it back to `""` so the picker reports a custom layout.
 Presets are authored in `src/config/bar_dock_presets.json`; `bar` and `dock` keys
