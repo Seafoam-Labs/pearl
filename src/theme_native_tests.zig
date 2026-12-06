@@ -34,6 +34,20 @@ test "checked button fills keep secondary text on the on-primary contrast role" 
     }
 }
 
+test "checkbutton mode tiles own their radius instead of the system theme's" {
+    // GtkCheckButton's CSS node is `checkbutton`, so the `button` radius scale
+    // never matches it; without a class rule the system theme's pill radius
+    // turns the tile border into a circle.
+    const sheet = @embedFile("settings_layout");
+    const marker = "border-radius: var(--settings-radius-inset);";
+    const at = std.mem.indexOf(u8, sheet, marker) orelse return error.MissingInsetRadiusRule;
+    const open = std.mem.lastIndexOfScalar(u8, sheet[0..at], '{') orelse return error.MissingInsetRadiusRule;
+    const start = (std.mem.lastIndexOfScalar(u8, sheet[0..open], '}') orelse 0) + 1;
+    const selectors = sheet[start..open];
+    try std.testing.expect(std.mem.indexOf(u8, selectors, ".settings-window .appearance-mode,") != null);
+    try std.testing.expect(std.mem.indexOf(u8, selectors, ".settings-window .assistant-mode,") != null);
+}
+
 test "container-filled checked mode tiles keep text on container contrast roles" {
     const theme = @import("theme/theme.zig");
     const template = @embedFile("settings_colors");

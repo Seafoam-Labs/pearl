@@ -182,6 +182,7 @@ pub fn build(b: *std.Build) void {
     theme_native_module.addAnonymousImport("matugen_fixture", .{ .root_source_file = b.path("tests/fixtures/community/render-data/matugen-4.2.json") });
     theme_native_module.addAnonymousImport("settings_base_style", .{ .root_source_file = b.path("resources/style.css") });
     theme_native_module.addAnonymousImport("settings_colors", .{ .root_source_file = b.path("resources/settings.css") });
+    theme_native_module.addAnonymousImport("settings_layout", .{ .root_source_file = b.path("resources/settings-layout.css") });
     const theme_native_test = b.addRunArtifact(b.addTest(.{ .root_module = theme_native_module }));
     theme_native_test.setCwd(b.path("."));
     theme_native_test.setEnvironmentVariable("XDG_CACHE_HOME", b.pathJoin(&.{ b.root.toString(b.allocator) catch @panic("OOM"), ".cache/profile-tests" }));
