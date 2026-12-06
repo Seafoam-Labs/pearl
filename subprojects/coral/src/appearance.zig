@@ -82,7 +82,7 @@ pub const Appearance = struct {
         defer a.free(font);
         const motion: []const u8 = if (self.reduced_motion) try std.fmt.allocPrint(a, ".coral.{s} * {{ transition-duration: 0ms; animation-duration: 0ms; }}", .{scope}) else "";
         defer if (self.reduced_motion) a.free(motion);
-        return std.fmt.allocPrintSentinel(a, "{s}\n.coral.{s} {{ font-family: {s}; font-size: {d}pt; }}\n{s}", .{ base, scope, font, self.font_size, motion }, 0);
+        return std.fmt.allocPrintSentinel(a, "{s}\n.coral.{s} {{ font-family: {s}; font-size: {d}px; }}\n{s}", .{ base, scope, font, self.font_size, motion }, 0);
     }
     fn paint(self: *Appearance) void {
         const display = c.gdk_display_get_default() orelse return;
@@ -221,7 +221,7 @@ test "committed palette, font and motion render into the coral sheet" {
     try std.testing.expect(std.mem.indexOf(u8, css, "window.coral.dark") != null);
     try std.testing.expect(std.mem.indexOf(u8, css, "background: var(--pearl-primary)") != null);
     try std.testing.expect(std.mem.indexOf(u8, css, "--pearl-primary: #00ff00;") != null);
-    try std.testing.expect(std.mem.indexOf(u8, css, "font-size: 16pt") != null);
+    try std.testing.expect(std.mem.indexOf(u8, css, "font-size: 16px") != null);
     try std.testing.expect(std.mem.indexOf(u8, css, "transition-duration: 0ms") != null);
     try std.testing.expect(std.mem.indexOf(u8, css, "$scope") == null);
     self.snapshot_gtk = true;
@@ -234,7 +234,7 @@ test "committed palette, font and motion render into the coral sheet" {
     defer a.free(light);
     try std.testing.expect(std.mem.indexOf(u8, light, "window.coral.light") != null);
     try std.testing.expect(std.mem.indexOf(u8, light, "#6750a4") != null);
-    try std.testing.expect(std.mem.indexOf(u8, light, "16pt") == null);
+    try std.testing.expect(std.mem.indexOf(u8, light, "16px") == null);
     self.mode = .follow_pearl;
     self.revision = 1;
     self.palette.primary = "bad";
