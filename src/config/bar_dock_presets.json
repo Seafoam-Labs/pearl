@@ -1,7 +1,7 @@
 [
   {
     "id": "macos",
-    "name": "macOS",
+    "name": "Cupertino",
     "description": "Slim bar at the top with status items on the right, and a bottom dock that is always visible.",
     "preview": "/org/aqueous/Pearl/previews/macos.avif",
     "bar": {
@@ -29,7 +29,7 @@
   },
   {
     "id": "windows",
-    "name": "Windows 11",
+    "name": "Redmond",
     "description": "Taskbar at the bottom: widgets on the left, pinned and running applications in the center, clock on the right.",
     "preview": "/org/aqueous/Pearl/previews/windows.avif",
     "bar": {
@@ -58,7 +58,7 @@
   },
   {
     "id": "windows-10",
-    "name": "Windows 10",
+    "name": "Redmond Classic",
     "description": "Taskbar at the bottom: launcher and applications on the left, status widgets and clock on the right.",
     "preview": "/org/aqueous/Pearl/previews/windows-10.avif",
     "bar": {

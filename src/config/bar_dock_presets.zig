@@ -214,7 +214,7 @@ test "preview paths stay inside the bundled previews directory" {
     for ([_][]const u8{ "", "/org/aqueous/Pearl/previews/", "/org/aqueous/Pearl/previews/../style.css", "/org/aqueous/Pearl/style.css", "/org/aqueous/Pearl/previews/a.svg", "/org/aqueous/Pearl/previews/a.png.exe", "previews/a.png", "/org/aqueous/Pearl/previews/a\x00.png" }) |path| try std.testing.expect(!previewPath(path));
 }
 
-test "the macOS and Windows presets describe their layouts" {
+test "the Cupertino and Redmond presets describe their layouts" {
     const t = std.testing;
     var arena = std.heap.ArenaAllocator.init(t.allocator);
     defer arena.deinit();
