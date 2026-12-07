@@ -66,7 +66,7 @@ pub const Session = struct {
             },
             .invoke => try self.notifications.invoke(r.notification.?, r.text.?),
             .select, .play_pause, .play, .pause, .stop, .next, .previous, .seek => try self.media.act(r.generation.?, std.meta.stringToEnum(@import("mpris.zig").Action, @tagName(r.command.?)).?, r.position orelse 0),
-            .tray_activate, .tray_secondary => try self.tray.activate(r.generation.?, r.command.? == .tray_secondary),
+            .tray_activate, .tray_secondary => try self.tray.activate(r.generation.?, r.command.? == .tray_secondary, .{}),
             .tray_menu => try self.tray.openMenu(r.generation.?, r.menu_id orelse 0),
             .tray_click => try self.tray.menuClick(r.generation.?, r.revision.?, r.menu_id.?),
         }

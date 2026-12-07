@@ -176,14 +176,14 @@ def pointer_move(session, x, y):
         wire.sync()
 
 
-def pointer_click(session):
+def pointer_click(session, button=0x110):
     with Wire(session) as wire:
         pointer = wire.pointer()
-        wire.send(pointer, 2, uints(stamp(), 0x110, 1))
+        wire.send(pointer, 2, uints(stamp(), button, 1))
         wire.send(pointer, 4)
         wire.sync()
         time.sleep(.04)
-        wire.send(pointer, 2, uints(stamp(), 0x110, 0))
+        wire.send(pointer, 2, uints(stamp(), button, 0))
         wire.send(pointer, 4)
         wire.sync()
 
