@@ -26,7 +26,7 @@ pub const Observer = struct {
         } else self.native_css.?.loadFromString("");
         var rgb: [3]f64 = undefined;
         for (&rgb, 0..) |*v, i| v.* = @as(f64, @floatFromInt(try std.fmt.parseInt(u8, s.palette.primary[1 + i * 2 ..][0..2], 16))) / 255;
-        const font = try std.fmt.allocPrintSentinel(a, "{s} {d}", .{ if (s.font.len > 0) s.font else "Sans", s.font_size }, 0);
+        const font = try std.fmt.allocPrintSentinel(a, "{s} {d}px", .{ if (s.font.len > 0) s.font else "Sans", s.font_size }, 0);
         defer a.free(font);
         const base = try @import("../theme/theme.zig").scopedCss(a, @embedFile("portal_style"), "pearl-dark", s.palette);
         defer a.free(base);

@@ -45,7 +45,7 @@ pub fn render(a: std.mem.Allocator, s: shared.Snapshot) ![:0]u8 {
     defer a.free(resolved);
     const font = try std.json.Stringify.valueAlloc(a, if (s.font.len > 0) s.font else "Sans", .{});
     defer a.free(font);
-    return std.fmt.allocPrintSentinel(a, "{s}\n{s}\n.dome-root.pearl {{ font-family: {s}; font-size: {d}pt; }}\n{s}", .{ base, resolved, font, s.font_size, if (s.reduced_motion) ".dome-root.pearl * { transition-duration: 0ms; animation-duration: 0ms; }" else "" }, 0);
+    return std.fmt.allocPrintSentinel(a, "{s}\n{s}\n.dome-root.pearl {{ font-family: {s}; font-size: {d}px; }}\n{s}", .{ base, resolved, font, s.font_size, if (s.reduced_motion) ".dome-root.pearl * { transition-duration: 0ms; animation-duration: 0ms; }" else "" }, 0);
 }
 
 pub const Appearance = struct {
@@ -129,7 +129,7 @@ test "committed colors and styles map to Dome without retaining snapshot slices"
     try std.testing.expect(std.mem.indexOf(u8, css, ".dome-root.pearl { background: var(--pearl-surface)") != null);
     try std.testing.expect(std.mem.indexOf(u8, css, "--pearl-surface: #fdf7ff;") != null);
     try std.testing.expect(std.mem.indexOf(u8, css, "border-radius: 18px") != null);
-    try std.testing.expect(std.mem.indexOf(u8, css, "font-size: 16pt") != null);
+    try std.testing.expect(std.mem.indexOf(u8, css, "font-size: 16px") != null);
     try std.testing.expect(std.mem.indexOf(u8, css, "transition-duration: 0ms") != null);
     try std.testing.expect(std.mem.indexOf(u8, css, "$scope") == null);
     const resolved = try colors(s);

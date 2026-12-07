@@ -1397,7 +1397,7 @@ pub const Manager = struct {
             const prefs = self.preferences.prefs();
             decorations.sync(&self.client.model, live_palette, .{
                 .font = prefs.font,
-                .font_size_pt = prefs.font_size,
+                .font_size_px = prefs.font_size,
                 .corner_radius = self.decorationCornerRadius(),
                 .shadows = !prefs.reduced_motion,
             });

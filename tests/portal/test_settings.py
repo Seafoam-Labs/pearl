@@ -24,7 +24,9 @@ DEFAULTS = {'gtk-theme': 'Distribution GTK', 'icon-theme': 'Distribution Icons',
 
 
 def client(stage, scenario):
-    from gi.repository import Gio, GLib
+    import gi
+    gi.require_version('Pango', '1.0')
+    from gi.repository import Gio, GLib, Pango
     bus = Gio.bus_get_sync(Gio.BusType.SESSION)
     children = []
     settings = None
@@ -99,11 +101,14 @@ def client(stage, scenario):
         appearance = before['org.freedesktop.appearance']
         assert appearance == {'color-scheme': 1, 'accent-color': (208 / 255, 188 / 255, 1),
                               'contrast': 0, 'reduced-motion': 0}, appearance
-        owned = {'color-scheme': ('s', 'prefer-dark'), 'font-name': ('s', 'Sans 14'),
+        owned = {'color-scheme': ('s', 'prefer-dark'), 'font-name': ('s', 'Sans 14px'),
                  'enable-animations': ('b', True)}
         for key, (signature, value) in owned.items():
             assert read(key).get_type_string() == signature
             assert read(key).unpack() == value
+        font = Pango.FontDescription.from_string(read('font-name').unpack())
+        assert font.get_size_is_absolute()
+        assert font.get_size() == 14 * Pango.SCALE
         missing('does-not-exist')
         missing('gtk-theme', 'unknown.namespace')
         assert read_all(['unknown.*']).unpack() == {}

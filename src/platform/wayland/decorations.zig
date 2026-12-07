@@ -39,7 +39,7 @@ pub const Action = union(enum) {
 
 pub const Options = struct {
     font: []const u8 = "",
-    font_size_pt: u8 = 11,
+    font_size_px: u8 = 14,
     corner_radius: i32 = 15,
     shadows: bool = true,
 };
@@ -350,7 +350,7 @@ const Bar = struct {
             layout.setText(title_z, -1);
             var font_buf: [128]u8 = undefined;
             const family = if (self.owner.options.font.len > 0 and self.owner.options.font.len < 96) self.owner.options.font else "sans-serif";
-            const font = std.fmt.bufPrintSentinel(&font_buf, "{s} {d}", .{ family, self.owner.options.font_size_pt }, 0) catch return;
+            const font = std.fmt.bufPrintSentinel(&font_buf, "{s} {d}px", .{ family, self.owner.options.font_size_px }, 0) catch return;
             const desc = pango.FontDescription.fromString(font);
             defer desc.free();
             layout.setFontDescription(desc);
