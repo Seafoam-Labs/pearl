@@ -208,7 +208,7 @@ pub const Launcher = struct {
     }
     pub fn create(host: *gtk.Box, app: *gio.Application, display: *gdk.Display, index: *apps.Index, client: *Client, context: *anyopaque, dismiss: @FieldType(Launcher, "dismiss"), copy_text: @FieldType(Launcher, "copy_text")) !*Launcher {
         const self = try a.create(Launcher);
-        host.append(widgets.label(@import("i18n").dtr("pearl", "Find your next thing"), "pearl-card-title").as(gtk.Widget));
+        host.as(gtk.Widget).addCssClass("pearl-launcher");
         const search = gtk.SearchEntry.new();
         search.setSearchDelay(0);
         search.setPlaceholderText(@import("i18n").dtr("pearl", "Search applications, windows or calculate"));
@@ -451,7 +451,7 @@ pub const Launcher = struct {
     }
     fn updateMessage(self: *Launcher, job: *Job) void {
         var buffer: [180]u8 = undefined;
-        const message = if (self.count == 0) (if (self.index.pending) @import("i18n").dtr("pearl", "Loading applications…") else if (self.index.failed) @import("i18n").dtr("pearl", "Application discovery unavailable") else @import("i18n").dtr("pearl", "No matches. Try another name.")) else std.mem.printSentinel(&buffer, "{d} · {s}", .{ job.hits.items.len, @import("i18n").dtr("pearl", "results · ↑ ↓ to choose · Enter to open") }, 0) catch unreachable;
+        const message = if (self.count == 0) (if (self.index.pending) @import("i18n").dtr("pearl", "Loading applications…") else if (self.index.failed) @import("i18n").dtr("pearl", "Application discovery unavailable") else @import("i18n").dtr("pearl", "No matches. Try another name.")) else std.mem.printSentinel(&buffer, "{d} {s}", .{ job.hits.items.len, @import("i18n").dtr("pearl", "results · ↑ ↓ to choose · Enter to open") }, 0) catch unreachable;
         const detail = if (job.hits.items.len > self.count) std.mem.printSentinel(&buffer, "{d} / {d} · {s}", .{ self.count, job.hits.items.len, @import("i18n").dtr("pearl", "Refine your search for more results") }, 0) catch unreachable else message;
         self.message.setText(self.action_message orelse if (job.calculation.explicit and job.calculation.outcome != .value) calculationMessage(job.calculation.outcome) else if (job.calculation.outcome == .value) @import("i18n").dtr("pearl", "↑ ↓ to choose · Enter to copy calculation · = to continue") else detail);
     }
@@ -665,7 +665,7 @@ pub const Launcher = struct {
         const row = widgets.row(12);
         row.as(gtk.Widget).addCssClass("pearl-launcher-row");
         const icon = gtk.Image.new();
-        icon.setPixelSize(28);
+        icon.setPixelSize(32);
         row.append(icon.as(gtk.Widget));
         const labels = widgets.column(2);
         labels.as(gtk.Widget).setHexpand(1);

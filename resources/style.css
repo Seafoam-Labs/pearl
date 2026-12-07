@@ -125,6 +125,13 @@
 .pearl-root.$scope.pearl-shell .pearl-resource-name { color: var(--pearl-secondary); font-size: 0.8em; font-weight: 600; letter-spacing: 0.4px; }
 .pearl-root.$scope.pearl-shell .pearl-resource-value { font-weight: 600; font-variant-numeric: tabular-nums; }
 .pearl-root.$scope.pearl-shell .pearl-launcher-row { padding: 10px 12px; min-height: 38px; }
+/* Launcher on the Settings radius scale: inset 10 for the search field and rows, one focus ring. */
+.pearl-root.$scope.pearl-shell .pearl-popup-panel.pearl-launcher { padding: 12px; }
+.pearl-root.$scope.pearl-shell .pearl-launcher entry.search { border-radius: 10px; border-color: alpha(var(--pearl-outline), 0.35); padding: 11px 14px; }
+.pearl-root.$scope.pearl-shell .pearl-launcher entry.search:focus-within { outline: none; border-color: var(--pearl-primary); }
+.pearl-root.$scope.pearl-shell .pearl-launcher .pearl-launcher-list row { border-radius: 10px; }
+.pearl-root.$scope.pearl-shell .pearl-launcher .pearl-launcher-row { padding: 8px 10px; }
+.pearl-root.$scope.pearl-shell .pearl-launcher > .pearl-secondary { padding: 2px 6px 0; font-size: 0.9em; }
 .pearl-root.$scope.pearl-shell button.pearl-selected { background: var(--pearl-primary); color: var(--pearl-on-primary); }
 /* Calendar pane: GtkCalendar's fixed cells could not take these rounded day pills. */
 .pearl-root.$scope .pearl-calendar { background: var(--pearl-low); color: var(--pearl-text); border-radius: 18px; padding: 14px; }

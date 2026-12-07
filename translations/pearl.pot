@@ -2949,7 +2949,7 @@ msgstr ""
 msgid "Find actions and customize their shortcuts."
 msgstr ""
 
-#: src/ui/i18n.zig:28 src/desktop/launcher.zig:211
+#: src/ui/i18n.zig:28
 msgid "Find your next thing"
 msgstr ""
 
