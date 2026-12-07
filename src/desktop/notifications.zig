@@ -31,7 +31,7 @@ pub const View = struct {
             self.dnd = dnd;
             _ = gtk.Button.signals.clicked.connect(dnd, *View, toggleDnd, self, .{});
             controls.append(dnd.as(gtk.Widget));
-            const clear = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Clear history"));
+            const clear = w.iconButton("pearl-edit-clear-all-symbolic", @import("i18n").dtr("pearl", "Clear history"));
             _ = gtk.Button.signals.clicked.connect(clear, *View, clearHistory, self, .{});
             controls.append(clear.as(gtk.Widget));
             host.append(controls.as(gtk.Widget));

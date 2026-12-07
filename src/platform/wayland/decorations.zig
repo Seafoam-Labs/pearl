@@ -158,6 +158,8 @@ const Bar = struct {
     focused: bool = false,
     maximized: bool = false,
     minimized: bool = false,
+    can_minimize: bool = true,
+    can_maximize: bool = true,
     hover: Region = .none,
     last_x: f64 = 0,
     last_y: f64 = 0,
@@ -234,19 +236,38 @@ const Bar = struct {
         surface.setInputRegion(region);
     }
 
-    fn regionAt(self: *const Bar, x: f64, y: f64) Region {
-        if (x < 0 or y < 0 or x > @as(f64, @floatFromInt(self.width)) or y > @as(f64, @floatFromInt(bar_height))) return .none;
-        const right = @as(f64, @floatFromInt(self.width - buttons_right_pad));
+    /// Buttons from the right edge, without the ones the compositor refuses.
+    fn buttons(self: *const Bar) struct { regions: [3]Region, len: usize } {
+        var result: [3]Region = .{ .close, .none, .none };
+        var len: usize = 1;
+        if (self.can_maximize) {
+            result[len] = .maximize;
+            len += 1;
+        }
+        if (self.can_minimize) {
+            result[len] = .minimize;
+            len += 1;
+        }
+        return .{ .regions = result, .len = len };
+    }
+
+    fn buttonCenter(self: *const Bar, index: usize) f64 {
         const size: f64 = @floatFromInt(button_size);
         const gap: f64 = @floatFromInt(button_gap);
+        const slot: f64 = @floatFromInt(index);
+        return @as(f64, @floatFromInt(self.width - buttons_right_pad)) - size * (slot + 0.5) - gap * slot;
+    }
+
+    fn regionAt(self: *const Bar, x: f64, y: f64) Region {
+        if (x < 0 or y < 0 or x > @as(f64, @floatFromInt(self.width)) or y > @as(f64, @floatFromInt(bar_height))) return .none;
+        const half: f64 = @as(f64, @floatFromInt(button_size)) / 2;
         const top = @as(f64, @floatFromInt(bar_height - button_size)) / 2;
-        if (y >= top and y <= top + size) {
-            const close_x = right - size;
-            const max_x = close_x - gap - size;
-            const min_x = max_x - gap - size;
-            if (x >= close_x and x <= close_x + size) return .close;
-            if (x >= max_x and x <= max_x + size) return .maximize;
-            if (x >= min_x and x <= min_x + size) return .minimize;
+        if (y >= top and y <= top + half * 2) {
+            const set = self.buttons();
+            for (set.regions[0..set.len], 0..) |region, i| {
+                const cx = self.buttonCenter(i);
+                if (x >= cx - half and x <= cx + half) return region;
+            }
         }
         return .title;
     }
@@ -316,7 +337,8 @@ const Bar = struct {
             }
         }
         // Title.
-        const buttons_w: f64 = @floatFromInt(button_size * 3 + button_gap * 2 + buttons_right_pad);
+        const count: i32 = @intCast(self.buttons().len);
+        const buttons_w: f64 = @floatFromInt(button_size * count + button_gap * (count - 1) + buttons_right_pad);
         const title_w = w - buttons_w - title_x - 4;
         if (title_w > 8 and self.title.len > 0) {
             const pc = pango_cairo_create_context(cr);
@@ -340,14 +362,11 @@ const Bar = struct {
             cairo.Context.moveTo(cr, title_x, @max(0, (h - @as(f64, @floatFromInt(text_h))) / 2));
             pango_cairo_show_layout(cr, layout);
         }
-        // Window buttons: minimize, maximize, close (left to right).
-        const right = w - @as(f64, @floatFromInt(buttons_right_pad));
         const size: f64 = @floatFromInt(button_size);
-        const gap: f64 = @floatFromInt(button_gap);
         const top = (h - size) / 2;
-        const centers = [3]f64{ right - size * 2.5 - gap * 2, right - size * 1.5 - gap, right - size * 0.5 };
-        const regions = [3]Region{ .minimize, .maximize, .close };
-        for (centers, regions) |cx, region| {
+        const set = self.buttons();
+        for (set.regions[0..set.len], 0..) |region, i| {
+            const cx = self.buttonCenter(i);
             const hovered = self.hover == region;
             if (hovered) {
                 setSource(cr, hex(if (region == .close) palette.error_container else palette.high));
@@ -953,11 +972,15 @@ pub const Decorations = struct {
             b.icon_revision = owned;
             b.dirty = true;
         }
-        if (b.focused != window.focused or b.maximized != window.maximized or b.minimized != window.minimized) {
+        if (b.focused != window.focused or b.maximized != window.maximized or b.minimized != window.minimized or
+            b.can_minimize != window.can_minimize or b.can_maximize != window.can_maximize)
+        {
             const shadow_change = b.maximized != window.maximized;
             b.focused = window.focused;
             b.maximized = window.maximized;
             b.minimized = window.minimized;
+            b.can_minimize = window.can_minimize;
+            b.can_maximize = window.can_maximize;
             b.dirty = true;
             if (shadow_change) b.frame_dirty = true;
         }
@@ -976,4 +999,19 @@ test "hex palette parsing" {
     try std.testing.expectApproxEqAbs(@as(f64, 0xbc) / 255.0, color.g, 0.001);
     try std.testing.expectApproxEqAbs(@as(f64, 0xff) / 255.0, color.b, 0.001);
     try std.testing.expectEqual(Rgb{ .r = 0, .g = 0, .b = 0 }, hex("invalid"));
+}
+
+test "title bar keeps only buttons the window can use" {
+    var bar: Bar = .{ .owner = undefined, .id = undefined, .surface = undefined, .width = 200 };
+    const y: f64 = @floatFromInt(@divTrunc(bar_height, 2));
+    const slot: f64 = @floatFromInt(button_size + button_gap);
+    const close_x = bar.buttonCenter(0);
+    try std.testing.expectEqual(Region.close, bar.regionAt(close_x, y));
+    try std.testing.expectEqual(Region.maximize, bar.regionAt(close_x - slot, y));
+    try std.testing.expectEqual(Region.minimize, bar.regionAt(close_x - slot * 2, y));
+    bar.can_maximize = false;
+    try std.testing.expectEqual(Region.minimize, bar.regionAt(close_x - slot, y));
+    bar.can_minimize = false;
+    try std.testing.expectEqual(Region.title, bar.regionAt(close_x - slot, y));
+    try std.testing.expectEqual(Region.close, bar.regionAt(close_x, y));
 }

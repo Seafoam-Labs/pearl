@@ -170,7 +170,7 @@ pub const View = struct {
         path_label.as(gtk.Widget).setHexpand(1);
         path_label.setEllipsize(.middle);
         top.append(path_label.as(gtk.Widget));
-        const remove_button = w.wrappingButton(@import("i18n").dtr("pearl", "Remove"));
+        const remove_button = w.iconButton("pearl-user-trash-symbolic", @import("i18n").dtr("pearl", "Remove"));
         w.name(remove_button.as(gtk.Widget), std.fmt.allocPrintSentinel(alloc, "{s} · {s}", .{ @import("i18n").dtr("pearl", "Remove"), grant.path }, 0) catch return);
         top.append(remove_button.as(gtk.Widget));
         grant_box.append(top.as(gtk.Widget));

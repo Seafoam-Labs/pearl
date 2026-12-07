@@ -1864,8 +1864,9 @@ pub const Manager = struct {
                 const row = gtk.Box.new(.horizontal, 8);
                 row.setHomogeneous(1);
                 s.switcher_controls = row.as(gtk.Widget);
-                const previous = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Previous"));
-                const next = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Cycle →"));
+                const w = @import("../components/widgets.zig");
+                const previous = w.iconButton(w.backIcon(), @import("i18n").dtr("pearl", "Previous window"));
+                const next = w.iconButton(w.forwardIcon(), @import("i18n").dtr("pearl", "Next window"));
                 next.as(gtk.Widget).addCssClass("suggested-action");
                 _ = gtk.Button.signals.clicked.connect(previous, *Surface, switcherPrevious, s, .{});
                 _ = gtk.Button.signals.clicked.connect(next, *Surface, switcherNext, s, .{});

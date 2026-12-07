@@ -40,6 +40,7 @@ pub const Window = struct {
     heading_slot: *gtk.Widget,
     toolbar_row: *gtk.Widget,
     header_controls: *gtk.Widget,
+    window_controls: [2]*gtk.WindowControls,
     aqueous_section: usize = 0,
     pending_aqueous_selection: ?@import("editor.zig").Selection = null,
     subtitle: *gtk.Label,
@@ -121,6 +122,7 @@ pub const Window = struct {
     pointer_x: f64 = -1,
     pointer_y: f64 = -1,
     layout_id: c_ulong = 0,
+    capabilities_id: c_ulong = 0,
     native: ?*gdk.Surface = null,
     resize_id: c_uint = 0,
     restore_id: c_uint = 0,
@@ -291,7 +293,7 @@ pub const Window = struct {
             monitor.getGeometry(&rect);
             win.setDefaultSize(@min(1040, @max(240, rect.f_width - 32)), @min(760, @max(200, rect.f_height - 64)));
         }
-        self.* = .{ .aqueous = aqueous, .aqueous_footer = aqueous_footer, .review_button = review_button, .window = win, .root = root, .sidebar = sidebar, .narrow_brand = narrow_brand, .sections = sections, .popover = popover, .popup_scroll = popup_scroll, .heading = heading, .heading_anchor = page_header.as(gtk.Widget), .heading_slot = heading_slot, .toolbar_row = toolbar_handle.as(gtk.Widget), .header_controls = header_controls_box.as(gtk.Widget), .subtitle = subtitle, .stack = stack, .footer = footer, .footer_line = footer_line, .footer_text = footer_text, .save = save, .discard = discard, .merge_button = merge_button, .actions = actions, .draft_badge = draft_badge, .editor = editor, .saved_button = saved_button, .retry_button = retry_button, .status = status, .display_count = display_count, .arena = .init(a), .results_arena = .init(a), .context = context, .retry = retry, .close = close, .fixture = fixture, .narrow = true, .css = gtk.CssProvider.new(), .native_css = gtk.CssProvider.new(), .font_css = gtk.CssProvider.new() };
+        self.* = .{ .aqueous = aqueous, .aqueous_footer = aqueous_footer, .review_button = review_button, .window = win, .root = root, .sidebar = sidebar, .narrow_brand = narrow_brand, .sections = sections, .popover = popover, .popup_scroll = popup_scroll, .heading = heading, .heading_anchor = page_header.as(gtk.Widget), .heading_slot = heading_slot, .toolbar_row = toolbar_handle.as(gtk.Widget), .header_controls = header_controls_box.as(gtk.Widget), .window_controls = .{ controls, header_controls }, .subtitle = subtitle, .stack = stack, .footer = footer, .footer_line = footer_line, .footer_text = footer_text, .save = save, .discard = discard, .merge_button = merge_button, .actions = actions, .draft_badge = draft_badge, .editor = editor, .saved_button = saved_button, .retry_button = retry_button, .status = status, .display_count = display_count, .arena = .init(a), .results_arena = .init(a), .context = context, .retry = retry, .close = close, .fixture = fixture, .narrow = true, .css = gtk.CssProvider.new(), .native_css = gtk.CssProvider.new(), .font_css = gtk.CssProvider.new() };
         errdefer self.destroy();
         sidebar_scroll.setChild(self.navigationShell(0).as(gtk.Widget));
         popup_scroll.setChild(self.navigationShell(1).as(gtk.Widget));
@@ -485,8 +487,8 @@ pub const Window = struct {
         if (self.restore_id != 0) _ = glib.Source.remove(self.restore_id);
         if (self.restore_tick != 0) self.stack.as(gtk.Widget).removeTickCallback(self.restore_tick);
         if (self.resize_id != 0) _ = glib.Source.remove(self.resize_id);
-        if (self.native) |surface| if (self.layout_id != 0) {
-            object.signalHandlerDisconnect(surface.as(object.Object), self.layout_id);
+        if (self.native) |surface| for ([_]c_ulong{ self.layout_id, self.capabilities_id }) |id| {
+            if (id != 0) object.signalHandlerDisconnect(surface.as(object.Object), id);
         };
         const display = self.window.as(gtk.Widget).getDisplay();
         for ([_]*gtk.CssProvider{ self.css, self.native_css, self.font_css }) |provider| {
@@ -1554,7 +1556,27 @@ pub const Window = struct {
     }
     fn realized(_: *gtk.Widget, self: *Window) callconv(.c) void {
         self.native = self.window.as(gtk.Native).getSurface();
-        if (self.native) |surface| self.layout_id = gdk.Surface.signals.layout.connect(surface, *Window, resized, self, .{});
+        const surface = self.native orelse return;
+        self.layout_id = gdk.Surface.signals.layout.connect(surface, *Window, resized, self, .{});
+        self.capabilities_id = object.Object.signals.notify.connect(surface.as(object.Object), *Window, capabilitiesChanged, self, .{ .detail = "capabilities" });
+        self.applyCapabilities(surface);
+    }
+    // GTK only greys out buttons the compositor refuses, so leave them out.
+    fn capabilitiesChanged(_: *object.Object, _: *object.ParamSpec, self: *Window) callconv(.c) void {
+        if (self.native) |surface| self.applyCapabilities(surface);
+    }
+    fn applyCapabilities(self: *Window, surface: *gdk.Surface) void {
+        const toplevel = object.ext.cast(gdk.Toplevel, surface) orelse return;
+        const caps = toplevel.getCapabilities();
+        const layout: [*:0]const u8 = if (caps.minimize and caps.maximize)
+            "menu:minimize,maximize,close"
+        else if (caps.minimize)
+            "menu:minimize,close"
+        else if (caps.maximize)
+            "menu:maximize,close"
+        else
+            "menu:close";
+        for (self.window_controls) |controls| controls.setDecorationLayout(layout);
     }
     fn resized(_: *gdk.Surface, _: c_int, _: c_int, self: *Window) callconv(.c) void {
         if (self.resize_id == 0) self.resize_id = glib.idleAdd(reflow, self);

@@ -206,7 +206,7 @@ pub const View = struct {
                     .{ .obj = down.as(object.Object), .id = gtk.Button.signals.clicked.connect(down, *Binding, moveDown, binding, .{}) },
                 });
             }
-            const edit = w.wrappingButton(@import("i18n").dtr("pearl", "Edit"));
+            const edit = w.iconButton("pearl-document-edit-symbolic", @import("i18n").dtr("pearl", "Edit"));
             edit.as(gtk.Widget).setValign(.center);
             top.append(edit.as(gtk.Widget));
             if (profile.isDefault()) {

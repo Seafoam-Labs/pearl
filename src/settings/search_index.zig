@@ -47,7 +47,7 @@ fn sectionTitle(section: []const u8) [:0]const u8 {
 pub fn collectAqueous(alloc: std.mem.Allocator, snapshot: m.Value, needle_lower: []const u8, out: *std.ArrayList(Hit)) !void {
     for (m.list(m.get(snapshot, "fields"))) |field| {
         const id = m.str(m.get(field, "id"));
-        const label = i18n.aqueousField(id, .label, m.str(m.get(field, "label")));
+        const label = map.fieldLabel(id, m.str(m.get(field, "label")));
         const description = i18n.aqueousField(id, .description, m.str(m.get(field, "description")));
         if (!matches(needle_lower, id, label, description, "")) continue;
         const spec = map.spec(map.group(field));
