@@ -403,6 +403,28 @@ def main():
                 assert values.getboolean('View', 'show-hidden') == hidden
                 assert (source / 'Folder').as_uri() in values['Files']['bookmarks']
             passed('Context-menu view and hidden-file choices persist and preserve bookmarks')
+            member = home / 'fresh-member.txt'
+            member.write_bytes(b'fresh bytes\n')
+            with tarfile.open(source / 'Fresh.tar.xz', 'w:xz') as t:
+                t.add(member, arcname='fresh.txt')
+            # The monitor sees the create event while the archive is still
+            # empty and content writes never re-bind the row, so re-navigate
+            # to enumerate the finished file before opening its menu.
+            navigate(dest)
+            navigate(source)
+            click('Fresh.tar.xz', button='right')
+            click('Extract…', menu=True)
+            wait_for(lambda: (source / 'Fresh/fresh.txt').exists())
+            spawned_writer_settled()
+            assert (source / 'Fresh/fresh.txt').read_bytes() == b'fresh bytes\n'
+            assert not (source / 'fresh.txt').exists()
+            passed('Extract writes members into a folder named after the archive')
+            click('Fresh.tar.xz', button='right')
+            click('Extract…', menu=True)
+            wait_for(lambda: (source / 'Fresh (2)/fresh.txt').exists())
+            spawned_writer_settled()
+            assert (source / 'Fresh/fresh.txt').read_bytes() == b'fresh bytes\n'
+            passed('Extract beside a taken folder name uses a numbered variant')
             key('w', 'ctrl')
             assert app.wait(timeout=10) == 0, app.lines[-20:]
             assert not any(('CRITICAL' in x or 'WARNING' in x or 'panic:' in x for x in app.lines))
