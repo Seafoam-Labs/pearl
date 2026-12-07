@@ -55,10 +55,6 @@
 .phyto-root.native .sidebar, .phyto-root.native .details { background: alpha(currentColor, 0.03); }
 
 /* Native GMenu/GActions provide focus, scrolling and submenu navigation. */
-.phyto-root popover.context-menu > contents { padding: 6px; border-radius: 12px; }
-.phyto-root popover.context-menu modelbutton { min-height: 28px; padding: 8px 12px; border-radius: 6px; }
-.phyto-root.compact popover.context-menu modelbutton { min-height: 20px; }
-.phyto-root popover.context-menu separator { margin: 6px 8px; }
 .phyto-root popover.context-menu modelbutton:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 /* Preview geometry is independent of image dimensions. */
 .phyto-root .preview-slot { border-radius: 8px; }
