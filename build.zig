@@ -636,6 +636,17 @@ pub fn build(b: *std.Build) void {
     settings_appearance.addPassthruArgs();
     b.step("test-settings-appearance", "Verify real standalone Appearance editing, shared drafts and save lifecycle").dependOn(&settings_appearance.step);
 
+    const appearance_share = b.addSystemCommand(&.{ "python3", "tests/integration/test_appearance_share.py", "--settings" });
+    appearance_share.addArtifactArg(settings_test_app);
+    appearance_share.addArg("--pearl");
+    appearance_share.addArtifactArg(app);
+    appearance_share.addArg("--ctl");
+    appearance_share.addArtifactArg(ctl);
+    appearance_share.addArg("--spike");
+    appearance_share.addArtifactArg(spike);
+    appearance_share.addPassthruArgs();
+    b.step("test-appearance-share", "Verify appearance bundle export/import round-trip through the Settings UI").dependOn(&appearance_share.step);
+
     const appearance_redesign = b.addSystemCommand(&.{ "python3", "tests/integration/test_appearance_redesign.py", "--settings" });
     appearance_redesign.addArtifactArg(settings_test_app);
     appearance_redesign.addArg("--pearl");

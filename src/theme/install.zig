@@ -247,6 +247,53 @@ pub const Store = struct {
         return pkg.load(self.a, temp);
     }
 };
+/// Bounded in-memory extraction: the same safety contract as `Store.unpack`
+/// (relative paths, ordinary files only, no links, duplicate and size limits)
+/// but returning members instead of staging a theme directory. Appearance
+/// bundles use it to read their fixed member set without a theme manifest.
+pub fn readFiles(a: std.mem.Allocator, bytes: []const u8, cancel: ?*gio.Cancellable) ![]const pkg.File {
+    if (bytes.len > model.max_bytes) return error.ThemeArchiveLimit;
+    const handle = archive.archive_read_new() orelse return error.ThemeArchive;
+    defer _ = archive.archive_read_free(handle);
+    _ = archive.archive_read_support_filter_gzip(handle);
+    _ = archive.archive_read_support_format_tar(handle);
+    if (archive.archive_read_open_memory(handle, bytes.ptr, bytes.len) != archive.ARCHIVE_OK) return error.ThemeArchive;
+    var files: std.ArrayList(pkg.File) = .empty;
+    var paths: std.StringHashMap(void) = .init(a);
+    var entry: ?*archive.struct_archive_entry = null;
+    var total: usize = 0;
+    while (true) {
+        if (cancel) |cancellable| if (cancellable.isCancelled() != 0) return error.Cancelled;
+        const code = archive.archive_read_next_header(handle, &entry);
+        if (code == archive.ARCHIVE_EOF) break;
+        if (code != archive.ARCHIVE_OK) return error.ThemeArchive;
+        if (paths.count() >= model.max_entries) return error.ThemeEntryLimit;
+        const raw = std.mem.span(archive.archive_entry_pathname(entry) orelse return error.ThemeArchive);
+        const directory = archive.archive_entry_filetype(entry) == 0o040000;
+        const name = if (directory) std.mem.trimEnd(u8, raw, "/") else raw;
+        try model.relative(name);
+        if (archive.archive_entry_symlink(entry) != null or archive.archive_entry_hardlink(entry) != null or (!directory and archive.archive_entry_filetype(entry) != 0o100000)) return error.ThemeArchiveSpecialFile;
+        const key = try a.dupe(u8, name);
+        if (paths.contains(key)) return error.ThemeArchiveDuplicate;
+        try paths.put(key, {});
+        if (directory) continue;
+        const size = archive.archive_entry_size(entry);
+        if (size < 0 or size > model.max_bytes - total) return error.ThemeArchiveLimit;
+        const data = try a.alloc(u8, @intCast(size));
+        total += data.len;
+        var pos: usize = 0;
+        while (pos < data.len) {
+            const n = archive.archive_read_data(handle, data[pos..].ptr, data.len - pos);
+            if (n <= 0) return error.ThemeArchive;
+            pos += @intCast(n);
+        }
+        var extra: u8 = undefined;
+        if (archive.archive_read_data(handle, &extra, 1) != 0) return error.ThemeArchive;
+        try files.append(a, .{ .path = key, .bytes = data });
+    }
+    return files.items;
+}
+
 fn crashPoint(point: []const u8) void {
     if (@import("build_options").test_hooks) {
         if (glib.getenv("PEARL_TEST_THEME_CRASH")) |value| if (std.mem.eql(u8, std.mem.span(value), point)) std.process.exit(87);

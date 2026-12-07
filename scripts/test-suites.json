@@ -980,6 +980,32 @@
     "options": []
   },
   {
+    "id": "test-appearance-share",
+    "description": "Verify appearance bundle export/import round-trip through the Settings UI",
+    "groups": [
+      "integration"
+    ],
+    "cwd": ".",
+    "targets": [
+      "test-appearance-share"
+    ],
+    "capabilities": [
+      "zig",
+      "native",
+      "session",
+      "aqueous",
+      "native-input"
+    ],
+    "fixture": "production",
+    "output": "directory",
+    "timeout": 900,
+    "sources": [
+      "tests/integration/test_appearance_share.py"
+    ],
+    "args": [],
+    "options": []
+  },
+  {
     "id": "test-settings-field-search",
     "description": "Verify field-level search across Aqueous schema fields and the Pearl manifest",
     "groups": [

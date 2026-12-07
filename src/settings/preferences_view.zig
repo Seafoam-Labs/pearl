@@ -13,6 +13,13 @@ const model = @import("../config/preferences.zig");
 const log = std.log.scoped(.settings);
 const Editor = @import("editor.zig").Editor;
 const w = @import("../ui/components/widgets.zig");
+const bundle = @import("../config/appearance_bundle.zig");
+const io = @import("../config/io.zig");
+const archive_writer = @import("../theme/archive_writer.zig");
+const install = @import("../theme/install.zig");
+const package_model = @import("../theme/package_model.zig");
+const palette_file = @import("../theme/palette_file.zig");
+const artwork = @import("../services/artwork.zig");
 const a = std.heap.c_allocator;
 pub const Section = struct {
     expander: *gtk.Expander,
@@ -165,6 +172,12 @@ pub const View = struct {
     themes: *@import("themes_view.zig").View = undefined,
     profiles: *@import("profiles_view.zig").View = undefined,
     greeter_sync: *@import("greeter_sync.zig").View = undefined,
+    share_section: Section = undefined,
+    share_export: *gtk.Button = undefined,
+    share_import: *gtk.Button = undefined,
+    share_status: *gtk.Label = undefined,
+    share_picker: ?*gtk.Dialog = null,
+    share_save: bool = false,
 
     pub fn create(window: *gtk.Window, host: *gtk.Box, editor: *Editor) !*View {
         const self = try a.create(View);
@@ -400,6 +413,21 @@ pub const View = struct {
         self.themes = try @import("themes_view.zig").View.create(self.themes_section.body, editor);
         self.themes.preview_context = self;
         self.themes.preview_callback = previewPalette;
+        self.share_section = Section.create(appearance, @import("i18n").dtr("pearl", "Share appearance"), @import("i18n").dtr("pearl", "Export your whole look as one file, or import a look a friend shared"));
+        const share_row = w.row(8);
+        self.share_export = w.wrappingButton(@import("i18n").dtr("pearl", "Export appearance…"));
+        self.share_import = w.wrappingButton(@import("i18n").dtr("pearl", "Import appearance…"));
+        share_row.append(self.share_export.as(gtk.Widget));
+        share_row.append(self.share_import.as(gtk.Widget));
+        self.share_section.body.append(share_row.as(gtk.Widget));
+        self.share_status = w.label("", "pearl-secondary");
+        self.share_status.setWrap(1);
+        self.share_status.as(gtk.Widget).setHexpand(1);
+        self.share_status.as(gtk.Widget).setHalign(.fill);
+        self.share_status.as(gtk.Widget).setVisible(0);
+        self.share_section.body.append(self.share_status.as(gtk.Widget));
+        _ = gtk.Button.signals.clicked.connect(self.share_export, *View, shareExport, self, .{});
+        _ = gtk.Button.signals.clicked.connect(self.share_import, *View, shareImport, self, .{});
         self.profiles = try @import("profiles_view.zig").View.create(self.profiles_section.body, editor);
         self.login_section = Section.create(apps_group, @import("i18n").dtr("pearl", "Login screen"), @import("i18n").dtr("pearl", "Copy appearance with administrator authentication"));
         self.greeter_sync = try @import("greeter_sync.zig").View.create(self.login_section.body, self, syncPreferences, null);
@@ -998,6 +1026,221 @@ pub const View = struct {
         }
         self.filling = false;
         self.saveForm();
+    }
+    fn shareStatus(self: *View, text_: [:0]const u8) void {
+        self.share_status.setText(text_);
+        self.share_status.as(gtk.Widget).setVisible(1);
+    }
+    fn bundleError(err: anyerror) [:0]const u8 {
+        return switch (err) {
+            error.WallpaperImageRequired => @import("i18n").dtr("pearl", "This look needs a wallpaper image that is missing."),
+            error.UnsupportedWallpaperFormat => @import("i18n").dtr("pearl", "The wallpaper format is not supported."),
+            error.WallpaperTooLarge, error.BundleTooLarge, error.DocumentTooLarge => @import("i18n").dtr("pearl", "This appearance is too large to share."),
+            error.InvalidPaletteSource => @import("i18n").dtr("pearl", "The bundled palette is not valid."),
+            error.InvalidBundle, error.InvalidBundleName, error.UnsupportedBundleVersion => @import("i18n").dtr("pearl", "This file is not a supported appearance bundle."),
+            else => @import("i18n").dtr("pearl", "The appearance could not be processed."),
+        };
+    }
+    pub fn closeSharePicker(self: *View) void {
+        if (self.share_picker) |picker| {
+            self.share_picker = null;
+            picker.as(gtk.Window).destroy();
+            picker.unref();
+        }
+    }
+    fn shareExport(_: *gtk.Button, self: *View) callconv(.c) void {
+        if (!self.editor.editable()) return;
+        if (self.share_picker) |picker| {
+            picker.as(gtk.Window).present();
+            return;
+        }
+        const picker = files.create(@import("i18n").dtr("pearl", "Export appearance"), .save);
+        files.setStateKey(picker, "first-party/appearance-export");
+        files.setName(picker, "pearl-appearance.tar.gz");
+        files.setLocalOnly(picker, 1);
+        self.share_picker = picker;
+        self.share_save = true;
+        _ = picker.ref();
+        const window = picker.as(gtk.Window);
+        window.setTransientFor(self.window);
+        window.setModal(1);
+        window.setDefaultSize(1040, 680);
+        _ = gtk.Dialog.signals.response.connect(picker.as(gtk.Dialog), *View, shareChosen, self, .{});
+        window.present();
+    }
+    fn shareImport(_: *gtk.Button, self: *View) callconv(.c) void {
+        if (!self.editor.editable()) return;
+        if (self.share_picker) |picker| {
+            picker.as(gtk.Window).present();
+            return;
+        }
+        const picker = files.create(@import("i18n").dtr("pearl", "Import appearance"), .open);
+        files.setStateKey(picker, "first-party/appearance-import");
+        files.setLocalOnly(picker, 1);
+        self.share_picker = picker;
+        self.share_save = false;
+        _ = picker.ref();
+        const window = picker.as(gtk.Window);
+        window.setTransientFor(self.window);
+        window.setModal(1);
+        window.setDefaultSize(1040, 680);
+        const filter = gtk.FileFilter.new();
+        filter.setName(@import("i18n").dtr("pearl", "Appearance bundles"));
+        filter.addPattern("*.tar.gz");
+        filter.addMimeType("application/gzip");
+        files.addFilter(picker, filter);
+        filter.unref();
+        _ = gtk.Dialog.signals.response.connect(picker.as(gtk.Dialog), *View, shareChosen, self, .{});
+        window.present();
+    }
+    fn shareChosen(dialog: *gtk.Dialog, response: c_int, self: *View) callconv(.c) void {
+        const saving = self.share_save;
+        defer self.closeSharePicker();
+        if (response != @backingInt(gtk.ResponseType.accept) or !self.editor.editable()) return;
+        const file = files.getFile(dialog) orelse return;
+        defer file.unref();
+        const path = file.getPath() orelse {
+            self.shareStatus(@import("i18n").dtr("pearl", "Choose a location stored on this computer."));
+            return;
+        };
+        defer glib.free(path);
+        const span = std.mem.span(path);
+        if (span.len > 1024 or !std.unicode.utf8ValidateSlice(span)) {
+            self.shareStatus(@import("i18n").dtr("pearl", "The path is too long or is not valid UTF-8."));
+            return;
+        }
+        const target = a.dupeSentinel(u8, span, 0) catch return;
+        defer a.free(target);
+        if (saving) self.doExport(target) else self.doImport(target);
+    }
+    fn doExport(self: *View, path: [:0]const u8) void {
+        var arena = std.heap.ArenaAllocator.init(a);
+        defer arena.deinit();
+        const alloc = arena.allocator();
+        const prefs = model.parse(alloc, self.editor.text()) catch {
+            self.shareStatus(@import("i18n").dtr("pearl", "Could not read the current appearance."));
+            return;
+        };
+        var image: ?bundle.Image = null;
+        if (prefs.wallpaper.mode == .cover or prefs.wallpaper.mode == .contain) {
+            const wallpaper_path = alloc.dupeSentinel(u8, prefs.wallpaper.path, 0) catch {
+                self.shareStatus(@import("i18n").dtr("pearl", "Could not read the wallpaper image."));
+                return;
+            };
+            const read = io.read(alloc, wallpaper_path, bundle.max_wallpaper_bytes, null) catch {
+                self.shareStatus(@import("i18n").dtr("pearl", "Could not read the wallpaper image."));
+                return;
+            };
+            if (read.missing) {
+                self.shareStatus(@import("i18n").dtr("pearl", "The wallpaper image is missing."));
+                return;
+            }
+            if (!artwork.dimensionsWithin(read.bytes, 8192, 8192 * 8192)) {
+                self.shareStatus(@import("i18n").dtr("pearl", "The wallpaper image is too large to share."));
+                return;
+            }
+            image = .{ .bytes = read.bytes, .extension = std.fs.path.extension(prefs.wallpaper.path) };
+        }
+        var palette: ?[]const u8 = null;
+        if (prefs.theme.mode == .package) {
+            const id = palette_file.selected(prefs.theme);
+            if (palette_file.editable(id)) {
+                if (palette_file.filename(alloc, id["local.palette.".len..])) |palette_path| {
+                    if (io.read(alloc, palette_path, package_model.max_bytes, null)) |read| {
+                        if (!read.missing) palette = read.bytes;
+                    } else |_| {}
+                } else |_| {}
+            }
+        }
+        const members = bundle.collect(alloc, prefs, @import("i18n").dtr("pearl", "Pearl appearance"), "", image, palette) catch |err| {
+            self.shareStatus(bundleError(err));
+            return;
+        };
+        const archive = archive_writer.pack(alloc, members) catch {
+            self.shareStatus(@import("i18n").dtr("pearl", "Could not pack the appearance."));
+            return;
+        };
+        io.atomic(path, archive, false) catch {
+            self.shareStatus(@import("i18n").dtr("pearl", "Could not write the file."));
+            return;
+        };
+        self.shareStatus(@import("i18n").dtr("pearl", "Exported your appearance."));
+    }
+    fn doImport(self: *View, path: [:0]const u8) void {
+        var arena = std.heap.ArenaAllocator.init(a);
+        defer arena.deinit();
+        const alloc = arena.allocator();
+        const read = io.read(alloc, path, package_model.max_bytes, null) catch {
+            self.shareStatus(@import("i18n").dtr("pearl", "Could not read the file."));
+            return;
+        };
+        if (read.missing) {
+            self.shareStatus(@import("i18n").dtr("pearl", "The file is missing."));
+            return;
+        }
+        const members = install.readFiles(alloc, read.bytes, null) catch {
+            self.shareStatus(@import("i18n").dtr("pearl", "This file is not a supported appearance bundle."));
+            return;
+        };
+        const files_ = alloc.alloc(bundle.File, members.len) catch return;
+        for (members, 0..) |member, i| files_[i] = .{ .path = member.path, .bytes = member.bytes };
+        const parsed = bundle.parse(alloc, files_) catch |err| {
+            self.shareStatus(bundleError(err));
+            return;
+        };
+        var wallpaper_path: ?[]const u8 = null;
+        if (parsed.wallpaper) |wallpaper| {
+            if (!artwork.dimensionsWithin(wallpaper.bytes, 8192, 8192 * 8192)) {
+                self.shareStatus(@import("i18n").dtr("pearl", "The bundled wallpaper is too large."));
+                return;
+            }
+            const storage = glib.Bytes.new(wallpaper.bytes.ptr, wallpaper.bytes.len);
+            defer storage.unref();
+            const stream = gio.MemoryInputStream.newFromBytes(storage);
+            defer stream.unref();
+            const image = pixbuf.Pixbuf.newFromStreamAtScale(stream.as(gio.InputStream), 8192, 8192, 1, null, null) orelse {
+                self.shareStatus(@import("i18n").dtr("pearl", "The bundled wallpaper is not a readable image."));
+                return;
+            };
+            image.unref();
+            const dir = std.fmt.allocPrintSentinel(alloc, "{s}/pearl/wallpapers", .{std.mem.span(glib.getUserDataDir())}, 0) catch return;
+            io.mkdir(dir) catch {};
+            const digest = io.digest(wallpaper.bytes);
+            const dest = std.fmt.allocPrintSentinel(alloc, "{s}/{s}{s}", .{ dir, digest, std.fs.path.extension(wallpaper.path) }, 0) catch return;
+            io.atomic(dest, wallpaper.bytes, true) catch |err| {
+                if (err != error.Conflict) {
+                    self.shareStatus(@import("i18n").dtr("pearl", "Could not install the wallpaper."));
+                    return;
+                }
+            };
+            wallpaper_path = dest;
+        }
+        var palette_id: ?[]const u8 = null;
+        if (parsed.palette) |source| {
+            const digest = io.digest(source);
+            const slug = std.fmt.allocPrint(alloc, "bundle-{s}", .{digest[0..16]}) catch return;
+            const palette_path = palette_file.filename(alloc, slug) catch {
+                self.shareStatus(@import("i18n").dtr("pearl", "Could not install the palette."));
+                return;
+            };
+            if (palette_file.root(alloc)) |root| io.mkdir(root) catch {} else |_| {}
+            io.atomic(palette_path, source, true) catch |err| {
+                if (err != error.Conflict) {
+                    self.shareStatus(@import("i18n").dtr("pearl", "Could not install the palette."));
+                    return;
+                }
+            };
+            palette_id = std.fmt.allocPrint(alloc, "local.palette.{s}", .{slug}) catch return;
+        }
+        const text_ = bundle.applyToDraft(alloc, self.editor.text(), parsed, wallpaper_path, palette_id) catch |err| {
+            self.shareStatus(bundleError(err));
+            return;
+        };
+        self.editor.edit(text_) catch {
+            self.shareStatus(@import("i18n").dtr("pearl", "Could not update the draft."));
+            return;
+        };
+        self.shareStatus(@import("i18n").dtr("pearl", "Imported the appearance. Review the changes, then Apply."));
     }
     fn cancelPreview(self: *View) void {
         if (self.preview) |preview| {
