@@ -347,6 +347,7 @@ pub const Launcher = struct {
         const query = try apps.fold(alloc, job.query);
         if (job.catalog) |catalog| for (catalog.entries.items, 0..) |entry, i| {
             if (cancel.isCancelled() != 0) return error.Canceled;
+            if (entry.hidden) continue;
             var recent: i32 = 0;
             for (job.recent, 0..) |id, n| if (std.mem.eql(u8, id, entry.id)) {
                 recent = @intCast(32 - n);

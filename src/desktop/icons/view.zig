@@ -506,7 +506,7 @@ pub const View = struct {
             const strings = gtk.StringList.new(null);
             // DropDown.new takes ownership of the model reference.
             var ids: std.ArrayList([:0]const u8) = .empty;
-            for (catalog.entries.items) |entry| if (entry.action == null) {
+            for (catalog.entries.items) |entry| if (entry.action == null and !entry.hidden) {
                 strings.append(entry.name);
                 ids.append(self.menu_arena.allocator(), self.menu_arena.allocator().dupeSentinel(u8, entry.id, 0) catch continue) catch {};
             };
