@@ -100,7 +100,7 @@
 .pearl-root.$scope.pearl-shell .pearl-notification-progress progress { min-height: 6px; min-width: 0; margin: 0; padding: 0; border-radius: 999px; background: var(--pearl-primary); border: none; box-shadow: none; }
 @keyframes pearl-progress-indeterminate { from { opacity: 0.35; } to { opacity: 1; } }
 .pearl-root.$scope.pearl-shell .pearl-progress-indeterminate progress { animation: pearl-progress-indeterminate 1s ease-in-out infinite alternate; }
-.pearl-root.$scope.pearl-shell .pearl-bar-panel button { padding: 1px 8px; min-height: 22px; margin: 4px 0; border-radius: 6px; background: transparent; }
+.pearl-root.$scope.pearl-shell .pearl-bar-panel button { padding: 1px 8px; min-height: 22px; margin: 4px 0; border-radius: 12px; background: transparent; }
 .pearl-root.$scope.pearl-shell .pearl-bar-panel button:hover { background: var(--pearl-high); }
 
 /* T06 desktop composition: primary bar controls survive compact output widths. */
@@ -112,7 +112,7 @@
 .pearl-root.$scope.pearl-shell .pearl-bar-attached.pearl-bar-right, .pearl-root.$scope .pearl-bar-attached.pearl-bar-right .pearl-island { border-radius: 14px 0 0 14px; }
 .pearl-root.$scope.pearl-shell .pearl-bar-panel label.pearl-bar-item { color: var(--pearl-text); }
 .pearl-root.$scope.pearl-shell .pearl-bar-panel button.pearl-icon { padding: 1px 6px; min-width: 22px; }
-.pearl-root.$scope.pearl-shell .pearl-bar-panel button.pearl-workspace, .pearl-root.$scope.pearl-shell .pearl-bar-panel button.pearl-workspace-active { min-height: 22px; min-width: 22px; padding: 0 6px; margin: 4px 1px; border-radius: 6px; background: transparent; color: alpha(var(--pearl-text), 0.38); font-weight: 500; }
+.pearl-root.$scope.pearl-shell .pearl-bar-panel button.pearl-workspace, .pearl-root.$scope.pearl-shell .pearl-bar-panel button.pearl-workspace-active { min-height: 22px; min-width: 22px; padding: 0 6px; margin: 4px 1px; border-radius: 12px; background: transparent; color: alpha(var(--pearl-text), 0.38); font-weight: 500; }
 .pearl-root.$scope.pearl-shell .pearl-bar-panel button.pearl-workspace-occupied { color: var(--pearl-text); }
 .pearl-root.$scope.pearl-shell .pearl-bar-panel button.pearl-workspace-active { background: var(--pearl-primary-container); color: var(--pearl-primary); font-weight: 700; }
 .pearl-root.$scope.pearl-shell .pearl-bar-panel button.pearl-urgent { border-color: var(--pearl-primary); }
