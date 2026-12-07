@@ -1745,7 +1745,7 @@ pub const Manager = struct {
                 const bar_pref = self.preferences.prefs().forOutput(output.connector);
                 if (bar_pref.attached) panel_widget.addCssClass("pearl-bar-attached");
                 panelMargins(panel_widget, output.reservations.bar_edge, bar_pref.attached);
-                s.bar = try Bar.Bar.create(panel, self.client, output.id, s, barAction, &self.audio, &self.power, &self.network, &self.bluetooth, &self.session_services, self.plugins, &self.tasks.snapshot, &self.index, &self.scheduling, &self.weather);
+                s.bar = try Bar.Bar.create(panel, self.client, output.id, .{ .bounds = &output.bounds, .edge = &s.edge }, s, barAction, &self.audio, &self.power, &self.network, &self.bluetooth, &self.session_services, self.plugins, &self.tasks.snapshot, &self.index, &self.scheduling, &self.weather);
                 s.bar.?.setDockDeps(.{ .preferences = &self.preferences, .tasks = &self.tasks, .context = self, .changed = appsChanged, .choose_launcher = chooseLauncher });
                 s.bar.?.setThemeVariant(self.preferences.prefs().theme.variant == .dark);
                 window.setChild(panel_widget);
@@ -1815,7 +1815,7 @@ pub const Manager = struct {
                         s.media = try @import("../../desktop/media.zig").View.create(content, &self.session_services.media);
                     },
                     .tray => {
-                        s.tray = try @import("../../desktop/tray.zig").View.create(panel, &self.session_services.tray);
+                        s.tray = try @import("../../desktop/tray.zig").View.create(panel, &self.session_services.tray, .{ .bounds = &output.usable });
                         const bar = if (output.bar) |surface| surface.bar else null;
                         s.tray.?.setBar(if (bar) |b| b.tray else null);
                         s.tray.?.update();

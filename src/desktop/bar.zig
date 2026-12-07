@@ -51,6 +51,7 @@ pub const Bar = struct {
     plugins: ?*@import("../plugins/manager.zig").Manager = null,
     plugin_views: std.ArrayList(*@import("../plugins/view.zig").View) = .empty,
     tray: ?*@import("tray.zig").Bar = null,
+    tray_placement: @import("tray.zig").Placement,
     dock_widget: ?*@import("dock.zig").Dock = null,
     dock_deps: ?DockDeps = null,
     resources: ?*@import("resource_view.zig").View = null,
@@ -108,9 +109,9 @@ pub const Bar = struct {
     running_apps_per_window: bool = false,
     length: i32 = 1280,
     thickness: i32 = 48,
-    pub fn create(host: *gtk.Box, client: *Client, output: []const u8, context: *anyopaque, action: @FieldType(Bar, "action"), audio: *@import("../services/audio.zig").Audio, power: *@import("../services/power.zig").Power, network: *@import("../services/network.zig").Network, bluetooth: *@import("../services/bluetooth.zig").Bluetooth, session: *@import("../services/session.zig").Session, plugins: ?*@import("../plugins/manager.zig").Manager, tasks: *const @import("task_model.zig").Snapshot, app_index: *@import("apps.zig").Index, scheduling: *@import("../services/scheduling.zig").Service, weather: ?*@import("../services/weather.zig").Service) !*Bar {
+    pub fn create(host: *gtk.Box, client: *Client, output: []const u8, tray_placement: @import("tray.zig").Placement, context: *anyopaque, action: @FieldType(Bar, "action"), audio: *@import("../services/audio.zig").Audio, power: *@import("../services/power.zig").Power, network: *@import("../services/network.zig").Network, bluetooth: *@import("../services/bluetooth.zig").Bluetooth, session: *@import("../services/session.zig").Session, plugins: ?*@import("../plugins/manager.zig").Manager, tasks: *const @import("task_model.zig").Snapshot, app_index: *@import("apps.zig").Index, scheduling: *@import("../services/scheduling.zig").Service, weather: ?*@import("../services/weather.zig").Service) !*Bar {
         const self = try a.create(Bar);
-        self.* = .{ .scheduling_service = scheduling, .host = host, .tasks = tasks, .app_index = app_index, .plugins = plugins, .session_services = session, .audio_service = audio, .power_service = power, .network_service = network, .bluetooth_service = bluetooth, .weather_service = weather, .client = client, .output = output, .context = context, .action = action, .groups = undefined };
+        self.* = .{ .scheduling_service = scheduling, .host = host, .tasks = tasks, .app_index = app_index, .plugins = plugins, .session_services = session, .tray_placement = tray_placement, .audio_service = audio, .power_service = power, .network_service = network, .bluetooth_service = bluetooth, .weather_service = weather, .client = client, .output = output, .context = context, .action = action, .groups = undefined };
         self.groups = .{ try a.dupeSentinel(u8, "launcher,workspaces,title", 0), try a.dupeSentinel(u8, "clock", 0), try a.dupeSentinel(u8, (policy.Groups{}).right, 0) };
         try self.build();
         return self;
@@ -401,7 +402,7 @@ pub const Bar = struct {
                     },
                     .tray => blk: {
                         const tray_host = gtk.Box.new(if (self.vertical) .vertical else .horizontal, 2);
-                        self.tray = try @import("tray.zig").Bar.create(tray_host, &self.session_services.tray, self, openTray);
+                        self.tray = try @import("tray.zig").Bar.create(tray_host, &self.session_services.tray, self.tray_placement, self, openTray);
                         break :blk tray_host.as(gtk.Widget);
                     },
                     .resources => blk: {

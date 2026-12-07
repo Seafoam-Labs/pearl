@@ -27,18 +27,72 @@ fn describeItem(button: *gtk.Button, item: *const service.Item) void {
     button.as(gtk.Widget).setTooltipText(if (item.tooltip.len != 0) item.tooltip.z() else itemName(item));
     w.name(button.as(gtk.Widget), itemName(item));
 }
+const surfaces = @import("../ui/surfaces/policy.zig");
+const LocalPoint = struct { x: f64, y: f64 };
+
+/// The bar spans an output edge. The chooser spans the output's usable area.
+pub const Placement = struct {
+    bounds: *const surfaces.Rect,
+    edge: ?*const surfaces.Edge = null,
+
+    fn screenPoint(self: Placement, widget: *gtk.Widget, local: LocalPoint) service.Point {
+        const native = widget.getNative() orelse return .{};
+        const surface = native.getSurface() orelse return .{};
+        var x: f64 = undefined;
+        var y: f64 = undefined;
+        if (widget.translateCoordinates(native.as(gtk.Widget), local.x, local.y, &x, &y) == 0) return .{};
+        var dx: f64 = undefined;
+        var dy: f64 = undefined;
+        native.getSurfaceTransform(&dx, &dy);
+        var origin = service.Point{ .x = self.bounds.x, .y = self.bounds.y };
+        if (self.edge) |edge| switch (edge.*) {
+            .right => origin.x += self.bounds.width - surface.getWidth(),
+            .bottom => origin.y += self.bounds.height - surface.getHeight(),
+            .left, .top => {},
+        };
+        return .{
+            .x = origin.x + @as(i32, @intFromFloat(@floor(x - dx))),
+            .y = origin.y + @as(i32, @intFromFloat(@floor(y - dy))),
+        };
+    }
+};
+
+fn centre(widget: *gtk.Widget) LocalPoint {
+    return .{ .x = @as(f64, @floatFromInt(widget.getWidth())) / 2, .y = @as(f64, @floatFromInt(widget.getHeight())) / 2 };
+}
+
+/// GtkButton::clicked has no event coordinates. Use the pointer when it is on
+/// the button; a keyboard or accessibility activation can use the icon centre.
+fn activationPoint(widget: *gtk.Widget) LocalPoint {
+    const anchor = centre(widget);
+    if (widget.hasVisibleFocus() != 0) return anchor;
+    const native = widget.getNative() orelse return anchor;
+    const seat = widget.getDisplay().getDefaultSeat() orelse return anchor;
+    const pointer = seat.getPointer() orelse return anchor;
+    var x: f64 = undefined;
+    var y: f64 = undefined;
+    const surface = pointer.getSurfaceAtPosition(&x, &y) orelse return anchor;
+    if (surface != native.getSurface()) return anchor;
+    var dx: f64 = undefined;
+    var dy: f64 = undefined;
+    native.getSurfaceTransform(&dx, &dy);
+    if (native.as(gtk.Widget).translateCoordinates(widget, x + dx, y + dy, &x, &y) == 0 or widget.contains(x, y) == 0) return anchor;
+    return .{ .x = x, .y = y };
+}
+
 const Button = struct { bar: *Bar, generation: u64 = 0, widget: *gtk.Button, image: *gtk.Image };
 pub const Bar = struct {
     service: *service.Tray,
     context: *anyopaque,
+    placement: Placement,
     open: *const fn (*anyopaque, *gtk.Widget) void,
     rows: [32]Button = undefined,
     overflow: *gtk.Button,
     limit: usize = 4,
     revision: u64 = std.math.maxInt(u64),
-    pub fn create(host: *gtk.Box, tray: *service.Tray, context: *anyopaque, open: @FieldType(Bar, "open")) !*Bar {
+    pub fn create(host: *gtk.Box, tray: *service.Tray, placement: Placement, context: *anyopaque, open: @FieldType(Bar, "open")) !*Bar {
         const self = try a.create(Bar);
-        self.* = .{ .service = tray, .context = context, .open = open, .overflow = w.iconButton("pearl-view-more-symbolic", @import("i18n").dtr("pearl", "More tray items")) };
+        self.* = .{ .service = tray, .placement = placement, .context = context, .open = open, .overflow = w.iconButton("pearl-view-more-symbolic", @import("i18n").dtr("pearl", "More tray items")) };
         for (&self.rows) |*row| {
             const button = gtk.Button.new();
             const image = w.icon("pearl-application-x-executable-symbolic");
@@ -99,20 +153,23 @@ pub const Bar = struct {
     }
     fn activated(_: *gtk.Button, row: *Button) callconv(.c) void {
         const item = row.bar.service.find(row.generation) orelse return;
-        if (item.is_menu) openMenu(row) else row.bar.service.activate(row.generation, false) catch {};
+        const widget = row.widget.as(gtk.Widget);
+        const point = row.bar.placement.screenPoint(widget, activationPoint(widget));
+        if (item.is_menu) openMenu(row, point) else row.bar.service.activate(row.generation, false, point) catch {};
     }
-    fn openMenu(row: *Button) void {
+    fn openMenu(row: *Button, point: service.Point) void {
         row.bar.service.openMenu(row.generation, 0) catch {
-            row.bar.service.contextMenu(row.generation) catch {};
+            row.bar.service.contextMenu(row.generation, point) catch {};
             return;
         };
         row.bar.open(row.bar.context, row.widget.as(gtk.Widget));
     }
-    fn menu(_: *gtk.GestureClick, _: c_int, _: f64, _: f64, row: *Button) callconv(.c) void {
-        openMenu(row);
+    fn menu(_: *gtk.GestureClick, _: c_int, x: f64, y: f64, row: *Button) callconv(.c) void {
+        openMenu(row, row.bar.placement.screenPoint(row.widget.as(gtk.Widget), .{ .x = x, .y = y }));
     }
-    fn secondary(_: *gtk.GestureClick, _: c_int, _: f64, _: f64, row: *Button) callconv(.c) void {
-        row.bar.service.activate(row.generation, true) catch {};
+    fn secondary(_: *gtk.GestureClick, _: c_int, x: f64, y: f64, row: *Button) callconv(.c) void {
+        const point = row.bar.placement.screenPoint(row.widget.as(gtk.Widget), .{ .x = x, .y = y });
+        row.bar.service.activate(row.generation, true, point) catch {};
     }
     fn scrolled(_: *gtk.EventControllerScroll, dx: f64, dy: f64, row: *Button) callconv(.c) c_int {
         row.bar.service.scroll(row.generation, @intFromFloat(@max(-1200, @min(1200, (if (@abs(dy) > @abs(dx)) dy else dx) * -120))), @abs(dy) > @abs(dx)) catch {};
@@ -156,6 +213,7 @@ pub const View = struct {
     probe_choices: usize = std.math.maxInt(usize),
     probe_back: ?bool = null,
     service: *service.Tray,
+    placement: Placement,
     root: *gtk.Box,
     host: *gtk.Box,
     pages: *gtk.Stack,
@@ -170,7 +228,7 @@ pub const View = struct {
     parent: i32 = 0,
     generation: u64 = 0,
     revision: u64 = std.math.maxInt(u64),
-    pub fn create(host: *gtk.Box, tray: *service.Tray) !*View {
+    pub fn create(host: *gtk.Box, tray: *service.Tray, placement: Placement) !*View {
         const self = try a.create(View);
         // Own wrapper box: the popup panel receives a size request, which would
         // otherwise feed back into preferred-size measurement.
@@ -193,7 +251,7 @@ pub const View = struct {
         pages.as(gtk.Widget).setHexpand(1);
         pages.as(gtk.Widget).setVexpand(1);
         const scroll = gtk.ScrolledWindow.new();
-        self.* = .{ .service = tray, .root = root, .host = host, .pages = pages, .scroll = scroll, .header = header, .title = title, .state = state, .back = back };
+        self.* = .{ .service = tray, .placement = placement, .root = root, .host = host, .pages = pages, .scroll = scroll, .header = header, .title = title, .state = state, .back = back };
         _ = gtk.Button.signals.clicked.connect(back, *View, goBack, self, .{});
         scroll.setPolicy(.never, .automatic);
         // Preferred-size measurement drives the popup surface, so the window must
@@ -379,24 +437,28 @@ pub const View = struct {
     }
     fn choose(_: *gtk.Button, choice: *ItemChoice) callconv(.c) void {
         const item = choice.view.service.find(choice.generation) orelse return;
-        if (item.is_menu) openChoiceMenu(choice) else choice.view.service.activate(choice.generation, false) catch {};
+        const widget = choice.button.as(gtk.Widget);
+        const point = choice.view.placement.screenPoint(widget, activationPoint(widget));
+        if (item.is_menu) openChoiceMenu(choice, point) else choice.view.service.activate(choice.generation, false, point) catch {};
     }
-    fn openChoiceMenu(choice: *ItemChoice) void {
+    fn openChoiceMenu(choice: *ItemChoice, point: service.Point) void {
         choice.view.service.openChooserMenu(choice.generation) catch {
-            choice.view.service.contextMenu(choice.generation) catch {};
+            choice.view.service.contextMenu(choice.generation, point) catch {};
         };
     }
-    fn choiceMenu(gesture: *gtk.GestureClick, _: c_int, _: f64, _: f64, choice: *ItemChoice) callconv(.c) void {
+    fn choiceMenu(gesture: *gtk.GestureClick, _: c_int, x: f64, y: f64, choice: *ItemChoice) callconv(.c) void {
         _ = gesture.as(gtk.Gesture).setState(.claimed);
-        openChoiceMenu(choice);
+        openChoiceMenu(choice, choice.view.placement.screenPoint(choice.button.as(gtk.Widget), .{ .x = x, .y = y }));
     }
-    fn choiceSecondary(gesture: *gtk.GestureClick, _: c_int, _: f64, _: f64, choice: *ItemChoice) callconv(.c) void {
+    fn choiceSecondary(gesture: *gtk.GestureClick, _: c_int, x: f64, y: f64, choice: *ItemChoice) callconv(.c) void {
         _ = gesture.as(gtk.Gesture).setState(.claimed);
-        choice.view.service.activate(choice.generation, true) catch {};
+        const point = choice.view.placement.screenPoint(choice.button.as(gtk.Widget), .{ .x = x, .y = y });
+        choice.view.service.activate(choice.generation, true, point) catch {};
     }
     fn choiceKey(_: *gtk.EventControllerKey, keyval: c_uint, _: c_uint, modifiers: gdk.ModifierType, choice: *ItemChoice) callconv(.c) c_int {
         if (keyval == 0xff67 or (keyval == 0xffc7 and modifiers.shift_mask)) {
-            openChoiceMenu(choice);
+            const widget = choice.button.as(gtk.Widget);
+            openChoiceMenu(choice, choice.view.placement.screenPoint(widget, centre(widget)));
             return 1;
         }
         return 0;

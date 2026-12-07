@@ -8,6 +8,7 @@ from pearl_session import PrivateSession,wait_for
 from pearl_session import fixture_prefix, fixture_source
 from test_surfaces import ctl,status,capture,clean,eventually_status,click
 from t00 import Session as T00Session
+from wayland_test_input import pointer_click, pointer_move
 FIX=ROOT/'tests/fixtures/session/desktop.py'
 def command(child,**data):
     # Repeated commands must wait for a new acknowledgement, not an old line.
@@ -29,6 +30,45 @@ def action(s,b,name,code=0,**kw):
     for k,v in kw.items(): args.extend(['--'+k.replace('_','-'),str(v)])
     return ctl(s,b,*args,code=code)
 def records(s): return [json.loads(x) for x in Path(s.env['PEARL_TEST_SESSION_LOG']).read_text().splitlines()]
+def tray_method(s,method,trigger):
+    start=len(records(s))
+    trigger()
+    return wait_for(lambda:next((r['args'] for r in records(s)[start:] if r.get('method')==method and r.get('path')=='/StatusNotifierItem'),None))
+def tray_menu_path(s,binary,fixture,generation,path):
+    def item(): return next(i for i in state(s,binary)['tray']['items'] if i['generation']==generation)
+    revision=item()['menu_revision']
+    command(fixture,tray_menu_path=path)
+    wait_for(lambda:item()['menu_revision']>revision)
+def tray_pointer(s,x,y):
+    # Click off-centre at fractional logical coordinates. A widget centre or an
+    # output-local coordinate must not pass for the original pointer position.
+    for button,method in ((0x111,'ContextMenu'),(0x112,'SecondaryActivate'),(0x110,'Activate')):
+        def click_item():
+            pointer_move(s,x+.5,y+.5)
+            pointer_click(s,button)
+        assert tray_method(s,method,click_item)==[x,y],(method,x,y,records(s)[-3:])
+        x+=1
+def check_bar_point(s,binary,fixture,generation,output):
+    tray_menu_path(s,binary,fixture,generation,'/NO_DBUSMENU')
+    def item_rect():
+        layout=ctl(s,binary,'aqueous','status','--text','test-bar-layout:'+output['id'])['result']
+        return next((part for item in layout['items'] if item['name']=='tray' for part in item['parts'] if part['width']>0),None)
+    r=wait_for(item_rect)
+    b=output['bounds']
+    x=b['x']+(b['width']-output['bar_size'] if output['bar_edge']=='right' else 0)
+    y=b['y']+(b['height']-output['bar_size'] if output['bar_edge']=='bottom' else 0)
+    tray_pointer(s,int(x+r['x']+r['width']/2)-2,int(y+r['y']+r['height']/2))
+    tray_menu_path(s,binary,fixture,generation,'/Menu')
+def check_chooser_point(s,binary,fixture,generation,output,rect):
+    tray_menu_path(s,binary,fixture,generation,'/NO_DBUSMENU')
+    x=output['bounds']['x']+rect['x']+rect['width']//2
+    y=output['bounds']['y']+rect['y']+rect['height']//2
+    tray_pointer(s,x-3,y-2)
+    pointer_move(s,x-19,y-19)
+    for method,keys in (('ContextMenu',('-M','shift','-k','F10','-m','shift')),('Activate',('-k','space'))):
+        point=tray_method(s,method,lambda:key(s,*keys))
+        assert abs(point[0]-x)<=1 and abs(point[1]-y)<=1,(method,point,x,y)
+    tray_menu_path(s,binary,fixture,generation,'/Menu')
 def notified(s,fixture,**kw):
     n=sum(x['kind']=='notification' for x in records(s));command(fixture,notify=kw)
     values=[x for x in records(s) if x['kind']=='notification'];assert len(values)==n+1,records(s)[-5:];return values[-1]['id']
@@ -194,6 +234,10 @@ def main():
             ctl(s,args.ctl,'popup','hide');assert status(s,args.ctl)['media_views']==0
             time.sleep(.3);assert not state(s,args.ctl)['media']['timer']
             checks['bounded-cancellable-artwork-local-and-http-and-hidden-view-timers']=True
+            other=next(o for o in status(s,args.ctl)['outputs'] if o['id']!=output['id'])
+            for host in (other,output):
+                check_bar_point(s,args.ctl,fixture,traygen,host)
+            checks['tray-bar-sends-desktop-click-coordinates']=True
             command(fixture,release_tray=True)
             await_state(s,args.ctl,lambda v:v['tray']['count']==0)
             command(fixture,extra_trays=True)
@@ -213,6 +257,8 @@ def main():
             assert abs(2*x+iw-pw)<=1 and abs(2*y+ih-ph)<=1, ('tray image is not centered',match.group(0))
             checks['overflow-image-centered-in-panel']=True
             checks['single-overflow-icon-popup-hugs-content']=True
+            check_chooser_point(s,args.ctl,fixture,traygen,output,one)
+            checks['overflow-tray-sends-pointer-and-keyboard-anchors']=True
             before=sum(r.get('method')=='Activate' for r in records(s))
             key(s,'-k','space')
             wait_for(lambda:sum(r.get('method')=='Activate' for r in records(s))>before)
