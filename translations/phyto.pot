@@ -128,6 +128,10 @@ msgstr ""
 msgid "Copy to"
 msgstr ""
 
+#: subprojects/phyto/src/platform/applications.zig:547
+msgid "Could not extract archive"
+msgstr ""
+
 #: subprojects/phyto/src/window.zig:1677
 msgid "Could not open file"
 msgstr ""
@@ -644,6 +648,10 @@ msgstr ""
 msgid "Target"
 msgstr ""
 
+#: subprojects/phyto/src/platform/applications.zig:547
+msgid "The destination folder could not be created."
+msgstr ""
+
 #: subprojects/phyto/src/operations.zig:493
 msgid "The existing item will be kept."
 msgstr ""
@@ -669,7 +677,7 @@ msgid "This folder is empty"
 msgstr ""
 
 #: subprojects/phyto/src/window.zig:1576
-msgid "This is an archive. Extract its contents into the folder that contains it?"
+msgid "This is an archive. Extract its contents into a new folder named after it?"
 msgstr ""
 
 #: subprojects/phyto/src/window.zig:417
