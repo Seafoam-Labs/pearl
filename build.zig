@@ -3,6 +3,8 @@ const Scanner = @import("wayland").Scanner;
 const builtin = @import("builtin");
 
 var pearl_version: *std.Build.Module = undefined;
+var libpearl_module: *std.Build.Module = undefined;
+var libpearl_style: std.Build.LazyPath = undefined;
 
 /// Unpackaged checkouts report their tag distance so About shows a real
 /// identity instead of 0.0.0-dev; packaging and CI still override it.
@@ -45,6 +47,9 @@ pub fn build(b: *std.Build) void {
         return;
     }
     const bindings = b.dependency("gobject", .{ .target = target, .optimize = optimize });
+    const libpearl = b.dependency("libpearl", .{ .target = target, .optimize = optimize });
+    libpearl_module = libpearl.module("libpearl");
+    libpearl_style = libpearl.path("resources/style.css");
     const preview_options = b.addOptions();
     preview_options.addOption(bool, "test_hooks", false);
     const preview_module = @import("src/files/preview/build.zig").module(b, bindings, target, optimize, b.path("src/files/preview/root.zig"), preview_options.createModule(), createModule(b, .{ .root_source_file = b.path("src/diagnostics/safe_text.zig"), .target = target, .optimize = optimize }));
@@ -141,7 +146,7 @@ pub fn build(b: *std.Build) void {
     for ([_]bool{ false, true }) |instrumented| {
         const tm = createModule(b, .{ .root_source_file = b.path("src/themes_main.zig"), .target = target, .optimize = optimize, .link_libc = true, .strip = release and !instrumented });
         for ([_][]const u8{ "gtk4", "gdk4", "gio2", "glib2", "gobject2" }) |name| tm.addImport(name, bindings.module(name));
-        tm.addAnonymousImport("settings_base_style", .{ .root_source_file = b.path("resources/style.css") });
+        tm.addAnonymousImport("settings_base_style", .{ .root_source_file = libpearl_style });
         tm.linkSystemLibrary("gtk4", .{ .use_pkg_config = .yes });
         for ([_][]const u8{ "gio-2.0", "libcurl", "libarchive", "libpng" }) |name| tm.linkSystemLibrary(name, .{ .use_pkg_config = .yes });
         const options = b.addOptions();
@@ -180,7 +185,7 @@ pub fn build(b: *std.Build) void {
     native_options.addOption(bool, "test_hooks", true);
     theme_native_module.addOptions("build_options", native_options);
     theme_native_module.addAnonymousImport("matugen_fixture", .{ .root_source_file = b.path("tests/fixtures/community/render-data/matugen-4.2.json") });
-    theme_native_module.addAnonymousImport("settings_base_style", .{ .root_source_file = b.path("resources/style.css") });
+    theme_native_module.addAnonymousImport("settings_base_style", .{ .root_source_file = libpearl_style });
     theme_native_module.addAnonymousImport("settings_colors", .{ .root_source_file = b.path("resources/settings.css") });
     theme_native_module.addAnonymousImport("settings_layout", .{ .root_source_file = b.path("resources/settings-layout.css") });
     const theme_native_test = b.addRunArtifact(b.addTest(.{ .root_module = theme_native_module }));
@@ -385,7 +390,7 @@ pub fn build(b: *std.Build) void {
         const sm = createModule(b, .{ .root_source_file = b.path("src/settings_main.zig"), .target = target, .optimize = optimize, .link_libc = true });
         for ([_][]const u8{ "gtk4", "gdk4", "gio2", "glib2", "glibunix2", "gobject2", "gdkwayland4", "cairo1", "graphene1", "gdkpixbuf2", "giounix2" }) |name| sm.addImport(name, bindings.module(name));
         sm.addImport("wayland", native);
-        sm.addAnonymousImport("settings_base_style", .{ .root_source_file = b.path("resources/style.css") });
+        sm.addAnonymousImport("settings_base_style", .{ .root_source_file = libpearl_style });
         sm.addAnonymousImport("settings_colors", .{ .root_source_file = b.path("resources/settings.css") });
         sm.addAnonymousImport("settings_layout", .{ .root_source_file = b.path("resources/settings-layout.css") });
         sm.addAnonymousImport("settings_native", .{ .root_source_file = b.path("resources/gtk-theme.css") });
@@ -418,7 +423,7 @@ pub fn build(b: *std.Build) void {
         configureApp(b, lock_module, resources, instrumented, false, community_theme_repository, false, portal_variant == .git);
 
         lock_module.addImport("wayland", native);
-        lock_module.addAnonymousImport("lock_style", .{ .root_source_file = b.path("resources/style.css") });
+        lock_module.addAnonymousImport("lock_style", .{ .root_source_file = libpearl_style });
         lock_module.addImport("pam", pam_module);
         lock_module.linkSystemLibrary("pam", .{});
         lock_module.strip = release and !instrumented;
@@ -1376,7 +1381,7 @@ fn gtkModule(b: *std.Build, bindings: *std.Build.Dependency, target: std.Build.R
 
 fn greeterModule(b: *std.Build, bindings: *std.Build.Dependency, target: std.Build.ResolvedTarget, optimize: std.builtin.OptimizeMode, source: []const u8, instrumented: bool) *std.Build.Module {
     const m = createModule(b, .{ .root_source_file = b.path(source), .target = target, .optimize = optimize, .link_libc = true });
-    m.addAnonymousImport("greeter_style", .{ .root_source_file = b.path("resources/style.css") });
+    m.addAnonymousImport("greeter_style", .{ .root_source_file = libpearl_style });
     const options = b.addOptions();
     options.addOption(bool, "test_hooks", instrumented);
     m.addOptions("build_options", options);
@@ -1395,5 +1400,6 @@ fn createModule(b: *std.Build, opts: std.Build.Module.CreateOptions) *std.Build.
     const m = b.addModule(b.fmt("pearl_root_{d}", .{b.modules.count()}), opts);
     m.addImport("i18n", @import("src/i18n/build.zig").module(b, opts.target orelse b.graph.host, opts.optimize orelse .debug, b.path("src/i18n/runtime.zig")));
     m.addImport("pearl_version", pearl_version);
+    m.addImport("libpearl", libpearl_module);
     return m;
 }

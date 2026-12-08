@@ -1,0 +1,573 @@
+# libpearl extraction plan
+
+Status: in progress. Phases 0–1 and the Phase 2 widget move are implemented and
+validated; the remaining phases are staged follow-up work (see Progress below).
+The **libpearl** repository lives at `~/Projects/libpearl`
+(`github.com/Seafoam-Labs/libpearl`), a sibling workspace root. Pearl consumes it
+via a path dependency (`../libpearl`).
+
+This plan extracts Pearl's theming engine and widget system into a reusable
+library, **libpearl**, in the same spirit as libadwaita: a stylesheet, a style
+manager, a component set, an appearance client and a packaged demo, consumable
+by applications that are not the Pearl shell.
+
+## Progress (implemented and validated)
+
+Validation environment: Zig 0.17.1, GTK4 4.24.1, GLib 2.91.0; the pinned Aqueous
+test prefix `.cache/aqueous-zig17-e32ab7f` is built (symlinked to `.cache/aqueous`),
+so headless session suites run.
+
+- **Phase 0 — done.** `libpearl/` scaffold (`build.zig`, `build.zig.zon`,
+  `.zigversion`, `src/root.zig`) exposing module `libpearl`; Pearl
+  `build.zig.zon` path dependency + `createModule` injects the `libpearl` import
+  into every module.
+- **Phase 1 — done.** Pure core moved to `libpearl/src/theme/` (theme, style,
+  palette_model, palette_resolver, render_data, package_model, terminal_colors,
+  asset_model, progress) + `material/palette.json`; `hex`/`boundedJson` absorbed
+  into `libpearl/src/util.zig`; the preferences↔theme cycle is broken (core no
+  longer imports shell config). Pearl files are re-export shims.
+  Green: `zig build test` (both repos), full `zig build`, `test-theme-assets`,
+  `test-matugen`.
+- **Phase 2 (widgets) — done.** Generic constructors moved to
+  `libpearl/src/widgets.zig` (GTK linked); the two RTL/i18n-coupled helpers
+  (`backIcon`/`forwardIcon`) stay shell-side pending the Phase 3 i18n move.
+  Pearl `widgets.zig` is a re-export shim. Green: both repos' tests, full build,
+  and the headless `test-components` gallery suite (pixel/behavior baseline).
+- **Phase 2 (bundle + resource path) — done.** libpearl compiles and embeds its
+  own GResource bundle under **`/org/libpearl`** containing the base stylesheet
+  (`style.css`, moved verbatim) and the full 82-icon symbolic set. `pearl.init()`
+  registers the bundle (idempotent). Pearl's runtime readers
+  (`config/service.zig`, `core/application.zig`) now look up
+  `/org/libpearl/style.css`; the five icon registrations use
+  `/org/libpearl/icons`; `init()` is called in shell, settings, greeter and lock.
+  The five build-time embeds (`greeter_style`, `lock_style`, `settings_base_style`)
+  repoint to `libpearl.path("resources/style.css")`; Pearl's `style.css`/`icons`
+  source removed. Green: full build, pure tests, `test-components`, and
+  `test-settings-appearance` (9 checks incl. event-driven theme refresh).
+  Note: `test-preferences`/`test-settings-appearance` abort at the *file chooser*
+  step due to a pre-existing private-session GVFS `UDisks2VolumeMonitor` warning
+  under `G_DEBUG=fatal-warnings` — unrelated to the extraction (appearance and
+  theme-refresh checks pass before it).
+
+- **Phase 3 (appearance contract + subprojects) — partial, done.** The committed
+  `Snapshot` moved to `libpearl/src/appearance.zig`; generic strict-JSON wire
+  helpers (`read`/`field`/`decimal`/`clone`) extracted to `libpearl/src/wire.zig`
+  (the Aqueous `entities.zig` decoder stays untouched); a minimal `selection`
+  enum contract (`Mode`/`Variant`/`Density`) added and `preferences.Theme.mode`,
+  `Theme.variant`, `Preferences.density` repointed to it so the wire format is
+  identical. `settings/appearance.zig` is a shim. **All three subprojects**
+  (Phyto/Dome/Coral) now depend on libpearl (path dep + `createModule` injection;
+  gobject dependency options standardized to avoid duplicate-module collisions).
+  Green: both repos' tests, full build, all subproject builds + phyto tests,
+  `test-settings-appearance` (9 checks incl. theme refresh).
+
+### Remaining (staged follow-up)
+
+- **Phase 2 (Style manager):** `pearl.Style` (provider priority contract + root
+  scoping) and the 12+ surface migrations to remove duplicated
+  `pearl-root`/`CssProvider` setup. The component/shell *split within* the
+  library sheet is a refinement (the sheet currently moves verbatim, so cascade
+  order and pixels are unchanged).
+- **Phase 3 (rest):** `ui/appearance_observer.zig` + `appearance_subscription.zig`
+  move with an injected appearance `Source` (decouple the Aqueous hello hop /
+  `identity.zig`); i18n runtime extraction + extensible domain registry
+  (`aqueous_fields` decoupling), which also lets `backIcon`/`forwardIcon` move
+  into libpearl widgets.
+- **Phases 4–5:** `libpearl-integrations` (packages + profiles). These couple to
+  the full shell `Preferences` (incl. `parseRecovering`, `matugen.Config`,
+  `qt.Config`), so they need a library-side appearance contract and rewiring of
+  `config/service.zig`/`commands.zig`.
+- **Phase 6:** packaged `libpearl-demo`, libpearl package + URL+hash release pin,
+  CI/PKGBUILD source fetching, docs, shim removal.
+
+## Goal
+
+Today the theming engine (`src/theme/`), the widget constructors
+(`src/ui/components/widgets.zig`), the component stylesheet
+(`resources/style.css`) and the read-only appearance client
+(`src/appearance_client.zig`) live inside the shell source tree. The bundled
+applications (Phyto, Dome, Coral) already consume them through relative-path
+imports (`../../src/appearance_client.zig`, `../../src/i18n/runtime.zig`, …),
+and every Pearl surface (shell, Settings, greeter, lock, agent, portal,
+chooser, capture picker) re-implements root scoping and CSS provider setup.
+
+libpearl makes that boundary explicit and reusable:
+
+- One library owns palettes, style tokens, the component stylesheet, the
+  symbolic icon set, widget constructors, dark/light/custom scoping, density,
+  reduced motion, and live appearance updates.
+- The shell and every companion application depend on it as a normal Zig
+  package instead of reaching into `src/`.
+- Theme packages, CSS class names, `--pearl-*` variables and the appearance
+  wire format stay compatible; nothing about the user-visible design changes.
+
+### What libpearl is not
+
+- Not a C shared library and not a GObject-introspected library, at least
+  initially. Every current consumer is Zig (shell binaries, Phyto/Dome/Coral);
+  the WASM plugin contract (`plugins/wit/plugin.wit`) renders host-side and
+  needs no Pearl C ABI; Aqueous consumes Pearl only as a process. A C ABI /
+  pkg-config layer can be added later if a non-Zig consumer appears, but it is
+  not required by this extraction.
+- Not a move of shell functionality. Bar/dock/panels, greeter/lock screens,
+  the Settings server/editor, Aqueous session identity, wallpaper surface
+  semantics, the privileged greeter sync and the plugin host stay in the shell.
+
+## Resolved decisions
+
+| # | Question | Decision |
+| --- | --- | --- |
+| 1 | Repository layout | **Separate repository from day one** at `~/Projects/libpearl`, added to the workspace as a sibling root. Consumers use a path dependency during migration and a URL+hash pin for release. |
+| 2 | Naming | Resource prefix **`/org/libpearl`**; i18n domain **`libpearl`**. CSS classes and `--pearl-*` variables keep their existing names for compatibility. |
+| 3 | Tier granularity | **Two modules**: `libpearl` (core) and `libpearl-integrations` (theme packages + application profiles merged). |
+| 4 | Widget API | **Constructor functions** returning floating GTK widgets (the existing Pearl idiom). GObject-subclassed types are deferred and forward-compatible. |
+| 5 | Demo | **Packaged `libpearl-demo` binary** (the adwaita-demo analogue), shipped by the libpearl package with a desktop entry, icon and metainfo. |
+
+## Current state (inventory)
+
+### Theming — `src/theme/` (36 files, ~5,600 lines)
+
+| Group | Files | Library disposition |
+| --- | --- | --- |
+| Pure palette/style core (~1,200 lines, no GTK) | `theme.zig` (13-role `Palette`, dark/light defaults, `scopedCss`/`cssPalettes`/`cssVar`, matugen projection, WCAG `validate`), `style.zig` (`Tokens`, `tokenCss`, bounded component CSS grammar), `palette_model.zig`, `palette_resolver.zig`, `render_data.zig`, `package_model.zig`, `terminal_colors.zig`, `material.zig` (base palette), `asset_model.zig`, `progress.zig` | `libpearl` core |
+| Package machinery (~2,450 lines, GIO/GLib) | `package.zig`, `catalog.zig`, `discovery.zig`, `install.zig`, `assets.zig` (libpng), `asset_store.zig`, `snapshots.zig`, `resolve.zig`, `github.zig`, `jobs.zig`, `commands.zig`, `publication.zig`, palette authoring file ops (`palette_file`, `palette_commands`, `palette_runtime`, `publishing`, `archive_writer`, `repository`) | `libpearl-integrations` |
+| Application adapters (~1,300 lines) | `generator.zig` (matugen subprocess), `theme_provider.zig`, `matugen_profiles.zig`, `application_adapters.zig`, `application_profiles.zig`, `qt.zig` (pure policy), `vscode_theme.zig`, `material/` application-profile data | `libpearl-integrations` |
+| Authoring preview | `palette_preview.zig` (only GTK-bound theme file) | stays shell-side (Settings authoring window) or moves to the demo |
+
+Coupling to break:
+
+- Theme files import `../config/preferences.zig` only for `hex` (~5 lines),
+  `boundedJson` (~22 lines) and the `Theme`/`Wallpaper`/`Preferences` types.
+  `preferences.zig` (896 lines) is shell-coupled and cannot move; it also
+  imports `theme/qt.zig`, `theme/matugen_profiles.zig` and
+  `theme/package_model.zig`, so the dependency is **circular** today.
+- `config/io.zig` (93 lines, GIO-bound) is the shared async/file helper used by
+  the integrations tier; it moves with that tier.
+- `style.zig` compiles theme-asset URLs to
+  `resource:///org/aqueous/Pearl/theme-assets/{digest}.png`; the resource
+  prefix becomes a parameter (shell keeps its value as the default).
+- `material.zig` embeds both the base `palette.json` (core) and the 24
+  application-profile directories (integrations); it splits accordingly.
+  `palette_resolver.zig` embeds `material/palette.json` directly and stays core.
+
+### Widgets and styles
+
+- `src/ui/components/widgets.zig` (351 lines): generic floating-widget
+  constructors — `card`, `tile`, `pill`, `menuItem`, `section`, `slider`,
+  `status`, `disclosure`/`expander` (incl. the GTK arrow workaround),
+  `formRow`/`formLine`, `disclosureStack`, `clamp` (an AdwClamp analogue via
+  `GtkCustomLayout`), `flow`/`actionFlow`, `icon`/`iconButton`, `label`,
+  `name` (a11y). Shell-coupled helpers: `backIcon`/`forwardIcon` (RTL icon
+  names), `volumeSymbol`, `listSetup`/`listBind` (executable icon).
+- Shell-specific components stay: `launcher_icon.zig`, `layout_diagram.zig`
+  (Aqueous tiling layouts), `network.zig`; `ui/gallery.zig` is the demo seed.
+- Duplication to eliminate: `addCssClass("pearl-root")` in 12+ sites; every
+  surface creates its own `gtk.CssProvider` at ad-hoc priorities
+  (599/600/601/602/603/APPLICATION); `settings-card` built inline in ~10
+  Settings views; the `Section` + radio-flow pattern duplicated between
+  `settings/assistant_layout.zig` and `settings/preferences_view.zig`;
+  `files/chooser.zig` and `capture/picker.zig` bypass `widgets.zig` entirely.
+- Stylesheets: `style.css` (378 lines) mixes component rules
+  (`pearl-card/-tile/-pill/-menu-item/-row/-state/-icon/-secondary`, base
+  controls, `pearl-compact/-reduced-motion`) with shell layout
+  (`pearl-shell`, bar/islands/dock/launcher/calendar/control-center/desktop/
+  task/tray, greeter/lock frost). `settings.css` (109) and
+  `settings-layout.css` (368) are Settings chrome; `gtk-theme.css` (127) is the
+  native-GTK-mode mirror; `portal.css` (14), `agent.css` (15),
+  `capture-picker.css` (5) are per-binary embedded subsets.
+- Scope contract: `.pearl-root.$scope` with `pearl-dark`/`pearl-light`/
+  `pearl-custom`; modifiers `pearl-compact`, `pearl-large`,
+  `pearl-reduced-motion`; surface classes `pearl-shell`, `pearl-greeter`,
+  `pearl-lock`, `pearl-agent`, …
+- Icons: 82 `pearl-*-symbolic.svg` in `resources/icons/scalable/actions/`,
+  registered via `GtkIconTheme.addResourcePath`; no `index.theme`. Mostly
+  generic names; a few shell-specific ones (`window-switcher`, `scheduler`,
+  `power-profile-*`, `desktop`).
+- Resources are compiled into `/org/aqueous/Pearl` (`pearl.gresource.xml`) and
+  embedded per binary; several sheets are also embedded as anonymous imports
+  (`greeter_style`, `lock_style`, `settings_base_style`, `portal_style`,
+  `agent_style`).
+
+### Appearance runtime
+
+- Authority: `config/service.zig` `Job` pipeline — `prepareAppearance`
+  (L662–794) resolves the palette (static / package / local / matugen via
+  `generator.zig`), assembles scoped CSS from GResource sheets + tokens +
+  custom CSS + font + wallpaper, `validateProviders` (L1178–1196) swaps
+  `CssProvider`s (custom 601, native 599), then notifies.
+- Clients: `settings/appearance.zig` `Snapshot` (57 lines: revision, mode,
+  variant, gtk_name, font, font_size, density, reduced_motion, 13-role palette,
+  style_tokens, style_css, images) over the two-hop Unix-socket protocol
+  (`settings/client.zig` + `settings/identity.zig` Aqueous session check);
+  `ui/appearance_subscription.zig` (dedupe + reconnect) and
+  `ui/appearance_observer.zig` (client-side CSS rebuild). The subscription
+  hardcodes the Aqueous hop (`AQUEOUS_SOCKET`, `identity.zig`,
+  `cli/protocol.zig displayPath`).
+- Other channels: lock reads `config/published_appearance.zig`
+  (`$XDG_RUNTIME_DIR/pearl/appearance.json`) then runs its own Service; agent
+  receives palettes over its socketpair; greeter receives a privileged push
+  (`settings/greeter_sync.zig`, polkit) — all stay shell-side.
+- `src/appearance_client.zig` is the existing façade: `Subscription`,
+  `Snapshot`, `theme`, `style`, `diagnostics`. Phyto, Dome and Coral import it
+  by relative path, alongside `i18n/runtime.zig`, `core/logging.zig`,
+  `diagnostics_bridge.zig`, `files/preview` and `files/chooser`.
+
+### Build, i18n, packaging
+
+- `build.zig createModule` injects `i18n` and `pearl_version` into **every**
+  module; `gtkModule` links the full shell stack (layer-shell before gtk4 for
+  interposition, polkit, pulse); `greeterModule` is the minimal-stack precedent
+  the library follows.
+- i18n: custom `.mo` runtime (`src/i18n/runtime.zig`) with a hardcoded domain
+  whitelist (L8: `pearl, pearl-greeter, pearl-lock, pearl-files, pearl-agent,
+  phyto, dome, coral`) and Aqueous coupling (`aqueous_fields.zig` imported at
+  L300/L310). Language packs live under `share/pearl/language-packs/`.
+- `pearl_ffi` (`bindings/c`) is a translate-c header injector (libc, curl,
+  archive, png, xml), not an export library; the integrations tier needs these
+  pinned headers.
+- Packaging (arch, arch-git, Devario) has no library/devel/pkg-config concept;
+  CSS/icons are embedded, `share/pearl/material` and matugen profiles are
+  installed as data. The `-git` variants rename binaries and `share/pearl`.
+- Tests: pure theme tests in `src/tests.zig`; `theme_native_tests.zig`
+  (`test-matugen`, `test-theme-discovery`, `test-base-material-profiles`),
+  `theme_assets_tests.zig`, ~18 Python theme/appearance suites, gallery
+  coverage via `test-components`.
+
+## Target architecture
+
+### Location and distribution
+
+**Separate repository** `~/Projects/libpearl` (`github.com/Seafoam-Labs/libpearl`),
+a sibling project root in the workspace alongside `pearl` and `Aqueous`. It is
+self-contained: own `build.zig`, `build.zig.zon`, `.zigversion` (0.17.1),
+fingerprint, version (starting 0.1.0), README, docs and tests. It pins the same
+Ghostty `gobject` bindings tarball as the shell so GTK types are interchangeable
+across the boundary.
+
+Consumption:
+
+- **During migration — path dependency.** Pearl adds
+  `.libpearl = .{ .path = "../libpearl" }`; the bundled subprojects add
+  `.libpearl = .{ .path = "../../../libpearl" }` (they live at
+  `pearl/subprojects/<app>`). Both repos sit in the same workspace, so edits in
+  libpearl are picked up immediately by Pearl builds and cross-repo changes stay
+  atomic. CI clones libpearl at a pinned ref alongside pearl before building.
+- **At release (Phase 6) — URL+hash pin.** Consumers switch to
+  `.url = "https://github.com/Seafoam-Labs/libpearl/archive/refs/tags/vX.Y.Z.tar.gz"`
+  with a `.hash`, giving reproducible builds without a sibling checkout.
+  Packaging fetches the libpearl source tarball the same way.
+
+The separate-repo choice means CI workflows and PKGBUILDs must fetch libpearl
+sources (a new coordination cost the in-repo option avoided); this is tracked in
+Risks and handled in Phase 0 (CI) and Phase 6 (packaging).
+
+### Modules (two)
+
+| Module | Contents | System deps |
+| --- | --- | --- |
+| `libpearl` (core) | `theme` (palette, tokens, CSS engine, base material palette), `widgets`, `Style` manager, `init`, resource bundle + icons, `appearance` (Snapshot, observer, subscription, published-file reader, generic socket client), `util` (`hex`, `boundedJson`, safe text), i18n runtime | gtk4/gdk4/gio2/glib2/gobject2 + libc; **no** layer-shell, polkit, pulse, wayland, curl, archive, png |
+| `libpearl-integrations` | theme package machinery (catalog/discovery/install/assets/asset_store/snapshots/resolve/github/repository/jobs/commands/publication/palette authoring file ops, `io` helper) **and** application profiles (matugen generator, `theme_provider`, `matugen_profiles`, `application_adapters`, `application_profiles`, `qt` policy, `vscode_theme`, material application-profile data) | core + gio/glib + pinned libarchive/libpng/libcurl headers + GIO subprocess |
+
+Dependency direction is a clean DAG: `libpearl ← libpearl-integrations`.
+Plain GTK applications (Phyto/Dome/Coral, greeter, lock, agent, portal,
+chooser, capture) link only `libpearl`; the shell, Settings and the themes tool
+link both. The library provides its own minimal `gtkModule`-style helper
+mirroring `greeterModule` and must never force `gtk4-layer-shell` linkage or
+interposition order on consumers.
+
+**Image-asset seam (resolved by the two-module split):** the appearance
+Snapshot carries image blobs, but PNG validation and GResource registration
+(`assets.zig`) need libpng and therefore live in `libpearl-integrations`. The
+core appearance client handles palette/CSS/tokens and accepts an **injected
+asset provider** for images, keeping core libpng-free. `resolve.zig` (imports
+`catalog.zig`) also lives in integrations; the pure `palette_resolver.zig`
+stays core.
+
+### Public API (constructor functions)
+
+```zig
+const pearl = @import("libpearl");          // module name: "libpearl"
+// integrations, when needed:
+const integrations = @import("libpearl-integrations");
+
+// Once per process: register the library GResource bundle, icon path and
+// translation domain. Idempotent.
+pearl.init(.{});
+
+// Style manager: owns the display's providers and the scope contract.
+var style = pearl.Style.init(display);
+style.apply(window);                 // adds pearl-root + active scope class
+style.setVariant(.dark);             // or .light / .custom(palette)
+style.setDensity(.compact);
+style.setReducedMotion(true);
+style.setFont("Inter", 14);
+
+// Widgets: floating constructors, unchanged semantics.
+const card = pearl.widgets.card();
+pearl.widgets.formLine(card, title, description, control);
+const clamped = pearl.widgets.clamp(720, body);
+
+// Palette/CSS engine (unchanged names).
+const sheet = try pearl.theme.scopedCss(a, template, "pearl-custom", palette);
+
+// Live updates: source is injected, wire format unchanged.
+var sub = try pearl.appearance.Subscription.start(.{
+    .source = my_source, // shell provides the Aqueous implementation
+}, onChanged);
+```
+
+**Widget API (decided): constructor functions returning floating GTK widgets.**
+Widgets remain stock GTK types tagged with CSS classes; the "widget system" is
+constructors + stylesheet + scope contract. CSS class names (`pearl-card`,
+`pearl-tile`, `settings-card`, …) and `--pearl-*` variables are kept verbatim so
+community theme packages and existing sheets keep working. Renaming
+`settings-*` classes to `pearl-*` is a possible later cleanup, not part of this
+extraction.
+
+GObject-subclassed types are **deferred, not blocked**: the pinned bindings
+support authoring GTypes in pure Zig (`gobject.ext.defineClass`, `implement`,
+`defineBoxed` — verified), so a future `PearlCard`/`PearlClamp` GType with a CSS
+element name and builder-file support is feasible without C glue. It is not
+worth the per-widget extern-struct/class boilerplate and call-site churn while
+every consumer is Zig and composes via constructors. The constructor API is
+forward-compatible: a constructor can later return a registered subtype while
+keeping its parent pointer return type (`*gtk.Box`), leaving `.as(gtk.Widget)`
+call sites unchanged. Introspection (GIR/typelib) would still be separate work
+and is only justified by a real non-Zig consumer.
+
+### Resource bundle and icons
+
+- Library-owned GResource bundle under **`/org/libpearl`** (decided): component
+  stylesheet and library icon set. The shell keeps `/org/aqueous/Pearl` for
+  shell sheets, UI files and shell-specific icons. `pearl.init` registers the
+  bundle and `addResourcePath("/org/libpearl/icons")`.
+- Split `resources/style.css` into `libpearl/resources/components.css`
+  (component + base-control rules, `$scope` template) and a shell remainder
+  (`pearl-shell`, bar/dock/launcher/etc.). Split `gtk-theme.css` the same way.
+  `settings*.css`, `portal.css`, `agent.css`, `capture-picker.css` stay
+  app-side; `portal.css`'s generic control subset can fold into the component
+  sheet.
+- Icons: move the generic `pearl-*-symbolic` set into the library bundle, keep
+  names; shell-specific icons stay in the shell bundle. Both bundles may be
+  registered simultaneously; names must not collide.
+- `style.zig`'s theme-asset URL compilation takes the resource prefix as a
+  parameter (shell passes `/org/aqueous/Pearl/theme-assets`), preserving
+  existing package behavior.
+
+### Style manager and provider contract
+
+`pearl.Style` replaces the 12+ ad-hoc provider setups and documents the
+priority contract currently implicit in the shell:
+
+| Priority | Owner |
+| --- | --- |
+| 599 | native GTK theme provider (`loadNamed`) |
+| 600 | blur / base providers (greeter, lock boot) |
+| 601 | library palette/component provider (custom mode) |
+| 602 | per-widget overrides (bar opacity/radius, surface specifics) |
+| APPLICATION | app-local sheets (agent, capture) |
+
+Surfaces keep their own 602+ overrides; the library owns everything below.
+Migration is per-surface and pixel-verified (Phase 2).
+
+### Appearance source injection
+
+The Snapshot/event wire format is already shell-agnostic and moves unchanged.
+The Aqueous-specific parts become an injected interface:
+
+```zig
+pub const Source = struct {
+    // Discover the backend endpoint (shell: AQUEOUS_SOCKET hello +
+    // $XDG_RUNTIME_DIR/pearl/<session>/settings.sock).
+    connect: *const fn (...) ...,
+    // Optional session/display cross-check (shell: identity.zig via
+    // aqueous_shell_manager_v1). Library default: none.
+    verify: ?*const fn (...) ... = null,
+};
+```
+
+`settings/client.zig`'s generic socket framing moves into the library;
+`settings/identity.zig` and the Aqueous hello hop stay in the shell and are
+passed in. `cli/protocol.zig displayPath` is absorbed as a small util.
+`config/published_appearance.zig` (first-frame file) moves into the library.
+The Settings **server**, editor protocol, drafts and greeter sync remain
+shell-side: the shell stays the write authority.
+
+### i18n
+
+Move the generic `.mo` runtime (`runtime.zig`, `catalog.zig`, `locale.zig`,
+`format.zig`, `region.zig`) into `libpearl` with an **extensible domain
+registry** replacing the hardcoded whitelist. The library registers its own
+domain **`libpearl`** (decided); consumers register theirs (`pearl`,
+`pearl-greeter`, …, `phyto`, `dome`, `coral`) at init. The Aqueous field
+catalog (`aqueous_fields.zig`, `aqueousField`/`aqueousOption`) stays in the
+shell; the runtime's dependency on it is removed (those two functions move
+shell-side). Language-pack manifest validation keeps working; the pack prefix
+becomes a parameter (`share/pearl/language-packs` today). The shell's
+`src/i18n/build.zig` becomes a thin wrapper that registers shell domains and
+the generated field catalog. Translation extraction for library strings uses
+the `libpearl` domain; `.pot` refresh stays bot-owned on `main` per AGENTS.md.
+
+### Breaking the preferences cycle
+
+- `hex` and `boundedJson` move to `libpearl.util` (they are std-only).
+- The theme **selection** types (`Theme`, `Wallpaper`-as-color-source, font,
+  density, reduced-motion fields) move to the library as plain data contracts;
+  `config/preferences.zig` embeds them and keeps persistence, validation of
+  shell fields and all desktop/services coupling. Direction becomes
+  `preferences → libpearl`, never the reverse.
+- `theme/qt.zig` and `theme/matugen_profiles.zig` contracts move to
+  `libpearl-integrations`; preferences imports them from there.
+
+## Migration phases
+
+Each phase is independently mergeable, keeps the shell green, and ends with
+the stated acceptance. Old import paths keep working through thin re-export
+shims (explicit `pub const` aliases) until the final cleanup. Because libpearl
+is a separate repo, each phase lands as coordinated commits in libpearl and
+pearl (path dependency keeps them buildable together throughout).
+
+### Phase 0 — repo scaffold and wiring
+
+- In `~/Projects/libpearl`: `build.zig`, `build.zig.zon` (gobject pin,
+  translate-c, pinned headers subset for integrations), `.zigversion`,
+  fingerprint, version 0.1.0, README, `zig build test` step; expose the two
+  modules `libpearl` and `libpearl-integrations` (empty at first).
+- Add `.libpearl = .{ .path = "../libpearl" }` to pearl and
+  `.path = "../../../libpearl"` to each subproject manifest; add the imports to
+  the relevant build modules without moving code yet.
+- Update pearl CI workflows to clone libpearl at a pinned ref alongside pearl.
+- Acceptance: `zig build` (shell) and all three subproject builds pass with the
+  dependency present but unused; libpearl `zig build test` runs (empty).
+
+### Phase 1 — pure core
+
+- Move into `libpearl`: `theme.zig`, `style.zig`, `palette_model.zig`,
+  `palette_resolver.zig`, `render_data.zig`, `package_model.zig`,
+  `terminal_colors.zig`, `asset_model.zig`, `progress.zig`, base
+  `material/palette.json`; absorb `hex`/`boundedJson` and safe text
+  (`diagnostics/safe_text.zig`) into `libpearl.util`.
+- Parameterize the theme-asset resource prefix in `style.zig`.
+- Move the pure theme tests (`tests.zig` entries for package_model,
+  palette_resolver, style, qt-policy) into the libpearl test step; shell tests
+  re-export through shims.
+- Break the cycle: preferences imports selection types from the library.
+- Acceptance: `zig build test` (shell + libpearl) green; `test-matugen`,
+  `test-theme-assets`, `test-base-material-profiles` and the Python theme
+  suites pass unchanged; no behavior change (pure move + shims).
+
+### Phase 2 — widgets, stylesheet split, Style manager
+
+- Move `widgets.zig` into `libpearl.widgets`; keep shell-coupled helpers
+  (`volumeSymbol`, `listSetup/listBind`, executable-icon row) shell-side or
+  parameterize the icon names. Add the missing shared constructors
+  (`settingsCard()`, one `Section`/radio-flow helper) and adopt them in the
+  ~10 Settings views and `assistant_layout`/`preferences_view`.
+- Split `style.css`/`gtk-theme.css` into component vs shell sheets; build the
+  `/org/libpearl` GResource bundle; split the icon set; implement `pearl.init`
+  and `pearl.Style` with the documented priority contract.
+- Migrate surfaces one at a time (core/application, settings/window, agent,
+  capture, chooser, greeter, lock, bar/dock/panels via surfaces/manager) to
+  `pearl.init` + `Style`, deleting their duplicated root/provider code.
+  Chooser and capture adopt `libpearl.widgets` where it removes parallel code.
+- Acceptance: pixel parity — capture the gallery, Settings (wide + narrow),
+  greeter and lock before/after and diff (artifact convention:
+  `artifacts/libpearl/`); `zig build gallery`, `test-components`,
+  `test-master-ui`, greeter/lock suites green; provider priorities audited
+  against the table above.
+
+### Phase 3 — appearance client + subprojects + i18n
+
+- Move into `libpearl.appearance`: `settings/appearance.zig` (Snapshot),
+  `ui/appearance_observer.zig`, `ui/appearance_subscription.zig` (with `Source`
+  injection), the generic socket client slice, `published_appearance.zig`, and
+  the byte-transport slice of `asset_transfer.zig` (PNG validation/registration
+  stays in integrations via the injected asset provider). Shell passes its
+  Aqueous source/verifier; `appearance_client.zig` becomes a re-export of the
+  library.
+- Move the i18n runtime with the extensible domain registry; shell wrapper
+  keeps domains + aqueous fields; register the `libpearl` domain.
+- Switch Phyto, Dome and Coral from `../../src/...` imports to the `libpearl`
+  module (appearance, i18n, util; logging/diagnostics bridge and
+  files/preview/chooser remain shared shell code for now — their extraction is
+  explicitly out of scope).
+- Acceptance: `test-appearance-share`, `test-settings-appearance`,
+  `test-preferences`, `test-greeter-sync-ui`, lock first-frame behavior and
+  all three subproject builds/tests green; a subproject runs with the shell
+  absent (standalone fallback palettes) and follows live shell updates.
+
+### Phase 4 — integrations: theme packages
+
+- Move the package machinery + `config/io.zig` + palette authoring file ops
+  into `libpearl-integrations`, with the pinned libarchive/libpng/libcurl
+  header modules. `palette_preview.zig` stays shell-side (Settings authoring
+  window) or moves to the demo.
+- `config/service.zig` consumes the library for resolve/catalog/install/
+  discovery; split the `shell_appearance` flag into "shell is authority"
+  (stays) vs "run integrations" (library).
+- Acceptance: `test-theme-packages`, `test-theme-github`,
+  `test-theme-publishing`, `test-theme-discovery`, `test-custom-themes`,
+  `test-matugen` green; theme install/recovery journals byte-compatible.
+
+### Phase 5 — integrations: application profiles
+
+- Move `generator.zig`, `theme_provider.zig`, `matugen_profiles.zig`,
+  `application_adapters.zig`, `application_profiles.zig`, `qt.zig`,
+  `vscode_theme.zig` and the 24 material profile directories into
+  `libpearl-integrations`. `config/qt_integration.zig` (file writer/repair)
+  stays shell-side initially.
+- Acceptance: `test-base-material-profiles`, `test-profile-formats`,
+  `test-qt-session`, `test-qt-theme`, `test-border-theme`,
+  `test-wallpaper-profiles` green; rendered application configs byte-identical
+  for the pinned fixtures.
+
+### Phase 6 — packaging, demo, docs, release
+
+- **`libpearl-demo`**: a standalone gallery binary (from `ui/gallery.zig`,
+  minus Aqueous reducer fixtures) built against `libpearl` only, living in the
+  libpearl repo. **Packaged** (decided): installed binary + desktop entry, icon
+  and AppStream metainfo, the adwaita-demo analogue and the library's living
+  documentation. It runs on a plain GTK4/Wayland session without Aqueous.
+- Packaging: a `libpearl` package ships the demo binary, material/profile data,
+  `libpearl` language-pack catalogs and the source tree (for downstream Zig
+  consumers); pearl's PKGBUILDs fetch libpearl sources (tarball or pinned git)
+  as a build input. Keep `-git` variant renaming working. No pkg-config/.so
+  until a C ABI exists.
+- Release: tag libpearl, switch consumers from the path dependency to a
+  URL+hash pin; CI builds against the pinned tarball.
+- Docs: `libpearl/README.md` + `docs/` (API, scope contract, provider
+  priorities, Source injection, theme-package compatibility); update Pearl's
+  `COMPONENTS.md`, `DEVELOPMENT.md`, `CUSTOM_THEMES.md` references and README
+  link.
+- Remove all re-export shims and dead `../../src` imports.
+- Acceptance: full `zig build test` + package `check()` gates green; demo runs
+  standalone; release notes describe the new libpearl dependency for downstream
+  packagers.
+
+## Risks and mitigations
+
+| Risk | Mitigation |
+| --- | --- |
+| Cross-repo CI/packaging coordination (separate repo) | Phase 0 updates CI to clone libpearl at a pinned ref; path dependency keeps local builds atomic; Phase 6 switches to URL+hash and adds the libpearl source to PKGBUILDs |
+| Circular `preferences ↔ theme` imports block the move | Phase 1 moves selection types + helpers first; direction enforced by libpearl's import whitelist (no `../config` allowed in the library) |
+| Pixel drift from stylesheet/provider reordering | Phase 2 is per-surface with before/after captures; priority contract written down before any move |
+| Community theme package compatibility (`$role$`, `var(--pearl-*)`, theme-asset URLs) | Names/variables unchanged; asset prefix parameterized with the shell value as default; package suites are acceptance gates |
+| Greeter/lock minimal stack accidentally links shell/integration libs | Two-module split keeps curl/archive/png out of core; library module helper mirrors `greeterModule`; CI checks greeter linkage |
+| i18n domain whitelist / language-pack validation regressions | Extensible registry lands with manifest tests; `test-i18n` and German pack checks gate Phase 3 |
+| Two GResource bundles registering colliding paths | Distinct prefixes (`/org/libpearl` vs `/org/aqueous/Pearl`); icon names partitioned, collision checked in tests |
+| Core appearance client pulling libpng via image assets | Image validation/registration stays in integrations; core accepts an injected asset provider |
+| Scope creep into `config/service.zig` orchestration | Only appearance assembly primitives move; the Job pipeline, persistence and authority stay shell-side |
+| Subproject breakage during relative-import migration | Phase 3 migrates one subproject at a time; shims keep old paths alive until Phase 6 |
+| Bindings/version skew between repos | Single pinned gobject tarball shared via the dependency graph; Zig 0.17.1 asserted in both builds |
+
+## Out of scope
+
+- C ABI, pkg-config, GObject introspection, GIR (revisit only with a real
+  non-Zig consumer; `defineClass` makes future GTypes feasible in pure Zig).
+- Extracting `files/preview`, `files/chooser`, `core/logging`,
+  `diagnostics_bridge` (shared, but not theming/widgets; subprojects keep
+  importing them until a separate effort).
+- Renaming `settings-*` CSS classes or `--pearl-*` variables.
+- Moving the Settings server/editor, greeter privileged sync, agent socketpair
+  protocol, plugin host, or any Aqueous transport/identity code.
+- Visual redesign of any component.

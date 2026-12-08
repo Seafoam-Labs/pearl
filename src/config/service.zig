@@ -761,7 +761,7 @@ pub const Service = struct {
             try installedTheme(alloc, j.native_name);
         }
         const bytes = blk: {
-            const resource = gio.resourcesLookupData(if (p.theme.mode == .gtk) "/org/aqueous/Pearl/gtk-theme.css" else "/org/aqueous/Pearl/style.css", .{}, null) orelse return error.MissingResource;
+            const resource = gio.resourcesLookupData(if (p.theme.mode == .gtk) "/org/aqueous/Pearl/gtk-theme.css" else "/org/libpearl/style.css", .{}, null) orelse return error.MissingResource;
             defer resource.unref();
             var n: usize = 0;
             const raw = resource.getData(&n).?;

@@ -1,4 +1,5 @@
-//! Wire/persistence metadata with no decoder or GTK dependency.
-pub const Declaration = struct { id: []const u8, path: []const u8 };
-pub const Image = struct { id: []const u8, digest: []const u8, size: usize, width: u32, height: u32 };
-pub const Blob = struct { digest: []const u8, bytes: []const u8 };
+//! Re-export shim: asset wire/persistence metadata lives in libpearl.
+const a = @import("libpearl").asset_model;
+pub const Declaration = a.Declaration;
+pub const Image = a.Image;
+pub const Blob = a.Blob;

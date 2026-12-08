@@ -142,13 +142,13 @@ test "per-screen wallpaper save keeps the left edge and widgets and heals a mate
     try std.testing.expectEqualStrings("/p/one.png", kept.wallpaper.?.path);
 }
 pub const Theme = struct {
-    mode: enum { static, dynamic, gtk, package } = .static,
+    mode: @import("libpearl").selection.Mode = .static,
     package_id: []const u8 = "",
     palette_id: []const u8 = "",
     style_id: []const u8 = "",
     catalog_revision: []const u8 = "",
     snapshot_digest: []const u8 = "",
-    variant: enum { dark, light } = .dark,
+    variant: @import("libpearl").selection.Variant = .dark,
     seed: []const u8 = "#6750a4",
     source: enum { seed, wallpaper } = .seed,
     scheme: Scheme = .tonal_spot,
@@ -220,7 +220,7 @@ pub const Preferences = struct {
     wallpaper: Wallpaper = .{},
     font: []const u8 = "",
     font_size: u8 = 14,
-    density: enum { normal, compact } = .normal,
+    density: @import("libpearl").selection.Density = .normal,
     reduced_motion: bool = false,
     bar: Bar = .{},
     dock: Dock = .{},

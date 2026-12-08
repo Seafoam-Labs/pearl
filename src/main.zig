@@ -81,7 +81,7 @@ pub fn main(init: std.process.Init) void {
         log.err("Cannot connect to the selected Wayland display. Use scripts/dev-session.py for an isolated session.", .{});
         std.process.exit(2);
     }
-    gtk.IconTheme.getForDisplay(gdk.Display.getDefault().?).addResourcePath("/org/aqueous/Pearl/icons");
+    gtk.IconTheme.getForDisplay(gdk.Display.getDefault().?).addResourcePath("/org/libpearl/icons");
     gtk.Widget.setDefaultDirection(if (@import("i18n").rtl()) .rtl else .ltr);
     const hooks: application.TestHooks = .{
         .worker_delay_ms = testNumber("PEARL_TEST_WORKER_DELAY_MS", 0, 5000),

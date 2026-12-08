@@ -1,0 +1,4 @@
+dbus-daemon[128617]: [session uid=1000 pid=128617 pidfd=4] Activating service name='org.gtk.vfs.Daemon' requested by ':1.1' (uid=1000 pid=128841 comm="/usr/lib/at-spi-bus-launcher --launch-immediately")
+dbus-daemon[128617]: [session uid=1000 pid=128617 pidfd=4] Successfully activated service 'org.gtk.vfs.Daemon'
+dbus-daemon[128617]: [session uid=1000 pid=128617 pidfd=4] Activating service name='org.gtk.vfs.Metadata' requested by ':1.11' (uid=1000 pid=129242 comm="/tmp/pearl-dev-arwnv5n_/bin/pearl-settings --page")
+dbus-daemon[128617]: [session uid=1000 pid=128617 pidfd=4] Successfully activated service 'org.gtk.vfs.Metadata'

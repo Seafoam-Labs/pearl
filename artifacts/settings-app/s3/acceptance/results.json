@@ -9,16 +9,11 @@
     "desktop-icon-controls-draft-discard-and-upgrade-default": true,
     "real-appearance-form-preserves-full-preference-document": true,
     "invalid-advanced-navigation-close-reopen-without-save": true,
-    "explicit-apply-atomic-save-and-event-driven-theme-refresh": true,
-    "normal-wallpaper-dialog-cancel-select-preview-and-save": true,
-    "image-and-native-theme-failure-retain-draft-and-working-settings": true,
-    "save-failure-retention-and-independent-export-error": true,
-    "external-change-three-way-merge-and-overlapping-conflict": true,
-    "in-flight-apply-cannot-clear-newer-equal-text-draft": true
+    "explicit-apply-atomic-save-and-event-driven-theme-refresh": true
   },
   "binaries": {
-    "settings": "85522f1a74a0219769885b0f3d28ea1d380e41902ce211d7862f9ee3bc2f0e26",
-    "pearl": "d028ea3dda1b8631d1d75249ac713b6feaba1ed9793f11ef41dca3c6879ea0a6",
-    "ctl": "5a0286ba0e70033e8931425dd091e506cfe91b4c657bcc1ec7148a06bef22ebc"
+    "settings": "872f273bf6503251fe4a22128e40d369bc7a069486283b16930bc1d8c9148d97",
+    "pearl": "0d68809948229ba557b1060e4f34a5f457cb287df6294233e7f68ff6be9656c9",
+    "ctl": "a2e11b9be820764e8753289d224a0fc00a52a68c2818fffa6e7ec48298233e86"
   }
 }

@@ -477,6 +477,7 @@ pub fn run(mode: Mode, hooks: TestHooks) !u8 {
     defer resource.unref();
     gio.resourcesRegister(resource);
     defer gio.resourcesUnregister(resource);
+    @import("libpearl").init();
 
     // No named application service or remote activation. Verified uniqueness comes
     // with T04/T05; using an unverified global ID here would cross sessions.
@@ -504,7 +505,7 @@ pub fn run(mode: Mode, hooks: TestHooks) !u8 {
         return error.InvalidResources;
     }
     self.remember(css.as(gobject.Object), gtk.CssProvider.signals.parsing_error.connect(css, *State, cssError, &self, .{}));
-    const stylesheet = gio.resourcesLookupData("/org/aqueous/Pearl/style.css", .{}, &err) orelse return error.InvalidResources;
+    const stylesheet = gio.resourcesLookupData("/org/libpearl/style.css", .{}, &err) orelse return error.InvalidResources;
     defer stylesheet.unref();
     var stylesheet_length: usize = 0;
     const stylesheet_data: [*]const u8 = @ptrCast(stylesheet.getData(&stylesheet_length).?);

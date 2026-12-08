@@ -297,7 +297,8 @@ pub fn run(target: nav.Target) !u8 {
     defer resource.unref();
     gio.resourcesRegister(resource);
     defer gio.resourcesUnregister(resource);
-    gtk.IconTheme.getForDisplay(gdk.Display.getDefault().?).addResourcePath("/org/aqueous/Pearl/icons");
+    @import("libpearl").init();
+    gtk.IconTheme.getForDisplay(gdk.Display.getDefault().?).addResourcePath("/org/libpearl/icons");
     const app = gtk.Application.new(@import("distribution.zig").appId(), .{ .non_unique = true });
     defer app.unref();
     const display = try @import("../cli/protocol.zig").displayPath(a, env("XDG_RUNTIME_DIR"), env("WAYLAND_DISPLAY"));

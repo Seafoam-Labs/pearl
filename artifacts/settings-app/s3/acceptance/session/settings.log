@@ -1,20 +1,22 @@
-ts=2026-11-13T22:25:04Z pid=477944 info(settings): event=settings-launch activation_context=false
-ts=2026-11-13T22:25:04Z pid=477944 info(settings): event=settings-instance-ready session_hash=5665cee306c430cc
-ts=2026-11-13T22:25:04Z pid=477944 info(services): event=sched-profile-systemd result=polling
-ts=2026-11-13T22:25:05Z pid=477944 info(settings): event=settings-page page=overview
-ts=2026-11-13T22:25:05Z pid=477944 info(settings): event=settings-page page=appearance
-ts=2026-11-13T22:25:05Z pid=477944 info(settings): event=settings-window-created app_id=org.aqueous.Pearl.Settings
-ts=2026-11-13T22:25:05Z pid=477944 warning(services): event=sched-profile-systemd step=unit result=failed
-ts=2026-11-13T22:25:05Z pid=477944 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to connect to system scope bus via local transport: No such file or directory"
-ts=2026-11-13T22:25:05Z pid=477944 info(settings): event=settings-page page=appearance
-ts=2026-11-13T22:25:06Z pid=477944 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to connect to system scope bus via local transport: No such file or directory"
-ts=2026-11-13T22:25:08Z pid=477944 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to connect to system scope bus via local transport: No such file or directory"
-ts=2026-11-13T22:25:10Z pid=477944 warning(services): event=sched-profile-systemd step=unit result=failed
-ts=2026-11-13T22:25:12Z pid=477944 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to connect to system scope bus via local transport: No such file or directory"
-ts=2026-11-13T22:25:15Z pid=477944 warning(services): event=sched-profile-systemd step=unit result=failed
-ts=2026-11-13T22:25:20Z pid=477944 warning(services): event=sched-profile-systemd step=unit result=failed
-ts=2026-11-13T22:25:20Z pid=477944 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to connect to system scope bus via local transport: No such file or directory"
-ts=2026-11-13T22:25:20Z pid=477944 info(settings): event=settings-activation activation_context=false
-ts=2026-11-13T22:25:20Z pid=477944 info(settings): event=settings-page page=advanced
-ts=2026-11-13T22:25:20Z pid=477944 info(settings): event=settings-activation activation_context=false
-ts=2026-11-13T22:25:21Z pid=477944 info(settings): event=settings-page page=sound
+ts=2026-12-08T18:26:18Z pid=143771 info(settings): event=settings-launch activation_context=false
+ts=2026-12-08T18:26:18Z pid=143771 info(settings): event=settings-instance-ready session_hash=bf4def61878e2977
+ts=2026-12-08T18:26:18Z pid=143771 info(services): event=sched-profile-systemd result=polling
+ts=2026-12-08T18:26:18Z pid=143771 info(settings): event=settings-page page=overview
+ts=2026-12-08T18:26:18Z pid=143771 info(settings): event=settings-page page=appearance
+ts=2026-12-08T18:26:18Z pid=143771 info(settings): event=settings-window-created app_id=org.aqueous.Pearl.Settings
+ts=2026-12-08T18:26:18Z pid=143771 warning(services): event=sched-profile-systemd step=unit result=failed
+ts=2026-12-08T18:26:18Z pid=143771 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to connect to system scope bus via local transport: No such file or directory"
+ts=2026-12-08T18:26:18Z pid=143771 info(settings): event=settings-page page=appearance
+ts=2026-12-08T18:26:19Z pid=143771 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to connect to system scope bus via local transport: No such file or directory"
+ts=2026-12-08T18:26:21Z pid=143771 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to connect to system scope bus via local transport: No such file or directory"
+ts=2026-12-08T18:26:23Z pid=143771 warning(services): event=sched-profile-systemd step=unit result=failed
+ts=2026-12-08T18:26:25Z pid=143771 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to connect to system scope bus via local transport: No such file or directory"
+ts=2026-12-08T18:26:27Z pid=143771 info(settings): event=settings-activation activation_context=false
+ts=2026-12-08T18:26:27Z pid=143771 info(settings): event=settings-page page=bar
+ts=2026-12-08T18:26:28Z pid=143771 warning(services): event=sched-profile-systemd step=unit result=failed
+ts=2026-12-08T18:26:31Z pid=143771 info(settings): event=settings-activation activation_context=false
+ts=2026-12-08T18:26:31Z pid=143771 info(settings): event=settings-page page=appearance
+ts=2026-12-08T18:26:32Z pid=143771 info(settings): event=settings-activation activation_context=false
+ts=2026-12-08T18:26:32Z pid=143771 info(settings): event=settings-page page=advanced
+ts=2026-12-08T18:26:32Z pid=143771 info(settings): event=settings-activation activation_context=false
+ts=2026-12-08T18:26:32Z pid=143771 info(settings): event=settings-page page=sound

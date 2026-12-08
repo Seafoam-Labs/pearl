@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <gresources>
   <gresource prefix="/org/aqueous/Pearl">
-    <file>style.css</file>
     <file>settings.css</file>
     <file>settings-layout.css</file>
     <file>gtk-background-blur.css</file>
@@ -14,87 +13,5 @@
     <file>previews/macos.avif</file>
     <file>previews/windows.avif</file>
     <file>previews/windows-10.avif</file>
-    <file>icons/scalable/actions/pearl-application-x-executable-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-document-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-applications-graphics-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-user-available-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-system-lock-screen-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-audio-volume-high-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-audio-volume-low-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-audio-volume-medium-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-audio-volume-muted-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-avatar-default-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-bluetooth-active-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-content-loading-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-dialog-warning-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-display-brightness-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-emblem-ok-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-emblem-system-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-network-wireless-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-network-wired-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-network-offline-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-weather-clear-night-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-weather-clear-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-weather-few-clouds-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-weather-few-clouds-night-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-weather-overcast-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-weather-fog-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-weather-showers-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-weather-snow-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-weather-storm-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-view-grid-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-window-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-keyboard-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-shortcuts-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-window-switcher-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-battery-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-battery-empty-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-battery-quarter-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-battery-half-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-battery-three-quarters-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-battery-full-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-battery-charging-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-media-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-notifications-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-edit-copy-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-face-smile-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-calculator-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-image-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-view-refresh-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-system-log-out-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-system-reboot-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-system-shutdown-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-microphone-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-utilities-system-monitor-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-text-size-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-high-contrast-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-power-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-media-playback-start-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-media-playback-pause-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-media-playback-stop-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-media-skip-backward-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-media-skip-forward-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-go-previous-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-go-next-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-audio-headphones-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-phone-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-input-mouse-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-computer-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-view-more-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-microphone-muted-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-edit-clear-all-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-window-close-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-document-edit-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-user-trash-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-power-profile-power-saver-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-power-profile-balanced-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-power-profile-performance-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-sleep-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-screen-reader-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-scheduler-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-about-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-link-repository-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-link-chat-symbolic.svg</file>
-    <file>icons/scalable/actions/pearl-link-heart-symbolic.svg</file>
   </gresource>
 </gresources>

@@ -1059,7 +1059,8 @@ pub fn run() !void {
     defer bytes.unref();
     const resource = gio.Resource.newFromData(bytes, null) orelse return error.Resources;
     gio.resourcesRegister(resource);
-    gtk.IconTheme.getForDisplay(display).addResourcePath("/org/aqueous/Pearl/icons");
+    @import("libpearl").init();
+    gtk.IconTheme.getForDisplay(display).addResourcePath("/org/libpearl/icons");
     if (layer.isSupported() == 0) return error.LayerShellRequired;
     if (config.reduced_motion) if (gtk.Settings.getDefault()) |settings| {
         settings.as(object.Object).set("gtk-enable-animations", @as(c_int, 0), "gtk-cursor-blink", @as(c_int, 0), @as(?[*:0]const u8, null));

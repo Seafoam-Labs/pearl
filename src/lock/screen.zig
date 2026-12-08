@@ -909,7 +909,8 @@ pub fn run(ready_fd: bool) !void {
     defer bytes.unref();
     const resource = gio.Resource.newFromData(bytes, null) orelse return error.Resources;
     gio.resourcesRegister(resource);
-    gtk.IconTheme.getForDisplay(display).addResourcePath("/org/aqueous/Pearl/icons");
+    @import("libpearl").init();
+    gtk.IconTheme.getForDisplay(display).addResourcePath("/org/libpearl/icons");
     const app = gio.Application.new("org.aqueous.Pearl.Lock", .{ .non_unique = true });
     var screen: Screen = .{ .loop = glib.MainLoop.new(null, 0), .instance = lock.Instance.new(), .display = display, .ready_fd = ready_fd };
     // The shell publishes the palette it is showing; loading it here, and

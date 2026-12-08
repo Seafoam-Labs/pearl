@@ -1,8 +1,11 @@
 const std = @import("std");
+var libpearl_module: *std.Build.Module = undefined;
 pub fn build(b: *std.Build) void {
     defer @import("pearl_ffi").attach(b, b.path("../../bindings/c"));
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
+    const libpearl = b.dependency("libpearl", .{ .target = target, .optimize = optimize });
+    libpearl_module = libpearl.module("libpearl");
     const bindings = b.dependency("gobject", .{ .target = target, .optimize = optimize });
     const scanner = @import("wayland").Scanner.create(b, .{ .wayland_xml = b.path("../../bindings/protocols/wayland.xml"), .wayland_protocols = b.path("../../bindings/protocols") });
     scanner.addCustomProtocol(b.path("../../bindings/protocols/aqueous-shell-v1.xml"));
@@ -103,5 +106,6 @@ fn createModule(b: *std.Build, opts: std.Build.Module.CreateOptions) *std.Build.
     });
     m.addImport("pearl_app_c", app_c.mod);
     m.addImport("i18n", runtime);
+    m.addImport("libpearl", libpearl_module);
     return m;
 }

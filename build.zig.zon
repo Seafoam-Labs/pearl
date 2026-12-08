@@ -6,6 +6,7 @@
     .paths = .{ "build.zig", "build.zig.zon", ".zigversion", "spikes", "bindings", "scripts", "src", "resources", "tests", "packaging", "docs", "themes", "translations", "community-repository", "README.md" },
     .dependencies = .{
         .pearl_ffi = .{ .path = "bindings/c" },
+        .libpearl = .{ .path = "../libpearl" },
         .translate_c = .{
             .url = "https://codeberg.org/ziglang/translate-c/archive/2.0.2.tar.gz",
             .hash = "translate_c-2.0.2-Q_BUWvBNBwBgPKQJPblip6M7AHNK_IPNPmyv4rSIQMQc",
