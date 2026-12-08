@@ -1,0 +1,39 @@
+name: Feature request
+description: Suggest an idea or improvement for Pearl
+labels: [enhancement]
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      description: What part of the project does this relate to?
+      options:
+        - Greeter / login screen
+        - Lock screen
+        - Aqueous compositor
+        - Desktop & wallpaper
+        - Bar, dock & launcher
+        - Notifications
+        - Search
+        - Settings
+        - Appearance & themes
+        - Phyto (file manager)
+        - Dome
+        - Coral
+        - Translations
+        - Build & packaging
+        - Other / not sure
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What would you like to see?
+      description: Describe the feature and the problem it would solve.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Any workarounds or other approaches you've thought about.
