@@ -31,6 +31,15 @@ keeps these detail controls together in Sound's own scrollable body. Read-only
 stream volume controls are disabled. No-device and disconnected states replace
 the rows without leaving callbacks attached to freed models.
 
+Settings → Sound can additionally **hide** devices through the persisted
+`sound_hidden_devices` preference (see PREFERENCES.md). Hiding is
+presentation-only and never writes the audio service: the device keeps its
+server-side volume, mute, default and routing, and the bar and compact
+control-center rows are unchanged. Hidden devices collect in a Hidden devices
+section below the enabled Output/Input lists with a Show action; the current
+default cannot be hidden. Hide/Show use the allowlisted, draft-isolated
+preference save path (`sound.hide`), not the audio write queue.
+
 Volume controls cover 0–100%, without amplification above nominal volume. The
 slider uses the highest channel volume; proportional scaling preserves channel
 balance, and silent devices initialize channels uniformly. Mute is independent.

@@ -1,14 +1,14 @@
-ts=2026-12-08T04:33:55Z pid=272627 info(settings): event=settings-launch activation_context=false
-ts=2026-12-08T04:33:55Z pid=272627 info(settings): event=settings-instance-ready session_hash=79931e085f8fba6f
-ts=2026-12-08T04:33:55Z pid=272627 info(services): event=sched-profile-systemd result=polling
-ts=2026-12-08T04:33:55Z pid=272627 info(settings): event=settings-page page=overview
-ts=2026-12-08T04:33:55Z pid=272627 info(settings): event=settings-page page=appearance
-ts=2026-12-08T04:33:55Z pid=272627 info(settings): event=settings-window-created app_id=org.aqueous.Pearl.Settings
-ts=2026-12-08T04:33:55Z pid=272627 warning(services): event=sched-profile-systemd step=unit result=failed
-ts=2026-12-08T04:33:55Z pid=272627 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to connect to system scope bus via local transport: No such file or directory"
-ts=2026-12-08T04:33:55Z pid=272627 info(settings): event=settings-page page=appearance
-ts=2026-12-08T04:33:56Z pid=272627 info(settings): event=settings-activation activation_context=false
-ts=2026-12-08T04:33:56Z pid=272627 info(settings): event=settings-page page=appearance
-ts=2026-12-08T04:33:57Z pid=272627 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to connect to system scope bus via local transport: No such file or directory"
-ts=2026-12-08T04:33:59Z pid=272627 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to connect to system scope bus via local transport: No such file or directory"
-ts=2026-12-08T04:34:01Z pid=272627 warning(services): event=sched-profile-systemd step=unit result=failed
+ts=2026-12-08T04:43:07Z pid=286363 info(settings): event=settings-launch activation_context=false
+ts=2026-12-08T04:43:07Z pid=286363 info(settings): event=settings-instance-ready session_hash=1464c603966fa6fb
+ts=2026-12-08T04:43:08Z pid=286363 info(services): event=sched-profile-systemd result=polling
+ts=2026-12-08T04:43:08Z pid=286363 info(settings): event=settings-page page=overview
+ts=2026-12-08T04:43:08Z pid=286363 info(settings): event=settings-page page=appearance
+ts=2026-12-08T04:43:08Z pid=286363 info(settings): event=settings-window-created app_id=org.aqueous.Pearl.Settings
+ts=2026-12-08T04:43:08Z pid=286363 warning(services): event=sched-profile-systemd step=unit result=failed
+ts=2026-12-08T04:43:08Z pid=286363 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to connect to system scope bus via local transport: No such file or directory"
+ts=2026-12-08T04:43:08Z pid=286363 info(settings): event=settings-page page=appearance
+ts=2026-12-08T04:43:08Z pid=286363 info(settings): event=settings-activation activation_context=false
+ts=2026-12-08T04:43:08Z pid=286363 info(settings): event=settings-page page=appearance
+ts=2026-12-08T04:43:09Z pid=286363 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to connect to system scope bus via local transport: No such file or directory"
+ts=2026-12-08T04:43:11Z pid=286363 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to connect to system scope bus via local transport: No such file or directory"
+ts=2026-12-08T04:43:13Z pid=286363 warning(services): event=sched-profile-systemd step=unit result=failed

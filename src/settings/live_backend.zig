@@ -389,40 +389,71 @@ pub const Live = struct {
                 summary = sound.err orelse if (sound.ready) "Sound devices and application streams" else "Audio service unavailable";
                 pending = self.busy(.audio);
                 truncated = sound.truncated;
-                const devices = try alloc.alloc(ui.SoundDevice, sound.count);
-                for (sound.devices[0..sound.count], devices) |*device, *item| {
-                    const current = if (device.key.kind == .sink or device.key.kind == .source) sound.default(device.key.kind) else null;
-                    item.* = .{ .kind = device.key.kind, .index = device.key.index, .label = device.label.slice(), .volume = device.volume, .muted = device.mute, .writable = device.writable, .is_default = if (current) |d| d.key.index == device.key.index else false, .target = device.target, .monitor = device.key.kind == .source and std.mem.endsWith(u8, device.name.slice(), ".monitor") };
-                }
-                sound_snapshot = .{ .generation = try std.fmt.allocPrint(alloc, "{d}", .{sound.generation}), .ready = sound.ready, .pending = pending, .truncated = truncated, .error_message = sound.err orelse "", .devices = devices };
+                const hide = if (self.preferences) |svc| svc.prefs() else @import("../config/preferences.zig").Preferences{};
+                const revision = try std.fmt.allocPrint(alloc, "{d}", .{if (self.preferences) |svc| svc.revision else 0});
+                const saving = if (self.preferences) |svc| svc.job != null or svc.pending_reload else false;
+                var device_list: std.ArrayList(ui.SoundDevice) = .empty;
                 for (sound.devices[0..sound.count]) |*device| {
+                    const current = if (device.key.kind == .sink or device.key.kind == .source) sound.default(device.key.kind) else null;
+                    const is_default = if (current) |d| d.key.index == device.key.index else false;
+                    // Hidden devices leave the enabled list, except the current default,
+                    // which stays visible so the page never claims "no default".
+                    if (hide.soundHidden(device.name.slice()) and !is_default) continue;
+                    try device_list.append(alloc, .{ .kind = device.key.kind, .index = device.key.index, .name = device.name.slice(), .label = device.label.slice(), .volume = device.volume, .muted = device.mute, .writable = device.writable, .is_default = is_default, .target = device.target, .monitor = device.key.kind == .source and std.mem.endsWith(u8, device.name.slice(), ".monitor") });
+                }
+                const devices = device_list.items;
+                var hidden_list: std.ArrayList(ui.SoundHidden) = .empty;
+                for (hide.sound_hidden_devices) |name| {
+                    var label: []const u8 = name;
+                    var kind: ?@import("../services/policy.zig").Kind = null;
+                    var present = false;
+                    var is_default = false;
+                    for (sound.devices[0..sound.count]) |*device| {
+                        if (!std.mem.eql(u8, device.name.slice(), name)) continue;
+                        present = true;
+                        label = device.label.slice();
+                        kind = device.key.kind;
+                        const current = if (device.key.kind == .sink or device.key.kind == .source) sound.default(device.key.kind) else null;
+                        is_default = current != null and current.?.key.index == device.key.index;
+                        break;
+                    }
+                    if (present and is_default) continue;
+                    try hidden_list.append(alloc, .{ .name = name, .label = label, .kind = kind, .present = present });
+                }
+                sound_snapshot = .{ .generation = try std.fmt.allocPrint(alloc, "{d}", .{sound.generation}), .ready = sound.ready, .pending = pending, .truncated = truncated, .error_message = sound.err orelse "", .devices = devices, .revision = revision, .saving = saving, .hidden = hidden_list.items };
+                for (devices) |device| {
                     var controls: std.ArrayList(ui.Control) = .empty;
-                    var volume = try ui.button(alloc, "volume", "Volume", .@"audio.set", .{ .generation = p.num(device.key.generation), .kind = device.key.kind, .device = device.key.index }, device.writable and sound.ready);
+                    var volume = try ui.button(alloc, "volume", "Volume", .@"audio.set", .{ .generation = p.num(sound.generation), .kind = device.kind, .device = device.index }, device.writable and sound.ready);
                     volume.kind = .number;
                     volume.field = "volume";
                     volume.value = @floatFromInt(device.volume);
                     volume.max = 100;
                     try controls.append(alloc, volume);
-                    try controls.append(alloc, try ui.button(alloc, "mute", if (device.mute) "Unmute" else "Mute", .@"audio.set", .{ .generation = p.num(device.key.generation), .kind = device.key.kind, .device = device.key.index, .mute = !device.mute }, device.writable and sound.ready));
-                    if (device.key.kind == .sink or device.key.kind == .source) {
-                        const current = sound.default(device.key.kind);
-                        try controls.append(alloc, try ui.button(alloc, "default", "Use by default", .@"audio.set", .{ .generation = p.num(device.key.generation), .kind = device.key.kind, .device = device.key.index, .make_default = true }, current == null or current.?.key.index != device.key.index));
+                    try controls.append(alloc, try ui.button(alloc, "mute", if (device.muted) "Unmute" else "Mute", .@"audio.set", .{ .generation = p.num(sound.generation), .kind = device.kind, .device = device.index, .mute = !device.muted }, device.writable and sound.ready));
+                    if (device.kind == .sink or device.kind == .source) {
+                        try controls.append(alloc, try ui.button(alloc, "default", "Use by default", .@"audio.set", .{ .generation = p.num(sound.generation), .kind = device.kind, .device = device.index, .make_default = true }, !device.is_default));
+                        if (!device.is_default) try controls.append(alloc, try ui.button(alloc, "hide", "Hide", .@"sound.hide", .{ .revision = revision, .name = device.name, .hidden = true }, sound.ready and !saving));
                     } else {
                         var choices: std.ArrayList(ui.Choice) = .empty;
-                        for (sound.devices[0..sound.count]) |*target| if ((device.key.kind == .playback and target.key.kind == .sink) or (device.key.kind == .recording and target.key.kind == .source)) try choices.append(alloc, .{ .label = try shortLabel(alloc, target.label.slice(), target.key.index), .value = try std.fmt.allocPrint(alloc, "{d}", .{target.key.index}) });
-                        var target = try ui.button(alloc, "target", "Device", .@"audio.set", .{ .generation = p.num(device.key.generation), .kind = device.key.kind, .device = device.key.index }, choices.items.len > 0);
+                        for (devices) |target| if ((device.kind == .playback and target.kind == .sink) or (device.kind == .recording and target.kind == .source)) try choices.append(alloc, .{ .label = try shortLabel(alloc, target.label, target.index), .value = try std.fmt.allocPrint(alloc, "{d}", .{target.index}) });
+                        var target = try ui.button(alloc, "target", "Device", .@"audio.set", .{ .generation = p.num(sound.generation), .kind = device.kind, .device = device.index }, choices.items.len > 0);
                         target.kind = .choice;
                         target.field = "target";
                         target.choices = choices.items;
                         target.value = @floatFromInt(device.target);
                         try controls.append(alloc, target);
                     }
-                    try rows.append(alloc, .{ .id = try std.fmt.allocPrint(alloc, "{s}:{d}", .{ @tagName(device.key.kind), device.key.index }), .title = device.label.slice(), .detail = switch (device.key.kind) {
+                    try rows.append(alloc, .{ .id = try std.fmt.allocPrint(alloc, "{s}:{d}", .{ @tagName(device.kind), device.index }), .title = device.label, .detail = switch (device.kind) {
                         .sink => "Audio output",
                         .source => "Audio input",
                         .playback => "Application playback",
                         .recording => "Application recording",
                     }, .controls = controls.items });
+                }
+                for (hidden_list.items) |hidden| {
+                    var controls: std.ArrayList(ui.Control) = .empty;
+                    try controls.append(alloc, try ui.button(alloc, "show", "Show", .@"sound.hide", .{ .revision = revision, .name = hidden.name, .hidden = false }, !saving));
+                    try rows.append(alloc, .{ .id = try std.fmt.allocPrint(alloc, "hidden:{s}", .{hidden.name}), .title = hidden.label, .detail = if (!hidden.present) "Not connected" else if (hidden.kind == .source) "Audio input" else "Audio output", .controls = controls.items, .section = "Hidden devices" });
                 }
             },
             .power => {

@@ -43,7 +43,7 @@ msgstr ""
 msgid "#RRGGBB"
 msgstr ""
 
-#: src/settings/sound_view.zig:194
+#: src/settings/sound_view.zig:230
 msgid "%"
 msgstr ""
 
@@ -606,11 +606,11 @@ msgstr ""
 msgid "Application themes"
 msgstr ""
 
-#: src/desktop/bar.zig:452 src/settings/autostart_view.zig:54 src/settings/sound_view.zig:299
+#: src/desktop/bar.zig:452 src/settings/autostart_view.zig:54 src/settings/sound_view.zig:363
 msgid "Applications"
 msgstr ""
 
-#: src/settings/sound_view.zig:307
+#: src/settings/sound_view.zig:371
 msgid "Applications appear here when they play or record audio."
 msgstr ""
 
@@ -1766,7 +1766,7 @@ msgstr ""
 msgid "Connect"
 msgstr ""
 
-#: src/settings/sound_view.zig:283
+#: src/settings/sound_view.zig:320
 msgid "Connect a microphone to record sound."
 msgstr ""
 
@@ -1786,7 +1786,7 @@ msgstr ""
 msgid "Connect securely"
 msgstr ""
 
-#: src/settings/sound_view.zig:283
+#: src/settings/sound_view.zig:320
 msgid "Connect speakers or headphones to play sound."
 msgstr ""
 
@@ -3369,6 +3369,14 @@ msgstr ""
 msgid "Hibernate"
 msgstr ""
 
+#: src/settings/sound_view.zig:337
+msgid "Hidden devices"
+msgstr ""
+
+#: src/settings/sound_view.zig:251
+msgid "Hide"
+msgstr ""
+
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.monocle.hide_others.label"
 msgid "Hide monocle stack"
@@ -3524,8 +3532,12 @@ msgctxt "aqueous.layout.gaps_inner.label"
 msgid "Inner gaps"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:169 src/desktop/services.zig:145 src/settings/search_index.zig:38 src/settings/sound_view.zig:273 src/settings/window.zig:544
+#: src/config/aqueous_presentation.zig:169 src/desktop/services.zig:145 src/settings/search_index.zig:38 src/settings/sound_view.zig:310 src/settings/window.zig:544
 msgid "Input"
+msgstr ""
+
+#: src/settings/sound_view.zig:351
+msgid "Input device"
 msgstr ""
 
 #: tests/fixtures/aqueous-master/snapshot.json
@@ -4387,7 +4399,7 @@ msgstr ""
 msgid "Move to Trash"
 msgstr ""
 
-#: src/desktop/services.zig:99 src/settings/sound_view.zig:233
+#: src/desktop/services.zig:99 src/settings/sound_view.zig:270
 msgid "Move to default"
 msgstr ""
 
@@ -4408,7 +4420,7 @@ msgctxt "aqueous.input.focus_crosses_workspaces.description"
 msgid "Moving focus left or right past the last window continues into the previous or next workspace, wrapping between the last workspace and workspace 1."
 msgstr ""
 
-#: src/desktop/services.zig:104 src/desktop/services.zig:161 src/settings/sound_view.zig:176
+#: src/desktop/services.zig:104 src/desktop/services.zig:161 src/settings/sound_view.zig:212
 msgid "Mute"
 msgstr ""
 
@@ -4571,11 +4583,11 @@ msgstr ""
 msgid "No connected displays. Refresh after reconnecting to Aqueous."
 msgstr ""
 
-#: src/settings/sound_view.zig:282
+#: src/settings/sound_view.zig:319
 msgid "No default input device"
 msgstr ""
 
-#: src/settings/sound_view.zig:282
+#: src/settings/sound_view.zig:319
 msgid "No default output device"
 msgstr ""
 
@@ -4714,6 +4726,10 @@ msgstr ""
 
 #: src/settings/assistant_view.zig:358
 msgid "Not checked for this draft. Check the runtime and model before use."
+msgstr ""
+
+#: src/settings/sound_view.zig:351
+msgid "Not connected"
 msgstr ""
 
 #: src/ui/components/network.zig:500
@@ -5003,12 +5019,16 @@ msgctxt "aqueous.layout.gaps_outer.label"
 msgid "Outer gaps"
 msgstr ""
 
-#: src/desktop/services.zig:145 src/settings/sound_view.zig:273
+#: src/desktop/services.zig:145 src/settings/sound_view.zig:310
 msgid "Output"
 msgstr ""
 
 #: src/desktop/clipboard_capture.zig:138
 msgid "Output crop includes visible overlapping windows. Coordinates are local to this output."
+msgstr ""
+
+#: src/settings/sound_view.zig:351
+msgid "Output device"
 msgstr ""
 
 #: src/desktop/clipboard_capture.zig:140
@@ -6321,6 +6341,10 @@ msgstr ""
 msgid "Saving power settings…"
 msgstr ""
 
+#: src/settings/sound_view.zig:411
+msgid "Saving…"
+msgstr ""
+
 #: src/desktop/aqueous_display_setup.zig:485
 msgid "Scale"
 msgstr ""
@@ -7248,6 +7272,10 @@ msgstr ""
 
 #: src/config/aqueous_presentation.zig:218
 msgid "Shortcuts: custom bindings"
+msgstr ""
+
+#: src/settings/sound_view.zig:356
+msgid "Show"
 msgstr ""
 
 #: src/settings/preferences_view.zig:435
@@ -8207,7 +8235,7 @@ msgstr ""
 msgid "Turns sched_ext schedulers off: the kernel's built-in scheduler runs."
 msgstr ""
 
-#: src/settings/sound_view.zig:333
+#: src/settings/sound_view.zig:405
 msgid "Unable to display sound controls."
 msgstr ""
 
@@ -8318,7 +8346,7 @@ msgstr ""
 msgid "Use built-in theme"
 msgstr ""
 
-#: src/settings/sound_view.zig:214
+#: src/settings/sound_view.zig:250
 msgid "Use by default"
 msgstr ""
 

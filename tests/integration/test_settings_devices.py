@@ -125,6 +125,43 @@ def main():
                 wait_for(lambda:'yes' in s.run(['pactl','get-source-mute','test_output_a.monitor']).stdout)
                 assert '42%' in s.run(['pactl','get-source-volume','test_output_a.monitor']).stdout
                 checks['sound-input-volume-and-mute']=True
+                # Hiding is presentation-only: the device leaves the enabled list and
+                # appears under Hidden devices, but the server keeps routing to it.
+                fields=lambda:{c['field'] for c in probe(s,ipc)['controls']}
+                hidden_sink=next(d for d in peer.page()['live']['sound']['devices'] if d['kind']=='sink' and not d['is_default'])
+                default_sink=next(d for d in peer.page()['live']['sound']['devices'] if d['kind']=='sink' and d['is_default'])
+                hide_row='sink:'+str(hidden_sink['index'])
+                show_id='sound/hidden:'+hidden_sink['name']+'/show'
+                def row_controls(rid):return next(r for r in peer.page()['live']['rows'] if r['id']==rid)['controls']
+                assert any(c['id']=='hide' for c in row_controls(hide_row))
+                assert not any(c['id']=='hide' for c in row_controls('sink:'+str(default_sink['index'])))
+                def hide_via_backend():
+                    ctrl=next(c for c in row_controls(hide_row) if c['id']=='hide')
+                    r=peer.live_action(ctrl);assert r['ok'] and r['result']['state']!='failed',r
+                hide_via_backend()
+                wait_for(lambda:all(d['index']!=hidden_sink['index'] for d in peer.page()['live']['sound']['devices'] if d['kind']=='sink'))
+                wait_for(lambda:any(h['name']==hidden_sink['name'] and h['present'] for h in peer.page()['live']['sound']['hidden']))
+                assert hidden_sink['name'] in s.run(['pactl','list','short','sinks']).stdout
+                wait_for(lambda:'sound/hidden-devices' in fields() and show_id in fields())
+                capture(s,'sound-hidden-devices',output['name'])
+                # The retained Show button is directly in the body (no expander): click it.
+                click(s,ipc,show_id)
+                wait_for(lambda:any(d['index']==hidden_sink['index'] and d['kind']=='sink' for d in peer.page()['live']['sound']['devices']))
+                wait_for(lambda:not any(h['name']==hidden_sink['name'] for h in peer.page()['live']['sound']['hidden']))
+                wait_for(lambda:'sound/hidden-devices' not in fields())
+                # The hide list persists across a Settings restart.
+                hide_via_backend()
+                wait_for(lambda:any(h['name']==hidden_sink['name'] for h in peer.page()['live']['sound']['hidden']))
+                app.stop();clean(app)
+                app=s.child('settings-hide-persist',[args.settings,'--page','sound'],G_DEBUG='fatal-warnings')
+                app.expect('event=settings-window-created');ready(s,ipc)
+                wait_for(lambda:any(h['name']==hidden_sink['name'] for h in peer.page()['live']['sound']['hidden']))
+                assert hide_row+'/hide' not in fields()
+                hidden_row=next(r for r in peer.page()['live']['rows'] if r['id']=='hidden:'+hidden_sink['name'])
+                show_ctrl=next(c for c in hidden_row['controls'] if c['id']=='show')
+                r=peer.live_action(show_ctrl);assert r['ok'] and r['result']['state']!='failed',r
+                wait_for(lambda:any(d['index']==hidden_sink['index'] and d['kind']=='sink' for d in peer.page()['live']['sound']['devices']))
+                checks['sound-hide-show-presentation-only-and-persistent']=True
                 long_name='Studio_headphones_with_a_deliberately_long_device_name_for_wrapping'
                 long_module=s.run(['pactl','load-module','module-null-sink','sink_name=test_long','sink_properties=device.description='+long_name]).stdout.strip()
                 wait_for(lambda:any(d['label']==long_name for d in peer.page()['live']['sound']['devices']))
