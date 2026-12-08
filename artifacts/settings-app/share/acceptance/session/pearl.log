@@ -1,0 +1,129 @@
+ts=2026-12-08T04:43:07Z pid=286211 info(platform): event=background-effect-owner owner=gtk gtk=4.24.1
+ts=2026-12-08T04:43:07Z pid=286211 info(desktop): event=steam-library-sync games=0 created=0 removed=0
+ts=2026-12-08T04:43:07Z pid=286211 info(platform): event=blur-capability available=false
+ts=2026-12-08T04:43:07Z pid=286211 info(services): event=sched-profile-systemd result=polling
+ts=2026-12-08T04:43:07Z pid=286211 info(pearl): event=aqueous-availability state=connecting
+ts=2026-12-08T04:43:07Z pid=286211 info(pearl): event=ready mode=session
+ts=2026-12-08T04:43:07Z pid=286211 info(desktop): event=app-index-ready entries=105 truncated=false
+ts=2026-12-08T04:43:07Z pid=286211 warning(services): event=sched-profile-systemd step=unit result=failed
+ts=2026-12-08T04:43:07Z pid=286211 debug(aqueous): event=ipc-request op=hello
+ts=2026-12-08T04:43:07Z pid=286211 debug(aqueous): event=ipc-request op=hello
+ts=2026-12-08T04:43:07Z pid=286211 debug(aqueous): event=ipc-response op=hello
+ts=2026-12-08T04:43:07Z pid=286211 debug(aqueous): event=ipc-response op=hello
+ts=2026-12-08T04:43:07Z pid=286211 info(pearl): event=aqueous-availability state=subscribing
+ts=2026-12-08T04:43:07Z pid=286211 debug(aqueous): event=ipc-request op=subscribe
+ts=2026-12-08T04:43:07Z pid=286211 debug(aqueous): event=ipc-response op=subscribe
+ts=2026-12-08T04:43:07Z pid=286211 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-08T04:43:07Z pid=286211 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-08T04:43:07Z pid=286211 info(pearl): event=aqueous-availability state=ready
+ts=2026-12-08T04:43:07Z pid=286211 info(services): event=autostart-run entries=0 launched=0
+ts=2026-12-08T04:43:07Z pid=286211 info(ui): event=output-mapped id=1 connector=HEADLESS-2 scale=1 renderer=GskCairoRenderer gpu_agreement=unverified session_hash=1464c603966fa6fb
+ts=2026-12-08T04:43:07Z pid=286211 info(ui): event=output-mapped id=2 connector=HEADLESS-1 scale=1 renderer=GskCairoRenderer gpu_agreement=unverified session_hash=1464c603966fa6fb
+ts=2026-12-08T04:43:07Z pid=286211 info(pearl): event=settings-backend-ready session_hash=1464c603966fa6fb
+ts=2026-12-08T04:43:07Z pid=286211 info(pearl): event=control-ready session_hash=1464c603966fa6fb
+ts=2026-12-08T04:43:07Z pid=286211 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-08T04:43:07Z pid=286211 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to connect to system scope bus via local transport: No such file or directory"
+ts=2026-12-08T04:43:07Z pid=286211 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-08T04:43:07Z pid=286211 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-08T04:43:07Z pid=286211 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-08T04:43:07Z pid=286211 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-08T04:43:07Z pid=286211 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-08T04:43:07Z pid=286211 info(desktop): event=app-index-ready entries=105 truncated=false
+ts=2026-12-08T04:43:07Z pid=286211 info(config): event=preferences-applied revision=0 mode=static cache=false
+ts=2026-12-08T04:43:07Z pid=286211 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-08T04:43:07Z pid=286211 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-08T04:43:07Z pid=286211 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-08T04:43:07Z pid=286211 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-08T04:43:07Z pid=286211 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-08T04:43:07Z pid=286211 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-08T04:43:07Z pid=286211 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-08T04:43:07Z pid=286211 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-08T04:43:08Z pid=286211 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-08T04:43:08Z pid=286211 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-08T04:43:08Z pid=286211 info(config): event=preferences-applied revision=1 mode=static cache=false
+ts=2026-12-08T04:43:08Z pid=286211 info(config): event=wallpaper-applications-applied generation=3 elapsed_us=137983 success=true
+ts=2026-12-08T04:43:08Z pid=286211 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-08T04:43:08Z pid=286211 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-08T04:43:08Z pid=286211 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-08T04:43:08Z pid=286211 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-08T04:43:08Z pid=286211 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-08T04:43:08Z pid=286211 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-08T04:43:08Z pid=286211 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-08T04:43:08Z pid=286211 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-08T04:43:09Z pid=286211 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to connect to system scope bus via local transport: No such file or directory"
+ts=2026-12-08T04:43:09Z pid=286211 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-08T04:43:09Z pid=286211 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-08T04:43:10Z pid=286211 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-08T04:43:10Z pid=286211 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-08T04:43:10Z pid=286211 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-08T04:43:10Z pid=286211 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-08T04:43:10Z pid=286211 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-08T04:43:10Z pid=286211 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-08T04:43:10Z pid=286211 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-08T04:43:10Z pid=286211 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-08T04:43:10Z pid=286211 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-08T04:43:10Z pid=286211 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-08T04:43:10Z pid=286211 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-08T04:43:10Z pid=286211 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-08T04:43:10Z pid=286211 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-08T04:43:10Z pid=286211 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-08T04:43:11Z pid=286211 info(config): event=preferences-applied revision=2 mode=static cache=false
+ts=2026-12-08T04:43:11Z pid=286211 info(config): event=wallpaper-applications-applied generation=5 elapsed_us=116396 success=true
+ts=2026-12-08T04:43:11Z pid=286211 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-08T04:43:11Z pid=286211 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-08T04:43:11Z pid=286211 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-08T04:43:11Z pid=286211 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-08T04:43:11Z pid=286211 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-08T04:43:11Z pid=286211 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-08T04:43:11Z pid=286211 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-08T04:43:11Z pid=286211 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-08T04:43:11Z pid=286211 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to connect to system scope bus via local transport: No such file or directory"
+ts=2026-12-08T04:43:11Z pid=286211 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-08T04:43:11Z pid=286211 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-08T04:43:11Z pid=286211 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-08T04:43:11Z pid=286211 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-08T04:43:11Z pid=286211 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-08T04:43:11Z pid=286211 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-08T04:43:11Z pid=286211 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-08T04:43:11Z pid=286211 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-08T04:43:12Z pid=286211 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-08T04:43:12Z pid=286211 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-08T04:43:12Z pid=286211 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-08T04:43:12Z pid=286211 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-08T04:43:12Z pid=286211 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-08T04:43:12Z pid=286211 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-08T04:43:12Z pid=286211 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-08T04:43:12Z pid=286211 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-08T04:43:13Z pid=286211 info(config): event=preferences-applied revision=3 mode=static cache=false
+ts=2026-12-08T04:43:13Z pid=286211 info(config): event=wallpaper-applications-applied generation=7 elapsed_us=105303 success=true
+ts=2026-12-08T04:43:13Z pid=286211 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-08T04:43:13Z pid=286211 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-08T04:43:13Z pid=286211 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-08T04:43:13Z pid=286211 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-08T04:43:13Z pid=286211 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-08T04:43:13Z pid=286211 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-08T04:43:13Z pid=286211 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-08T04:43:13Z pid=286211 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-08T04:43:13Z pid=286211 warning(services): event=sched-profile-systemd step=unit result=failed
+ts=2026-12-08T04:43:13Z pid=286211 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-08T04:43:13Z pid=286211 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-08T04:43:13Z pid=286211 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-08T04:43:13Z pid=286211 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-08T04:43:13Z pid=286211 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-08T04:43:13Z pid=286211 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-08T04:43:13Z pid=286211 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-08T04:43:13Z pid=286211 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-08T04:43:14Z pid=286211 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-08T04:43:14Z pid=286211 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-08T04:43:14Z pid=286211 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-08T04:43:14Z pid=286211 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-08T04:43:14Z pid=286211 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-08T04:43:14Z pid=286211 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-08T04:43:14Z pid=286211 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-08T04:43:14Z pid=286211 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-08T04:43:14Z pid=286211 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-08T04:43:14Z pid=286211 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-08T04:43:14Z pid=286211 info(pearl): event=stopping reason=signal pending=false
+ts=2026-12-08T04:43:14Z pid=286211 info(pearl): event=aqueous-availability state=stopped
+ts=2026-12-08T04:43:14Z pid=286211 info(pearl): event=cleanup pending=false watched_objects=0
+ts=2026-12-08T04:43:14Z pid=286211 info(pearl): event=stopped
