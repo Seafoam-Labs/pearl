@@ -13,6 +13,6 @@ Pearl is a Zig project. These instructions apply throughout the repository.
 
 ## Translation catalogs
 
-- Whenever work is finished, regenerate `translations/pearl-files.pot` (and the other domain templates) so the recorded `#:` source-line references stay current: `zig build --build-file translations/build.zig extract`.
-- Any change that adds, removes, or moves translatable strings — or merely shifts line numbers in a scanned source file — makes the templates stale and fails CI with `StaleTemplate`. Regenerate before committing.
-- Verify with `zig build --build-file translations/build.zig check-templates`; it must pass. Do not hand-edit generated `.pot` files or translator-owned `.po` files.
+- Do not commit `.pot` changes on feature branches. The `Translations` workflow regenerates all templates (and `src/i18n/aqueous_fields.zig`) on `main` after every merge and pushes the refresh as `github-actions[bot]`, so PRs stay code-only and merges never conflict on templates.
+- If a merge of `main` conflicts in a `.pot` anyway (legacy branch), take either side to complete the merge — the bot regenerates the correct content from the merged sources. Never hand-merge template text.
+- `zig build --build-file translations/build.zig extract` and `check-templates` remain available for local use, but CI no longer gates PRs on template freshness. Do not hand-edit generated `.pot` files or translator-owned `.po` files.
