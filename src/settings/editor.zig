@@ -11,7 +11,7 @@ const model = @import("../config/preferences.zig");
 const Text = @import("../services/policy.zig").Text;
 const a = std.heap.c_allocator;
 pub const Selection = struct { target: nav.Target, external: bool };
-pub const Event = union(enum) { changed, selected: Selection, close_ready, close_failed, launch_network_editor, locked: bool };
+pub const Event = union(enum) { changed, selected: Selection, close_ready, close_failed, launch_network_editor, users_password, locked: bool };
 pub const Action = enum { none, apply, discard, merge, validate };
 pub const State = struct {
     revision: u64 = 0,
@@ -47,6 +47,11 @@ pub const Editor = struct {
     application_summary: Text(16384) = .{},
     application_status: Text(32768) = .{},
     theme_busy: bool = false,
+    /// Own-password conversation result observed from the session (U4). The
+    /// frontend never sees password text, only this state and a neutral code.
+    password_state: enum { idle, running, success, failed, cancelled } = .idle,
+    password_error: [96:0]u8 = @splat(0),
+    password_poll: c_uint = 0,
     theme_serial: u64 = 0,
     theme_poll: c_uint = 0,
     theme_poll_ready: bool = false,
@@ -188,7 +193,7 @@ pub const Editor = struct {
         // busy pipeline rejects them or a pane teardown (clearLiveCommand)
         // discards them before the wake loop ever writes them — which is how a
         // clicked Lock used to vanish together with the pane around it.
-        const immediate = op == .@"lifecycle.action";
+        const immediate = op == .@"lifecycle.action" or op == .@"users.password";
         if (!immediate) {
             if (self.live_command != null) return error.Busy;
             var available = false;
@@ -217,6 +222,47 @@ pub const Editor = struct {
         self.live_offset = offset;
         self.live_more = true;
         self.wake();
+    }
+    /// Own-password change is a session-owned PAM conversation. The frontend
+    /// only starts it and observes a neutral result; password text never
+    /// crosses the transport.
+    pub fn startPassword(self: *Editor) void {
+        if (!self.online or !self.ready or self.suspended or self.state.locked) return;
+        self.password_state = .running;
+        self.password_error = @splat(0);
+        self.passwordCommand("start");
+        self.armPasswordPoll();
+    }
+    pub fn cancelPassword(self: *Editor) void {
+        if (!self.online) return;
+        self.passwordCommand("cancel");
+        self.armPasswordPoll();
+    }
+    fn passwordCommand(self: *Editor, action: []const u8) void {
+        var memory: [512]u8 = undefined;
+        var arena = std.heap.FixedBufferAllocator.init(&memory);
+        const alloc = arena.allocator();
+        const value = std.json.parseFromSliceLeaky(std.json.Value, alloc, std.fmt.allocPrint(alloc, "{{\"action\":\"{s}\"}}", .{action}) catch return, .{}) catch return;
+        self.liveAction(.@"users.password", value) catch {};
+    }
+    fn armPasswordPoll(self: *Editor) void {
+        if (self.password_poll == 0) self.password_poll = glib.timeoutAdd(700, passwordTick, self);
+    }
+    fn passwordTick(data: ?*anyopaque) callconv(.c) c_int {
+        const self: *Editor = @ptrCast(@alignCast(data.?));
+        self.password_poll = 0;
+        if (!self.online) {
+            self.notify(self.context, .users_password);
+            return 0;
+        }
+        switch (self.password_state) {
+            .running, .idle => {
+                self.passwordCommand("status");
+                self.armPasswordPoll();
+            },
+            else => self.notify(self.context, .users_password),
+        }
+        return 0;
     }
     pub fn editable(self: *const Editor) bool {
         return self.online and self.ready and !self.suspended and !self.state.locked and !self.recovery and self.download == .none and self.submitted != .discard and self.submitted != .merge;
@@ -333,8 +379,10 @@ pub const Editor = struct {
     fn cancelTimers(self: *Editor) void {
         if (self.debounce != 0) _ = glib.Source.remove(self.debounce);
         if (self.max_delay != 0) _ = glib.Source.remove(self.max_delay);
+        if (self.password_poll != 0) _ = glib.Source.remove(self.password_poll);
         self.debounce = 0;
         self.max_delay = 0;
+        self.password_poll = 0;
     }
     fn debounced(data: ?*anyopaque) callconv(.c) c_int {
         const self: *Editor = @ptrCast(@alignCast(data.?));
@@ -907,6 +955,15 @@ pub const Editor = struct {
                     self.error_code.set((try field(?[]const u8, v, "error_code")) orelse "ServiceFailed");
                 } else if (reply_.op == .@"network.editor") self.notify(self.context, .launch_network_editor);
                 self.needs_snapshot = true;
+            },
+            .@"users.password" => {
+                const state = try field([]const u8, v, "state");
+                self.password_state = std.meta.stringToEnum(@TypeOf(self.password_state), state) orelse .idle;
+                const code = (try field(?[]const u8, v, "error_code")) orelse "";
+                self.password_error = @splat(0);
+                const len = @min(code.len, self.password_error.len - 1);
+                @memcpy(self.password_error[0..len], code[0..len]);
+                self.notify(self.context, .users_password);
             },
             .@"document.begin" => {
                 self.transfer = try count(v, "transfer");

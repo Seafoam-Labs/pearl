@@ -215,6 +215,9 @@ const App = struct {
                 };
             },
             .close_ready => self.finishClose(),
+            .users_password => if (self.window) |window| {
+                window.usersPasswordChanged();
+            },
             .close_failed => if (self.window) |window| {
                 window.closeFailure();
             },

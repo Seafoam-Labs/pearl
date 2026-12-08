@@ -188,6 +188,7 @@ pub const Manager = struct {
     audio: @import("../../services/audio.zig").Audio = undefined,
     lifecycle: @import("../../services/lifecycle.zig").Lifecycle = undefined,
     auth: @import("../../services/polkit.zig").Agent = undefined,
+    password: @import("../../services/password.zig").Service = undefined,
     night_light: @import("../../services/night_light.zig").NightLight = undefined,
     weather: @import("../../services/weather.zig").Service = .{},
     scheduling: @import("../../services/scheduling.zig").Service = undefined,
@@ -314,6 +315,7 @@ pub const Manager = struct {
         self.lifecycle = .{ .app = self.app.as(gio.Application), .display = self.display, .client = self.client, .context = self, .changed = lifecycleChanged, .request_logout = logoutRequested, .activity_broker = self.activity, .power = &self.power };
         self.auth = .{ .app = self.app.as(gio.Application), .context = self, .changed = authChanged, .activity_broker = self.activity, .focused_monitor = authMonitor };
         self.auth.start();
+        self.password = .{ .app = self.app.as(gio.Application), .context = self, .changed = passwordChanged, .activity_broker = self.activity };
         try self.lifecycle.start();
         self.power.start();
         self.scheduling.start();
@@ -382,6 +384,7 @@ pub const Manager = struct {
             self.audio.stop();
             self.lifecycle.stop();
             self.auth.stop();
+            self.password.stop();
             self.night_light.stop();
             self.weather.stop();
             self.scheduling.stop();
@@ -756,7 +759,7 @@ pub const Manager = struct {
     pub fn syncClipboardPrivacy(self: *Manager) void {
         const gate = self.lifecycle.gate;
         const matched = if (self.effects.display_session) |identity| std.mem.eql(u8, &identity, self.client.model.session) else false;
-        const locked = (if (self.activity) |broker| broker.inhibited() else false) or !matched or self.client.availability != .ready or !gate.available or !gate.active or gate.locked or gate.requesting or gate.preparing or self.auth.request != null or (if (self.client.model.get(.session, "session")) |session| session.locked else true);
+        const locked = (if (self.activity) |broker| broker.inhibited() else false) or !matched or self.client.availability != .ready or !gate.available or !gate.active or gate.locked or gate.requesting or gate.preparing or self.auth.request != null or self.password.state == .running or (if (self.client.model.get(.session, "session")) |session| session.locked else true);
         for (self.outputs.items) |output| if (output.bar) |surface| if (surface.autohide) |controller| controller.inhibit(self.barInhibited(), self.lifecycle.saver_on);
         // A lock request may originate inside a flyout button callback. Revoke
         // reveal immediately, but destroy that callback's view from syncIdle.
@@ -798,6 +801,13 @@ pub const Manager = struct {
         if (!self.running) return;
         self.syncClipboardPrivacy();
         if (self.auth.window) |window| self.preferences.style(window.as(gtk.Widget), self.auth.panel.?.as(gtk.Widget));
+        self.schedule();
+    }
+    fn passwordChanged(context: *anyopaque) void {
+        const self: *Manager = @ptrCast(@alignCast(context));
+        if (!self.running) return;
+        self.syncClipboardPrivacy();
+        if (self.password.window) |window| self.preferences.style(window.as(gtk.Widget), self.password.panel.?.as(gtk.Widget));
         self.schedule();
     }
     fn activityChanged(context: *anyopaque) void {
@@ -1045,7 +1055,7 @@ pub const Manager = struct {
     fn barInhibited(self: *Manager) bool {
         const gate = self.lifecycle.gate;
         const matched = if (self.effects.display_session) |identity| std.mem.eql(u8, &identity, self.client.model.session) else false;
-        return (if (self.activity) |broker| broker.inhibited() else false) or !matched or self.client.availability != .ready or (self.lifecycle.session_id.len != 0 and (!gate.available or !gate.active)) or gate.locked or gate.requesting or gate.preparing or self.auth.request != null or (if (self.client.model.get(.session, "session")) |session| session.locked else true);
+        return (if (self.activity) |broker| broker.inhibited() else false) or !matched or self.client.availability != .ready or (self.lifecycle.session_id.len != 0 and (!gate.available or !gate.active)) or gate.locked or gate.requesting or gate.preparing or self.auth.request != null or self.password.state == .running or (if (self.client.model.get(.session, "session")) |session| session.locked else true);
     }
     /// The bar is switched off for this output. A hand-edited draft hiding
     /// every output still keeps the first bar, so the shell never disappears.

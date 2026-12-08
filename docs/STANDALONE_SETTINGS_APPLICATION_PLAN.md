@@ -136,6 +136,7 @@ pearlctl settings show --page network
 | System | Session & lock / `session` | Existing AC/battery automatic lock and suspend policies |
 | System | Aqueous / `aqueous` | Full current schema-driven compositor coverage, structured collections, displays, shortcut recording and workspace layout |
 | System | Advanced / `advanced` | Complete Pearl preferences JSON, including output overrides and exports; conflict resolution |
+| System | Users / `users` | Account inventory, own profile and password, administrator account management; added later, see [User accounts plan](USER_ACCOUNTS_IMPLEMENTATION_PLAN.md) |
 
 Aqueous uses an indented sublist beneath its navigation row, backed by the existing
 section registry. The same hierarchy appears in the narrow Sections popover.

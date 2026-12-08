@@ -1,0 +1,4 @@
+dbus-daemon[275305]: [session uid=1000 pid=275305 pidfd=4] Activating service name='org.gtk.vfs.Daemon' requested by ':1.1' (uid=1000 pid=275456 comm="/home/zoey/Projects/pearl/.zig-cache/o/83ef797681f")
+dbus-daemon[275305]: [session uid=1000 pid=275305 pidfd=4] Successfully activated service 'org.gtk.vfs.Daemon'
+dbus-daemon[275305]: [session uid=1000 pid=275305 pidfd=4] Activating service name='org.gtk.vfs.Metadata' requested by ':1.1' (uid=1000 pid=275456 comm="/home/zoey/Projects/pearl/.zig-cache/o/83ef797681f")
+dbus-daemon[275305]: [session uid=1000 pid=275305 pidfd=4] Successfully activated service 'org.gtk.vfs.Metadata'

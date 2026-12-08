@@ -62,6 +62,8 @@ pub const Window = struct {
     scheduler_view: ?*@import("scheduler_view.zig").View = null,
     autostart_service: ?*@import("../services/autostart.zig").Service = null,
     autostart_view: ?*@import("autostart_view.zig").View = null,
+    accounts_service: ?*@import("../services/accounts.zig").Service = null,
+    accounts_view: ?*@import("users_view.zig").View = null,
     default_apps_view: ?*@import("default_apps_view.zig").View = null,
     plugins_view: ?*@import("plugins_view.zig").View = null,
     about_view: ?*@import("about_view.zig").View = null,
@@ -378,6 +380,18 @@ pub const Window = struct {
             self.autostart_view = try @import("autostart_view.zig").View.create(body, autostart);
         }
         if (!fixture) {
+            const body = object.ext.cast(gtk.Box, self.pages[@backingInt(nav.Route.users)].body).?;
+            while (body.as(gtk.Widget).getFirstChild()) |child| body.remove(child);
+            const accounts_service = try a.create(@import("../services/accounts.zig").Service);
+            accounts_service.* = .{ .app = app.as(gio.Application), .context = self, .changed = accountsChanged };
+            self.accounts_service = accounts_service;
+            accounts_service.start();
+            self.accounts_view = try @import("users_view.zig").View.create(body, accounts_service, self, invalidatePageFocus);
+            self.accounts_view.?.password_action = usersPasswordRequested;
+            self.accounts_view.?.cancel_action = usersPasswordCancelRequested;
+            self.accounts_view.?.password_context = self;
+        }
+        if (!fixture) {
             const body = object.ext.cast(gtk.Box, self.pages[@backingInt(nav.Route.defaults)].body).?;
             while (body.as(gtk.Widget).getFirstChild()) |child| body.remove(child);
             self.default_apps_view = try @import("default_apps_view.zig").View.create(body);
@@ -476,6 +490,13 @@ pub const Window = struct {
             a.destroy(service);
         }
         self.autostart_service = null;
+        if (self.accounts_view) |view| view.destroy();
+        self.accounts_view = null;
+        if (self.accounts_service) |service| {
+            service.stop();
+            a.destroy(service);
+        }
+        self.accounts_service = null;
         if (self.default_apps_view) |view| view.destroy();
         self.default_apps_view = null;
         if (self.plugins_view) |view| view.destroy();
@@ -518,6 +539,7 @@ pub const Window = struct {
             .defaults => @import("i18n").dtr("pearl", "Choose the applications that open links and files."),
             .system => @import("i18n").dtr("pearl", "Manage system performance and CPU scheduling."),
             .startup => @import("i18n").dtr("pearl", "Choose which applications start when you log in."),
+            .users => @import("i18n").dtr("pearl", "Manage accounts and your profile."),
             .aqueous => @import("i18n").dtr("pearl", "Configure your compositor by section."),
             .plugins => @import("i18n").dtr("pearl", "Manage installed plugins, permissions and placement."),
             .advanced => @import("i18n").dtr("pearl", "Review the complete Pearl preferences document."),
@@ -536,6 +558,7 @@ pub const Window = struct {
             .bar, .aqueous => "pearl-window-symbolic",
             .notifications => "pearl-notifications-symbolic",
             .startup, .defaults => "pearl-application-x-executable-symbolic",
+            .users => "pearl-avatar-default-symbolic",
             .system, .advanced, .plugins => "pearl-emblem-system-symbolic",
             .about => "pearl-about-symbolic",
         };
@@ -776,6 +799,26 @@ pub const Window = struct {
                 if (!std.mem.startsWith(u8, id, prefix)) return false;
                 const category = id[prefix.len..];
                 for (view.rows) |*row| if (std.mem.eql(u8, @tagName(row.spec.category), category)) return revealWidget(row.dropdown.as(gtk.Widget));
+            },
+            .users => {
+                const view = self.accounts_view orelse return false;
+                const widget: ?*gtk.Widget = if (std.mem.eql(u8, id, "users.name"))
+                    (if (view.name_entry) |entry| entry.as(gtk.Widget) else null)
+                else if (std.mem.eql(u8, id, "users.name.save"))
+                    (if (view.name_save) |button| button.as(gtk.Widget) else null)
+                else if (std.mem.eql(u8, id, "users.avatar"))
+                    (if (view.avatar_button) |button| button.as(gtk.Widget) else null)
+                else if (std.mem.eql(u8, id, "users.password"))
+                    (if (view.password_button) |button| button.as(gtk.Widget) else null)
+                else if (std.mem.eql(u8, id, "users.add"))
+                    (if (view.add_button) |button| button.as(gtk.Widget) else null)
+                else if (std.mem.eql(u8, id, "users.retry"))
+                    (if (view.retry_button) |button| button.as(gtk.Widget) else null)
+                else if (std.mem.eql(u8, id, "users.enable"))
+                    (if (view.enable_button) |button| button.as(gtk.Widget) else null)
+                else
+                    null;
+                if (widget) |target| return revealWidget(target);
             },
             else => {},
         }
@@ -1038,6 +1081,18 @@ pub const Window = struct {
                 self.sampleRow(self.card(body), "Brightness", @import("i18n").dtr("pearl", "Built-in display"), value("72%"));
                 self.sampleRow(self.card(body), "Session & lock", @import("i18n").dtr("pearl", "Automatic locking and sleep"), value("Open settings"));
             },
+            .users => {
+                const me = self.card(body);
+                self.sampleRow(me, "Zoey Rivera", @import("i18n").dtr("pearl", "@zoey · Administrator · Logged in"), value("Profile picture"));
+                const account = self.card(body);
+                self.sampleRow(account, @import("i18n").dtr("pearl", "Full name"), null, value("Zoey Rivera"));
+                self.sampleRow(account, @import("i18n").dtr("pearl", "Profile picture"), null, value("Change…"));
+                self.sampleRow(account, @import("i18n").dtr("pearl", "Password"), null, value("Change…"));
+                const others = self.card(body);
+                self.sampleRow(others, "Mika Tanaka", @import("i18n").dtr("pearl", "@mika · Standard"), value("Manage"));
+                self.sampleRow(others, "Sam Okafor", @import("i18n").dtr("pearl", "@sam · Administrator · Logged in"), value("Manage"));
+                self.sampleRow(others, @import("i18n").dtr("pearl", "Add an account"), null, value("Add user…"));
+            },
             .about => {
                 const header = self.card(body);
                 header.append(w.label(@import("i18n").dtr("pearl", "Example Linux"), "pearl-title").as(gtk.Widget));
@@ -1070,6 +1125,7 @@ pub const Window = struct {
     }
     pub fn select(self: *Window, target: nav.Target, external: bool) void {
         target.validate() catch return;
+        if (target.page != .users) if (self.accounts_view) |view| view.dismiss();
         if (self.aqueous_view) |view| view.stopRecording();
         if (self.restore_id != 0) {
             _ = glib.Source.remove(self.restore_id);
@@ -1237,6 +1293,16 @@ pub const Window = struct {
             if (!self.changing and (self.target.page == .aqueous or self.target.page == .advanced) and self.restore_id == 0 and self.restore_tick == 0 and self.popover.as(gtk.Widget).getVisible() == 0) self.scheduleRestore(true);
         }
     }
+    pub fn usersPasswordChanged(self: *Window) void {
+        const view = self.accounts_view orelse return;
+        const text: ?[:0]const u8 = switch (self.editor.password_state) {
+            .success => @import("i18n").dtr("pearl", "Password changed."),
+            .failed => @import("i18n").dtr("pearl", "The password was not changed. Check the current password and the system password policy."),
+            .cancelled => @import("i18n").dtr("pearl", "Password change cancelled."),
+            else => null,
+        };
+        view.setPasswordStatus(text);
+    }
     pub fn setShellVersion(self: *Window, version: []const u8) void {
         if (self.about_view) |view| view.setShellVersion(version);
     }
@@ -1247,6 +1313,8 @@ pub const Window = struct {
         self.status.setText(if (connected) @import("i18n").dtr("pearl", "Connected to Pearl.") else if (err == null) @import("i18n").dtr("pearl", "Connecting to your Pearl session…") else if (err.? == error.DisplayMismatch) @import("i18n").dtr("pearl", "Session mismatch. Open Settings from the matching Aqueous session.") else if (err.? == error.Version) @import("i18n").dtr("pearl", "This Pearl session uses an incompatible Settings version.") else @import("i18n").dtr("pearl", "Pearl session unavailable. Start Pearl, then choose Retry."));
         self.status.as(gtk.Widget).getParent().?.setVisible(@intFromBool(!self.fixture));
         self.retry_button.as(gtk.Widget).setVisible(@intFromBool(!connected));
+        if (self.accounts_view) |view| view.setConnected(connected);
+        if (!connected) if (self.accounts_view) |view| view.setPasswordStatus(null);
         if (connected and !self.fixture) self.editingChanged();
     }
     fn invalidatePageFocus(context: *anyopaque, route: nav.Route) void {
@@ -1439,6 +1507,8 @@ pub const Window = struct {
             }
             self.window.as(gtk.Widget).setVisible(0);
         }
+        if (self.accounts_service) |service| service.enabled = !is_locked;
+        if (self.accounts_view) |view| view.update();
         self.editingChanged();
     }
     fn savedClicked(_: *gtk.Button, self: *Window) callconv(.c) void {
@@ -1543,6 +1613,9 @@ pub const Window = struct {
         if (self.changing or self.restore_id != 0 or self.restore_tick != 0 or self.aqueous_rebuilding) return;
         const page = &self.pages[@backingInt(self.target.page)];
         const focus = self.window.getFocus() orelse return;
+        // The Users page rebuilds its body widgets, so a cached body focus would
+        // dangle; restore() falls back to the always-alive heading instead.
+        if (self.target.page == .users) return;
         // Remember body focus before a pointer click moves it to navigation.
         // S2 page widgets remain alive for the window lifetime.
         if (focus == page.body or focus.isAncestor(page.body) != 0) self.pageFocus().* = focus;
@@ -1884,6 +1957,57 @@ pub const Window = struct {
         if (self.default_apps_view) |view| for (view.rows) |*row| {
             try controls.append(alloc, .{ .field = try std.fmt.allocPrint(alloc, "defaults.{s}", .{@tagName(row.spec.category)}), .focused = if (focus) |f| f == row.dropdown.as(gtk.Widget) or f.isAncestor(row.dropdown.as(gtk.Widget)) != 0 else false, .enabled = row.dropdown.as(gtk.Widget).isSensitive() != 0, .bounds = self.bounds(row.dropdown.as(gtk.Widget)) });
         };
+        if (self.accounts_view) |view| {
+            const pairs = [_]struct { id: [:0]const u8, widget: ?*gtk.Widget }{
+                .{ .id = "users.name", .widget = if (view.name_entry) |entry| entry.as(gtk.Widget) else null },
+                .{ .id = "users.name.save", .widget = if (view.name_save) |button| button.as(gtk.Widget) else null },
+                .{ .id = "users.avatar", .widget = if (view.avatar_button) |button| button.as(gtk.Widget) else null },
+                .{ .id = "users.password", .widget = if (view.password_button) |button| button.as(gtk.Widget) else null },
+                .{ .id = "users.add", .widget = if (view.add_button) |button| button.as(gtk.Widget) else null },
+                .{ .id = "users.retry", .widget = if (view.retry_button) |button| button.as(gtk.Widget) else null },
+                .{ .id = "users.enable", .widget = if (view.enable_button) |button| button.as(gtk.Widget) else null },
+            };
+            for (pairs) |pair| {
+                const widget = pair.widget orelse continue;
+                if (widget.getMapped() == 0) continue;
+                try controls.append(alloc, .{ .field = pair.id, .focused = if (focus) |f| f == widget or f.isAncestor(widget) != 0 else false, .enabled = widget.isSensitive() != 0, .bounds = self.bounds(widget) });
+            }
+            const dialog_pairs: []const struct { id: [:0]const u8, widget: ?*gtk.Widget } = switch (view.dialog_kind) {
+                .add => if (view.add_dialog) |binding| &.{
+                    .{ .id = "users.add.name", .widget = binding.name.as(gtk.Widget) },
+                    .{ .id = "users.add.username", .widget = binding.username.as(gtk.Widget) },
+                    .{ .id = "users.add.password", .widget = binding.pw.as(gtk.Widget) },
+                    .{ .id = "users.add.confirm", .widget = binding.pw2.as(gtk.Widget) },
+                    .{ .id = "users.dialog.accept", .widget = if (view.accept_button) |button| button.as(gtk.Widget) else null },
+                } else &.{},
+                .user => if (view.user_dialog) |binding| &.{
+                    .{ .id = "users.dialog.type", .widget = binding.combo.as(gtk.Widget) },
+                    .{ .id = "users.dialog.locked", .widget = binding.locked.as(gtk.Widget) },
+                    .{ .id = "users.dialog.reset", .widget = binding.reset_button.as(gtk.Widget) },
+                    .{ .id = "users.dialog.remove", .widget = binding.remove_button.as(gtk.Widget) },
+                    .{ .id = "users.dialog.accept", .widget = if (view.accept_button) |button| button.as(gtk.Widget) else null },
+                } else &.{},
+                .reset => &.{
+                    .{ .id = "users.reset.password", .widget = if (view.secrets[0]) |entry| entry.as(gtk.Widget) else null },
+                    .{ .id = "users.reset.confirm", .widget = if (view.secrets[1]) |entry| entry.as(gtk.Widget) else null },
+                    .{ .id = "users.dialog.accept", .widget = if (view.accept_button) |button| button.as(gtk.Widget) else null },
+                },
+                .remove => &.{
+                    .{ .id = "users.remove.delete", .widget = if (view.remove_delete) |check| check.as(gtk.Widget) else null },
+                    .{ .id = "users.dialog.accept", .widget = if (view.accept_button) |button| button.as(gtk.Widget) else null },
+                },
+                else => &.{},
+            };
+            for (dialog_pairs) |pair| {
+                const widget = pair.widget orelse continue;
+                if (widget.getMapped() == 0) continue;
+                try controls.append(alloc, .{ .field = pair.id, .focused = if (focus) |f| f == widget or f.isAncestor(widget) != 0 else false, .enabled = widget.isSensitive() != 0, .bounds = self.bounds(widget) });
+            }
+            for (view.row_buttons.items) |row| {
+                if (row.button.as(gtk.Widget).getMapped() == 0) continue;
+                try controls.append(alloc, .{ .field = try std.fmt.allocPrint(alloc, "users.row.{s}", .{row.username}), .focused = if (focus) |f| f == row.button.as(gtk.Widget) or f.isAncestor(row.button.as(gtk.Widget)) != 0 else false, .enabled = true, .bounds = self.bounds(row.button.as(gtk.Widget)) });
+            }
+        }
         if (self.live_pages[@backingInt(self.target.page)]) |view| for (view.bindings.items) |binding| {
             try controls.append(alloc, .{ .field = binding.id, .focused = if (focus) |f| f == binding.widget or f.isAncestor(binding.widget) != 0 else false, .bounds = self.bounds(binding.widget) });
         };
@@ -1944,7 +2068,7 @@ pub const Window = struct {
                 bar_groups[i] = std.mem.span(label.getText());
             };
         };
-        return std.json.Stringify.valueAlloc(alloc, .{ .plugins = plugins_state, .assistant_state = if (self.assistant_view) |view| view.diagnostic() else null, .window_rules = if (self.aqueous_view) |view| if (view.rules_view) |rules| try rules.diagnostic(alloc) else null else null, .notification_filters = if (self.notification_filters) |view| try view.diagnostic(alloc) else null, .launcher_icon_picker = if (self.preference_pages[0]) |view| if (view.bar) |bar| bar.picker != null else false else false, .bar_groups = bar_groups, .links = links, .shortcuts = shortcut_bounds, .controls = controls.items, .editor = editor_state, .theme_busy = self.editor.theme_busy, .theme_status = if (self.preferences_view) |view| std.mem.span(view.themes.status.getText()) else "", .service_prompt = if (self.live_pages[@backingInt(self.target.page)]) |view| view.prompt != null else false, .aqueous = .{ .online = self.aqueous.online, .ready = self.aqueous.ready, .recovery = self.aqueous.recovery, .dirty = self.aqueous.dirty, .version = self.aqueous.version, .revision = self.aqueous.server_revision, .backend_version = self.aqueous.server_version, .mode = self.aqueous.mode, .phase = self.aqueous.phase, .busy = self.aqueous.job != null, .receipt_pending = self.aqueous.pending_receipt, .recording = self.aqueous.recording, .shared_focus = if (self.aqueous_view) |view| view.sharedFocus() else "", .shared_review = if (self.aqueous_view) |view| view.shared_dialog != null else false, .display_changes = if (self.aqueous_view) |view| view.display_changes else 0, .display_blocked = if (self.aqueous_view) |view| view.display_blocked else false, .fields = if (self.aqueous_view) |view| view.editors.items.len else 0, .err = if (self.aqueous.err) |err| @errorName(err) else null, .detail = std.mem.sliceTo(&self.aqueous.detail, 0) }, .greeter_sync_status = if (self.preferences_view) |view| std.mem.span(view.greeter_sync.status.getText()) else "", .footer_text = std.mem.span(self.footer_text.getText()), .widget_focus = @import("../desktop/aqueous_settings.zig").ViewFor(@import("aqueous_editor.zig").Editor).focusName(self.window), .focus = focus_name, .active = self.window.isActive() != 0, .key_events = self.key_events, .header_bounds = self.bounds(if (self.heading_anchor.getVisible() != 0) self.heading.as(gtk.Widget) else self.stack.as(gtk.Widget)), .footer_bounds = self.bounds(self.footer.as(gtk.Widget)), .body_bounds = self.bounds(page.scroll.as(gtk.Widget)), .retry_bounds = self.bounds(self.retry_button.as(gtk.Widget)), .navigation_bounds = self.bounds(self.nav_scrolls[if (self.narrow) @as(usize, 1) else 0].as(gtk.Widget)), .sections_bounds = self.bounds(self.sections.as(gtk.Widget)), .nav_search = std.mem.sliceTo(&self.nav_search, 0), .search_results = search_results.items, .search_bounds = self.bounds(search_entry), .search_focused = focus == search_entry or (focus != null and focus.?.isAncestor(search_entry) != 0), .pid = std.os.linux.getpid(), .page = self.target.page, .section = self.target.section, .connected = self.connected, .fixture = self.fixture, .narrow = self.narrow, .width = self.window.as(gtk.Widget).getWidth(), .height = self.window.as(gtk.Widget).getHeight(), .visible = self.window.as(gtk.Widget).getVisible() != 0, .scroll = page.scroll.getVadjustment().getValue(), .heading = std.mem.span(self.heading.getText()), .status = std.mem.span(self.status.getText()), .style = self.style_mode, .appearance_updates = self.appearance_updates, .activation_contexts = self.activation_contexts, .sections_open = self.popover.as(gtk.Widget).getVisible() != 0 }, .{});
+        return std.json.Stringify.valueAlloc(alloc, .{ .plugins = plugins_state, .assistant_state = if (self.assistant_view) |view| view.diagnostic() else null, .window_rules = if (self.aqueous_view) |view| if (view.rules_view) |rules| try rules.diagnostic(alloc) else null else null, .notification_filters = if (self.notification_filters) |view| try view.diagnostic(alloc) else null, .launcher_icon_picker = if (self.preference_pages[0]) |view| if (view.bar) |bar| bar.picker != null else false else false, .bar_groups = bar_groups, .links = links, .shortcuts = shortcut_bounds, .controls = controls.items, .editor = editor_state, .theme_busy = self.editor.theme_busy, .theme_status = if (self.preferences_view) |view| std.mem.span(view.themes.status.getText()) else "", .service_prompt = if (self.live_pages[@backingInt(self.target.page)]) |view| view.prompt != null else false, .aqueous = .{ .online = self.aqueous.online, .ready = self.aqueous.ready, .recovery = self.aqueous.recovery, .dirty = self.aqueous.dirty, .version = self.aqueous.version, .revision = self.aqueous.server_revision, .backend_version = self.aqueous.server_version, .mode = self.aqueous.mode, .phase = self.aqueous.phase, .busy = self.aqueous.job != null, .receipt_pending = self.aqueous.pending_receipt, .recording = self.aqueous.recording, .shared_focus = if (self.aqueous_view) |view| view.sharedFocus() else "", .shared_review = if (self.aqueous_view) |view| view.shared_dialog != null else false, .display_changes = if (self.aqueous_view) |view| view.display_changes else 0, .display_blocked = if (self.aqueous_view) |view| view.display_blocked else false, .fields = if (self.aqueous_view) |view| view.editors.items.len else 0, .err = if (self.aqueous.err) |err| @errorName(err) else null, .detail = std.mem.sliceTo(&self.aqueous.detail, 0) }, .users_dialog = if (self.accounts_view) |view| @tagName(view.dialog_kind) else "none", .users_status = if (self.accounts_view) |view| std.mem.span(view.status.getText()) else "", .users_password_state = @tagName(self.editor.password_state), .user_password_cap = self.editor.client.capabilities.user_password, .greeter_sync_status = if (self.preferences_view) |view| std.mem.span(view.greeter_sync.status.getText()) else "", .footer_text = std.mem.span(self.footer_text.getText()), .widget_focus = @import("../desktop/aqueous_settings.zig").ViewFor(@import("aqueous_editor.zig").Editor).focusName(self.window), .focus = focus_name, .active = self.window.isActive() != 0, .key_events = self.key_events, .header_bounds = self.bounds(if (self.heading_anchor.getVisible() != 0) self.heading.as(gtk.Widget) else self.stack.as(gtk.Widget)), .footer_bounds = self.bounds(self.footer.as(gtk.Widget)), .body_bounds = self.bounds(page.scroll.as(gtk.Widget)), .retry_bounds = self.bounds(self.retry_button.as(gtk.Widget)), .navigation_bounds = self.bounds(self.nav_scrolls[if (self.narrow) @as(usize, 1) else 0].as(gtk.Widget)), .sections_bounds = self.bounds(self.sections.as(gtk.Widget)), .nav_search = std.mem.sliceTo(&self.nav_search, 0), .search_results = search_results.items, .search_bounds = self.bounds(search_entry), .search_focused = focus == search_entry or (focus != null and focus.?.isAncestor(search_entry) != 0), .pid = std.os.linux.getpid(), .page = self.target.page, .section = self.target.section, .connected = self.connected, .fixture = self.fixture, .narrow = self.narrow, .width = self.window.as(gtk.Widget).getWidth(), .height = self.window.as(gtk.Widget).getHeight(), .visible = self.window.as(gtk.Widget).getVisible() != 0, .scroll = page.scroll.getVadjustment().getValue(), .heading = std.mem.span(self.heading.getText()), .status = std.mem.span(self.status.getText()), .style = self.style_mode, .appearance_updates = self.appearance_updates, .activation_contexts = self.activation_contexts, .sections_open = self.popover.as(gtk.Widget).getVisible() != 0 }, .{});
     }
 };
 /// Keeps the heading clear of the window controls without raising the window's minimum width.
@@ -1992,4 +2116,16 @@ fn schedulerChanged(context: *anyopaque) void {
 fn autostartChanged(context: *anyopaque) void {
     const self: *Window = @ptrCast(@alignCast(context));
     if (self.autostart_view) |view| view.update();
+}
+fn accountsChanged(context: *anyopaque) void {
+    const self: *Window = @ptrCast(@alignCast(context));
+    if (self.accounts_view) |view| view.update();
+}
+fn usersPasswordRequested(context: *anyopaque) void {
+    const self: *Window = @ptrCast(@alignCast(context));
+    self.editor.startPassword();
+}
+fn usersPasswordCancelRequested(context: *anyopaque) void {
+    const self: *Window = @ptrCast(@alignCast(context));
+    self.editor.cancelPassword();
 }
