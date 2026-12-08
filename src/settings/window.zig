@@ -1429,6 +1429,7 @@ pub const Window = struct {
             if (self.preferences_view) |view| {
                 view.closePicker();
                 view.closeFolderPicker();
+                view.closeSharePicker();
             }
             if (self.close_dialog) |dialog| {
                 self.close_dialog = null;
@@ -1788,7 +1789,7 @@ pub const Window = struct {
                 const widget = button.as(gtk.Widget);
                 try controls.append(alloc, .{ .field = name, .focused = focus == widget, .enabled = widget.isSensitive() != 0, .selected = button.getActive() != 0, .bounds = self.bounds(widget) });
             }
-            for ([_]@import("preferences_view.zig").Section{ view.image_section, view.text_section, view.night_section, view.qt_section, view.profiles_section, view.themes_section, view.login_section }, [_][]const u8{ "image", "text", "night", "qt", "profiles", "themes", "login" }) |section, name| {
+            for ([_]@import("preferences_view.zig").Section{ view.image_section, view.text_section, view.night_section, view.qt_section, view.profiles_section, view.themes_section, view.login_section, view.share_section }, [_][]const u8{ "image", "text", "night", "qt", "profiles", "themes", "login", "share" }) |section, name| {
                 try controls.append(alloc, .{ .field = try std.fmt.allocPrint(alloc, "appearance.section.{s}", .{name}), .focused = focus == section.expander.as(gtk.Widget), .enabled = section.expander.as(gtk.Widget).isSensitive() != 0, .selected = section.expander.getExpanded() != 0, .text = std.mem.span(section.summary.getText()), .bounds = self.bounds(section.expander.getLabelWidget().?) });
             }
             try controls.append(alloc, .{ .field = "bar.section.desktop", .focused = focus == view.desktop_section.expander.as(gtk.Widget), .enabled = view.desktop_section.expander.as(gtk.Widget).isSensitive() != 0, .selected = view.desktop_section.expander.getExpanded() != 0, .text = std.mem.span(view.desktop_section.summary.getText()), .bounds = self.bounds(view.desktop_section.expander.getLabelWidget().?) });
@@ -1827,6 +1828,9 @@ pub const Window = struct {
                 try controls.append(alloc, .{ .field = name, .focused = if (focus) |f| f == widget else false, .bounds = self.bounds(widget) });
             for ([_]*gtk.Widget{view.clock_12h.as(gtk.Widget)}, [_][]const u8{"login.clock_12h"}) |widget, name|
                 try controls.append(alloc, .{ .field = name, .focused = if (focus) |f| f == widget else false, .bounds = self.bounds(widget) });
+            for ([_]*gtk.Widget{ view.share_export.as(gtk.Widget), view.share_import.as(gtk.Widget) }, [_][]const u8{ "appearance.share_export", "appearance.share_import" }) |widget, name|
+                try controls.append(alloc, .{ .field = name, .focused = if (focus) |f| f == widget else false, .enabled = widget.isSensitive() != 0, .bounds = self.bounds(widget) });
+            try controls.append(alloc, .{ .field = "appearance.share_status", .focused = false, .text = std.mem.span(view.share_status.getText()), .bounds = self.bounds(view.share_status.as(gtk.Widget)) });
         }
         if (self.plugins_view) |view| if (self.target.page == .plugins) {
             inline for (.{ "refresh", "search", "filter", "next", "previous" }) |name| {
@@ -1928,7 +1932,7 @@ pub const Window = struct {
             };
         };
         defer controls.deinit(alloc);
-        const editor_state = .{ .ready = self.editor.ready, .online = self.editor.online, .recovery = self.editor.recovery, .state = self.editor.state, .local = self.editor.local != null, .upload = self.editor.upload, .download = self.editor.download, .error_code = self.editor.error_code.slice(), .validation = self.editor.validation.slice(), .export_error = self.editor.export_error.slice(), .bytes = self.editor.text().len, .sha256 = @import("editor_protocol.zig").digest(self.editor.text())[0..], .picker = if (self.preferences_view) |view| view.picker != null else false, .folder_picker = if (self.preferences_view) |view| view.folder_picker != null else false, .preview = if (self.preferences_view) |view| view.preview_ready else false, .close_dialog = self.close_dialog != null, .can_apply = self.save.as(gtk.Widget).getSensitive() != 0, .can_edit = self.editor.editable() };
+        const editor_state = .{ .ready = self.editor.ready, .online = self.editor.online, .recovery = self.editor.recovery, .state = self.editor.state, .local = self.editor.local != null, .upload = self.editor.upload, .download = self.editor.download, .error_code = self.editor.error_code.slice(), .validation = self.editor.validation.slice(), .export_error = self.editor.export_error.slice(), .bytes = self.editor.text().len, .sha256 = @import("editor_protocol.zig").digest(self.editor.text())[0..], .picker = if (self.preferences_view) |view| view.picker != null else false, .folder_picker = if (self.preferences_view) |view| view.folder_picker != null else false, .share_picker = if (self.preferences_view) |view| view.share_picker != null else false, .preview = if (self.preferences_view) |view| view.preview_ready else false, .close_dialog = self.close_dialog != null, .can_apply = self.save.as(gtk.Widget).getSensitive() != 0, .can_edit = self.editor.editable() };
         const focus_name = if (focus == self.heading_anchor) "heading" else blk: {
             for (&self.links) |*link| if (focus == link.button.as(gtk.Widget)) break :blk if (link.target.section) |section| try std.fmt.allocPrint(alloc, "aqueous:{s}", .{section}) else link.target.page.id();
             break :blk "body";

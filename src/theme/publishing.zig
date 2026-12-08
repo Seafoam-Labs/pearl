@@ -48,7 +48,7 @@ pub fn build(a: std.mem.Allocator, path: [:0]const u8, output: [:0]const u8, can
             if (notice.len == 0 or notice.len > 131072 or !std.unicode.utf8ValidateSlice(notice)) return error.PublicationAttributionRequired;
         }
         for (releases.items) |old| if (std.mem.eql(u8, old.id, m.id) and std.mem.eql(u8, old.version, m.asset_version)) return error.DuplicateThemeRelease;
-        const archive = try @import("archive_writer.zig").pack(temp, package);
+        const archive = try @import("archive_writer.zig").pack(temp, package.files);
         try io.atomic(try std.fmt.allocPrintSentinel(temp, "{s}/{s}-{s}.tar.gz", .{ archive_root, m.id, m.asset_version }, 0), archive, true);
         var variants: std.ArrayList([]const u8) = .empty;
         if (package.dark != null) try variants.append(a, "dark");

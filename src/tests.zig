@@ -66,6 +66,7 @@ test {
     _ = @import("config/aqueous_display_setup.zig");
     _ = @import("config/preferences.zig");
     _ = @import("config/bar_dock_presets.zig");
+    _ = @import("config/appearance_bundle.zig");
     _ = @import("config/slideshow_policy.zig");
     _ = @import("desktop/bar_opacity.zig");
     _ = @import("desktop/bar_visibility.zig");
