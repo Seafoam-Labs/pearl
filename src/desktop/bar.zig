@@ -51,6 +51,7 @@ pub const Bar = struct {
     plugins: ?*@import("../plugins/manager.zig").Manager = null,
     plugin_views: std.ArrayList(*@import("../plugins/view.zig").View) = .empty,
     tray: ?*@import("tray.zig").Bar = null,
+    tray_placement: @import("tray.zig").Placement,
     dock_widget: ?*@import("dock.zig").Dock = null,
     dock_deps: ?DockDeps = null,
     resources: ?*@import("resource_view.zig").View = null,
@@ -108,9 +109,9 @@ pub const Bar = struct {
     running_apps_per_window: bool = false,
     length: i32 = 1280,
     thickness: i32 = 48,
-    pub fn create(host: *gtk.Box, client: *Client, output: []const u8, context: *anyopaque, action: @FieldType(Bar, "action"), audio: *@import("../services/audio.zig").Audio, power: *@import("../services/power.zig").Power, network: *@import("../services/network.zig").Network, bluetooth: *@import("../services/bluetooth.zig").Bluetooth, session: *@import("../services/session.zig").Session, plugins: ?*@import("../plugins/manager.zig").Manager, tasks: *const @import("task_model.zig").Snapshot, app_index: *@import("apps.zig").Index, scheduling: *@import("../services/scheduling.zig").Service, weather: ?*@import("../services/weather.zig").Service) !*Bar {
+    pub fn create(host: *gtk.Box, client: *Client, output: []const u8, tray_placement: @import("tray.zig").Placement, context: *anyopaque, action: @FieldType(Bar, "action"), audio: *@import("../services/audio.zig").Audio, power: *@import("../services/power.zig").Power, network: *@import("../services/network.zig").Network, bluetooth: *@import("../services/bluetooth.zig").Bluetooth, session: *@import("../services/session.zig").Session, plugins: ?*@import("../plugins/manager.zig").Manager, tasks: *const @import("task_model.zig").Snapshot, app_index: *@import("apps.zig").Index, scheduling: *@import("../services/scheduling.zig").Service, weather: ?*@import("../services/weather.zig").Service) !*Bar {
         const self = try a.create(Bar);
-        self.* = .{ .scheduling_service = scheduling, .host = host, .tasks = tasks, .app_index = app_index, .plugins = plugins, .session_services = session, .audio_service = audio, .power_service = power, .network_service = network, .bluetooth_service = bluetooth, .weather_service = weather, .client = client, .output = output, .context = context, .action = action, .groups = undefined };
+        self.* = .{ .scheduling_service = scheduling, .host = host, .tasks = tasks, .app_index = app_index, .plugins = plugins, .session_services = session, .tray_placement = tray_placement, .audio_service = audio, .power_service = power, .network_service = network, .bluetooth_service = bluetooth, .weather_service = weather, .client = client, .output = output, .context = context, .action = action, .groups = undefined };
         self.groups = .{ try a.dupeSentinel(u8, "launcher,workspaces,title", 0), try a.dupeSentinel(u8, "clock", 0), try a.dupeSentinel(u8, (policy.Groups{}).right, 0) };
         try self.build();
         return self;
@@ -401,7 +402,7 @@ pub const Bar = struct {
                     },
                     .tray => blk: {
                         const tray_host = gtk.Box.new(if (self.vertical) .vertical else .horizontal, 2);
-                        self.tray = try @import("tray.zig").Bar.create(tray_host, &self.session_services.tray, self, openTray);
+                        self.tray = try @import("tray.zig").Bar.create(tray_host, &self.session_services.tray, self.tray_placement, self, openTray);
                         break :blk tray_host.as(gtk.Widget);
                     },
                     .resources => blk: {
@@ -842,7 +843,7 @@ pub const Bar = struct {
                 std.hash.autoHashStrat(&hash, ws.id, .Deep);
                 std.hash.autoHashStrat(&hash, ws.name, .Deep);
                 std.hash.autoHash(&hash, ws.number);
-                hash.update(&.{ @intFromBool(ws.active), @intFromBool(ws.urgent) });
+                hash.update(&.{ @intFromBool(ws.active), @intFromBool(ws.urgent), @intFromBool(self.occupied(ws.id)) });
             }
             const value = hash.final();
             if (self.workspace_hash == null or value != self.workspace_hash.?) {
@@ -860,12 +861,19 @@ pub const Bar = struct {
                     w.name(button.as(gtk.Widget), tooltip);
                     button.as(gtk.Widget).addCssClass(if (ws.active) "pearl-workspace-active" else "pearl-workspace");
                     if (ws.urgent) button.as(gtk.Widget).addCssClass("pearl-urgent");
+                    if (self.occupied(ws.id)) button.as(gtk.Widget).addCssClass("pearl-workspace-occupied");
+                    button.as(gtk.Widget).setValign(.center);
                     box.attach(button.as(gtk.Widget), @intCast(i), 0, 1, 1);
                 }
             }
         }
         self.layoutWorkspaces();
         self.fitTasks();
+    }
+    fn occupied(self: *Bar, workspace: []const u8) bool {
+        const list = self.client.model.windows(a, .{ .workspace = workspace }) catch return false;
+        defer a.free(list);
+        return list.len > 0;
     }
     fn layoutWorkspaces(self: *Bar) void {
         const host = self.widgets[@backingInt(policy.Item.workspaces)] orelse return;
@@ -887,13 +895,17 @@ pub const Bar = struct {
             available -= (if (self.compact and !self.vertical) minimum else natural) + 4;
         }
         var cell: c_int = 1;
+        var count: c_int = 0;
         var child = host.getFirstChild();
         while (child) |widget| : (child = widget.getNextSibling()) {
             var natural: c_int = 0;
             widget.measure(orientation, -1, null, &natural, null, null);
             cell = @max(cell, natural);
+            count += 1;
         }
-        const per_line = @max(1, @divTrunc(available + 2, cell + 2));
+        // Wrap only when one line does not fit. The grid is homogeneous, so every
+        // column is as wide as the widest button.
+        const per_line = if (count * (cell + 2) <= available + 2) @max(1, count) else @max(1, @divTrunc(available + 2, cell + 2));
         const layout = host.getLayoutManager().?;
         child = host.getFirstChild();
         var i: c_int = 0;

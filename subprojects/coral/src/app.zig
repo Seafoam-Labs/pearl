@@ -285,7 +285,7 @@ pub const App = struct {
     fn applySettings(self: *App) void {
         if (self.dialog) |dialog| self.styleWindow(dialog);
         self.themeClasses(self.window);
-        const css = u.fmt("textview {{ font-family: monospace; font-size: {d:.3}em; }}", .{@as(f64, @floatFromInt(self.settings.font)) / 14.667});
+        const css = u.fmt("textview {{ font-family: monospace; font-size: {d}px; }}", .{self.settings.font});
         defer a.free(css);
         c.gtk_css_provider_load_from_string(self.font_css, css);
         for (self.docs.items) |d| self.configure(d);

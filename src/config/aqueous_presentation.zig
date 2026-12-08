@@ -42,6 +42,16 @@ pub const Group = enum {
 };
 pub const count = @typeInfo(Group).@"enum".field_names.len;
 pub const Spec = struct { page: []const u8, en: [:0]const u8, detail_en: [:0]const u8 = "", collapsed: bool = true };
+/// Aqueous treats float, stack and stacking as one layout; Pearl calls it the floating layout,
+/// so a rule does not read as floating next to its floating switch.
+pub fn optionLabel(id: []const u8, value: []const u8) []const u8 {
+    for ([_][]const u8{ "float", "floating", "stack", "stacking" }) |alias| if (std.mem.eql(u8, value, alias)) return @import("i18n").dtr("pearl", "Floating layout");
+    return @import("i18n").aqueousOption(id, value);
+}
+pub fn fieldLabel(id: []const u8, fallback: []const u8) []const u8 {
+    if (std.mem.eql(u8, id, "layout.options.float.placement")) return @import("i18n").dtr("pearl", "Floating placement");
+    return @import("i18n").aqueousField(id, .label, fallback);
+}
 pub fn spec(g: Group) Spec {
     return switch (g) {
         .borders => .{ .page = "appearance", .en = @import("i18n").mark("Borders and decorations"), .collapsed = false },

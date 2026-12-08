@@ -129,6 +129,7 @@ def command(channel,condition):
                     register(path,si,dict(item),meth('Activate','ii')+meth('SecondaryActivate','ii')+meth('ContextMenu','ii')+meth('Scroll','is'))
                     own(name);call(wn,'/StatusNotifierWatcher',wn,'RegisterStatusNotifierItem',V('(s)',(name+path,)))
                 else: release(name)
+        if 'tray_menu_path' in data: item['Menu']=V('o',data['tray_menu_path']);changed('/StatusNotifierItem',si)
         if 'tray_is_menu' in data: item['ItemIsMenu']=V('b',data['tray_is_menu']);changed('/StatusNotifierItem',si)
         if 'tray_title' in data: item['Title']=V('s',data['tray_title']);changed('/StatusNotifierItem',si)
         if 'tray_id' in data: item['Id']=V('s',data['tray_id']);changed('/StatusNotifierItem',si)

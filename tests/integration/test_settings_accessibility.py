@@ -122,8 +122,12 @@ def main():
                 action(s, args.ctl, 'bluetooth', 'disable', BA)
                 await_state(s, args.ctl, lambda v: not v['bluetooth']['pending'])
                 await_state(s, args.ctl, lambda v: any(i['kind'] == 'adapter' and not i['powered'] for i in v['items']))
-                disabled = [n for n in inspect() if n['role'] == 'button' and n['name'] in ('Pair…', 'Discover')]
+                nodes = inspect()
+                disabled = [n for n in nodes if n['role'] == 'button' and n['name'] == 'Pair…']
                 assert disabled and all(not n['sensitive'] for n in disabled), disabled
+                assert not any(n['name'] == 'Search for devices' and n['sensitive'] for n in nodes), nodes
+                power = [n for n in nodes if n['role'] == 'switch' and n['name'] == 'Bluetooth']
+                assert power and not any(n['checked'] for n in power), power
                 assert action(s, args.ctl, 'bluetooth', 'pair', BD, code=4)['err']['code'] == 'Unavailable'
                 capture(s, 'bluetooth-radio-off', output['connector'])
                 action(s, args.ctl, 'bluetooth', 'enable', BA)
@@ -158,8 +162,8 @@ def main():
                 ctl(s, args.ctl, 'control-center', 'show', '--page', page); ready(page)
                 nodes = inspect(); trees[page] = nodes
                 assert any(n['name'] == TITLES[page] and n['role'] == 'heading' for n in nodes), nodes
-                forbidden = {'Workspace layout', 'Adapters, nearby and saved networks', 'Adapters and devices', 'Output, input and applications', 'Power and brightness'}
-                own = dict(overview='Workspace layout', network='Adapters, nearby and saved networks', bluetooth='Adapters and devices', sound='Output, input and applications', power='Power and brightness')[page]
+                forbidden = {'Workspace layout', 'Adapters, nearby and saved networks', 'Devices', 'Power and brightness'}
+                own = dict(overview='Workspace layout', network='Adapters, nearby and saved networks', bluetooth='Devices', sound=None, power='Power and brightness')[page]
                 assert not {n['name'] for n in nodes}.intersection(forbidden-{own}), (page, nodes)
                 choose_page(s, args.ctl, PAGES[(PAGES.index(page)+1)%len(PAGES)])
             (args.output/'page-accessibility.json').write_text(json.dumps(trees, indent=2)+'\n')

@@ -577,7 +577,7 @@ pub fn For(comptime Parent: type) type {
                     field.empty = empty;
                     try self.control(try std.fmt.allocPrint(alloc, "rules.empty.{s}", .{k}), empty.as(gtk.Widget), true);
                 }
-                const remove = w.wrappingButton(@import("i18n").dtr("pearl", "Remove"));
+                const remove = w.iconButton("pearl-user-trash-symbolic", @import("i18n").dtr("pearl", "Remove"));
                 row.append(remove.as(gtk.Widget));
                 w.name(remove.as(gtk.Widget), self.z(try std.fmt.allocPrint(alloc, "Remove {s}", .{labelFor(k)})));
                 _ = gtk.Button.signals.clicked.connect(remove, *Field, removeClicked, field, .{});

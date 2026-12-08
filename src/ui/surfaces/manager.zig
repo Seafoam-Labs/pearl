@@ -1397,7 +1397,7 @@ pub const Manager = struct {
             const prefs = self.preferences.prefs();
             decorations.sync(&self.client.model, live_palette, .{
                 .font = prefs.font,
-                .font_size_pt = prefs.font_size,
+                .font_size_px = prefs.font_size,
                 .corner_radius = self.decorationCornerRadius(),
                 .shadows = !prefs.reduced_motion,
             });
@@ -1745,7 +1745,7 @@ pub const Manager = struct {
                 const bar_pref = self.preferences.prefs().forOutput(output.connector);
                 if (bar_pref.attached) panel_widget.addCssClass("pearl-bar-attached");
                 panelMargins(panel_widget, output.reservations.bar_edge, bar_pref.attached);
-                s.bar = try Bar.Bar.create(panel, self.client, output.id, s, barAction, &self.audio, &self.power, &self.network, &self.bluetooth, &self.session_services, self.plugins, &self.tasks.snapshot, &self.index, &self.scheduling, &self.weather);
+                s.bar = try Bar.Bar.create(panel, self.client, output.id, .{ .bounds = &output.bounds, .edge = &s.edge }, s, barAction, &self.audio, &self.power, &self.network, &self.bluetooth, &self.session_services, self.plugins, &self.tasks.snapshot, &self.index, &self.scheduling, &self.weather);
                 s.bar.?.setDockDeps(.{ .preferences = &self.preferences, .tasks = &self.tasks, .context = self, .changed = appsChanged, .choose_launcher = chooseLauncher });
                 s.bar.?.setThemeVariant(self.preferences.prefs().theme.variant == .dark);
                 window.setChild(panel_widget);
@@ -1815,7 +1815,7 @@ pub const Manager = struct {
                         s.media = try @import("../../desktop/media.zig").View.create(content, &self.session_services.media);
                     },
                     .tray => {
-                        s.tray = try @import("../../desktop/tray.zig").View.create(panel, &self.session_services.tray);
+                        s.tray = try @import("../../desktop/tray.zig").View.create(panel, &self.session_services.tray, .{ .bounds = &output.usable });
                         const bar = if (output.bar) |surface| surface.bar else null;
                         s.tray.?.setBar(if (bar) |b| b.tray else null);
                         s.tray.?.update();
@@ -1864,8 +1864,9 @@ pub const Manager = struct {
                 const row = gtk.Box.new(.horizontal, 8);
                 row.setHomogeneous(1);
                 s.switcher_controls = row.as(gtk.Widget);
-                const previous = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Previous"));
-                const next = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Cycle →"));
+                const w = @import("../components/widgets.zig");
+                const previous = w.iconButton(w.backIcon(), @import("i18n").dtr("pearl", "Previous window"));
+                const next = w.iconButton(w.forwardIcon(), @import("i18n").dtr("pearl", "Next window"));
                 next.as(gtk.Widget).addCssClass("suggested-action");
                 _ = gtk.Button.signals.clicked.connect(previous, *Surface, switcherPrevious, s, .{});
                 _ = gtk.Button.signals.clicked.connect(next, *Surface, switcherNext, s, .{});

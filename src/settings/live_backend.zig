@@ -342,24 +342,43 @@ pub const Live = struct {
             },
             .bluetooth => {
                 const b = self.bluetooth;
-                summary = b.err orelse b.peer.err orelse if (b.peer.owner.len == 0) "Bluetooth service unavailable" else if (b.pending) "Waiting for device…" else "Bluetooth devices";
+                summary = b.err orelse b.peer.err orelse if (b.peer.owner.len == 0) "Bluetooth service unavailable" else "Bluetooth devices";
                 pending = b.pending or b.discovery_waiting;
                 truncated = b.truncated;
-                try rows.append(alloc, .{ .id = "bluetooth", .title = "Discovery", .detail = "Discovery starts only when requested and stops after 30 seconds.", .controls = try alloc.dupe(ui.Control, &.{
-                    try ui.button(alloc, "stop", "Stop discovery", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = "", .action = "stop_discovery" }, scope.bluetooth != null and b.discovery_owner == scope.bluetooth),
-                    try ui.button(alloc, "cancel", "Cancel request", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = "", .action = "cancel" }, scope.bluetooth != null and b.operation_owner == scope.bluetooth and b.pending),
+                const searching = scope.bluetooth != null and b.discovery_owner == scope.bluetooth;
+                // Kept for protocol clients; the device row offers Cancel instead.
+                try rows.append(alloc, .{ .id = "bluetooth", .title = "Bluetooth requests", .hidden = true, .controls = try alloc.dupe(ui.Control, &.{
+                    try ui.button(alloc, "stop", "Stop searching", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = "", .action = "stop_discovery" }, searching),
+                    try ui.button(alloc, "cancel", "Cancel", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = "", .action = "cancel" }, scope.bluetooth != null and b.operation_owner == scope.bluetooth and b.pending),
                 }) });
-                for (b.adapters[0..b.adapter_count]) |*adapter| try rows.append(alloc, .{ .id = adapter.path.slice(), .title = adapter.label.slice(), .detail = if (adapter.powered) "On" else "Off", .controls = try alloc.dupe(ui.Control, &.{
-                    try ui.button(alloc, "power", if (adapter.powered) "Turn off" else "Turn on", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = adapter.path.slice(), .action = if (adapter.powered) "power_off" else "power_on" }, !b.pending),
-                    try ui.button(alloc, "discover", "Discover", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = adapter.path.slice(), .action = "discover" }, adapter.powered and b.discovery_path.len == 0),
-                }) });
-                for (b.devices[0..b.device_count]) |*device| {
-                    const powered = if (b.findAdapter(device.adapter.slice())) |adapter| adapter.powered else false;
-                    try rows.append(alloc, .{ .id = device.path.slice(), .title = device.label.slice(), .detail = try std.fmt.allocPrint(alloc, "{s} · {s}{s}", .{ device.address.slice(), if (device.connected) "Connected" else if (device.paired) "Paired" else "Not paired", if (device.trusted) " · Trusted" else "" }), .controls = try alloc.dupe(ui.Control, &.{
-                        try ui.button(alloc, "connect", if (device.connected) "Disconnect" else if (device.paired) "Connect" else "Pair", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = device.path.slice(), .action = if (device.connected) "disconnect" else if (device.paired) "connect" else "pair" }, powered and !device.blocked and !b.pending),
-                        try ui.button(alloc, "trust", if (device.trusted) "Remove trust" else "Trust", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = device.path.slice(), .action = if (device.trusted) "untrust" else "trust" }, powered and device.paired and !device.blocked and !b.pending),
-                    }) });
+                for (b.adapters[0..b.adapter_count]) |*adapter| {
+                    var power = try ui.button(alloc, "power", if (adapter.powered) "Turn off" else "Turn on", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = adapter.path.slice(), .action = if (adapter.powered) "power_off" else "power_on" }, !b.pending);
+                    power.kind = .toggle;
+                    power.value = if (b.poweredView(adapter)) 1 else 0;
+                    const here = searching and std.mem.eql(u8, b.discovery_path.slice(), adapter.path.slice());
+                    var stop = try ui.button(alloc, "stop", "Stop searching", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = "", .action = "stop_discovery" }, here);
+                    stop.hidden = !here;
+                    var discover = try ui.button(alloc, "discover", "Search for devices", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = adapter.path.slice(), .action = "discover" }, adapter.powered and b.discovery_path.len == 0);
+                    discover.hidden = searching or !adapter.powered;
+                    try rows.append(alloc, .{ .id = adapter.path.slice(), .icon = "pearl-bluetooth-active-symbolic", .title = if (b.adapter_count > 1) adapter.label.slice() else "Bluetooth", .detail = try std.fmt.allocPrint(alloc, "{s} · {s}", .{ if (!adapter.powered) "Off" else if (adapter.discovering) "On, searching for devices…" else "On", adapter.label.slice() }), .controls = try alloc.dupe(ui.Control, &.{ discover, stop, power }) });
                 }
+                for ([_]bool{ true, false }) |paired| for (b.devices[0..b.device_count]) |*device| {
+                    if (device.paired != paired) continue;
+                    const powered = if (b.findAdapter(device.adapter.slice())) |adapter| adapter.powered else false;
+                    const state: []const u8 = if (device.connected) "Connected" else if (device.paired) "Not connected" else "Ready to pair";
+                    const detail = if (device.battery) |level| try std.fmt.allocPrint(alloc, "{s} · {d}% battery", .{ state, level }) else state;
+                    var trust = try ui.button(alloc, "trust", "More", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = device.path.slice(), .action = if (device.trusted) "untrust" else "trust" }, powered and device.paired and !device.blocked and !b.pending);
+                    trust.kind = .menu;
+                    trust.choices = try alloc.dupe(ui.Choice, &.{.{ .label = if (device.trusted) "Stop trusting" else "Trust this device", .value = trust.params }});
+                    trust.hidden = !device.paired;
+                    try rows.append(alloc, .{ .id = device.path.slice(), .icon = @import("../services/bluetooth.zig").iconName(device.icon.slice()), .section = if (paired) "My devices" else "Other devices", .title = device.label.slice(), .detail = detail, .controls = try alloc.dupe(ui.Control, &.{
+                        if (b.pending and scope.bluetooth != null and b.operation_owner == scope.bluetooth and std.mem.eql(u8, b.target.slice(), device.path.slice()))
+                            try ui.button(alloc, "cancel", "Cancel", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = "", .action = "cancel" }, !b.cancelling)
+                        else
+                            try ui.button(alloc, "connect", if (device.connected) "Disconnect" else if (device.paired) "Connect" else "Pair", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = device.path.slice(), .action = if (device.connected) "disconnect" else if (device.paired) "connect" else "pair" }, powered and !device.blocked and !b.pending),
+                        trust,
+                    }) });
+                };
                 if (scope.bluetooth) |owner| if (b.ownsPrompt(owner) and b.prompt_kind != .none) {
                     prompt = .{ .service = .bluetooth, .serial = p.num(b.prompt_serial), .kind = @tagName(b.prompt_kind), .title = b.title.slice(), .challenge = b.prompt_text.slice(), .secret = b.prompt_kind == .pin or b.prompt_kind == .passkey, .editable = b.prompt_kind != .display };
                 };
@@ -372,7 +391,7 @@ pub const Live = struct {
                 const devices = try alloc.alloc(ui.SoundDevice, sound.count);
                 for (sound.devices[0..sound.count], devices) |*device, *item| {
                     const current = if (device.key.kind == .sink or device.key.kind == .source) sound.default(device.key.kind) else null;
-                    item.* = .{ .kind = device.key.kind, .index = device.key.index, .label = device.label.slice(), .volume = device.volume, .muted = device.mute, .writable = device.writable, .is_default = if (current) |d| d.key.index == device.key.index else false, .target = device.target };
+                    item.* = .{ .kind = device.key.kind, .index = device.key.index, .label = device.label.slice(), .volume = device.volume, .muted = device.mute, .writable = device.writable, .is_default = if (current) |d| d.key.index == device.key.index else false, .target = device.target, .monitor = device.key.kind == .source and std.mem.endsWith(u8, device.name.slice(), ".monitor") };
                 }
                 sound_snapshot = .{ .generation = try std.fmt.allocPrint(alloc, "{d}", .{sound.generation}), .ready = sound.ready, .pending = pending, .truncated = truncated, .error_message = sound.err orelse "", .devices = devices };
                 for (sound.devices[0..sound.count]) |*device| {
@@ -494,7 +513,14 @@ pub const Live = struct {
         if (route == .overview) {
             for (&self.session.media.players) |*player| if (player.name.len > 0) {
                 var controls: std.ArrayList(ui.Control) = .empty;
-                for ([_][]const u8{ "select", "play_pause", "play", "pause", "stop", "next", "previous" }, [_][]const u8{ "Use this player", "Play / pause", "Play", "Pause", "Stop", "Next", "Previous" }) |action, label| try controls.append(alloc, try ui.button(alloc, action, label, .@"media.action", .{ .generation = p.num(player.generation), .action = action }, player.ready and !player.busy and (if (std.mem.eql(u8, action, "select")) true else player.control and (if (std.mem.eql(u8, action, "play")) player.play else if (std.mem.eql(u8, action, "pause")) player.pause else if (std.mem.eql(u8, action, "next")) player.next else if (std.mem.eql(u8, action, "previous")) player.previous else if (std.mem.eql(u8, action, "play_pause")) (if (std.mem.eql(u8, player.playback.slice(), "Playing")) player.pause else player.play) else true))));
+                // Kept for protocol clients; the toggle replaces them on screen.
+                const playing = std.mem.eql(u8, player.playback.slice(), "Playing");
+                for ([_][]const u8{ "select", "previous", "play_pause", "next", "stop", "play", "pause" }, [_][]const u8{ "Use this player", "Previous", if (playing) "Pause" else "Play", "Next", "Stop", "Play", "Pause" }, [_][]const u8{ "", "pearl-media-skip-backward-symbolic", if (playing) "pearl-media-playback-pause-symbolic" else "pearl-media-playback-start-symbolic", "pearl-media-skip-forward-symbolic", "pearl-media-playback-stop-symbolic", "", "" }) |action, label, icon| {
+                    var control = try ui.button(alloc, action, label, .@"media.action", .{ .generation = p.num(player.generation), .action = action }, player.ready and !player.busy and (if (std.mem.eql(u8, action, "select")) true else player.control and (if (std.mem.eql(u8, action, "play")) player.play else if (std.mem.eql(u8, action, "pause")) player.pause else if (std.mem.eql(u8, action, "next")) player.next else if (std.mem.eql(u8, action, "previous")) player.previous else if (std.mem.eql(u8, action, "play_pause")) (if (std.mem.eql(u8, player.playback.slice(), "Playing")) player.pause else player.play) else true)));
+                    control.icon = icon;
+                    control.hidden = std.mem.eql(u8, action, "play") or std.mem.eql(u8, action, "pause");
+                    try controls.append(alloc, control);
+                }
                 var seek = try ui.button(alloc, "seek", "Position (seconds)", .@"media.action", .{ .generation = p.num(player.generation), .action = "seek" }, player.seek and !player.busy);
                 seek.kind = .number;
                 seek.field = "position";

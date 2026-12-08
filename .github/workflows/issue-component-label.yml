@@ -1,0 +1,62 @@
+# Issue forms cannot attach labels per dropdown choice, so this workflow
+# reads the selected "Component" from the issue body and applies the
+# matching area/* label (creating it on first use).
+name: Issue component label
+
+on:
+  issues:
+    types: [opened, edited]
+
+permissions:
+  issues: write
+
+jobs:
+  label-component:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Apply component label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          ISSUE: ${{ github.event.issue.number }}
+          BODY: ${{ github.event.issue.body }}
+        run: |
+          set -euo pipefail
+
+          component=$(printf '%s\n' "$BODY" | awk '
+            /^### Component/ { found=1; next }
+            found && /^[[:space:]]*$/ { next }
+            found { print; exit }
+          ')
+
+          case "$component" in
+            "Greeter / login screen") label="area/greeter" ;;
+            "Lock screen")            label="area/lock" ;;
+            "Aqueous compositor")     label="area/aqueous" ;;
+            "Desktop & wallpaper")    label="area/desktop" ;;
+            "Bar, dock & launcher")   label="area/shell" ;;
+            "Notifications")          label="area/notifications" ;;
+            "Search")                 label="area/search" ;;
+            "Settings")               label="area/settings" ;;
+            "Appearance & themes")    label="area/appearance" ;;
+            "Phyto (file manager)")   label="area/phyto" ;;
+            "Dome")                   label="area/dome" ;;
+            "Coral")                  label="area/coral" ;;
+            "Translations")           label="area/i18n" ;;
+            "Build & packaging")      label="area/build" ;;
+            *)                        label="" ;;
+          esac
+
+          # Drop stale area labels (e.g. the component was changed via edit).
+          gh issue view "$ISSUE" --repo "$REPO" --json labels \
+            --jq '.labels[].name | select(startswith("area/"))' |
+            while IFS= read -r old; do
+              if [ "$old" != "$label" ]; then
+                gh issue edit "$ISSUE" --repo "$REPO" --remove-label "$old"
+              fi
+            done
+
+          if [ -n "$label" ]; then
+            gh label create "$label" --repo "$REPO" --color c5def5 --force
+            gh issue edit "$ISSUE" --repo "$REPO" --add-label "$label"
+          fi
