@@ -497,20 +497,72 @@ pub fn extractor(c: *const Context) ?Extractor {
     const info = c.items.items[0].info orelse return null;
     return extractorForMime(std.mem.span(info.getContentType() orelse ""));
 }
+/// Extraction folder name: the archive basename minus its archive extension
+/// ("photos.zip" -> "photos", "backup.tar.xz" -> "backup").
+fn archiveStem(name: []const u8) []const u8 {
+    const suffixes = [_][]const u8{
+        ".tar.gz", ".tar.bz2", ".tar.xz", ".tar.zst", ".tar.lz", ".tar.lzma", ".tar.Z",
+        ".tgz",    ".tbz2",    ".tbz",    ".txz",     ".tzst",   ".tlz",      ".zip",
+        ".tar",    ".7z",      ".rar",    ".jar",     ".war",    ".apk",      ".xpi",
+        ".whl",    ".cpio",    ".gz",     ".bz2",     ".xz",     ".zst",      ".lz",
+        ".lz4",    ".lzma",    ".Z",
+    };
+    for (suffixes) |suffix| {
+        if (name.len > suffix.len and std.ascii.endsWithIgnoreCase(name, suffix)) return name[0 .. name.len - suffix.len];
+    }
+    if (std.mem.lastIndexOfScalar(u8, name, '.')) |dot| {
+        if (dot > 0) return name[0..dot];
+    }
+    return name;
+}
 pub fn extractHere(owner: *Window, file: *gio.File, tool: Extractor) void {
     const path = file.getPath() orelse return;
     defer glib.free(path);
     const dir = file.getParent() orelse return;
     defer dir.unref();
+    const base = file.getBasename() orelse return;
+    defer glib.free(base);
+    const stem = archiveStem(std.mem.span(base));
+    // Members land in a folder named after the archive, never loose in the
+    // surrounding directory; a taken name gets a numbered variant like paste
+    // copies so an earlier extraction is never overwritten.
+    var target: ?*gio.File = null;
+    var n: usize = 1;
+    while (n < 10_000) : (n += 1) {
+        const name = if (n == 1) u.format("{s}", .{stem}) else u.format("{s} ({d})", .{ stem, n });
+        defer a.free(name);
+        const candidate = dir.getChild(name);
+        if (candidate.queryExists(null) == 0) {
+            target = candidate;
+            break;
+        }
+        candidate.unref();
+    }
+    const dest = target orelse return;
+    defer dest.unref();
+    var err: ?*glib.Error = null;
+    if (dest.makeDirectory(null, &err) == 0) {
+        const text = if (err) |e| e.f_message else null;
+        defer if (err) |e| e.free();
+        owner.message(@import("i18n").dtr("phyto", "Could not extract archive"), text orelse @import("i18n").dtr("phyto", "The destination folder could not be created."));
+        return;
+    }
+    const dest_path = dest.getPath() orelse return;
+    defer glib.free(dest_path);
     var args: std.ArrayList([*:0]const u8) = .empty;
     defer args.deinit(a);
+    var extract_to: ?[:0]u8 = null;
+    defer if (extract_to) |f| a.free(f);
     switch (tool) {
-        .file_roller => args.appendSlice(a, &.{ "file-roller", "--extract", "--" }) catch unreachable,
-        .bsdtar => args.appendSlice(a, &.{ "bsdtar", "-xf" }) catch unreachable,
-        .unzip => args.appendSlice(a, &.{ "unzip", "-q" }) catch unreachable,
-        .tar => args.appendSlice(a, &.{ "tar", "-xf" }) catch unreachable,
+        .file_roller => {
+            extract_to = u.format("--extract-to={s}", .{dest_path});
+            args.appendSlice(a, &.{ "file-roller", extract_to.?, "--" }) catch unreachable;
+            args.append(a, path) catch unreachable;
+        },
+        .bsdtar => args.appendSlice(a, &.{ "bsdtar", "-xf", path, "-C", dest_path }) catch unreachable,
+        .unzip => args.appendSlice(a, &.{ "unzip", "-q", path, "-d", dest_path }) catch unreachable,
+        .tar => args.appendSlice(a, &.{ "tar", "-xf", path, "-C", dest_path }) catch unreachable,
     }
-    args.append(a, path) catch unreachable;
     spawn(owner, args.items, dir);
 }
 pub fn sendArchiveAvailable() bool {

@@ -7,6 +7,37 @@ test {
     _ = @import("theme/asset_store.zig");
 }
 
+test "appearance bundle survives a packed archive round-trip and bounded extraction" {
+    const bundle = @import("config/appearance_bundle.zig");
+    const writer = @import("theme/archive_writer.zig");
+    const install = @import("theme/install.zig");
+    const prefs = @import("config/preferences.zig");
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const source: prefs.Preferences = .{
+        .wallpaper = .{ .mode = .cover, .path = "/p/a.png" },
+        .font_size = 18,
+        .bar = .{ .edge = .bottom, .size = 40 },
+    };
+    const members = try bundle.collect(a, source, "Round trip", "", .{ .bytes = "png-bytes", .extension = ".png" }, null);
+    const archive = try writer.pack(a, members);
+    const extracted = try install.readFiles(a, archive, null);
+    const files = try a.alloc(bundle.File, extracted.len);
+    for (extracted, 0..) |member, i| files[i] = .{ .path = member.path, .bytes = member.bytes };
+    const parsed = try bundle.parse(a, files);
+    try std.testing.expectEqualStrings("Round trip", parsed.manifest.name);
+    try std.testing.expectEqualStrings("png-bytes", parsed.wallpaper.?.bytes);
+    const merged = try bundle.applyToDraft(a, "{}", parsed, "/installed/a.png", null);
+    const after = try prefs.parse(a, merged);
+    try std.testing.expectEqual(@as(u8, 18), after.font_size);
+    try std.testing.expectEqual(prefs.Edge.bottom, after.bar.edge);
+    try std.testing.expectEqual(@as(u16, 40), after.bar.size);
+    try std.testing.expectEqualStrings("/installed/a.png", after.wallpaper.path);
+    // Bytes that are not a gzip/tar archive are refused outright.
+    try std.testing.expectError(error.ThemeArchive, install.readFiles(a, "not an archive", null));
+}
+
 fn ruleColor(sheet: []const u8, marker: []const u8) ?[]const u8 {
     const start = std.mem.indexOf(u8, sheet, marker) orelse return null;
     const open = std.mem.indexOfScalarPos(u8, sheet, start, '{') orelse return null;

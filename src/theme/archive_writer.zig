@@ -1,9 +1,10 @@
 //! Native author tooling: reproducible metadata, ordinary files only, exclusive output.
 const std = @import("std");
-const pkg = @import("package.zig");
 const model = @import("package_model.zig");
 const c = @import("pearl_archive");
-pub fn pack(a: std.mem.Allocator, package: pkg.Package) ![]const u8 {
+/// Packs any list of `{ path, bytes }` members: theme packages and appearance
+/// bundles share one reproducible archive format.
+pub fn pack(a: std.mem.Allocator, files: anytype) ![]const u8 {
     const archive = c.archive_write_new() orelse return error.ThemeArchive;
     defer _ = c.archive_write_free(archive);
     if (c.archive_write_set_format_pax_restricted(archive) != c.ARCHIVE_OK or c.archive_write_add_filter_gzip(archive) != c.ARCHIVE_OK) return error.ThemeArchive;
@@ -11,7 +12,7 @@ pub fn pack(a: std.mem.Allocator, package: pkg.Package) ![]const u8 {
     const output = try a.alloc(u8, model.max_bytes);
     var used: usize = 0;
     if (c.archive_write_open_memory(archive, output.ptr, output.len, &used) != c.ARCHIVE_OK) return error.ThemeArchive;
-    for (package.files) |file| {
+    for (files) |file| {
         const entry = c.archive_entry_new() orelse return error.OutOfMemory;
         defer c.archive_entry_free(entry);
         c.archive_entry_set_pathname(entry, try a.dupeSentinel(u8, file.path, 0));
