@@ -31,11 +31,11 @@ msgstr ""
 msgid " · Minimized"
 msgstr ""
 
-#: src/settings/preferences_view.zig:551
+#: src/settings/preferences_view.zig:579
 msgid " · Reduced motion"
 msgstr ""
 
-#: src/settings/preferences_view.zig:186 src/settings/profiles_view.zig:57
+#: src/settings/preferences_view.zig:199 src/settings/profiles_view.zig:57
 msgid "#6750a4"
 msgstr ""
 
@@ -43,7 +43,7 @@ msgstr ""
 msgid "#RRGGBB"
 msgstr ""
 
-#: src/settings/sound_view.zig:230
+#: src/settings/sound_view.zig:194
 msgid "%"
 msgstr ""
 
@@ -67,7 +67,7 @@ msgstr ""
 msgid "..."
 msgstr ""
 
-#: src/settings/preferences_view.zig:304
+#: src/settings/preferences_view.zig:317
 msgid "0 keeps the existing value."
 msgstr ""
 
@@ -83,7 +83,7 @@ msgstr ""
 msgid "10 minutes"
 msgstr ""
 
-#: src/settings/preferences_view.zig:407
+#: src/settings/preferences_view.zig:435
 msgid "12-hour clock"
 msgstr ""
 
@@ -123,7 +123,7 @@ msgstr ""
 msgid "90°"
 msgstr ""
 
-#: src/settings/preferences_view.zig:383
+#: src/settings/preferences_view.zig:396
 msgid ":"
 msgstr ""
 
@@ -391,7 +391,7 @@ msgstr ""
 msgid "Advanced JSON is invalid. Correct it before using the form."
 msgstr ""
 
-#: src/settings/preferences_view.zig:524
+#: src/settings/preferences_view.zig:552
 msgid "Advanced JSON is invalid. Correct it there to use these controls."
 msgstr ""
 
@@ -435,7 +435,7 @@ msgstr ""
 msgid "All display settings saved.\nChanges take effect only when you apply them."
 msgstr ""
 
-#: src/settings/preferences_view.zig:205
+#: src/settings/preferences_view.zig:218
 msgid "All displays (default)"
 msgstr ""
 
@@ -525,7 +525,7 @@ msgstr ""
 msgid "Animates the screen at the turn-off timeout instead of blanking it."
 msgstr ""
 
-#: src/settings/preferences_view.zig:272
+#: src/settings/preferences_view.zig:285
 msgid "Animation length (ms)"
 msgstr ""
 
@@ -548,6 +548,10 @@ msgstr ""
 
 #: src/config/aqueous_presentation.zig:169 src/desktop/settings.zig:64 src/desktop/settings_navigation.zig:33
 msgid "Appearance"
+msgstr ""
+
+#: src/settings/preferences_view.zig:1088
+msgid "Appearance bundles"
 msgstr ""
 
 #: src/config/aqueous_presentation.zig:218
@@ -598,15 +602,15 @@ msgstr ""
 msgid "Application seed"
 msgstr ""
 
-#: src/settings/preferences_view.zig:291
+#: src/settings/preferences_view.zig:304
 msgid "Application themes"
 msgstr ""
 
-#: src/desktop/bar.zig:452 src/settings/autostart_view.zig:54 src/settings/sound_view.zig:363
+#: src/desktop/bar.zig:452 src/settings/autostart_view.zig:54 src/settings/sound_view.zig:299
 msgid "Applications"
 msgstr ""
 
-#: src/settings/sound_view.zig:371
+#: src/settings/sound_view.zig:307
 msgid "Applications appear here when they play or record audio."
 msgstr ""
 
@@ -686,7 +690,7 @@ msgstr ""
 msgid "Approval is for this exact package. Updated packages require a fresh review."
 msgstr ""
 
-#: src/desktop/settings.zig:98 src/settings/preferences_view.zig:274
+#: src/desktop/settings.zig:98 src/settings/preferences_view.zig:287
 msgid "Apps and login"
 msgstr ""
 
@@ -734,7 +738,7 @@ msgstr ""
 msgid "Arrange your displays"
 msgstr ""
 
-#: src/settings/preferences_view.zig:363
+#: src/settings/preferences_view.zig:376
 msgid "Arrangement"
 msgstr ""
 
@@ -803,7 +807,7 @@ msgstr ""
 msgid "Automatic"
 msgstr ""
 
-#: src/settings/preferences_view.zig:361
+#: src/settings/preferences_view.zig:374
 msgid "Automatic (first connected display)"
 msgstr ""
 
@@ -811,7 +815,7 @@ msgstr ""
 msgid "Automatic SDR brightness uses inherited/default settings. Other color options and display profiles are below."
 msgstr ""
 
-#: src/settings/preferences_view.zig:552
+#: src/settings/preferences_view.zig:580
 msgid "Automatic arrangement"
 msgstr ""
 
@@ -843,7 +847,7 @@ msgstr ""
 msgid "Automatic power saver"
 msgstr ""
 
-#: src/settings/preferences_view.zig:363
+#: src/settings/preferences_view.zig:376
 msgid "Automatic · Name"
 msgstr ""
 
@@ -873,7 +877,7 @@ msgctxt "aqueous.blur.radius.description"
 msgid "Backdrop blur radius in pixels."
 msgstr ""
 
-#: src/desktop/settings.zig:92 src/settings/preferences_view.zig:250
+#: src/desktop/settings.zig:92 src/settings/preferences_view.zig:263
 msgid "Background color"
 msgstr ""
 
@@ -1143,7 +1147,7 @@ msgstr ""
 msgid "Built-in adapter · Available"
 msgstr ""
 
-#: src/settings/preferences_view.zig:43
+#: src/settings/preferences_view.zig:50
 msgid "Built-in colors"
 msgstr ""
 
@@ -1305,7 +1309,7 @@ msgstr ""
 msgid "Centered"
 msgstr ""
 
-#: src/settings/preferences_view.zig:268
+#: src/settings/preferences_view.zig:281
 msgid "Change every (seconds)"
 msgstr ""
 
@@ -1358,11 +1362,11 @@ msgstr ""
 msgid "Chat"
 msgstr ""
 
-#: src/settings/preferences_view.zig:296
+#: src/settings/preferences_view.zig:309
 msgid "Check Qt 5"
 msgstr ""
 
-#: src/settings/preferences_view.zig:297
+#: src/settings/preferences_view.zig:310
 msgid "Check Qt 6"
 msgstr ""
 
@@ -1402,7 +1406,7 @@ msgstr ""
 msgid "Choose Use theme, then Apply & save. Use colors and Use style mix themes."
 msgstr ""
 
-#: src/settings/preferences_view.zig:979
+#: src/settings/preferences_view.zig:1007
 msgid "Choose a folder stored on this computer."
 msgstr ""
 
@@ -1420,6 +1424,10 @@ msgstr ""
 
 #: src/settings/benchmark_view.zig:498
 msgid "Choose a local export file."
+msgstr ""
+
+#: src/settings/preferences_view.zig:1103
+msgid "Choose a location stored on this computer."
 msgstr ""
 
 #: src/ui/components/network.zig:475
@@ -1454,7 +1462,7 @@ msgstr ""
 msgid "Choose an image smaller than 64 MiB."
 msgstr ""
 
-#: src/desktop/settings.zig:277 src/settings/preferences_view.zig:925
+#: src/desktop/settings.zig:277 src/settings/preferences_view.zig:953
 msgid "Choose an image stored on this computer."
 msgstr ""
 
@@ -1462,7 +1470,7 @@ msgstr ""
 msgid "Choose an installed time zone, such as Europe/London, UTC or local."
 msgstr ""
 
-#: src/settings/preferences_view.zig:262
+#: src/settings/preferences_view.zig:275
 msgid "Choose folder…"
 msgstr ""
 
@@ -1486,7 +1494,7 @@ msgstr ""
 msgid "Choose image and sync…"
 msgstr ""
 
-#: src/desktop/settings.zig:85 src/settings/preferences_view.zig:239
+#: src/desktop/settings.zig:85 src/settings/preferences_view.zig:252
 msgid "Choose image…"
 msgstr ""
 
@@ -1498,11 +1506,11 @@ msgstr ""
 msgid "Choose the applications that open links and files."
 msgstr ""
 
-#: src/settings/preferences_view.zig:954
+#: src/settings/preferences_view.zig:982
 msgid "Choose wallpaper folder"
 msgstr ""
 
-#: src/settings/preferences_view.zig:894
+#: src/settings/preferences_view.zig:922
 msgid "Choose wallpaper image"
 msgstr ""
 
@@ -1550,7 +1558,7 @@ msgstr ""
 msgid "Clock saved to draft. Apply & save to update the bar."
 msgstr ""
 
-#: src/desktop/window_menu.zig:134 src/settings/window.zig:1472
+#: src/desktop/window_menu.zig:134 src/settings/window.zig:1473
 msgid "Close"
 msgstr ""
 
@@ -1575,11 +1583,11 @@ msgstr ""
 msgid "Collecting battery history…"
 msgstr ""
 
-#: src/settings/preferences_view.zig:373
+#: src/settings/preferences_view.zig:386
 msgid "Color temperature (K)"
 msgstr ""
 
-#: src/desktop/settings.zig:69 src/settings/preferences_view.zig:180
+#: src/desktop/settings.zig:69 src/settings/preferences_view.zig:193
 msgid "Color variant"
 msgstr ""
 
@@ -1587,7 +1595,7 @@ msgstr ""
 msgid "Colors · use selected theme"
 msgstr ""
 
-#: src/settings/preferences_view.zig:551
+#: src/settings/preferences_view.zig:579
 msgid "Comfortable"
 msgstr ""
 
@@ -1625,7 +1633,7 @@ msgstr ""
 msgid "Commands keep Aqueous syntax: spawn:, launch:, set_layout: or builtin:. Editing does not execute a command. Validate checks chord collisions."
 msgstr ""
 
-#: src/settings/preferences_view.zig:42
+#: src/settings/preferences_view.zig:49
 msgid "Community"
 msgstr ""
 
@@ -1645,7 +1653,7 @@ msgstr ""
 msgid "Community · refresh"
 msgstr ""
 
-#: src/ui/i18n.zig:8 src/settings/preferences_view.zig:551
+#: src/ui/i18n.zig:8 src/settings/preferences_view.zig:579
 msgid "Compact"
 msgstr ""
 
@@ -1758,7 +1766,7 @@ msgstr ""
 msgid "Connect"
 msgstr ""
 
-#: src/settings/sound_view.zig:320
+#: src/settings/sound_view.zig:283
 msgid "Connect a microphone to record sound."
 msgstr ""
 
@@ -1778,7 +1786,7 @@ msgstr ""
 msgid "Connect securely"
 msgstr ""
 
-#: src/settings/sound_view.zig:320
+#: src/settings/sound_view.zig:283
 msgid "Connect speakers or headphones to play sound."
 msgstr ""
 
@@ -1834,7 +1842,7 @@ msgstr ""
 msgid "Connections"
 msgstr ""
 
-#: src/settings/preferences_view.zig:249 src/settings/preferences_view.zig:565
+#: src/settings/preferences_view.zig:262 src/settings/preferences_view.zig:593
 msgid "Contain"
 msgstr ""
 
@@ -1867,7 +1875,7 @@ msgstr ""
 msgid "Copy"
 msgstr ""
 
-#: src/settings/preferences_view.zig:404
+#: src/settings/preferences_view.zig:432
 msgid "Copy appearance with administrator authentication"
 msgstr ""
 
@@ -1883,7 +1891,7 @@ msgstr ""
 msgid "Copy unavailable. Try again."
 msgstr ""
 
-#: src/settings/preferences_view.zig:303
+#: src/settings/preferences_view.zig:316
 msgid "Corner radius"
 msgstr ""
 
@@ -1901,6 +1909,14 @@ msgstr ""
 
 #: src/desktop/launcher.zig:543
 msgid "Could not copy: clipboard unavailable or paused. Try again."
+msgstr ""
+
+#: src/settings/preferences_view.zig:1223 src/settings/preferences_view.zig:1229
+msgid "Could not install the palette."
+msgstr ""
+
+#: src/settings/preferences_view.zig:1212
+msgid "Could not install the wallpaper."
 msgstr ""
 
 #: src/settings/bar_view.zig:1345
@@ -1923,8 +1939,24 @@ msgstr ""
 msgid "Could not open this result. Try again or choose another."
 msgstr ""
 
-#: src/settings/preferences_view.zig:1127
+#: src/settings/preferences_view.zig:1160
+msgid "Could not pack the appearance."
+msgstr ""
+
+#: src/settings/preferences_view.zig:1370
 msgid "Could not preview this image. Apply will validate the file."
+msgstr ""
+
+#: src/settings/preferences_view.zig:1121
+msgid "Could not read the current appearance."
+msgstr ""
+
+#: src/settings/preferences_view.zig:1174
+msgid "Could not read the file."
+msgstr ""
+
+#: src/settings/preferences_view.zig:1127 src/settings/preferences_view.zig:1131
+msgid "Could not read the wallpaper image."
 msgstr ""
 
 #: src/desktop/settings.zig:386
@@ -1955,7 +1987,15 @@ msgstr ""
 msgid "Could not sync. Check that Pearl Greeter is installed and authentication completed."
 msgstr ""
 
-#: src/settings/preferences_view.zig:249 src/settings/preferences_view.zig:270 src/settings/preferences_view.zig:565
+#: src/settings/preferences_view.zig:1240
+msgid "Could not update the draft."
+msgstr ""
+
+#: src/settings/preferences_view.zig:1164
+msgid "Could not write the file."
+msgstr ""
+
+#: src/settings/preferences_view.zig:262 src/settings/preferences_view.zig:283 src/settings/preferences_view.zig:593
 msgid "Cover"
 msgstr ""
 
@@ -2093,7 +2133,7 @@ msgstr ""
 msgid "Custom shortcuts"
 msgstr ""
 
-#: src/settings/preferences_view.zig:375
+#: src/settings/preferences_view.zig:388
 msgid "Custom times"
 msgstr ""
 
@@ -2215,7 +2255,7 @@ msgstr ""
 msgid "Delivered normally"
 msgstr ""
 
-#: src/desktop/settings.zig:96 src/settings/preferences_view.zig:284
+#: src/desktop/settings.zig:96 src/settings/preferences_view.zig:297
 msgid "Density"
 msgstr ""
 
@@ -2273,7 +2313,7 @@ msgctxt "aqueous.desktop.font.width.label"
 msgid "Desktop font width"
 msgstr ""
 
-#: src/settings/preferences_view.zig:356
+#: src/settings/preferences_view.zig:369
 msgid "Desktop icons"
 msgstr ""
 
@@ -2384,7 +2424,7 @@ msgstr ""
 msgid "Dismiss popups when clicking outside"
 msgstr ""
 
-#: src/desktop/brightness_controls.zig:31 src/settings/power_view.zig:180 src/settings/power_view.zig:193 src/settings/preferences_view.zig:210
+#: src/desktop/brightness_controls.zig:31 src/settings/power_view.zig:180 src/settings/power_view.zig:193 src/settings/preferences_view.zig:223
 msgid "Display"
 msgstr ""
 
@@ -2404,7 +2444,7 @@ msgstr ""
 msgid "Display colors could not be updated."
 msgstr ""
 
-#: src/settings/preferences_view.zig:360
+#: src/settings/preferences_view.zig:373
 msgid "Display connector"
 msgstr ""
 
@@ -2599,15 +2639,15 @@ msgctxt "aqueous.layout.options.dwindle.split_focused.label"
 msgid "Dwindle: Split focused window"
 msgstr ""
 
-#: src/settings/preferences_view.zig:42
+#: src/settings/preferences_view.zig:49
 msgid "Dynamic"
 msgstr ""
 
-#: src/desktop/settings.zig:69 src/settings/preferences_view.zig:181
+#: src/desktop/settings.zig:69 src/settings/preferences_view.zig:194
 msgid "Dynamic colors from"
 msgstr ""
 
-#: src/settings/preferences_view.zig:523
+#: src/settings/preferences_view.zig:551
 msgid "Dynamic colors need matugen 4.x."
 msgstr ""
 
@@ -2714,7 +2754,7 @@ msgstr ""
 msgid "Enable HDR"
 msgstr ""
 
-#: src/settings/preferences_view.zig:370
+#: src/settings/preferences_view.zig:383
 msgid "Enable Night Light"
 msgstr ""
 
@@ -2775,15 +2815,15 @@ msgstr ""
 msgid "Enabled."
 msgstr ""
 
-#: src/settings/preferences_view.zig:385
+#: src/settings/preferences_view.zig:398
 msgid "End (local time)"
 msgstr ""
 
-#: src/settings/preferences_view.zig:380
+#: src/settings/preferences_view.zig:393
 msgid "End hour"
 msgstr ""
 
-#: src/settings/preferences_view.zig:381
+#: src/settings/preferences_view.zig:394
 msgid "End minute"
 msgstr ""
 
@@ -2795,7 +2835,7 @@ msgstr ""
 msgid "Engine enabled"
 msgstr ""
 
-#: src/settings/preferences_view.zig:276
+#: src/settings/preferences_view.zig:289
 msgid "English"
 msgstr ""
 
@@ -2855,15 +2895,31 @@ msgstr ""
 msgid "Explore Pearl’s appearance with sample content."
 msgstr ""
 
+#: src/settings/preferences_view.zig:1057
+msgid "Export appearance"
+msgstr ""
+
+#: src/settings/preferences_view.zig:418
+msgid "Export appearance…"
+msgstr ""
+
 #: src/settings/palette_editor.zig:109
 msgid "Export package"
+msgstr ""
+
+#: src/settings/preferences_view.zig:416
+msgid "Export your whole look as one file, or import a look a friend shared"
+msgstr ""
+
+#: src/settings/preferences_view.zig:1167
+msgid "Exported your appearance."
 msgstr ""
 
 #: src/settings/power_view.zig:156
 msgid "Extend battery life"
 msgstr ""
 
-#: src/settings/preferences_view.zig:561
+#: src/settings/preferences_view.zig:589
 msgid "External Qt changes need review"
 msgstr ""
 
@@ -2871,7 +2927,7 @@ msgstr ""
 msgid "FR"
 msgstr ""
 
-#: src/settings/preferences_view.zig:270
+#: src/settings/preferences_view.zig:283
 msgid "Fade"
 msgstr ""
 
@@ -2913,7 +2969,7 @@ msgstr ""
 msgid "File already exists; choose another path using pearlctl"
 msgstr ""
 
-#: src/settings/preferences_view.zig:359
+#: src/settings/preferences_view.zig:372
 msgid "Files and application shortcuts from your Desktop folder."
 msgstr ""
 
@@ -2965,7 +3021,7 @@ msgstr ""
 msgid "First page"
 msgstr ""
 
-#: src/settings/preferences_view.zig:246
+#: src/settings/preferences_view.zig:259
 msgid "Fit & slideshow"
 msgstr ""
 
@@ -3065,7 +3121,7 @@ msgstr ""
 msgid "Folder grants"
 msgstr ""
 
-#: src/settings/preferences_view.zig:298
+#: src/settings/preferences_view.zig:311
 msgid "Follow Pearl"
 msgstr ""
 
@@ -3074,7 +3130,7 @@ msgctxt "aqueous.layout.options.scrolling.follow_new_windows.label"
 msgid "Follow new windows"
 msgstr ""
 
-#: src/settings/preferences_view.zig:276
+#: src/settings/preferences_view.zig:289
 msgid "Follow system"
 msgstr ""
 
@@ -3082,7 +3138,7 @@ msgstr ""
 msgid "Follows power settings"
 msgstr ""
 
-#: src/desktop/settings.zig:94 src/settings/preferences_view.zig:281
+#: src/desktop/settings.zig:94 src/settings/preferences_view.zig:294
 msgid "Font family"
 msgstr ""
 
@@ -3091,7 +3147,7 @@ msgctxt "aqueous.desktop.font.family.description"
 msgid "Font family synchronized across Noctalia, GTK, qt5ct, and qt6ct."
 msgstr ""
 
-#: src/desktop/settings.zig:95 src/settings/preferences_view.zig:283
+#: src/desktop/settings.zig:95 src/settings/preferences_view.zig:296
 msgid "Font size"
 msgstr ""
 
@@ -3134,7 +3190,7 @@ msgstr ""
 msgid "Freezing rain"
 msgstr ""
 
-#: src/settings/preferences_view.zig:338
+#: src/settings/preferences_view.zig:351
 msgid "Full Pearl preferences JSON"
 msgstr ""
 
@@ -3191,7 +3247,7 @@ msgstr ""
 msgid "GPU memory target MiB (0 = automatic)"
 msgstr ""
 
-#: src/settings/preferences_view.zig:42
+#: src/settings/preferences_view.zig:49
 msgid "GTK"
 msgstr ""
 
@@ -3199,7 +3255,7 @@ msgstr ""
 msgid "GTK sample · native theme controls the appearance."
 msgstr ""
 
-#: src/desktop/settings.zig:76 src/settings/preferences_view.zig:183
+#: src/desktop/settings.zig:76 src/settings/preferences_view.zig:196
 msgid "GTK theme name"
 msgstr ""
 
@@ -3238,7 +3294,7 @@ msgctxt "aqueous.input.focus_new_windows.description"
 msgid "Give keyboard focus to a newly opened focusable window."
 msgstr ""
 
-#: src/settings/preferences_view.zig:211
+#: src/settings/preferences_view.zig:224
 msgid "Give one display its own image, fit and color. The slideshow and dynamic colors always follow the default."
 msgstr ""
 
@@ -3313,14 +3369,6 @@ msgstr ""
 msgid "Hibernate"
 msgstr ""
 
-#: src/settings/sound_view.zig:337
-msgid "Hidden devices"
-msgstr ""
-
-#: src/settings/sound_view.zig:251
-msgid "Hide"
-msgstr ""
-
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.monocle.hide_others.label"
 msgid "Hide monocle stack"
@@ -3375,7 +3423,7 @@ msgstr ""
 msgid "How windows arrange on this display's active workspace. Changes take effect immediately."
 msgstr ""
 
-#: src/settings/preferences_view.zig:362
+#: src/settings/preferences_view.zig:375
 msgid "Icon size"
 msgstr ""
 
@@ -3419,12 +3467,20 @@ msgstr ""
 msgid "Illustrative · Default bar and dock."
 msgstr ""
 
-#: src/settings/preferences_view.zig:260
+#: src/settings/preferences_view.zig:273
 msgid "Image folder"
 msgstr ""
 
 #: src/settings/greeter_sync.zig:78
 msgid "Images"
+msgstr ""
+
+#: src/settings/preferences_view.zig:1077
+msgid "Import appearance"
+msgstr ""
+
+#: src/settings/preferences_view.zig:419
+msgid "Import appearance…"
 msgstr ""
 
 #: src/settings/themes_view.zig:101
@@ -3433,6 +3489,10 @@ msgstr ""
 
 #: src/settings/palette_editor.zig:108
 msgid "Import palette"
+msgstr ""
+
+#: src/settings/preferences_view.zig:1243
+msgid "Imported the appearance. Review the changes, then Apply."
 msgstr ""
 
 #: src/desktop/settings.zig:129
@@ -3464,12 +3524,8 @@ msgctxt "aqueous.layout.gaps_inner.label"
 msgid "Inner gaps"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:169 src/desktop/services.zig:145 src/settings/search_index.zig:38 src/settings/sound_view.zig:310 src/settings/window.zig:544
+#: src/config/aqueous_presentation.zig:169 src/desktop/services.zig:145 src/settings/search_index.zig:38 src/settings/sound_view.zig:273 src/settings/window.zig:544
 msgid "Input"
-msgstr ""
-
-#: src/settings/sound_view.zig:351
-msgid "Input device"
 msgstr ""
 
 #: tests/fixtures/aqueous-master/snapshot.json
@@ -3485,7 +3541,7 @@ msgstr ""
 msgid "Install Pearl Greeter to sync its appearance."
 msgstr ""
 
-#: src/settings/preferences_view.zig:278
+#: src/settings/preferences_view.zig:291
 msgid "Install language packs with your package manager. Changes take full effect after signing out and back in."
 msgstr ""
 
@@ -3523,7 +3579,7 @@ msgstr ""
 msgid "Installed plugins"
 msgstr ""
 
-#: src/settings/preferences_view.zig:43
+#: src/settings/preferences_view.zig:50
 msgid "Installed themes"
 msgstr ""
 
@@ -3531,7 +3587,7 @@ msgstr ""
 msgid "Installed themes changed. Preview again before applying changed selections."
 msgstr ""
 
-#: src/settings/preferences_view.zig:398
+#: src/settings/preferences_view.zig:411
 msgid "Installed themes, palettes and widget styles"
 msgstr ""
 
@@ -3543,7 +3599,7 @@ msgstr ""
 msgid "Intelligent"
 msgstr ""
 
-#: src/settings/preferences_view.zig:277
+#: src/settings/preferences_view.zig:290
 msgid "Interface language"
 msgstr ""
 
@@ -3603,7 +3659,7 @@ msgstr ""
 msgid "Keep displays"
 msgstr ""
 
-#: src/settings/preferences_view.zig:301
+#: src/settings/preferences_view.zig:314
 msgid "Keep existing setting"
 msgstr ""
 
@@ -3924,7 +3980,7 @@ msgstr ""
 msgid "Loading settings…"
 msgstr ""
 
-#: src/settings/preferences_view.zig:1103
+#: src/settings/preferences_view.zig:1346
 msgid "Loading wallpaper preview…"
 msgstr ""
 
@@ -3981,7 +4037,7 @@ msgstr ""
 msgid "Log out…"
 msgstr ""
 
-#: src/desktop/settings.zig:106 src/settings/preferences_view.zig:404
+#: src/desktop/settings.zig:106 src/settings/preferences_view.zig:432
 msgid "Login screen"
 msgstr ""
 
@@ -3997,7 +4053,7 @@ msgstr ""
 msgid "Low battery"
 msgstr ""
 
-#: src/settings/preferences_view.zig:374
+#: src/settings/preferences_view.zig:387
 msgid "Lower is warmer."
 msgstr ""
 
@@ -4021,7 +4077,7 @@ msgstr ""
 msgid "Make your screens match your workspace."
 msgstr ""
 
-#: src/settings/preferences_view.zig:294
+#: src/settings/preferences_view.zig:307
 msgid "Manage Qt appearance"
 msgstr ""
 
@@ -4050,11 +4106,11 @@ msgstr ""
 msgid "Manage your connections and nearby networks."
 msgstr ""
 
-#: src/settings/preferences_view.zig:363 src/settings/preferences_view.zig:375
+#: src/settings/preferences_view.zig:376 src/settings/preferences_view.zig:388
 msgid "Manual"
 msgstr ""
 
-#: src/settings/preferences_view.zig:552
+#: src/settings/preferences_view.zig:580
 msgid "Manual arrangement"
 msgstr ""
 
@@ -4100,11 +4156,11 @@ msgstr ""
 msgid "Match case"
 msgstr ""
 
-#: src/settings/preferences_view.zig:42
+#: src/settings/preferences_view.zig:49
 msgid "Material"
 msgstr ""
 
-#: src/settings/preferences_view.zig:249 src/settings/preferences_view.zig:565
+#: src/settings/preferences_view.zig:262 src/settings/preferences_view.zig:593
 msgid "Material gradient"
 msgstr ""
 
@@ -4112,11 +4168,11 @@ msgstr ""
 msgid "Matrix"
 msgstr ""
 
-#: src/settings/preferences_view.zig:291 src/settings/preferences_view.zig:563
+#: src/settings/preferences_view.zig:304 src/settings/preferences_view.zig:591
 msgid "Matugen profiles · per-application colors"
 msgstr ""
 
-#: src/desktop/settings.zig:69 src/settings/preferences_view.zig:182
+#: src/desktop/settings.zig:69 src/settings/preferences_view.zig:195
 msgid "Matugen scheme"
 msgstr ""
 
@@ -4331,7 +4387,7 @@ msgstr ""
 msgid "Move to Trash"
 msgstr ""
 
-#: src/desktop/services.zig:99 src/settings/sound_view.zig:270
+#: src/desktop/services.zig:99 src/settings/sound_view.zig:233
 msgid "Move to default"
 msgstr ""
 
@@ -4352,7 +4408,7 @@ msgctxt "aqueous.input.focus_crosses_workspaces.description"
 msgid "Moving focus left or right past the last window continues into the previous or next workspace, wrapping between the last workspace and workspace 1."
 msgstr ""
 
-#: src/desktop/services.zig:104 src/desktop/services.zig:161 src/settings/sound_view.zig:212
+#: src/desktop/services.zig:104 src/desktop/services.zig:161 src/settings/sound_view.zig:176
 msgid "Mute"
 msgstr ""
 
@@ -4471,7 +4527,7 @@ msgstr ""
 msgid "Next window"
 msgstr ""
 
-#: src/desktop/panels.zig:306 src/settings/preferences_view.zig:368
+#: src/desktop/panels.zig:306 src/settings/preferences_view.zig:381
 msgid "Night Light"
 msgstr ""
 
@@ -4515,11 +4571,11 @@ msgstr ""
 msgid "No connected displays. Refresh after reconnecting to Aqueous."
 msgstr ""
 
-#: src/settings/sound_view.zig:319
+#: src/settings/sound_view.zig:282
 msgid "No default input device"
 msgstr ""
 
-#: src/settings/sound_view.zig:319
+#: src/settings/sound_view.zig:282
 msgid "No default output device"
 msgstr ""
 
@@ -4527,7 +4583,7 @@ msgstr ""
 msgid "No filters yet. Add a filter to hide matching notifications."
 msgstr ""
 
-#: src/settings/preferences_view.zig:261
+#: src/settings/preferences_view.zig:274
 msgid "No folder selected"
 msgstr ""
 
@@ -4535,7 +4591,7 @@ msgstr ""
 msgid "No graphs selected. Enable them in Settings → Bar & dock."
 msgstr ""
 
-#: src/desktop/settings.zig:82 src/settings/preferences_view.zig:248 src/settings/preferences_view.zig:568
+#: src/desktop/settings.zig:82 src/settings/preferences_view.zig:261 src/settings/preferences_view.zig:596
 msgid "No image selected"
 msgstr ""
 
@@ -4639,7 +4695,7 @@ msgstr ""
 msgid "No windows remain. Choose another application."
 msgstr ""
 
-#: src/settings/preferences_view.zig:270
+#: src/settings/preferences_view.zig:283
 msgid "None"
 msgstr ""
 
@@ -4658,10 +4714,6 @@ msgstr ""
 
 #: src/settings/assistant_view.zig:358
 msgid "Not checked for this draft. Check the runtime and model before use."
-msgstr ""
-
-#: src/settings/sound_view.zig:351
-msgid "Not connected"
 msgstr ""
 
 #: src/ui/components/network.zig:500
@@ -4725,7 +4777,7 @@ msgstr ""
 msgid "October"
 msgstr ""
 
-#: src/ui/i18n.zig:22 src/desktop/bar.zig:761 src/settings/editor.zig:819 src/settings/power_view.zig:121 src/settings/power_view.zig:197 src/settings/preferences_view.zig:552
+#: src/ui/i18n.zig:22 src/desktop/bar.zig:761 src/settings/editor.zig:819 src/settings/power_view.zig:121 src/settings/power_view.zig:197 src/settings/preferences_view.zig:580
 msgid "Off"
 msgstr ""
 
@@ -4733,7 +4785,7 @@ msgstr ""
 msgid "Off · Configure the assistant before enabling it"
 msgstr ""
 
-#: src/settings/preferences_view.zig:554
+#: src/settings/preferences_view.zig:582
 msgid "Off · warmer screen colors on supported displays"
 msgstr ""
 
@@ -4745,7 +4797,7 @@ msgstr ""
 msgid "Offline · showing cached repository metadata"
 msgstr ""
 
-#: src/ui/i18n.zig:23 src/desktop/bar.zig:761 src/settings/preferences_view.zig:552
+#: src/ui/i18n.zig:23 src/desktop/bar.zig:761 src/settings/preferences_view.zig:580
 msgid "On"
 msgstr ""
 
@@ -4773,7 +4825,7 @@ msgstr ""
 msgid "On · Wireless connections"
 msgstr ""
 
-#: src/settings/preferences_view.zig:554
+#: src/settings/preferences_view.zig:582
 msgid "On · warmer screen colors"
 msgstr ""
 
@@ -4782,7 +4834,7 @@ msgctxt "desktop.agent.description"
 msgid "On-device answers with your configured search engines"
 msgstr ""
 
-#: src/settings/preferences_view.zig:295
+#: src/settings/preferences_view.zig:308
 msgid "One configuration for Qt 5 and Qt 6 in this account. Turning it off restores previous values you have not changed elsewhere."
 msgstr ""
 
@@ -4930,7 +4982,7 @@ msgstr ""
 msgid "Options may contain only letters, digits and - _ = . , : / +, separated by spaces, at most 256 characters each."
 msgstr ""
 
-#: src/settings/preferences_view.zig:269
+#: src/settings/preferences_view.zig:282
 msgid "Order"
 msgstr ""
 
@@ -4951,16 +5003,12 @@ msgctxt "aqueous.layout.gaps_outer.label"
 msgid "Outer gaps"
 msgstr ""
 
-#: src/desktop/services.zig:145 src/settings/sound_view.zig:310
+#: src/desktop/services.zig:145 src/settings/sound_view.zig:273
 msgid "Output"
 msgstr ""
 
 #: src/desktop/clipboard_capture.zig:138
 msgid "Output crop includes visible overlapping windows. Coordinates are local to this output."
-msgstr ""
-
-#: src/settings/sound_view.zig:351
-msgid "Output device"
 msgstr ""
 
 #: src/desktop/clipboard_capture.zig:140
@@ -5110,6 +5158,10 @@ msgstr ""
 #: src/desktop/application_metadata.zig:7
 msgctxt "desktop.settings.name"
 msgid "Pearl Settings"
+msgstr ""
+
+#: src/settings/preferences_view.zig:1155
+msgid "Pearl appearance"
 msgstr ""
 
 #: src/desktop/bar_autohide.zig:40
@@ -5582,23 +5634,23 @@ msgstr ""
 msgid "Qt appearance"
 msgstr ""
 
-#: src/settings/preferences_view.zig:292
+#: src/settings/preferences_view.zig:305
 msgid "Qt applications"
 msgstr ""
 
-#: src/settings/preferences_view.zig:298
+#: src/settings/preferences_view.zig:311
 msgid "Qt colors"
 msgstr ""
 
-#: src/settings/preferences_view.zig:300
+#: src/settings/preferences_view.zig:313
 msgid "Qt icon theme"
 msgstr ""
 
-#: src/settings/preferences_view.zig:561
+#: src/settings/preferences_view.zig:589
 msgid "Qt needs attention · expand to review status"
 msgstr ""
 
-#: src/settings/preferences_view.zig:292 src/settings/preferences_view.zig:561
+#: src/settings/preferences_view.zig:305 src/settings/preferences_view.zig:589
 msgid "QtEngine + Darkly · shared Qt 5 and Qt 6 configuration"
 msgstr ""
 
@@ -5634,7 +5686,7 @@ msgctxt "aqueous.input.raise_on_focus.label"
 msgid "Raise focused windows"
 msgstr ""
 
-#: src/settings/preferences_view.zig:269 src/settings/preferences_view.zig:270
+#: src/settings/preferences_view.zig:282 src/settings/preferences_view.zig:283
 msgid "Random"
 msgstr ""
 
@@ -5658,7 +5710,7 @@ msgstr ""
 msgid "Read the current layout"
 msgstr ""
 
-#: src/settings/window.zig:1457
+#: src/settings/window.zig:1458
 msgid "Read-only saved settings. Your draft stays in Advanced. Copy values from here to resolve overlapping changes, or discard the draft to start from the saved settings."
 msgstr ""
 
@@ -5706,7 +5758,7 @@ msgstr ""
 msgid "Reduced"
 msgstr ""
 
-#: src/settings/preferences_view.zig:286
+#: src/settings/preferences_view.zig:299
 msgid "Reduced motion"
 msgstr ""
 
@@ -5818,7 +5870,7 @@ msgstr ""
 msgid "Rename…"
 msgstr ""
 
-#: src/settings/preferences_view.zig:1070
+#: src/settings/preferences_view.zig:1313
 msgid "Rendering draft colors…"
 msgstr ""
 
@@ -5840,7 +5892,7 @@ msgctxt "aqueous.input.repeat_rate.label"
 msgid "Repeat rate"
 msgstr ""
 
-#: src/settings/preferences_view.zig:318
+#: src/settings/preferences_view.zig:331
 msgid "Replace reviewed values with saved Qt settings"
 msgstr ""
 
@@ -5964,7 +6016,7 @@ msgstr ""
 msgid "Resume conversation"
 msgstr ""
 
-#: src/desktop/panels.zig:323 src/settings/preferences_view.zig:391
+#: src/desktop/panels.zig:323 src/settings/preferences_view.zig:404
 msgid "Resume saved policy"
 msgstr ""
 
@@ -5980,7 +6032,7 @@ msgstr ""
 msgid "Retry compositor reload"
 msgstr ""
 
-#: src/settings/preferences_view.zig:311
+#: src/settings/preferences_view.zig:324
 msgid "Retry saved Qt settings"
 msgstr ""
 
@@ -6042,7 +6094,7 @@ msgstr ""
 msgid "Review drafts"
 msgstr ""
 
-#: src/settings/preferences_view.zig:313
+#: src/settings/preferences_view.zig:326
 msgid "Review external Qt changes"
 msgstr ""
 
@@ -6092,11 +6144,11 @@ msgstr ""
 msgid "Room for every state"
 msgstr ""
 
-#: src/settings/preferences_view.zig:270
+#: src/settings/preferences_view.zig:283
 msgid "Rotate"
 msgstr ""
 
-#: src/settings/preferences_view.zig:259
+#: src/settings/preferences_view.zig:272
 msgid "Rotates through the PNG and JPEG images in one folder."
 msgstr ""
 
@@ -6229,7 +6281,7 @@ msgstr ""
 msgid "Save writes this palette file. Saved edits to an active local palette apply live. Select a new palette in the list, then Apply & save."
 msgstr ""
 
-#: src/settings/window.zig:1452
+#: src/settings/window.zig:1453
 msgid "Saved Pearl preferences"
 msgstr ""
 
@@ -6269,10 +6321,6 @@ msgstr ""
 msgid "Saving power settings…"
 msgstr ""
 
-#: src/settings/sound_view.zig:411
-msgid "Saving…"
-msgstr ""
-
 #: src/desktop/aqueous_display_setup.zig:485
 msgid "Scale"
 msgstr ""
@@ -6281,7 +6329,7 @@ msgstr ""
 msgid "Scan Wi-Fi"
 msgstr ""
 
-#: src/settings/preferences_view.zig:375
+#: src/settings/preferences_view.zig:388
 msgid "Schedule"
 msgstr ""
 
@@ -6429,7 +6477,7 @@ msgstr ""
 msgid "Secured · Strong signal"
 msgstr ""
 
-#: src/desktop/settings.zig:77 src/settings/preferences_view.zig:185
+#: src/desktop/settings.zig:77 src/settings/preferences_view.zig:198
 msgid "Seed color"
 msgstr ""
 
@@ -6491,7 +6539,7 @@ msgstr ""
 msgid "September"
 msgstr ""
 
-#: src/settings/preferences_view.zig:269
+#: src/settings/preferences_view.zig:282
 msgid "Sequential"
 msgstr ""
 
@@ -6590,6 +6638,10 @@ msgstr ""
 
 #: src/settings/assistant_view.zig:730 src/settings/semantic_view.zig:442
 msgid "Setup needs a terminal: foot, Ghostty, kitty, alacritty, konsole or xterm. Install one and retry."
+msgstr ""
+
+#: src/settings/preferences_view.zig:416
+msgid "Share appearance"
 msgstr ""
 
 #: tests/fixtures/aqueous-master/snapshot.json
@@ -7198,11 +7250,7 @@ msgstr ""
 msgid "Shortcuts: custom bindings"
 msgstr ""
 
-#: src/settings/sound_view.zig:356
-msgid "Show"
-msgstr ""
-
-#: src/settings/preferences_view.zig:407
+#: src/settings/preferences_view.zig:435
 msgid "Show a small AM/PM beside the login screen time"
 msgstr ""
 
@@ -7222,11 +7270,11 @@ msgstr ""
 msgid "Show date"
 msgstr ""
 
-#: src/settings/preferences_view.zig:358
+#: src/settings/preferences_view.zig:371
 msgid "Show desktop icons"
 msgstr ""
 
-#: src/settings/preferences_view.zig:364
+#: src/settings/preferences_view.zig:377
 msgid "Show hidden files"
 msgstr ""
 
@@ -7275,19 +7323,19 @@ msgstr ""
 msgid "Sleep & lock"
 msgstr ""
 
-#: src/settings/preferences_view.zig:270
+#: src/settings/preferences_view.zig:283
 msgid "Slide"
 msgstr ""
 
-#: src/settings/preferences_view.zig:258
+#: src/settings/preferences_view.zig:271
 msgid "Slideshow"
 msgstr ""
 
-#: src/settings/preferences_view.zig:570
+#: src/settings/preferences_view.zig:598
 msgid "Slideshow off"
 msgstr ""
 
-#: src/settings/preferences_view.zig:570
+#: src/settings/preferences_view.zig:598
 msgid "Slideshow on"
 msgstr ""
 
@@ -7334,7 +7382,7 @@ msgstr ""
 msgid "Snowfall"
 msgstr ""
 
-#: src/settings/preferences_view.zig:249 src/settings/preferences_view.zig:565
+#: src/settings/preferences_view.zig:262 src/settings/preferences_view.zig:593
 msgid "Solid color"
 msgstr ""
 
@@ -7397,7 +7445,7 @@ msgstr ""
 msgid "Starfield"
 msgstr ""
 
-#: src/settings/preferences_view.zig:385
+#: src/settings/preferences_view.zig:398
 msgid "Start (local time)"
 msgstr ""
 
@@ -7405,11 +7453,11 @@ msgstr ""
 msgid "Start from a shipped layout. A preset changes bar and dock settings and their widgets only: your other preferences, per-display overrides, pinned applications and widget data such as the weather location stay as they are."
 msgstr ""
 
-#: src/settings/preferences_view.zig:380
+#: src/settings/preferences_view.zig:393
 msgid "Start hour"
 msgstr ""
 
-#: src/settings/preferences_view.zig:381
+#: src/settings/preferences_view.zig:394
 msgid "Start minute"
 msgstr ""
 
@@ -7429,11 +7477,11 @@ msgstr ""
 msgid "Startup, reload, fallback and compatibility"
 msgstr ""
 
-#: src/settings/preferences_view.zig:298
+#: src/settings/preferences_view.zig:311
 msgid "Static dark"
 msgstr ""
 
-#: src/settings/preferences_view.zig:298
+#: src/settings/preferences_view.zig:311
 msgid "Static light"
 msgstr ""
 
@@ -7544,19 +7592,19 @@ msgstr ""
 msgid "Synced. The login screen will use this appearance next time it starts."
 msgstr ""
 
-#: src/settings/preferences_view.zig:307
+#: src/settings/preferences_view.zig:320
 msgid "Synchronize Darkly focus colors in KDE"
 msgstr ""
 
-#: src/settings/preferences_view.zig:306
+#: src/settings/preferences_view.zig:319
 msgid "Synchronize density"
 msgstr ""
 
-#: src/settings/preferences_view.zig:299
+#: src/settings/preferences_view.zig:312
 msgid "Synchronize font"
 msgstr ""
 
-#: src/settings/preferences_view.zig:305
+#: src/settings/preferences_view.zig:318
 msgid "Synchronize reduced motion"
 msgstr ""
 
@@ -7578,7 +7626,7 @@ msgctxt "aqueous.bell.mode.label"
 msgid "System bell"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:387 src/settings/preferences_view.zig:184 src/settings/preferences_view.zig:280
+#: src/desktop/aqueous_settings.zig:387 src/settings/preferences_view.zig:197 src/settings/preferences_view.zig:293
 msgid "System default"
 msgstr ""
 
@@ -7586,11 +7634,11 @@ msgstr ""
 msgid "System entry"
 msgstr ""
 
-#: src/settings/preferences_view.zig:551
+#: src/settings/preferences_view.zig:579
 msgid "System font"
 msgstr ""
 
-#: src/settings/preferences_view.zig:43
+#: src/settings/preferences_view.zig:50
 msgid "System theme"
 msgstr ""
 
@@ -7641,11 +7689,11 @@ msgstr ""
 msgid "Testing the synchronized draft…"
 msgstr ""
 
-#: src/settings/preferences_view.zig:273
+#: src/settings/preferences_view.zig:286
 msgid "Text & display"
 msgstr ""
 
-#: src/settings/preferences_view.zig:275
+#: src/settings/preferences_view.zig:288
 msgid "Text & layout"
 msgstr ""
 
@@ -7677,8 +7725,24 @@ msgstr ""
 msgid "The answer is too long. Please try again."
 msgstr ""
 
+#: src/settings/preferences_view.zig:1041
+msgid "The appearance could not be processed."
+msgstr ""
+
 #: src/settings/autostart_view.zig:301
 msgid "The application could not be added."
+msgstr ""
+
+#: src/settings/preferences_view.zig:1039
+msgid "The bundled palette is not valid."
+msgstr ""
+
+#: src/settings/preferences_view.zig:1202
+msgid "The bundled wallpaper is not a readable image."
+msgstr ""
+
+#: src/settings/preferences_view.zig:1194
+msgid "The bundled wallpaper is too large."
 msgstr ""
 
 #: src/settings/window.zig:1377
@@ -7733,16 +7797,24 @@ msgstr ""
 msgid "The expression is too long or complex"
 msgstr ""
 
-#: src/settings/preferences_view.zig:986
+#: src/settings/preferences_view.zig:1178
+msgid "The file is missing."
+msgstr ""
+
+#: src/settings/preferences_view.zig:1014
 msgid "The folder path is too long or is not valid UTF-8."
 msgstr ""
 
-#: src/settings/preferences_view.zig:931
+#: src/settings/preferences_view.zig:959
 msgid "The image path is too long or is not valid UTF-8."
 msgstr ""
 
 #: src/desktop/settings.zig:282
 msgid "The image path must be valid UTF-8 and at most 1024 bytes."
+msgstr ""
+
+#: src/settings/preferences_view.zig:1109
+msgid "The path is too long or is not valid UTF-8."
 msgstr ""
 
 #: src/settings/bar_view.zig:222
@@ -7830,8 +7902,20 @@ msgstr ""
 msgid "The tested draft has changed. Check the new selection before use."
 msgstr ""
 
+#: src/settings/preferences_view.zig:1037
+msgid "The wallpaper format is not supported."
+msgstr ""
+
 #: src/settings/window.zig:1375
 msgid "The wallpaper image could not be used. Choose a readable PNG or JPEG, then apply again."
+msgstr ""
+
+#: src/settings/preferences_view.zig:1135
+msgid "The wallpaper image is missing."
+msgstr ""
+
+#: src/settings/preferences_view.zig:1139
+msgid "The wallpaper image is too large to share."
 msgstr ""
 
 #: src/desktop/settings.zig:68 src/desktop/settings.zig:69
@@ -7846,7 +7930,7 @@ msgstr ""
 msgid "Theme selection is in the draft. Use Apply & save to activate it."
 msgstr ""
 
-#: src/settings/preferences_view.zig:398
+#: src/settings/preferences_view.zig:411
 msgid "Themes & customization"
 msgstr ""
 
@@ -7862,12 +7946,20 @@ msgstr ""
 msgid "This action is unavailable in the sample desktop."
 msgstr ""
 
+#: src/settings/preferences_view.zig:1038
+msgid "This appearance is too large to share."
+msgstr ""
+
 #: src/desktop/aqueous_display_setup.zig:192
 msgid "This display does not support adaptive sync."
 msgstr ""
 
 #: src/desktop/aqueous_display_setup.zig:249
 msgid "This display mirrors another screen."
+msgstr ""
+
+#: src/settings/preferences_view.zig:1040 src/settings/preferences_view.zig:1182
+msgid "This file is not a supported appearance bundle."
 msgstr ""
 
 #: src/settings/window_rules_view.zig:724
@@ -7896,6 +7988,10 @@ msgstr ""
 
 #: src/settings/window.zig:1351
 msgid "This local copy has not been resubmitted. Copy it before discarding, or use Rebase to reconcile independent changes."
+msgstr ""
+
+#: src/settings/preferences_view.zig:1036
+msgid "This look needs a wallpaper image that is missing."
 msgstr ""
 
 #: src/desktop/connectivity.zig:204
@@ -8039,7 +8135,7 @@ msgctxt "aqueous.input.touchpad.accel_speed.label"
 msgid "Touchpad speed"
 msgstr ""
 
-#: src/settings/preferences_view.zig:270
+#: src/settings/preferences_view.zig:283
 msgid "Transition"
 msgstr ""
 
@@ -8111,7 +8207,7 @@ msgstr ""
 msgid "Turns sched_ext schedulers off: the kernel's built-in scheduler runs."
 msgstr ""
 
-#: src/settings/sound_view.zig:405
+#: src/settings/sound_view.zig:333
 msgid "Unable to display sound controls."
 msgstr ""
 
@@ -8222,7 +8318,7 @@ msgstr ""
 msgid "Use built-in theme"
 msgstr ""
 
-#: src/settings/sound_view.zig:250
+#: src/settings/sound_view.zig:214
 msgid "Use by default"
 msgstr ""
 
@@ -8426,7 +8522,7 @@ msgstr ""
 msgid "Waiting for the saved schedule."
 msgstr ""
 
-#: src/settings/preferences_view.zig:290
+#: src/settings/preferences_view.zig:303
 msgid "Waits for pending Aqueous edits. Turning off keeps the last colors; GTK mode pauses synchronization."
 msgstr ""
 
@@ -8438,23 +8534,23 @@ msgstr ""
 msgid "Wallpaper colors update automatically after wallpaper changes are committed, including when the image file changes. Some applications still require activation."
 msgstr ""
 
-#: src/settings/preferences_view.zig:216
+#: src/settings/preferences_view.zig:229
 msgid "Wallpaper draft preview"
 msgstr ""
 
-#: src/desktop/settings.zig:91 src/settings/preferences_view.zig:249
+#: src/desktop/settings.zig:91 src/settings/preferences_view.zig:262
 msgid "Wallpaper fit"
 msgstr ""
 
-#: src/desktop/settings.zig:88 src/desktop/settings.zig:89 src/settings/preferences_view.zig:247
+#: src/desktop/settings.zig:88 src/desktop/settings.zig:89 src/settings/preferences_view.zig:260
 msgid "Wallpaper image"
 msgstr ""
 
-#: src/settings/preferences_view.zig:43
+#: src/settings/preferences_view.zig:50
 msgid "Wallpaper or seed"
 msgstr ""
 
-#: src/settings/preferences_view.zig:371
+#: src/settings/preferences_view.zig:384
 msgid "Warmer screen colors on supported displays."
 msgstr ""
 
@@ -8561,7 +8657,7 @@ msgctxt "aqueous.layout.border_width.description"
 msgid "Window border width in pixels."
 msgstr ""
 
-#: src/settings/preferences_view.zig:289
+#: src/settings/preferences_view.zig:302
 msgid "Window borders follow Pearl theme"
 msgstr ""
 
@@ -10051,7 +10147,7 @@ msgstr ""
 msgid "{0} (experimental)"
 msgstr ""
 
-#: src/settings/preferences_view.zig:600
+#: src/settings/preferences_view.zig:628
 msgid "{0} (language pack not installed)"
 msgstr ""
 

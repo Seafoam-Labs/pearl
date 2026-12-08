@@ -135,7 +135,7 @@ fn runGuarded(a: std.mem.Allocator, request: Request, cancel: *gio.Cancellable, 
         .pack => {
             if (request.output.len == 0) return error.ThemeArchiveOutputRequired;
             const package = try @import("package.zig").load(a, try a.dupeSentinel(u8, request.path, 0));
-            const bytes = try @import("archive_writer.zig").pack(a, package);
+            const bytes = try @import("archive_writer.zig").pack(a, package.files);
             if (cancel.isCancelled() != 0) return error.Cancelled;
             try io.atomic(try a.dupeSentinel(u8, request.output, 0), bytes, true);
             return std.json.Stringify.valueAlloc(a, .{ .manifest = package.manifest, .sha256 = model.hash(bytes)[0..], .size = bytes.len }, .{});

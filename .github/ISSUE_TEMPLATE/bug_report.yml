@@ -1,0 +1,48 @@
+name: Bug report
+description: Something in Pearl isn't working
+labels: [bug]
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      description: What part of the project does this relate to?
+      options:
+        - Greeter / login screen
+        - Lock screen
+        - Aqueous compositor
+        - Desktop & wallpaper
+        - Bar, dock & launcher
+        - Notifications
+        - Search
+        - Settings
+        - Appearance & themes
+        - Phyto (file manager)
+        - Dome
+        - Coral
+        - Translations
+        - Build & packaging
+        - Other / not sure
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you see, and what did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Click ...
+        3. ...
+  - type: input
+    id: version
+    attributes:
+      label: Pearl version
+      description: From the Settings About page, or `pearlctl --version`.
+      placeholder: e.g. v0.3.12
