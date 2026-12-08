@@ -237,6 +237,11 @@ pub const Preferences = struct {
     /// bar overrides so a display override never re-enables a hidden bar, and
     /// the shell always keeps the bar on one output even if all are listed.
     bar_hidden_outputs: []const []const u8 = &.{},
+    /// Pulse device names whose Sound rows stay hidden. Presentation-only: the
+    /// server keeps routing to them, and Settings lists them under Hidden
+    /// devices so they can be shown again. Keyed by name, not index, so the
+    /// list survives reconnects, hotplug and restarts.
+    sound_hidden_devices: []const []const u8 = &.{},
     popup: struct { dismiss_outside: bool = true, placement: enum { anchored, centered } = .anchored, max_width: u16 = 720, max_height: u16 = 800 } = .{},
     // Only explicitly listed files in Pearl's export directory are managed.
     exports: []const Export = &.{},
@@ -276,6 +281,10 @@ pub const Preferences = struct {
     }
     pub fn barHidden(self: Preferences, connector: []const u8) bool {
         for (self.bar_hidden_outputs) |hidden| if (std.mem.eql(u8, hidden, connector)) return true;
+        return false;
+    }
+    pub fn soundHidden(self: Preferences, name: []const u8) bool {
+        for (self.sound_hidden_devices) |hidden| if (std.mem.eql(u8, hidden, name)) return true;
         return false;
     }
     pub fn validate(self: Preferences) !void {
@@ -333,6 +342,12 @@ pub const Preferences = struct {
             try safeText(connector, 128);
             if (connector.len == 0) return error.InvalidConnector;
             for (self.bar_hidden_outputs[0..i]) |previous| if (std.mem.eql(u8, previous, connector)) return error.DuplicateOutput;
+        }
+        if (self.sound_hidden_devices.len > 64) return error.TooManyHiddenDevices;
+        for (self.sound_hidden_devices, 0..) |name, i| {
+            try safeText(name, 256);
+            if (name.len == 0) return error.InvalidDeviceName;
+            for (self.sound_hidden_devices[0..i]) |previous| if (std.mem.eql(u8, previous, name)) return error.DuplicateDevice;
         }
         if (self.popup.max_width < 320 or self.popup.max_width > 1280 or self.popup.max_height < 320 or self.popup.max_height > 1600) return error.InvalidPopupSize;
         if (self.exports.len > 8) return error.TooManyExports;
@@ -718,6 +733,20 @@ test "hidden bar outputs default empty, roundtrip and reject unsafe lists" {
     try std.testing.expectError(error.DuplicateOutput, parse(a, "{\"bar_hidden_outputs\":[\"DP-1\",\"DP-1\"]}"));
     try std.testing.expectError(error.InvalidConnector, parse(a, "{\"bar_hidden_outputs\":[\"\"]}"));
     try std.testing.expectError(error.InvalidText, parse(a, "{\"bar_hidden_outputs\":[\"DP\\u00001\"]}"));
+}
+
+test "hidden sound devices default empty, roundtrip and reject unsafe lists" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    try std.testing.expectEqual(@as(usize, 0), (try parse(a, "{}")).sound_hidden_devices.len);
+    const saved = try parse(a, "{\"sound_hidden_devices\":[\"alsa_output.pci-0000_01_00.1.hdmi-stereo\",\"test_output_b\"]}");
+    try std.testing.expect(saved.soundHidden("test_output_b") and saved.soundHidden("alsa_output.pci-0000_01_00.1.hdmi-stereo") and !saved.soundHidden("test_output_a"));
+    const roundtrip = try parse(a, try std.json.Stringify.valueAlloc(a, saved, .{}));
+    try std.testing.expectEqualDeep(saved.sound_hidden_devices, roundtrip.sound_hidden_devices);
+    try std.testing.expectError(error.DuplicateDevice, parse(a, "{\"sound_hidden_devices\":[\"one\",\"one\"]}"));
+    try std.testing.expectError(error.InvalidDeviceName, parse(a, "{\"sound_hidden_devices\":[\"\"]}"));
+    try std.testing.expectError(error.InvalidText, parse(a, "{\"sound_hidden_devices\":[\"a\\u0000b\"]}"));
 }
 
 test "application launcher preferences default empty and roundtrip distinct IDs" {

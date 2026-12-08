@@ -235,6 +235,20 @@ to hide every bar: if a hand-edited document lists all connected outputs, the
 first output keeps its bar. The list is independent of `outputs[].bar`
 overrides, so a display override never re-enables a hidden bar.
 
+**Sound → Hidden devices** hides individual sound devices from the enabled
+Output/Input lists without changing the server. The JSON field is the top-level
+`sound_hidden_devices`, a list of Pulse device names (for example
+`["alsa_output.pci-0000_01_00.1.hdmi-stereo"]`), bounded to 64 unique names of at
+most 256 bytes. Hiding is presentation-only: the device keeps its server-side
+volume, mute and default, applications can still route to it, and the bar and
+compact control center are unaffected. Hidden devices collect in a **Hidden
+devices** section below the enabled ones with a **Show** action; a name whose
+device is unplugged still lists as "Not connected" so it can be removed. The
+current default device cannot be hidden, and a hidden name that becomes the
+default stays visible in the enabled list. Hide/Show save immediately through
+the same allowlisted, draft-isolated path as power settings, not the global
+Apply & save draft.
+
 The Zig `pearl-settings --page appearance` application edits the same session-owned
 Pearl draft as the shell preference popup. A search box above the navigation
 filters settings destinations by name, description and keywords. Advanced exposes the full JSON,

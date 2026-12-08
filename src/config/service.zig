@@ -43,7 +43,7 @@ pub const Job = struct {
     requested: ?[]const u8 = null,
     first_install: bool = false,
     draft_revision: ?u64 = null,
-    power_patch: bool = false,
+    scoped_patch: bool = false,
     expected: [64]u8,
     disk: ?io.Read = null,
     prefs: model.Preferences = .{},
@@ -393,7 +393,20 @@ pub const Service = struct {
         }
         try self.apply(json, revision);
         self.job.?.draft_revision = null;
-        self.job.?.power_patch = true;
+        self.job.?.scoped_patch = true;
+    }
+    pub fn applySoundHide(self: *Service, revision: u64, name: []const u8, hidden: bool) !void {
+        var arena = std.heap.ArenaAllocator.init(a);
+        defer arena.deinit();
+        const alloc = arena.allocator();
+        const json = try @import("sound_patch.zig").patch(alloc, self.prefs(), name, hidden);
+        if (self.draft.text) |draft| {
+            // Preflight overlap, invalid drafts, and combined validation before disk writes.
+            _ = try @import("merge.zig").json(alloc, self.draft.base orelse return error.Conflict, draft, json);
+        }
+        try self.apply(json, revision);
+        self.job.?.draft_revision = null;
+        self.job.?.scoped_patch = true;
     }
     fn cancelApplicationActionBusy(self: *Service) bool {
         if (self.theme_jobs.job) |job| if (job.request.action == .application_install or job.request.action == .application_retry or job.request.action == .application_review) {
@@ -1041,7 +1054,7 @@ pub const Service = struct {
                     self.observed = io.digest(j.json);
                     self.revision += 1;
                 }
-                if (j.power_patch and self.draft.text != null) {
+                if (j.scoped_patch and self.draft.text != null) {
                     // Concurrent edits are merged again; on conflict the original draft survives.
                     self.draft.merge(a, self.draft.revision, self.revision, j.json) catch {};
                 }

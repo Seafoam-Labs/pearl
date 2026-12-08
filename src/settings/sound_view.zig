@@ -13,6 +13,7 @@ const a = std.heap.c_allocator;
 pub const Control = struct { id: []const u8, widget: *gtk.Widget };
 const Connection = struct { obj: *object.Object, id: c_ulong };
 const Action = struct { view: *View, write: policy.Write, popover: ?*gtk.Popover = null };
+const Visibility = struct { view: *View, name: []const u8, hidden: bool };
 const Row = struct {
     view: *View,
     device: ui.SoundDevice,
@@ -46,6 +47,10 @@ pub const View = struct {
     queue: policy.Queue = .{},
     timer: c_uint = 0,
     deadline: i64 = 0,
+    revision: policy.Text(32) = .{},
+    saving: bool = false,
+    hidden_hash: u64 = 0,
+    visibility_buttons: std.ArrayList(*gtk.Widget) = .empty,
 
     pub fn create(host: *gtk.Box, window: *gtk.Window, editor: *Editor) !*View {
         const self = try a.create(View);
@@ -73,6 +78,7 @@ pub const View = struct {
         while (self.body.as(gtk.Widget).getFirstChild()) |child| self.body.remove(child);
         self.rows.clearRetainingCapacity();
         self.controls.clearRetainingCapacity();
+        self.visibility_buttons.clearRetainingCapacity();
         self.expanders = .{ null, null };
         self.arena.deinit();
         self.arena = .init(a);
@@ -84,6 +90,7 @@ pub const View = struct {
         self.rows.deinit(a);
         self.controls.deinit(a);
         self.connections.deinit(a);
+        self.visibility_buttons.deinit(a);
         self.arena.deinit();
         a.destroy(self);
     }
@@ -105,6 +112,35 @@ pub const View = struct {
         try self.remember(button, gtk.Button.signals.clicked.connect(button, *Action, actionClicked, binding, .{}));
         try self.control(id, button.as(gtk.Widget));
         return binding;
+    }
+
+    /// Hide/Show write the persisted hide list through sound.hide, not the audio
+    /// queue: they are preference edits, acknowledged like power settings.
+    fn visibilityButton(self: *View, host: *gtk.Box, caption: [:0]const u8, id: []const u8, name: []const u8, hidden: bool, subject: []const u8) !void {
+        const alloc = self.arena.allocator();
+        const binding = try alloc.create(Visibility);
+        binding.* = .{ .view = self, .name = try alloc.dupe(u8, name), .hidden = hidden };
+        const button = w.wrappingButton(caption);
+        object.ext.cast(gtk.Label, button.getChild().?).?.setMaxWidthChars(28);
+        host.append(button.as(gtk.Widget));
+        try self.remember(button, gtk.Button.signals.clicked.connect(button, *Visibility, visibilityClicked, binding, .{}));
+        try self.control(id, button.as(gtk.Widget));
+        try self.visibility_buttons.append(a, button.as(gtk.Widget));
+        w.name(button.as(gtk.Widget), try std.fmt.allocPrintSentinel(alloc, "{s}: {s}", .{ subject, caption }, 0));
+    }
+    fn visibilityClicked(_: *gtk.Button, binding: *Visibility) callconv(.c) void {
+        const self = binding.view;
+        if (self.filling or self.saving) return;
+        var arena = std.heap.ArenaAllocator.init(a);
+        defer arena.deinit();
+        const alloc = arena.allocator();
+        const bytes = std.json.Stringify.valueAlloc(alloc, .{ .revision = self.revision.slice(), .name = binding.name, .hidden = binding.hidden }, .{}) catch return;
+        const params = std.json.parseFromSliceLeaky(std.json.Value, alloc, bytes, .{}) catch return;
+        self.editor.liveAction(.@"sound.hide", params) catch |err| {
+            self.editor.error_code.set(@errorName(err));
+            return;
+        };
+        self.editor.error_code = .{};
     }
 
     const Choice = struct { button: *gtk.Button, check: *gtk.Image, action: *Action };
@@ -129,7 +165,7 @@ pub const View = struct {
     fn mark(item: Choice, current: bool) void {
         item.check.as(gtk.Widget).setVisible(@intFromBool(current));
         item.button.as(gtk.Widget).setSensitive(@intFromBool(!current));
-        item.button.as(gtk.Accessible).updateState(.checked, @as(c_int, @intFromEnum(if (current) gtk.AccessibleTristate.true else gtk.AccessibleTristate.false)), @as(c_int, -1));
+        item.button.as(gtk.Accessible).updateState(.checked, @as(c_int, @backingInt(if (current) gtk.AccessibleTristate.true else gtk.AccessibleTristate.false)), @as(c_int, -1));
     }
 
     fn card() *gtk.Box {
@@ -212,6 +248,7 @@ pub const View = struct {
             actions.as(gtk.Widget).setHalign(.end);
             actions.as(gtk.Widget).setValign(.center);
             _ = try self.action(actions, @import("i18n").dtr("pearl", "Use by default"), try std.fmt.allocPrint(alloc, "{s}:{d}/default", .{ @tagName(device.kind), device.index }), .{ .key = row.key, .default = true }, null);
+            try self.visibilityButton(actions, @import("i18n").dtr("pearl", "Hide"), try std.fmt.allocPrint(alloc, "{s}:{d}/hide", .{ @tagName(device.kind), device.index }), device.name, true, device.label);
             head.insert(actions.as(gtk.Widget), -1);
         } else {
             const popup = menu(if (hardware) try alloc.dupeSentinel(u8, device.label, 0) else null);
@@ -294,6 +331,33 @@ pub const View = struct {
                 for (snapshot.devices) |device| if (device.kind == kind and !device.is_default and listed(device)) try self.addRow(list, device, snapshot);
             }
         }
+        if (snapshot.hidden.len > 0) {
+            const group = w.column(8);
+            self.body.append(group.as(gtk.Widget));
+            group.append(w.label(@import("i18n").dtr("pearl", "Hidden devices"), "settings-group-heading").as(gtk.Widget));
+            const list = card();
+            group.append(list.as(gtk.Widget));
+            try self.control("sound/hidden-devices", list.as(gtk.Widget));
+            for (snapshot.hidden) |hidden| {
+                const box = w.column(3);
+                box.as(gtk.Widget).addCssClass("sound-device");
+                list.append(box.as(gtk.Widget));
+                const head = w.flow(2);
+                head.setHomogeneous(0);
+                head.setColumnSpacing(16);
+                const labels = w.column(3);
+                labels.as(gtk.Widget).setHexpand(1);
+                labels.append(w.label(try alloc.dupeSentinel(u8, hidden.label, 0), "settings-row-title").as(gtk.Widget));
+                labels.append(w.label(if (!hidden.present) @import("i18n").dtr("pearl", "Not connected") else if (hidden.kind == .source) @import("i18n").dtr("pearl", "Input device") else @import("i18n").dtr("pearl", "Output device"), "pearl-secondary").as(gtk.Widget));
+                head.insert(labels.as(gtk.Widget), -1);
+                const actions = w.column(0);
+                actions.as(gtk.Widget).setHalign(.end);
+                actions.as(gtk.Widget).setValign(.center);
+                try self.visibilityButton(actions, @import("i18n").dtr("pearl", "Show"), try std.fmt.allocPrint(alloc, "sound/hidden:{s}/show", .{hidden.name}), hidden.name, false, hidden.label);
+                head.insert(actions.as(gtk.Widget), -1);
+                box.append(head.as(gtk.Widget));
+            }
+        }
         const apps = w.column(8);
         self.body.append(apps.as(gtk.Widget));
         apps.append(w.label(@import("i18n").dtr("pearl", "Applications"), "settings-group-heading").as(gtk.Widget));
@@ -313,7 +377,15 @@ pub const View = struct {
 
     pub fn update(self: *View, snapshot: ui.Sound) void {
         const generation = std.fmt.parseInt(u64, snapshot.generation, 10) catch return;
-        var different = !self.initialized or generation != self.generation or self.rows.items.len != snapshot.devices.len;
+        self.revision.set(snapshot.revision);
+        self.saving = snapshot.saving;
+        var hidden_hash: u64 = snapshot.hidden.len;
+        for (snapshot.hidden) |hidden| {
+            hidden_hash = std.hash.Wyhash.hash(hidden_hash, hidden.name);
+            hidden_hash = std.hash.Wyhash.hash(hidden_hash, &.{@intFromBool(hidden.present)});
+        }
+        var different = !self.initialized or generation != self.generation or self.rows.items.len != snapshot.devices.len or hidden_hash != self.hidden_hash;
+        self.hidden_hash = hidden_hash;
         if (!different) for (snapshot.devices) |device| {
             const row = self.find(device.kind, device.index) orelse {
                 different = true;
@@ -336,10 +408,11 @@ pub const View = struct {
             self.initialized = true;
         }
         var buffer: [1024]u8 = undefined;
-        const status = if (snapshot.error_message.len > 0) snapshot.error_message else if (!snapshot.ready) "Audio service unavailable. Reconnecting…" else if (snapshot.truncated) "Some audio devices could not be listed." else if (snapshot.pending) "Applying changes…" else "";
+        const status = if (snapshot.error_message.len > 0) snapshot.error_message else if (!snapshot.ready) "Audio service unavailable. Reconnecting…" else if (snapshot.truncated) "Some audio devices could not be listed." else if (snapshot.pending) "Applying changes…" else if (snapshot.saving) @import("i18n").dtr("pearl", "Saving…") else "";
         self.status.setText(std.mem.printSentinel(&buffer, "{s}", .{status}, 0) catch "Audio unavailable");
         self.status.as(gtk.Widget).setVisible(@intFromBool(status.len > 0));
         self.body.as(gtk.Widget).setSensitive(@intFromBool(snapshot.ready));
+        for (self.visibility_buttons.items) |widget| widget.setSensitive(@intFromBool(snapshot.ready and !snapshot.saving));
         for (snapshot.devices) |device| {
             const row = self.find(device.kind, device.index) orelse continue;
             row.device.volume = device.volume;

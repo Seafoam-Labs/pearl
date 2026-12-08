@@ -352,6 +352,7 @@ Typed immediate request operation names and params:
 | Operation | Params and authority |
 | --- | --- |
 | `audio.set` | `{view,operation,generation,device,kind,volume?,mute?,make_default?,target?}`; existing `policy.Write`, `Audio.request`, ranges and device identity |
+| `sound.hide` | `{view,operation,revision,name,hidden}`; allowlisted immediate edit of `sound_hidden_devices` via `config.Service.applySoundHide`. Requires a Sound-page lease; `hidden:true` requires a present, non-default sink/source matching `name` (≤256 bytes). Presentation-only; no audio-server write. |
 | `brightness.set` | `{view,operation,generation,percent}`; current backlight identity/availability and `Power.setBrightness` |
 | `profile.set` | `{view,operation,generation,profile}`; map current stable profile name to index only after generation check; `Power.setProfile` |
 | `network.action` | `{view,operation,generation,path,action}`; `scan`, `connect`, `connect_saved`, `disconnect`, `enable`, `disable`, `cancel`; existing Network methods and connection-owned lease |
@@ -633,6 +634,18 @@ drafts; concurrent conflicts leave the original draft intact. Operation receipts
 use the existing nonce/fingerprint ledger and can be queried after an uncertain
 response. Failed saves do not publish a runtime policy. `saving` covers both the
 save worker and pending reloads.
+
+`sound.hide` takes `view`, `operation`, `revision` (decimal string), `name` (the
+Pulse device name) and boolean `hidden`. It edits the top-level
+`sound_hidden_devices` preference through the same allowlisted, draft-isolated
+save worker as `power.settings`: committed preferences are patched, the retained
+draft is preflighted for conflicts, and disjoint drafts rebase on success.
+Hiding requires a current Sound-page lease and a present, non-default sink or
+source whose name matches; showing removes the name with no presence requirement.
+The audio service is never written: hiding only changes which devices the Sound
+page lists. The `sound` snapshot gains `revision`, `saving` and a `hidden` list
+(`{name,label,kind?,present}`); enabled `devices` exclude hidden names except the
+current default.
 
 `power.action` accepts optional `cancel: true` with the current confirmation
 serial and reboot value to dismiss a connection-owned power confirmation without
