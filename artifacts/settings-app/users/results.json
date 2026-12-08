@@ -1,0 +1,33 @@
+{
+  "status": "passed",
+  "checks": {
+    "fixture-users-preview": true,
+    "passwd-fallback-read-only": true,
+    "enable-daemon-offer": true,
+    "no-offer-when-on-or-absent": true,
+    "live-accounts-inventory": true,
+    "own-name-edit": true,
+    "focus-rebuild-restore": true,
+    "navigate-with-dialog-open": true,
+    "add-user": true,
+    "disable-account": true,
+    "remove-user-keep-files": true,
+    "logged-in-remove-guard": true,
+    "password-conversation-start": true
+  },
+  "captures": [
+    "users-fixture",
+    "users-passwd",
+    "users-enable-offer",
+    "users-live",
+    "users-add-dialog",
+    "users-remove-dialog"
+  ],
+  "binaries": {
+    "settings": "72aaf29ecabfe007f21d358fe4f496e14e730593f230a44c981e3abb896fee2e",
+    "passwd": "3f68295b13adf48e03bae156d889a20fb6312c3691274507b453c7d9896fa54d",
+    "pearl": "873e2175b64213eb1ddec21f9bedb11b7b4fbbfd9f8015ada6d7c68613dd5aa3",
+    "ctl": "bdcbd3c81f80f1f458c4ab859977dc8fda326cec64433e39d5dae6877fd22b03",
+    "pam_module": "3d33c8a61eba032e8c8ff2709fdbf9d55ebc8daf9466be12c6e23f7532ecff10"
+  }
+}

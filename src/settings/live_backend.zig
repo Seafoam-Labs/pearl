@@ -30,6 +30,7 @@ pub const Live = struct {
     layout_rows: ?*const fn (*anyopaque, std.mem.Allocator) anyerror![]const ui.Row = null,
     launcher_icon_retry: ?*const fn (*anyopaque, @import("../desktop/launcher_icon_policy.zig").Config) anyerror!void = null,
     layout_action: ?*const fn (*anyopaque, ui.Layout) anyerror!void = null,
+    password: ?*@import("../services/password.zig").Service = null,
     pub fn release(self: *Live, scope: *Scope) void {
         const previous = scope.*;
         scope.* = .{};

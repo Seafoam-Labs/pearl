@@ -1,0 +1,6 @@
+ts=2026-12-08T04:10:39Z pid=262079 info(settings): event=settings-launch activation_context=false
+ts=2026-12-08T04:10:39Z pid=262079 info(settings): event=settings-instance-ready session_hash=bec19d24b1d5060b
+ts=2026-12-08T04:10:39Z pid=262079 info(settings): event=settings-page page=overview
+ts=2026-12-08T04:10:39Z pid=262079 info(settings): event=settings-page page=users
+ts=2026-12-08T04:10:39Z pid=262079 info(settings): event=settings-window-created app_id=org.aqueous.Pearl.Settings
+ts=2026-12-08T04:10:39Z pid=262079 info(settings): event=settings-connection-unavailable error=Unavailable

@@ -12,6 +12,7 @@ pub const Event = struct {
 };
 
 pub const events: []const Event = &.{
+    .{ .name = "accounts-daemon-enable", .scopes = &.{.services} },
     .{ .name = "activity-auth-conversation-started", .scopes = &.{.services} },
     .{ .name = "activity-auth-presented", .scopes = &.{.services} },
     .{ .name = "app-index-ready", .scopes = &.{.desktop} },
@@ -199,6 +200,7 @@ pub const events: []const Event = &.{
     .{ .name = "transfer-notification-detached", .scopes = &.{.platform} },
     .{ .name = "tray-choices", .scopes = &.{.desktop} },
     .{ .name = "tray-failed", .scopes = &.{.services} },
+    .{ .name = "users-view-failed", .scopes = &.{.settings} },
     .{ .name = "wallpaper-applications-applied", .scopes = &.{.config} },
     .{ .name = "wallpaper-changed", .scopes = &.{.config} },
     .{ .name = "wallpaper-crop-open-failed", .scopes = &.{.ui} },

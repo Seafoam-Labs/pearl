@@ -310,6 +310,15 @@ pub const Backend = struct {
                 if (offset > 128) return error.InvalidOffset;
                 return std.json.Stringify.valueAlloc(alloc, try live.page(alloc, &peer.scope, peer.target.?.page, self.revision, @intCast(offset)), .{});
             },
+            .@"users.password" => {
+                const v = try p.fields(struct { action: []const u8 }, alloc, params);
+                try self.allowed(self.context);
+                const live = self.live orelse return error.Unsupported;
+                const service = live.password orelse return error.Unsupported;
+                if (std.mem.eql(u8, v.action, "start")) try service.start();
+                if (std.mem.eql(u8, v.action, "cancel")) service.cancel();
+                return std.json.Stringify.valueAlloc(alloc, service.statusSnapshot(), .{});
+            },
             .@"launcher-icon.retry", .@"night-light.action", .@"plugin.refresh", .@"plugin.action", .@"audio.set", .@"brightness.set", .@"profile.set", .@"network.action", .@"network.editor", .@"bluetooth.action", .@"prompt.answer", .@"notifications.action", .@"lifecycle.action", .@"power.action", .@"media.action", .@"layout.get", .@"layout.set" => return self.liveMutate(peer, request, alloc),
             .@"document.get" => {
                 const v = try p.fields(p.GetDocument, alloc, params);

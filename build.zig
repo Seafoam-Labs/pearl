@@ -412,6 +412,7 @@ pub fn build(b: *std.Build) void {
 
     var test_locker: *std.Build.Step.Compile = undefined;
     var production_locker: *std.Build.Step.Compile = undefined;
+    var test_passwd: *std.Build.Step.Compile = undefined;
     for ([_]bool{ false, true }) |instrumented| {
         const lock_module = gtkModule(b, bindings, target, optimize, "src/lock_main.zig", pulse_module);
         configureApp(b, lock_module, resources, instrumented, false, community_theme_repository, false, portal_variant == .git);
@@ -429,6 +430,24 @@ pub fn build(b: *std.Build) void {
             const install_locker = b.addInstallArtifact(locker, .{});
             b.getInstallStep().dependOn(&install_locker.step);
             b.step("build-locker", "Stage the production locker in zig-out for independent reproduction").dependOn(&install_locker.step);
+        }
+    }
+    for ([_]bool{ false, true }) |instrumented| {
+        // Unprivileged PAM chauthtok subprocess; the shell owns the conversation UI.
+        const passwd_module = createModule(b, .{ .root_source_file = b.path("src/lock/passwd.zig"), .target = target, .optimize = optimize, .link_libc = true });
+        passwd_module.addImport("pam", pam_module);
+        const passwd_options = b.addOptions();
+        passwd_options.addOption(bool, "test_hooks", instrumented);
+        passwd_module.addOptions("build_options", passwd_options);
+        passwd_module.linkSystemLibrary("pam", .{});
+        passwd_module.strip = release and !instrumented;
+        const passwd_exe = b.addExecutable(.{ .name = if (instrumented) "pearl-passwd-test" else "pearl-passwd", .root_module = passwd_module });
+        if (instrumented) {
+            test_passwd = passwd_exe;
+            b.step("build-passwd-test", "Build isolated PAM password-change helper (never installed)").dependOn(&b.addInstallArtifact(passwd_exe, .{ .dest_dir = .{ .override = .{ .custom = "test" } } }).step);
+        } else {
+            const install_passwd = b.addInstallArtifact(passwd_exe, .{});
+            b.getInstallStep().dependOn(&install_passwd.step);
         }
     }
 
@@ -486,6 +505,16 @@ pub fn build(b: *std.Build) void {
     steam_library_module.linkSystemLibrary("gio-2.0", .{ .use_pkg_config = .yes });
     const steam_library_tests = b.addRunArtifact(b.addTest(.{ .root_module = steam_library_module }));
     b.step("test-steam-library", "Verify Steam library scanning, shortcut generation and stale-entry pruning").dependOn(&steam_library_tests.step);
+    // AccountsService inventory guards and daemon unit state parsing, no
+    // session needed.
+    const accounts_module = createModule(b, .{ .root_source_file = b.path("src/accounts_tests.zig"), .target = target, .optimize = optimize, .link_libc = true });
+    for ([_][]const u8{ "gio2", "glib2", "gobject2" }) |name| accounts_module.addImport(name, bindings.module(name));
+    accounts_module.linkSystemLibrary("gio-2.0", .{ .use_pkg_config = .yes });
+    const accounts_options = b.addOptions();
+    accounts_options.addOption(bool, "test_hooks", false);
+    accounts_module.addOptions("build_options", accounts_options);
+    const accounts_tests = b.addRunArtifact(b.addTest(.{ .root_module = accounts_module }));
+    b.step("test-accounts", "Test local account guards and daemon unit state parsing").dependOn(&accounts_tests.step);
     const emoji_data_tool = b.addExecutable(.{ .name = "pearl-emoji-data", .root_module = b.createModule(.{ .root_source_file = b.path("src/emoji_data_tool.zig"), .target = b.graph.host, .optimize = .safe }) });
     const emoji_data_step = b.step("emoji-data", "Regenerate the emoji tables from the vendored Unicode/CLDR data");
     for ([_][]const u8{ "en", "de" }) |locale| {
@@ -509,6 +538,7 @@ pub fn build(b: *std.Build) void {
     test_step.dependOn(&filter_tests.step);
     test_step.dependOn(&catalog_watch.step);
     test_step.dependOn(&steam_library_tests.step);
+    test_step.dependOn(&accounts_tests.step);
     const i18n_tests = b.addSystemCommand(&.{ b.graph.zig_exe, "build", "--build-file", "translations/build.zig", "test", "check-templates" });
     i18n_tests.setCwd(b.path("."));
     i18n_tests.has_side_effects = true;
@@ -906,6 +936,19 @@ pub fn build(b: *std.Build) void {
         upstream.addPassthruArgs();
         b.step("test-fingerprint-upstream", "Test upstream pam_fprintd against a private fake reader service").dependOn(&upstream.step);
     }
+    const settings_users = b.addSystemCommand(&.{ "python3", "tests/integration/test_settings_users.py", "--settings" });
+    settings_users.addArtifactArg(settings_test_app);
+    settings_users.addArg("--passwd");
+    settings_users.addArtifactArg(test_passwd);
+    settings_users.addArg("--pearl");
+    settings_users.addArtifactArg(integration_app);
+    settings_users.addArg("--ctl");
+    settings_users.addArtifactArg(ctl);
+    settings_users.addArg("--pam-module");
+    settings_users.addArtifactArg(pam_fixture);
+    settings_users.addPassthruArgs();
+    b.step("test-settings-users", "Verify the Users page, accounts boundary and session password conversation in private fixtures").dependOn(&settings_users.step);
+
     const security = b.addSystemCommand(&.{ "python3", "tests/integration/test_security.py", "--pearl" });
     security.addArtifactArg(integration_app);
     security.addArg("--ctl");

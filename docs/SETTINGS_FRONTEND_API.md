@@ -15,6 +15,30 @@ generation fails without mutation; an identical operation ID returns its existin
 receipt. Unsupported activation fails without retaining an override. Current
 output support is deliberately unavailable; see [Night Light](NIGHT_LIGHT.md).
 
+## User accounts extension
+
+Optional handshake capability `user_password` advertises the session-owned
+own-password conversation. The Users page inventory and account mutations are
+**not** frontend-API operations: the standalone frontend talks to
+AccountsService (`org.freedesktop.Accounts`) on the system bus directly through
+`src/services/accounts.zig`, and the daemon's polkit policy plus the session's
+authentication agent authorize every mutation. When the daemon is absent the
+page degrades to a read-only `/etc/passwd` inventory and mutations are disabled.
+While `accounts-daemon.service` is installed but not running, the page offers an
+"Enable accounts service" button that runs `systemctl enable --now
+accounts-daemon.service` through pkexec (the polkit-authorized counterpart of
+`sudo systemctl enable --now accounts-daemon.service`); the offer is withdrawn
+once the daemon answers, and never shown for a running or missing unit.
+
+`users.password` accepts `{action: "start" | "cancel" | "status"}` and returns
+`{state: "idle"|"running"|"success"|"failed"|"cancelled", error_code}`. It is an
+immediate (fire-and-forget) operation, not a receipt-bearing live mutation. The
+shell runs PAM `chauthtok` in the unprivileged `pearl-passwd` subprocess and
+presents the conversation behind the input-activity privacy gate; password text
+never crosses the transport and never enters snapshots, probes or logs. The
+frontend only starts, cancels and polls the neutral result. Clients without the
+capability must disable the own-password row.
+
 ## Community themes
 
 The backend advertises `community_themes:true`. `theme.start` accepts

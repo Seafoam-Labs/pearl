@@ -1,0 +1,18 @@
+ts=2026-12-08T04:10:41Z pid=263746 info(settings): event=settings-launch activation_context=false
+ts=2026-12-08T04:10:41Z pid=263746 info(settings): event=settings-instance-ready session_hash=bec19d24b1d5060b
+ts=2026-12-08T04:10:41Z pid=263746 info(services): event=sched-profile-systemd result=polling
+ts=2026-12-08T04:10:41Z pid=263746 info(settings): event=settings-page page=overview
+ts=2026-12-08T04:10:41Z pid=263746 info(settings): event=settings-page page=users
+ts=2026-12-08T04:10:41Z pid=263746 info(settings): event=settings-window-created app_id=org.aqueous.Pearl.Settings
+ts=2026-12-08T04:10:41Z pid=263746 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to get properties: Process org.freedesktop.systemd1 exited with status 1"
+ts=2026-12-08T04:10:41Z pid=263746 warning(services): event=sched-profile-systemd step=unit result=failed
+ts=2026-12-08T04:10:41Z pid=263746 info(settings): event=settings-page page=users
+ts=2026-12-08T04:10:43Z pid=263746 info(settings): event=settings-page page=overview
+ts=2026-12-08T04:10:43Z pid=263746 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to get properties: Process org.freedesktop.systemd1 exited with status 1"
+ts=2026-12-08T04:10:43Z pid=263746 info(settings): event=settings-page page=users
+ts=2026-12-08T04:10:44Z pid=263746 info(settings): event=settings-page page=overview
+ts=2026-12-08T04:10:45Z pid=263746 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to get properties: Process org.freedesktop.systemd1 exited with status 1"
+ts=2026-12-08T04:10:45Z pid=263746 info(settings): event=settings-page page=users
+ts=2026-12-08T04:10:47Z pid=263746 warning(services): event=sched-profile-systemd step=unit result=failed
+ts=2026-12-08T04:10:49Z pid=263746 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to get properties: Process org.freedesktop.systemd1 exited with status 1"
+ts=2026-12-08T04:10:52Z pid=263746 warning(services): event=sched-profile-systemd step=unit result=failed

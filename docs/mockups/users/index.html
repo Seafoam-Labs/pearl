@@ -1,0 +1,586 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pearl Settings · Users design</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{color-scheme:dark;--bg:#141218;--window:#211f26;--side:#1c1a20;--card:#29262f;--hover:#35303e;--text:#e9e1ee;--muted:#bcb4c5;--line:#413b4a;--accent:#d0bcff;--selected:#483666;--green:#acdbb7;--danger:#ffb4ab;--danger-bg:#5c1a12;--wall:#302349}
+body.light{color-scheme:light;--bg:#f3edf7;--window:#fffbff;--side:#f3edf7;--card:#f0eaf4;--hover:#e5ddeb;--text:#211a29;--muted:#675d70;--line:#ddd2e5;--accent:#674a91;--selected:#e8dcfa;--green:#356943;--danger:#ba1a1a;--danger-bg:#ffdad6;--wall:#c9b6de}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 "Inter","Noto Sans",sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:transparent;border:0;border-radius:10px;padding:10px 14px}
+button:hover{background:var(--hover)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+a{color:var(--accent)}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.review{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 28px;flex-wrap:wrap}
+.review h1{font-size:19px;margin:0}
+.review .sub{margin:2px 0 0;color:var(--muted);font-size:12px}
+.review-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.review-tools a{font-size:12px}
+.review-tools button,.review-tools select{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:8px 12px;font-size:12px}
+.review-tools label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.stage{display:flex;justify-content:center;padding:6px 16px 18px}
+.window{width:1040px;max-width:100%;height:760px;display:flex;flex-direction:column;background:var(--window);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 18px 50px rgb(0 0 0 / .35)}
+.titlebar{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--side)}
+.titlebar .title{font-size:13px;font-weight:600}
+.win-controls{display:flex;gap:8px}
+.win-controls span{width:12px;height:12px;border-radius:50%;background:var(--line)}
+.layout{display:flex;flex:1;min-height:0}
+.sidebar{width:220px;flex:none;background:var(--side);border-right:1px solid var(--line);overflow-y:auto;padding:12px 10px}
+.group-title{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:14px 10px 4px}
+.group-title:first-child{margin-top:0}
+.nav-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 10px;border-radius:10px;font-size:13px;min-height:38px}
+.nav-item[aria-current="page"]{background:var(--selected);color:var(--accent);font-weight:600}
+.nav-item .new{margin-left:auto;font-size:9px;letter-spacing:.06em;text-transform:uppercase;background:var(--accent);color:var(--window);border-radius:6px;padding:1px 5px;font-weight:700}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.page-header{display:flex;align-items:flex-start;gap:12px;padding:16px 28px 10px}
+.page-header h2{margin:0;font-size:22px}
+.page-header p{margin:2px 0 0;color:var(--muted);font-size:13px}
+.sections-btn{display:none;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:12px;align-items:center;gap:6px}
+.content{flex:1;overflow-y:auto;padding:0 28px 16px;display:flex;flex-direction:column;gap:10px}
+.footer{border-top:1px solid var(--line);padding:12px 28px;color:var(--muted);font-size:12px;display:flex;gap:16px;flex-wrap:wrap}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.card-title{font-size:13px;font-weight:700;margin:0 0 4px}
+.card-sub{font-size:12px;color:var(--muted);margin:0 0 10px}
+.me{display:flex;align-items:center;gap:16px}
+.avatar{width:56px;height:56px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;color:#fff;background:var(--wall);overflow:hidden}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.avatar.sm{width:40px;height:40px;font-size:14px}
+.avatar.xs{width:28px;height:28px;font-size:11px}
+.me h3{margin:0;font-size:17px}
+.me .uname{color:var(--muted);font-size:13px}
+.chips{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.chip{font-size:11px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;color:var(--muted)}
+.chip.on{border-color:var(--green);color:var(--green)}
+.chip.admin{border-color:var(--accent);color:var(--accent)}
+.row{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.row:first-of-type{border-top:0}
+.row .label{flex:1;min-width:160px}
+.row .label b{display:block;font-size:13px;font-weight:600}
+.row .label span{font-size:12px;color:var(--muted)}
+.row .control{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+input[type="text"],input[type="password"],select{background:var(--window);border:1px solid var(--line);border-radius:10px;padding:9px 12px;min-height:40px}
+input[type="text"],input[type="password"]{width:220px}
+.btn{border:1px solid var(--line);border-radius:10px;padding:9px 14px;min-height:40px;font-size:13px;display:inline-flex;align-items:center;gap:8px}
+.btn.primary{background:var(--accent);color:var(--window);border-color:transparent;font-weight:600}
+body.light .btn.primary{color:#fff}
+.btn.danger{color:var(--danger);border-color:var(--danger)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:disabled:hover{background:transparent}
+.user-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:8px;border-radius:12px;min-height:48px}
+.user-row .meta{flex:1;min-width:0}
+.user-row .meta b{display:block;font-size:13px}
+.user-row .meta span{font-size:12px;color:var(--muted)}
+.lock-note{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--muted);padding:10px 0 0}
+.status-card{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.status-card .ic{width:28px;height:28px;color:var(--muted)}
+.field-error{color:var(--danger);font-size:12px;margin:4px 0 0}
+.dialog-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:12px 0}
+.swatch{width:48px;height:48px;border-radius:50%;border:2px solid transparent;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;padding:0}
+.swatch[aria-pressed="true"]{border-color:var(--accent)}
+.overlay{position:fixed;inset:0;background:rgb(0 0 0 / .5);display:flex;align-items:center;justify-content:center;padding:20px;z-index:30}
+.dialog{background:var(--window);border:1px solid var(--line);border-radius:16px;width:480px;max-width:100%;max-height:90vh;overflow-y:auto;padding:22px;box-shadow:0 24px 60px rgb(0 0 0 / .5)}
+.dialog h3{margin:0 0 4px;font-size:17px;display:flex;align-items:center;gap:10px}
+.dialog .sub{color:var(--muted);font-size:12px;margin:0 0 14px}
+.dialog .field{margin:12px 0}
+.dialog .field label{display:block;font-size:12px;font-weight:600;margin-bottom:4px}
+.dialog .field input[type="text"],.dialog .field input[type="password"],.dialog .field select{width:100%}
+.dialog .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.radio-row{display:flex;align-items:center;gap:8px;font-size:13px;padding:4px 0}
+.dialog .user-head{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.popover{position:fixed;top:0;left:0;right:0;bottom:0;z-index:20;display:flex;align-items:flex-start;justify-content:center;background:rgb(0 0 0 / .35);padding:70px 16px 16px}
+.popover nav{background:var(--window);border:1px solid var(--line);border-radius:14px;padding:12px;width:320px;max-width:100%;max-height:70vh;overflow-y:auto}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:10px 18px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .18s;z-index:40;max-width:90vw}
+.toast.show{opacity:1}
+.prototype-note{max-width:1040px;margin:0 auto;padding:0 20px 26px;color:var(--muted);font-size:12px}
+.placeholder{color:var(--muted)}
+@media(max-width:900px){.window{height:720px}.page-header{padding:18px 20px 12px}.content{padding:0 20px 16px}.footer{padding:12px 20px}.sidebar{width:195px}}
+@media(max-width:760px){
+ .sidebar{display:none}
+ .sections-btn{display:inline-flex}
+ .window{height:auto;min-height:680px}
+ .review{padding:14px 16px}
+ .row{flex-direction:column;align-items:flex-start}
+ .row .control{width:100%}
+ input[type="text"],input[type="password"]{width:100%}
+ .dialog{width:100%}
+ .dialog-grid{grid-template-columns:repeat(4,1fr)}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+<symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19" r="1"/></symbol>
+<symbol id="i-bluetooth" viewBox="0 0 24 24"><path d="M7 7l10 10-5 4V3l5 4L7 17"/></symbol>
+<symbol id="i-speaker" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></symbol>
+<symbol id="i-battery" viewBox="0 0 24 24"><rect x="2" y="8" width="17" height="8" rx="2"/><path d="M22 11v2M5 11v2M8 11v2"/></symbol>
+<symbol id="i-display" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/></symbol>
+<symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M6 14h12"/></symbol>
+<symbol id="i-command" viewBox="0 0 24 24"><path d="M9 9V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V9z"/></symbol>
+<symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2s0-2 1.5-2h2a4 4 0 0 0 4-4c0-5-4-10-9-10z"/><circle cx="7.5" cy="11" r="1"/><circle cx="11" cy="7.5" r="1"/><circle cx="15.5" cy="9" r="1"/></symbol>
+<symbol id="i-window" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 9v11"/></symbol>
+<symbol id="i-layout" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18M12 12h9"/></symbol>
+<symbol id="i-filter" viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4-2v-4L3 5z"/></symbol>
+<symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"/><path d="M18.5 15.5l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7.7-2z"/></symbol>
+<symbol id="i-dock" viewBox="0 0 24 24"><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 17h.01M12 17h.01M17 17h.01M6 10V4M12 10V4M18 10V4"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 9a6 6 0 1 1 12 0c0 5 2 6 2 6H4s2-1 2-6M10 19a2 2 0 0 0 4 0"/></symbol>
+<symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4 14a8 8 0 1 1 16 0"/><path d="M12 14l4-4"/><path d="M2 14h2M20 14h2M12 6V4"/></symbol>
+<symbol id="i-apps" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l12 8-12 8V4z"/></symbol>
+<symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></symbol>
+<symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h13M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+<symbol id="i-puzzle" viewBox="0 0 24 24"><path d="M4 8h4V6a2 2 0 1 1 4 0v2h4v4h2a2 2 0 1 1 0 4h-2v4H4v-4H2a2 2 0 1 1 0-4h2V8z"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+<symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 1 1 8 0v4"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M3 17l5-4 4 3 4-4 5 5"/></symbol>
+<symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="14" r="4"/><path d="M11 11l8-8M16 4l3 3M13 7l3 3"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/></symbol>
+</defs></svg>
+
+<header class="review">
+  <div>
+    <h1>Pearl Settings · Users design</h1>
+    <p class="sub">Proposal · December 2026 · System group, route <code>users</code></p>
+  </div>
+  <div class="review-tools">
+    <a href="../../USER_ACCOUNTS_IMPLEMENTATION_PLAN.md">Implementation plan</a>
+    <button id="theme-toggle" type="button">Light preview</button>
+    <label>Role
+      <select id="role">
+        <option value="admin">Administrator</option>
+        <option value="standard">Standard</option>
+      </select>
+    </label>
+    <label>State
+      <select id="mode">
+        <option value="normal">Normal</option>
+        <option value="unavailable">Service unavailable</option>
+        <option value="offline">Pearl offline</option>
+      </select>
+    </label>
+  </div>
+</header>
+
+<div class="stage">
+  <section class="window" aria-label="Pearl Settings window preview">
+    <div class="titlebar">
+      <span class="title">Pearl Settings</span>
+      <span class="win-controls" aria-hidden="true"><span></span><span></span><span></span></span>
+    </div>
+    <div class="layout">
+      <div class="sidebar"><nav id="nav" aria-label="Settings sections"></nav></div>
+      <div class="main">
+        <header class="page-header">
+          <button id="sections" class="sections-btn" type="button" aria-haspopup="true"><svg class="ic"><use href="#i-list"/></svg>Sections</button>
+          <div>
+            <h2 id="page-title">Users</h2>
+            <p id="page-sub">Manage accounts and your profile.</p>
+          </div>
+        </header>
+        <div class="content" id="content"></div>
+        <footer class="footer"><span id="footer-text"></span></footer>
+      </div>
+    </div>
+  </section>
+</div>
+
+<p class="prototype-note">
+  Design prototype only. All people, avatars and passwords are fictional; no
+  accounts service, PAM or polkit is contacted. In production, administrator
+  authorization is presented by the Pearl session's polkit agent, own-password
+  changes run through the session's PAM conversation, and account data comes
+  from AccountsService with a read-only passwd fallback. See the
+  <a href="../../USER_ACCOUNTS_IMPLEMENTATION_PLAN.md">implementation plan</a>.
+</p>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="dialog" id="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title"></div>
+</div>
+<div class="popover" id="popover" hidden><nav id="popnav" aria-label="Settings sections"></nav></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const icon = (name, cls) => `<svg class="ic${cls ? " " + cls : ""}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+const groups = [
+  ["General", [["overview", "grid", "Overview"]]],
+  ["Connections", [["network", "wifi", "Network"], ["bluetooth", "bluetooth", "Bluetooth"]]],
+  ["Devices", [["sound", "speaker", "Sound"], ["power", "battery", "Power & session"], ["displays", "display", "Displays"], ["input", "keyboard", "Keyboard & mouse"], ["keybinds", "command", "Shortcuts"]]],
+  ["Desktop", [["appearance", "palette", "Appearance"], ["aqueous-appearance", "window", "Window appearance"], ["layouts", "layout", "Layouts"], ["rules", "filter", "Window rules"], ["assistant", "sparkle", "Assistant"], ["bar", "dock", "Bar & dock"], ["notifications", "bell", "Notifications"]]],
+  ["System", [["system", "gauge", "System"], ["defaults", "apps", "Default applications"], ["startup", "play", "Startup applications"], ["users", "person", "Users"], ["advanced", "sliders", "Advanced"], ["plugins", "puzzle", "Plugins"], ["about", "info", "About"]]],
+];
+
+const state = {
+  theme: "dark",
+  role: "admin",
+  mode: "normal",
+  route: "users",
+  dialog: null,
+  pendingAction: null,
+  lastFocus: null,
+  avatarPick: null,
+  users: [
+    { id: "zoey", name: "Zoey Rivera", type: "admin", logged: true, self: true, color: "#6d4fc4", disabled: false, icon: null },
+    { id: "mika", name: "Mika Tanaka", type: "standard", logged: false, self: false, color: "#3f7d5c", disabled: false, icon: null },
+    { id: "sam", name: "Sam Okafor", type: "admin", logged: true, self: false, color: "#8a5a3c", disabled: false, icon: null },
+  ],
+};
+const self = () => state.users.find((u) => u.self);
+const others = () => state.users.filter((u) => !u.self);
+const adminCount = () => state.users.filter((u) => u.type === "admin" && !u.disabled).length;
+const initials = (name) => name.split(/\s+/).map((w) => w[0] || "").join("").slice(0, 2).toUpperCase();
+
+function avatarHtml(u, cls) {
+  const inner = u.icon
+    ? `<img src="${u.icon}" alt="">`
+    : esc(initials(u.name));
+  const bg = u.icon ? "background:var(--wall)" : `background:${u.color}`;
+  return `<span class="avatar${cls ? " " + cls : ""}" style="${bg}" aria-hidden="true">${inner}</span>`;
+}
+
+let toastTimer = null;
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+function renderNav(el) {
+  el.innerHTML = groups.map(([title, items]) =>
+    `<div class="group-title">${esc(title)}</div>` + items.map(([key, sym, label]) =>
+      `<button type="button" class="nav-item" data-route="${key}"${state.route === key ? ' aria-current="page"' : ""}>${icon(sym)}<span>${esc(label)}</span>${key === "users" ? '<span class="new">New</span>' : ""}</button>`
+    ).join("")
+  ).join("");
+  el.querySelectorAll(".nav-item").forEach((b) => b.addEventListener("click", () => {
+    state.route = b.dataset.route;
+    if (location.hash !== "#" + state.route) history.replaceState(null, "", "#" + state.route);
+    closePopover();
+    render();
+  }));
+  const current = el.querySelector('[aria-current="page"]');
+  if (current) current.scrollIntoView({ block: "nearest" });
+}
+
+function chips(u) {
+  let out = `<span class="chip${u.type === "admin" ? " admin" : ""}">${u.type === "admin" ? "Administrator" : "Standard"}</span>`;
+  if (u.logged) out += `<span class="chip on">Logged in</span>`;
+  if (u.disabled) out += `<span class="chip">Disabled</span>`;
+  return out;
+}
+
+function adminButton(html, fn, opts) {
+  // Admin actions request authorization on demand; the session polkit agent
+  // owns the real conversation. The mockup illustrates it with a dialog.
+  const locked = state.role !== "admin";
+  const dis = opts && opts.disabled;
+  return `<button type="button" class="btn${opts && opts.cls ? " " + opts.cls : ""}" data-admin="1"${dis ? " disabled" : ""}>${locked ? icon("lock") : ""}${html}</button>`;
+}
+
+function renderUsers() {
+  const me = self();
+  if (state.mode === "unavailable") {
+    return `<div class="card status-card">${icon("info")}
+      <h3 class="card-title">Account service unavailable</h3>
+      <p class="card-sub">Neither AccountsService nor a readable account database was found. Accounts cannot be listed or managed right now.</p>
+      <button type="button" class="btn" id="retry">${icon("refresh")}Retry</button></div>`;
+  }
+  const offline = state.mode === "offline";
+  let html = `<div class="card"><div class="me">${avatarHtml(me)}
+    <div><h3>${esc(me.name)}</h3><div class="uname">@${esc(me.id)}</div><div class="chips">${chips(me)}</div></div>
+  </div></div>`;
+
+  html += `<div class="card"><h3 class="card-title">Your account</h3>
+    <div class="row"><div class="label"><b>Full name</b><span>Shown on the lock screen and in the greeter.</span></div>
+      <div class="control"><input type="text" id="name-entry" value="${esc(me.name)}" aria-label="Full name"><button type="button" class="btn" id="name-save">Save</button></div></div>
+    <div class="row"><div class="label"><b>Profile picture</b><span>Used by the greeter, lock screen and system dialogs.</span></div>
+      <div class="control">${avatarHtml(me, "sm")}<button type="button" class="btn" id="avatar-change">${icon("image")}Change…</button></div></div>
+    <div class="row"><div class="label"><b>Password</b><span>${offline ? "Connect to a Pearl session to change your password." : "Changed through your session's private PAM conversation."}</span></div>
+      <div class="control"><button type="button" class="btn" id="password-change"${offline ? " disabled" : ""}>${icon("key")}Change…</button></div></div>
+  </div>`;
+
+  html += `<div class="card"><h3 class="card-title">Other users</h3><p class="card-sub">Accounts on this computer. Managing them requires administrator authorization.</p>`;
+  for (const u of others()) {
+    html += `<button type="button" class="user-row" data-user="${esc(u.id)}">${avatarHtml(u, "sm")}
+      <span class="meta"><b>${esc(u.name)}</b><span>@${esc(u.id)} · ${u.type === "admin" ? "Administrator" : "Standard"}${u.logged ? " · Logged in" : ""}${u.disabled ? " · Disabled" : ""}</span></span>
+      ${icon("chevron")}</button>`;
+  }
+  if (others().length === 0) html += `<p class="card-sub">No other accounts.</p>`;
+  html += `<div class="row" style="border-top:1px solid var(--line)"><div class="label"><b>Add an account</b><span>Create a new local user.</span></div>
+    <div class="control">${adminButton(icon("plus") + "Add user…", "add")}</div></div>`;
+  if (state.role !== "admin") html += `<div class="lock-note">${icon("lock")}<span>Administrator authorization is requested when you manage other users. Your own profile stays editable.</span></div>`;
+  html += `</div>`;
+  return html;
+}
+
+function render() {
+  renderNav($("nav"));
+  renderNav($("popnav"));
+  const title = $("page-title"), sub = $("page-sub"), content = $("content"), footer = $("footer-text");
+  if (state.route !== "users") {
+    const label = groups.flatMap(([, items]) => items).find(([k]) => k === state.route);
+    title.textContent = label ? label[2] : "Overview";
+    sub.textContent = "Not part of this mockup.";
+    content.innerHTML = `<div class="card"><p class="placeholder">This page is illustrative in the Users mockup. Only the Users page is designed here; see the standalone Settings plan for the full application.</p></div>`;
+    footer.textContent = "Preview only.";
+    return;
+  }
+  title.textContent = "Users";
+  sub.textContent = "Manage accounts and your profile.";
+  content.innerHTML = renderUsers();
+  footer.textContent = state.mode === "offline"
+    ? "Changes on this page take effect immediately. Account management is system-wide; Pearl is offline, so session-owned actions are unavailable."
+    : "Changes on this page take effect immediately. Account management is system-wide and not part of Pearl preferences.";
+  wireUsers();
+}
+
+function wireUsers() {
+  const c = $("content");
+  const retry = $("retry");
+  if (retry) retry.addEventListener("click", () => toast("Still unavailable (preview)."));
+  const nameSave = $("name-save");
+  if (nameSave) nameSave.addEventListener("click", () => {
+    const v = $("name-entry").value.trim();
+    if (!v || v.length > 256) { toast("Enter a full name (1–256 characters)."); return; }
+    self().name = v; toast("Full name updated (preview)."); render();
+  });
+  const avatarChange = $("avatar-change");
+  if (avatarChange) avatarChange.addEventListener("click", () => openDialog("avatar"));
+  const pw = $("password-change");
+  if (pw) pw.addEventListener("click", () => openDialog("password"));
+  c.querySelectorAll(".user-row").forEach((b) => b.addEventListener("click", () => openDialog("user", b.dataset.user)));
+  c.querySelectorAll("[data-admin]").forEach((b) => b.addEventListener("click", () => {
+    if (state.role === "admin") { openDialog("add"); return; }
+    state.pendingAction = () => openDialog("add");
+    openDialog("auth");
+  }));
+}
+
+function dialogShell(title, sub, body, actions) {
+  return `<h3 id="dialog-title">${title}</h3><p class="sub">${sub}</p>${body}<div class="actions">${actions}</div>`;
+}
+
+function openDialog(kind, data) {
+  state.dialog = { kind, data };
+  const d = $("dialog");
+  const me = self();
+  if (kind === "avatar") {
+    state.avatarPick = me.icon ? null : me.color;
+    const colors = ["#6d4fc4", "#3f7d5c", "#8a5a3c", "#3c6e8a", "#8a3c5e", "#5c5c8a"];
+    d.innerHTML = dialogShell("Profile picture", "Choose a color, or pick an image. Images are re-encoded and size-limited before they reach the accounts service.",
+      `<div class="dialog-grid">${colors.map((col) =>
+        `<button type="button" class="swatch" data-color="${col}" style="background:${col}" aria-pressed="${state.avatarPick === col}" aria-label="Color ${col}">${esc(initials(me.name))}</button>`).join("")}</div>
+       <div class="field"><label for="avatar-file">Image file</label><input type="file" id="avatar-file" accept="image/*"></div>
+       <div id="avatar-preview" style="display:flex;align-items:center;gap:10px">${avatarHtml(me, "sm")}<span class="sub" style="margin:0">Current picture</span></div>`,
+      `<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn primary" id="avatar-save">Save</button>`);
+    d.querySelectorAll(".swatch").forEach((b) => b.addEventListener("click", () => {
+      state.avatarPick = b.dataset.color;
+      d.querySelectorAll(".swatch").forEach((s) => s.setAttribute("aria-pressed", String(s === b)));
+    }));
+    $("avatar-file").addEventListener("change", (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      const url = URL.createObjectURL(f);
+      state.avatarPick = url;
+      $("avatar-preview").innerHTML = `<span class="avatar sm"><img src="${url}" alt=""></span><span class="sub" style="margin:0">${esc(f.name)} (preview only)</span>`;
+    });
+    $("avatar-save").addEventListener("click", () => {
+      if (state.avatarPick) {
+        if (state.avatarPick.startsWith("blob:")) me.icon = state.avatarPick;
+        else { me.icon = null; me.color = state.avatarPick; }
+      }
+      toast("Profile picture updated (preview).");
+      closeDialog(); render();
+    });
+  } else if (kind === "password") {
+    d.innerHTML = dialogShell("Change your password", "In production the Pearl session runs this PAM conversation behind its input privacy gate; Settings never sees the password text.",
+      `<div class="field"><label for="pw-current">Current password</label><input type="password" id="pw-current" autocomplete="off"></div>
+       <div class="field"><label for="pw-new">New password</label><input type="password" id="pw-new" autocomplete="new-password"></div>
+       <div class="field"><label for="pw-confirm">Confirm new password</label><input type="password" id="pw-confirm" autocomplete="new-password"></div>
+       <p class="field-error" id="pw-error" hidden></p>`,
+      `<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn primary" id="pw-save">Change password</button>`);
+    $("pw-save").addEventListener("click", () => {
+      const cur = $("pw-current").value, a = $("pw-new").value, b = $("pw-confirm").value;
+      const err = $("pw-error");
+      const fail = (m) => { err.textContent = m; err.hidden = false; };
+      if (!cur) return fail("Enter your current password.");
+      if (a.length < 8) return fail("Use at least 8 characters.");
+      if (a !== b) return fail("The new passwords do not match.");
+      toast("Password changed (preview)."); closeDialog();
+    });
+  } else if (kind === "user") {
+    const u = state.users.find((x) => x.id === data);
+    if (!u) return;
+    d.innerHTML = dialogShell(esc(u.name), `@${esc(u.id)} · ${u.type === "admin" ? "Administrator" : "Standard"}${u.logged ? " · Logged in" : ""}`,
+      `<div class="user-head">${avatarHtml(u, "sm")}<div class="chips">${chips(u)}</div></div>
+       <div class="field"><label for="u-type">Account type</label><select id="u-type"><option value="standard"${u.type === "standard" ? " selected" : ""}>Standard</option><option value="admin"${u.type === "admin" ? " selected" : ""}>Administrator</option></select></div>
+       <div class="row"><div class="label"><b>Password</b><span>Administrator reset; the user can change it later.</span></div><div class="control"><button type="button" class="btn" id="u-reset">${icon("key")}Reset…</button></div></div>
+       <div class="row"><div class="label"><b>Account disabled</b><span>Prevents login without deleting the account.</span></div><div class="control"><input type="checkbox" id="u-disabled"${u.disabled ? " checked" : ""} aria-label="Account disabled"></div></div>
+       <div class="row"><div class="label"><b>Remove account</b><span>Choose whether to keep the user's files.</span></div><div class="control"><button type="button" class="btn danger" id="u-remove">${icon("trash")}Remove user…</button></div></div>`,
+      `<button type="button" class="btn" data-close>Close</button>`);
+    $("u-type").addEventListener("change", (e) => {
+      const v = e.target.value;
+      if (u.type === "admin" && v !== "admin" && adminCount() <= 1) {
+        e.target.value = "admin"; toast("The last administrator cannot be demoted."); return;
+      }
+      u.type = v; toast("Account type updated (preview)."); render();
+    });
+    $("u-disabled").addEventListener("change", (e) => {
+      if (e.target.checked && u.type === "admin" && adminCount() <= 1) {
+        e.target.checked = false; toast("The last administrator cannot be disabled."); return;
+      }
+      u.disabled = e.target.checked; toast(u.disabled ? "Account disabled (preview)." : "Account enabled (preview)."); render();
+    });
+    $("u-reset").addEventListener("click", () => {
+      if (state.role !== "admin") { state.pendingAction = () => openDialog("reset", u.id); openDialog("auth"); return; }
+      openDialog("reset", u.id);
+    });
+    $("u-remove").addEventListener("click", () => {
+      if (state.role !== "admin") { state.pendingAction = () => openDialog("remove", u.id); openDialog("auth"); return; }
+      openDialog("remove", u.id);
+    });
+  } else if (kind === "reset") {
+    const u = state.users.find((x) => x.id === data);
+    d.innerHTML = dialogShell(`Reset password for ${esc(u.name)}`, "Administrator authorization applies to this operation. The password is sent to the accounts service, which hashes it; it is never logged.",
+      `<div class="field"><label for="r-new">New password</label><input type="password" id="r-new" autocomplete="new-password"></div>
+       <div class="field"><label for="r-confirm">Confirm password</label><input type="password" id="r-confirm" autocomplete="new-password"></div>
+       <p class="field-error" id="r-error" hidden></p>`,
+      `<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn primary" id="r-save">Reset password</button>`);
+    $("r-save").addEventListener("click", () => {
+      const a = $("r-new").value, b = $("r-confirm").value, err = $("r-error");
+      if (a.length < 8) { err.textContent = "Use at least 8 characters."; err.hidden = false; return; }
+      if (a !== b) { err.textContent = "The passwords do not match."; err.hidden = false; return; }
+      toast(`Password reset for ${u.name} (preview).`); closeDialog();
+    });
+  } else if (kind === "add") {
+    d.innerHTML = dialogShell("Add user", "Create a local account. The username must be unique and start with a lowercase letter or underscore.",
+      `<div class="field"><label for="a-name">Full name</label><input type="text" id="a-name" autocomplete="off"></div>
+       <div class="field"><label for="a-username">Username</label><input type="text" id="a-username" autocomplete="off" spellcheck="false"></div>
+       <div class="field"><label for="a-type">Account type</label><select id="a-type"><option value="standard">Standard</option><option value="admin">Administrator</option></select></div>
+       <div class="field"><label>Password</label>
+         <div class="radio-row"><input type="radio" name="a-pwmode" id="a-now" value="now" checked><label for="a-now" style="margin:0;font-weight:400">Set password now</label></div>
+         <div class="radio-row"><input type="radio" name="a-pwmode" id="a-later" value="later"><label for="a-later" style="margin:0;font-weight:400">Choose password at next login</label></div>
+       </div>
+       <div id="a-pw-fields">
+         <div class="field"><label for="a-pw">Password</label><input type="password" id="a-pw" autocomplete="new-password"></div>
+         <div class="field"><label for="a-pw2">Confirm password</label><input type="password" id="a-pw2" autocomplete="new-password"></div>
+       </div>
+       <p class="field-error" id="a-error" hidden></p>`,
+      `<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn primary" id="a-create">Create account</button>`);
+    let touched = false;
+    $("a-username").addEventListener("input", () => { touched = true; });
+    $("a-name").addEventListener("input", () => {
+      if (touched) return;
+      $("a-username").value = $("a-name").value.toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 32);
+    });
+    document.querySelectorAll('input[name="a-pwmode"]').forEach((r) => r.addEventListener("change", () => {
+      $("a-pw-fields").style.display = $("a-now").checked ? "" : "none";
+    }));
+    $("a-create").addEventListener("click", () => {
+      const name = $("a-name").value.trim(), un = $("a-username").value.trim(), err = $("a-error");
+      const fail = (m) => { err.textContent = m; err.hidden = false; };
+      if (!name) return fail("Enter a full name.");
+      if (!/^[a-z_][a-z0-9_-]{0,31}$/.test(un)) return fail("Usernames start with a lowercase letter or underscore and use lowercase letters, digits, hyphens and underscores.");
+      if (state.users.some((u) => u.id === un)) return fail("That username is already taken.");
+      if ($("a-now").checked) {
+        const a = $("a-pw").value, b = $("a-pw2").value;
+        if (a.length < 8) return fail("Use at least 8 characters.");
+        if (a !== b) return fail("The passwords do not match.");
+      }
+      state.users.push({ id: un, name, type: $("a-type").value, logged: false, self: false, color: "#3c6e8a", disabled: false, icon: null });
+      toast(`Account ${un} created (preview).`); closeDialog(); render();
+    });
+  } else if (kind === "remove") {
+    const u = state.users.find((x) => x.id === data);
+    d.innerHTML = dialogShell(`Remove ${esc(u.name)}?`, "This removes the account from this computer. This cannot be undone.",
+      `<div class="radio-row"><input type="radio" name="r-files" id="r-keep" checked><label for="r-keep" style="margin:0;font-weight:400">Keep files (home directory remains)</label></div>
+       <div class="radio-row"><input type="radio" name="r-files" id="r-delete"><label for="r-delete" style="margin:0;font-weight:400">Delete files (home directory is removed)</label></div>
+       <p class="field-error" id="rm-error" hidden></p>`,
+      `<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn danger" id="rm-confirm">${icon("trash")}Remove user</button>`);
+    $("rm-confirm").addEventListener("click", () => {
+      const err = $("rm-error");
+      if (u.logged) { err.textContent = `${u.name} is logged in. Log out before removing this account.`; err.hidden = false; return; }
+      if (u.type === "admin" && adminCount() <= 1) { err.textContent = "The last administrator account cannot be removed."; err.hidden = false; return; }
+      state.users = state.users.filter((x) => x !== u);
+      toast(`${u.name} removed (preview).`); closeDialog(); render();
+    });
+  } else if (kind === "auth") {
+    d.innerHTML = dialogShell(`${icon("lock")}Authentication required`, "Illustrative only: in production the session's polkit agent presents this conversation, not Settings.",
+      `<p class="sub">An administrator account is needed to manage users.</p>
+       <div class="field"><label for="auth-pw">Administrator password</label><input type="password" id="auth-pw" autocomplete="off"></div>`,
+      `<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn primary" id="auth-ok">Authenticate</button>`);
+    $("auth-ok").addEventListener("click", () => {
+      state.role = "admin"; $("role").value = "admin";
+      const action = state.pendingAction; state.pendingAction = null;
+      closeDialog(); render();
+      toast("Administrator access granted (preview).");
+      if (action) action();
+    });
+  }
+  d.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", closeDialog));
+  state.lastFocus = document.activeElement;
+  $("overlay").hidden = false;
+  const first = d.querySelector("input:not([type=file]),select,button");
+  if (first) first.focus();
+}
+
+function closeDialog() {
+  $("overlay").hidden = true;
+  state.dialog = null;
+  state.pendingAction = null;
+  if (state.lastFocus && document.contains(state.lastFocus)) state.lastFocus.focus();
+}
+function closePopover() { $("popover").hidden = true; }
+
+$("overlay").addEventListener("click", (e) => { if (e.target === $("overlay")) closeDialog(); });
+$("popover").addEventListener("click", (e) => { if (e.target === $("popover")) closePopover(); });
+$("sections").addEventListener("click", () => { $("popover").hidden = !$("popover").hidden; });
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    if (!$("overlay").hidden) closeDialog();
+    else if (!$("popover").hidden) closePopover();
+  }
+});
+$("theme-toggle").addEventListener("click", () => {
+  state.theme = state.theme === "dark" ? "light" : "dark";
+  document.body.classList.toggle("light", state.theme === "light");
+  $("theme-toggle").textContent = state.theme === "dark" ? "Light preview" : "Dark preview";
+});
+$("role").addEventListener("change", (e) => { state.role = e.target.value; render(); });
+$("mode").addEventListener("change", (e) => { state.mode = e.target.value; render(); });
+window.addEventListener("hashchange", () => {
+  const r = location.hash.slice(1);
+  if (r && groups.some(([, items]) => items.some(([k]) => k === r))) { state.route = r; render(); }
+});
+
+const params = new URLSearchParams(location.search);
+if (params.get("theme") === "light") { state.theme = "light"; document.body.classList.add("light"); $("theme-toggle").textContent = "Dark preview"; }
+if (params.get("role") === "standard") { state.role = "standard"; $("role").value = "standard"; }
+if (["unavailable", "offline"].includes(params.get("state"))) { state.mode = params.get("state"); $("mode").value = state.mode; }
+const hashRoute = location.hash.slice(1);
+if (hashRoute && groups.some(([, items]) => items.some(([k]) => k === hashRoute))) state.route = hashRoute;
+render();
+const dlg = params.get("dialog");
+if (dlg) {
+  if (dlg === "user" || dlg === "remove" || dlg === "reset") openDialog(dlg, params.get("user") || "mika");
+  else if (["add", "avatar", "password", "auth"].includes(dlg)) openDialog(dlg);
+}
+</script>
+</body>
+</html>

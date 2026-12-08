@@ -1,0 +1,46 @@
+dbus-daemon[263489]: [session uid=1000 pid=263489 pidfd=4] Activating service name='org.freedesktop.systemd1' requested by ':1.1' (uid=1000 pid=263561 comm="/home/zoey/Projects/pearl/.zig-cache/o/c1aeae1f61f")
+dbus-daemon[263489]: [session uid=1000 pid=263489 pidfd=4] Activated service 'org.freedesktop.systemd1' failed: Process org.freedesktop.systemd1 exited with status 1
+dbus-daemon[263489]: [session uid=1000 pid=263489 pidfd=4] Activating service name='org.freedesktop.systemd1' requested by ':1.2' (uid=1000 pid=263665 comm="/usr/bin/systemctl show scx.service --property=Loa")
+dbus-daemon[263489]: [session uid=1000 pid=263489 pidfd=4] Activated service 'org.freedesktop.systemd1' failed: Process org.freedesktop.systemd1 exited with status 1
+dbus-daemon[263489]: [session uid=1000 pid=263489 pidfd=4] Activating service name='org.freedesktop.systemd1' requested by ':1.3' (uid=1000 pid=263672 comm="/usr/bin/systemctl show scx.service --property=Loa")
+dbus-daemon[263489]: [session uid=1000 pid=263489 pidfd=4] Activated service 'org.freedesktop.systemd1' failed: Process org.freedesktop.systemd1 exited with status 1
+dbus-daemon[263489]: [session uid=1000 pid=263489 pidfd=4] Activating service name='org.freedesktop.systemd1' requested by ':1.5' (uid=1000 pid=263940 comm="/usr/bin/systemctl show accounts-daemon.service --")
+dbus-daemon[263489]: [session uid=1000 pid=263489 pidfd=4] Activated service 'org.freedesktop.systemd1' failed: Process org.freedesktop.systemd1 exited with status 1
+dbus-daemon[263489]: [session uid=1000 pid=263489 pidfd=4] Activating service name='org.freedesktop.systemd1' requested by ':1.6' (uid=1000 pid=263942 comm="/usr/bin/systemctl show scx.service --property=Loa")
+dbus-daemon[263489]: [session uid=1000 pid=263489 pidfd=4] Activated service 'org.freedesktop.systemd1' failed: Process org.freedesktop.systemd1 exited with status 1
+dbus-daemon[263489]: [session uid=1000 pid=263489 pidfd=4] Activating service name='org.freedesktop.systemd1' requested by ':1.7' (uid=1000 pid=263948 comm="/usr/bin/systemctl show scx.service --property=Loa")
+dbus-daemon[263489]: [session uid=1000 pid=263489 pidfd=4] Activated service 'org.freedesktop.systemd1' failed: Process org.freedesktop.systemd1 exited with status 1
+dbus-daemon[263489]: [session uid=1000 pid=263489 pidfd=4] Activating service name='org.freedesktop.systemd1' requested by ':1.4' (uid=1000 pid=263746 comm="/home/zoey/Projects/pearl/.zig-cache/o/37c56082879")
+dbus-daemon[263489]: [session uid=1000 pid=263489 pidfd=4] Activated service 'org.freedesktop.systemd1' failed: Process org.freedesktop.systemd1 exited with status 1
+dbus-daemon[263489]: [session uid=1000 pid=263489 pidfd=4] Activating service name='org.freedesktop.systemd1' requested by ':1.8' (uid=1000 pid=264289 comm="/usr/bin/systemctl show scx.service --property=Loa")
+dbus-daemon[263489]: [session uid=1000 pid=263489 pidfd=4] Activated service 'org.freedesktop.systemd1' failed: Process org.freedesktop.systemd1 exited with status 1
+dbus-daemon[263489]: [session uid=1000 pid=263489 pidfd=4] Activating service name='org.freedesktop.systemd1' requested by ':1.9' (uid=1000 pid=264293 comm="/usr/bin/systemctl show scx.service --property=Loa")
+dbus-daemon[263489]: [session uid=1000 pid=263489 pidfd=4] Activated service 'org.freedesktop.systemd1' failed: Process org.freedesktop.systemd1 exited with status 1
+dbus-daemon[263489]: [session uid=1000 pid=263489 pidfd=4] Activating service name='org.freedesktop.systemd1' requested by ':1.10' (uid=1000 pid=264636 comm="/usr/bin/systemctl show scx.service --property=Loa")
+dbus-daemon[263489]: [session uid=1000 pid=263489 pidfd=4] Activated service 'org.freedesktop.systemd1' failed: Process org.freedesktop.systemd1 exited with status 1
+dbus-daemon[263489]: [session uid=1000 pid=263489 pidfd=4] Activating service name='org.freedesktop.systemd1' requested by ':1.11' (uid=1000 pid=264640 comm="/usr/bin/systemctl show scx.service --property=Loa")
+dbus-daemon[263489]: [session uid=1000 pid=263489 pidfd=4] Activated service 'org.freedesktop.systemd1' failed: Process org.freedesktop.systemd1 exited with status 1
+dbus-daemon[263489]: [session uid=1000 pid=263489 pidfd=4] Activating service name='org.freedesktop.systemd1' requested by ':1.12' (uid=1000 pid=264841 comm="/usr/bin/systemctl show scx.service --property=Loa")
+dbus-daemon[263489]: [session uid=1000 pid=263489 pidfd=4] Activated service 'org.freedesktop.systemd1' failed: Process org.freedesktop.systemd1 exited with status 1
+dbus-daemon[263489]: [session uid=1000 pid=263489 pidfd=4] Activating service name='org.freedesktop.systemd1' requested by ':1.13' (uid=1000 pid=264845 comm="/usr/bin/systemctl show scx.service --property=Loa")
+dbus-daemon[263489]: [session uid=1000 pid=263489 pidfd=4] Activated service 'org.freedesktop.systemd1' failed: Process org.freedesktop.systemd1 exited with status 1
+dbus-daemon[263489]: [session uid=1000 pid=263489 pidfd=4] Activating service name='org.freedesktop.systemd1' requested by ':1.14' (uid=1000 pid=264981 comm="/usr/bin/systemctl show scx.service --property=Loa")
+dbus-daemon[263489]: [session uid=1000 pid=263489 pidfd=4] Activated service 'org.freedesktop.systemd1' failed: Process org.freedesktop.systemd1 exited with status 1
+dbus-daemon[263489]: [session uid=1000 pid=263489 pidfd=4] Activating service name='org.freedesktop.systemd1' requested by ':1.15' (uid=1000 pid=264985 comm="/usr/bin/systemctl show scx.service --property=Loa")
+dbus-daemon[263489]: [session uid=1000 pid=263489 pidfd=4] Activated service 'org.freedesktop.systemd1' failed: Process org.freedesktop.systemd1 exited with status 1
+dbus-daemon[263489]: [session uid=1000 pid=263489 pidfd=4] Activating service name='org.freedesktop.systemd1' requested by ':1.1' (uid=1000 pid=263561 comm="/home/zoey/Projects/pearl/.zig-cache/o/c1aeae1f61f")
+dbus-daemon[263489]: [session uid=1000 pid=263489 pidfd=4] Activated service 'org.freedesktop.systemd1' failed: Process org.freedesktop.systemd1 exited with status 1
+dbus-daemon[263489]: [session uid=1000 pid=263489 pidfd=4] Activating service name='org.freedesktop.systemd1' requested by ':1.4' (uid=1000 pid=263746 comm="/home/zoey/Projects/pearl/.zig-cache/o/37c56082879")
+dbus-daemon[263489]: [session uid=1000 pid=263489 pidfd=4] Activated service 'org.freedesktop.systemd1' failed: Process org.freedesktop.systemd1 exited with status 1
+dbus-daemon[263489]: [session uid=1000 pid=263489 pidfd=4] Activating service name='org.freedesktop.systemd1' requested by ':1.16' (uid=1000 pid=265712 comm="/usr/bin/systemctl show scx.service --property=Loa")
+dbus-daemon[263489]: [session uid=1000 pid=263489 pidfd=4] Activated service 'org.freedesktop.systemd1' failed: Process org.freedesktop.systemd1 exited with status 1
+dbus-daemon[263489]: [session uid=1000 pid=263489 pidfd=4] Activating service name='org.freedesktop.systemd1' requested by ':1.17' (uid=1000 pid=265716 comm="/usr/bin/systemctl show scx.service --property=Loa")
+dbus-daemon[263489]: [session uid=1000 pid=263489 pidfd=4] Activated service 'org.freedesktop.systemd1' failed: Process org.freedesktop.systemd1 exited with status 1
+dbus-daemon[263489]: [session uid=1000 pid=263489 pidfd=4] Activating service name='org.freedesktop.systemd1' requested by ':1.18' (uid=1000 pid=266243 comm="/usr/bin/systemctl show scx.service --property=Loa")
+dbus-daemon[263489]: [session uid=1000 pid=263489 pidfd=4] Activated service 'org.freedesktop.systemd1' failed: Process org.freedesktop.systemd1 exited with status 1
+dbus-daemon[263489]: [session uid=1000 pid=263489 pidfd=4] Activating service name='org.freedesktop.systemd1' requested by ':1.19' (uid=1000 pid=266247 comm="/usr/bin/systemctl show scx.service --property=Loa")
+dbus-daemon[263489]: [session uid=1000 pid=263489 pidfd=4] Activated service 'org.freedesktop.systemd1' failed: Process org.freedesktop.systemd1 exited with status 1
+dbus-daemon[263489]: [session uid=1000 pid=263489 pidfd=4] Activating service name='org.freedesktop.systemd1' requested by ':1.1' (uid=1000 pid=263561 comm="/home/zoey/Projects/pearl/.zig-cache/o/c1aeae1f61f")
+dbus-daemon[263489]: [session uid=1000 pid=263489 pidfd=4] Activated service 'org.freedesktop.systemd1' failed: Process org.freedesktop.systemd1 exited with status 1
+dbus-daemon[263489]: [session uid=1000 pid=263489 pidfd=4] Activating service name='org.freedesktop.systemd1' requested by ':1.4' (uid=1000 pid=263746 comm="/home/zoey/Projects/pearl/.zig-cache/o/37c56082879")
+dbus-daemon[263489]: [session uid=1000 pid=263489 pidfd=4] Activated service 'org.freedesktop.systemd1' failed: Process org.freedesktop.systemd1 exited with status 1

@@ -1,0 +1,9 @@
+ts=2026-12-08T04:10:40Z pid=262967 info(settings): event=settings-launch activation_context=false
+ts=2026-12-08T04:10:40Z pid=262967 info(settings): event=settings-instance-ready session_hash=bec19d24b1d5060b
+ts=2026-12-08T04:10:40Z pid=262967 info(services): event=sched-profile-systemd result=polling
+ts=2026-12-08T04:10:40Z pid=262967 info(settings): event=settings-page page=overview
+ts=2026-12-08T04:10:40Z pid=262967 info(settings): event=settings-page page=users
+ts=2026-12-08T04:10:40Z pid=262967 info(settings): event=settings-window-created app_id=org.aqueous.Pearl.Settings
+ts=2026-12-08T04:10:40Z pid=262967 info(settings): event=settings-connection-unavailable error=Unavailable
+ts=2026-12-08T04:10:40Z pid=262967 warning(services): event=sched-profile-systemd step=unit result=failed
+ts=2026-12-08T04:10:40Z pid=262967 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to connect to system scope bus via local transport: No such file or directory"

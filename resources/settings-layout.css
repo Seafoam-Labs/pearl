@@ -78,6 +78,8 @@
 .settings-window .settings-overview-group > flowboxchild { padding: 0; }
 .settings-window .settings-overview-group button.settings-category { border-radius: 0; }
 .settings-window button.settings-swatch { min-width: 24px; min-height: 24px; padding: 0; }
+.settings-window .settings-chip { border: 1px solid alpha(currentColor, 0.25); border-radius: 999px; padding: 2px 10px; font-size: 0.85em; }
+.settings-window .settings-chip-accent { border-color: alpha(@accent_color, 0.7); color: @accent_color; }
 .settings-window button.lavender { background: #d0bcff; outline: 2px solid #d0bcff; outline-offset: 3px; }
 .settings-window button.blue { background: #abcaf0; }
 .settings-window button.green { background: #acd6bc; }
