@@ -172,8 +172,7 @@ pub const Window = struct {
         // A regular native window would sit below Pearl's overlay and lose
         // keyboard input to it, so the editor uses layer-shell like the
         // settings wallpaper chooser does.
-        window.as(gtk.Widget).addCssClass("pearl-root");
-        window.as(gtk.Widget).addCssClass("pearl-shell");
+        @import("libpearl").scope(window.as(gtk.Widget), &.{"pearl-shell"});
         window.setTitle(@import("i18n").dtr("pearl", "Crop wallpaper"));
         window.setTransientFor(self.parent);
         window.setModal(1);

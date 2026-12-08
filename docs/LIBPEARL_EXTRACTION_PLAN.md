@@ -61,24 +61,68 @@ so headless session suites run.
   Green: both repos' tests, full build, all subproject builds + phyto tests,
   `test-settings-appearance` (9 checks incl. theme refresh).
 
+- **Phase 6 (demo) — done.** `libpearl-demo` (`libpearl/src/demo.zig`) is a
+  standalone GTK4 application consuming **only** libpearl (widgets + scoped
+  stylesheet + icons + `init()`), with no Pearl shell or Aqueous dependency. It
+  builds, installs a desktop entry, and renders headless in a private Aqueous
+  session (compositor rect draws, no GTK errors) — proving standalone
+  consumability, the library's core goal.
+
+- **Phase 2 (Style manager API) — done.** `pearl.Style`
+  (`libpearl/src/style_manager.zig`) owns the component provider at the
+  documented priority (601) and the root scope contract (`apply`, `refresh`,
+  `setPalette`, `deinit`). The demo now uses it instead of ad-hoc provider
+  setup; validated headless. The 12+ shell surface migrations remain.
+
+- **Phase 2 (surface scoping) — done.** All 14 `pearl-root` sites migrated to
+  `libpearl.scope(widget, classes)` (shell, settings window/palette-editor/
+  themes-view, greeter/lock via the shell graph, agent, capture, chooser,
+  bar/dock/panels/manager, bar-autohide, window-menu, wallpaper-crop, plugin
+  overlay, palette-preview). The helper centralizes the root convention; the
+  component provider stays display-wide under the appearance authority
+  (`service.zig`), so live appearance is unchanged. The chooser module gained
+  the `libpearl` import via its host. Green: full build, pure tests,
+  `test-components`, `test-settings-appearance` (9 checks), subproject builds.
+
+- **Phases 4–5 (integrations module) — partial, done.** `libpearl-integrations`
+  module created (imports core; GIO/GLib + translate-c pinned headers for
+  libc/png/archive/curl). Moved: `qt`, `matugen_profiles`, `io`, `publication`,
+  `application_adapters`, `package`, `assets`, `archive_writer`, `snapshots`,
+  `material` (+24 profile data dirs), `generator` (signature narrowed to
+  `selection.Theme`; 5 callers updated), and the gated cluster `install`,
+  `catalog`, `palette_file`, `github`, `repository`, `resolve`, `publishing`.
+  **Prerequisites done:** full `Theme` selection contract +
+  `Scheme`/`matugenScheme` moved to `libpearl.selection` (preferences
+  re-exports); `safe_text` moved to core. **Per-artifact `test_hooks`
+  propagation done:** libpearl exposes `test-hooks`/`community-theme-repository`
+  options; Pearl builds prod (`false`) and test (`true`) dependency instances
+  and `createModule` selects per artifact via a flag set at each instrumented
+  block. `log_events` scan roots include `../libpearl/src`. Green: both repos'
+  tests, full build, `test-theme-assets`, `test-matugen`, and the instrumented
+  `test-theme-publishing`/`test-theme-packages`/`test-theme-github` (proving
+  `test_hooks=true` reaches the library: crash-recovery + GitHub fixtures work).
+
 ### Remaining (staged follow-up)
 
-- **Phase 2 (Style manager):** `pearl.Style` (provider priority contract + root
-  scoping) and the 12+ surface migrations to remove duplicated
-  `pearl-root`/`CssProvider` setup. The component/shell *split within* the
-  library sheet is a refinement (the sheet currently moves verbatim, so cascade
-  order and pixels are unchanged).
-- **Phase 3 (rest):** `ui/appearance_observer.zig` + `appearance_subscription.zig`
-  move with an injected appearance `Source` (decouple the Aqueous hello hop /
-  `identity.zig`); i18n runtime extraction + extensible domain registry
-  (`aqueous_fields` decoupling), which also lets `backIcon`/`forwardIcon` move
-  into libpearl widgets.
-- **Phases 4–5:** `libpearl-integrations` (packages + profiles). These couple to
-  the full shell `Preferences` (incl. `parseRecovering`, `matugen.Config`,
-  `qt.Config`), so they need a library-side appearance contract and rewiring of
-  `config/service.zig`/`commands.zig`.
-- **Phase 6:** packaged `libpearl-demo`, libpearl package + URL+hash release pin,
-  CI/PKGBUILD source fetching, docs, shim removal.
+- **Phase 2 (refinement):** the component/shell *split within* the library
+  sheet (currently moves verbatim, so cascade order and pixels are unchanged);
+  optional adoption of `pearl.Style`'s standalone provider by app-local surfaces.
+- **Phase 3 (rest):** the shell appearance client/subscription/observer stay
+  in **Pearl** (they handle the shell); optionally add a pure
+  `Style.applySnapshot` helper so Pearl's observer delegates rendering.
+  i18n runtime extraction + extensible domain registry (`aqueous_fields`
+  decoupling), which also lets `backIcon`/`forwardIcon` move into libpearl
+  widgets. Optional standalone Settings-portal source for non-shell apps.
+- **Phases 4–5 (rest):** `build_options` propagation is **resolved** (see
+  above). Remaining files need the full-`Preferences` contract or minor
+  couplings: `commands` (reads preferences.json via `parseRecovering`),
+  `application_profiles`, `theme_provider`, `palette_runtime` (full shell
+  Preferences → narrow inputs like `generator`, keep shell sourcing in Pearl);
+  `discovery` (needs `theme_provider`); `asset_store`
+  (`qt_integration.directory`); `jobs` (`editor_protocol`); `vscode_theme`
+  (`application_profiles.Output`); `palette_commands` (needs `commands`).
+- **Phase 6 (rest):** libpearl package + URL+hash release pin, CI/PKGBUILD
+  source fetching, demo icon/metainfo, docs, shim removal.
 
 ## Goal
 
@@ -265,7 +309,7 @@ Risks and handled in Phase 0 (CI) and Phase 6 (packaging).
 
 | Module | Contents | System deps |
 | --- | --- | --- |
-| `libpearl` (core) | `theme` (palette, tokens, CSS engine, base material palette), `widgets`, `Style` manager, `init`, resource bundle + icons, `appearance` (Snapshot, observer, subscription, published-file reader, generic socket client), `util` (`hex`, `boundedJson`, safe text), i18n runtime | gtk4/gdk4/gio2/glib2/gobject2 + libc; **no** layer-shell, polkit, pulse, wayland, curl, archive, png |
+| `libpearl` (core) | `theme` (palette, tokens, CSS engine, base material palette), `widgets`, `Style` manager, `init`, resource bundle + icons, `appearance` (Snapshot data contract + pure `Style` rendering; **no** shell client/subscription/IPC), `util` (`hex`, `boundedJson`, safe text), i18n runtime | gtk4/gdk4/gio2/glib2/gobject2 + libc; **no** layer-shell, polkit, pulse, wayland, curl, archive, png |
 | `libpearl-integrations` | theme package machinery (catalog/discovery/install/assets/asset_store/snapshots/resolve/github/repository/jobs/commands/publication/palette authoring file ops, `io` helper) **and** application profiles (matugen generator, `theme_provider`, `matugen_profiles`, `application_adapters`, `application_profiles`, `qt` policy, `vscode_theme`, material application-profile data) | core + gio/glib + pinned libarchive/libpng/libcurl headers + GIO subprocess |
 
 Dependency direction is a clean DAG: `libpearl ← libpearl-integrations`.
@@ -370,28 +414,37 @@ priority contract currently implicit in the shell:
 Surfaces keep their own 602+ overrides; the library owns everything below.
 Migration is per-surface and pixel-verified (Phase 2).
 
-### Appearance source injection
+### Appearance boundary — the shell stays in Pearl
 
-The Snapshot/event wire format is already shell-agnostic and moves unchanged.
-The Aqueous-specific parts become an injected interface:
+libpearl does **not** handle the Pearl shell. It owns only the appearance
+**data contract** (`Snapshot`) and **pure rendering** (`Style`,
+`theme.scopedCss`). It has no IPC, no session discovery and no compositor
+knowledge — exactly like libadwaita, which never talks to Mutter.
 
-```zig
-pub const Source = struct {
-    // Discover the backend endpoint (shell: AQUEOUS_SOCKET hello +
-    // $XDG_RUNTIME_DIR/pearl/<session>/settings.sock).
-    connect: *const fn (...) ...,
-    // Optional session/display cross-check (shell: identity.zig via
-    // aqueous_shell_manager_v1). Library default: none.
-    verify: ?*const fn (...) ... = null,
-};
+Everything that sources appearance from the shell stays in **Pearl**:
+`settings/client.zig` (the Aqueous hello hop + `settings.sock`),
+`settings/identity.zig` (the Wayland session cross-check),
+`ui/appearance_subscription.zig`, `ui/appearance_observer.zig`,
+`config/service.zig` (the write authority), `config/published_appearance.zig`
+and the greeter sync. `src/appearance_client.zig` remains Pearl's shell
+boundary for the subprojects; it re-exports libpearl's `Snapshot`/`theme`/
+`style` alongside Pearl's own `Subscription`.
+
+The flow is one-directional — Pearl fetches, libpearl renders:
+
+```
+Pearl shell client (hello hop, settings.sock, identity) -> Snapshot -> libpearl.Style
 ```
 
-`settings/client.zig`'s generic socket framing moves into the library;
-`settings/identity.zig` and the Aqueous hello hop stay in the shell and are
-passed in. `cli/protocol.zig displayPath` is absorbed as a small util.
-`config/published_appearance.zig` (first-frame file) moves into the library.
-The Settings **server**, editor protocol, drafts and greeter sync remain
-shell-side: the shell stays the write authority.
+A pure `Style.applySnapshot(snapshot)` helper (variant/palette/tokens) lets
+Pearl's observer delegate rendering without the library knowing where the
+Snapshot came from. The Settings **server**, editor protocol, drafts and
+greeter sync remain shell-side: the shell stays the write authority.
+
+An optional standalone desktop source — the freedesktop Settings portal
+(`org.freedesktop.appearance` color-scheme/accent-color, as libadwaita uses) —
+is a **separate** libpearl feature for apps running outside Pearl. It is not
+shell handling and imports no Pearl code.
 
 ### i18n
 
@@ -478,13 +531,13 @@ pearl (path dependency keeps them buildable together throughout).
 
 ### Phase 3 — appearance client + subprojects + i18n
 
-- Move into `libpearl.appearance`: `settings/appearance.zig` (Snapshot),
-  `ui/appearance_observer.zig`, `ui/appearance_subscription.zig` (with `Source`
-  injection), the generic socket client slice, `published_appearance.zig`, and
-  the byte-transport slice of `asset_transfer.zig` (PNG validation/registration
-  stays in integrations via the injected asset provider). Shell passes its
-  Aqueous source/verifier; `appearance_client.zig` becomes a re-export of the
-  library.
+- The `Snapshot` data contract is in `libpearl.appearance` (done). The shell
+  client/subscription/observer (`settings/client.zig`, `identity.zig`,
+  `appearance_subscription.zig`, `appearance_observer.zig`,
+  `published_appearance.zig`) **stay in Pearl** — they handle the shell.
+  Optionally add a pure `Style.applySnapshot` helper to libpearl so Pearl's
+  observer delegates rendering; `appearance_client.zig` stays Pearl's shell
+  boundary re-exporting libpearl's `Snapshot`/`theme`/`style`.
 - Move the i18n runtime with the extensible domain registry; shell wrapper
   keeps domains + aqueous fields; register the `libpearl` domain.
 - Switch Phyto, Dome and Coral from `../../src/...` imports to the `libpearl`

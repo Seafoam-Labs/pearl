@@ -751,7 +751,7 @@ pub const Service = struct {
                 if (previous.?.dynamic_json) |json| j.dynamic_json = try alloc.dupe(u8, json);
                 if (previous.?.renderer.version) |version| j.renderer.version = try alloc.dupe(u8, version);
             } else {
-                const generated = try generator.fullWithContext(alloc, p, image_bytes, self.cache_dir, j.cancel, &j.cache_hit, &j.renderer);
+                const generated = try generator.fullWithContext(alloc, p.theme, image_bytes, self.cache_dir, j.cancel, &j.cache_hit, &j.renderer);
                 j.palette = generated.palette;
                 j.dynamic_json = generated.json;
             }

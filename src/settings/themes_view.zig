@@ -101,8 +101,7 @@ pub const View = struct {
         try self.button(box, @import("i18n").dtr("pearl", "Import local archive"), .import_archive, 0, false);
         root.append(status.as(gtk.Widget));
         root.append(list.as(gtk.Widget));
-        self.preview_root.as(gtk.Widget).addCssClass("pearl-root");
-        self.preview_root.as(gtk.Widget).addCssClass("pearl-theme-preview");
+        @import("libpearl").scope(self.preview_root.as(gtk.Widget), &.{"pearl-theme-preview"});
         self.preview_root.as(gtk.Widget).setVisible(0);
         self.preview_root.append(w.label(@import("i18n").dtr("pearl", "Theme preview"), "pearl-card-title").as(gtk.Widget));
         const sample = w.column(8);

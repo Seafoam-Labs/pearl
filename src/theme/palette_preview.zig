@@ -55,8 +55,7 @@ const Preview = struct {
         window.as(gtk.Window).setTitle(@import("i18n").dtr("pearl", "Pearl palette preview"));
         window.as(gtk.Window).setDefaultSize(520, 420);
         const root = w.column(16);
-        root.as(gtk.Widget).addCssClass("pearl-root");
-        root.as(gtk.Widget).addCssClass("pearl-author-preview");
+        @import("libpearl").scope(root.as(gtk.Widget), &.{"pearl-author-preview"});
         {
             const widget = root.as(gtk.Widget);
             widget.setMarginTop(20);

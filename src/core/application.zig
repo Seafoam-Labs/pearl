@@ -183,8 +183,7 @@ fn activate(_: *gio.Application, self: *State) callconv(.c) void {
     self.watch(window.as(gobject.Object));
     window.setTitle(if (self.mode == .demo) @import("i18n").dtr("pearl", "Pearl · Demo gallery") else @import("i18n").dtr("pearl", "Pearl"));
     window.setDefaultSize(if (self.mode == .demo) 1160 else 680, if (self.mode == .demo) 660 else 480);
-    window.as(gtk.Widget).addCssClass("pearl-root");
-    window.as(gtk.Widget).addCssClass("pearl-dark");
+    @import("libpearl").scope(window.as(gtk.Widget), &.{"pearl-dark"});
     window.setChild(self.widget(gtk.Widget, "content"));
     self.widget(gtk.Label, "badge").setText(if (self.mode == .demo) @import("i18n").dtr("pearl", "DEMO · SAMPLE CONTENT") else @import("i18n").dtr("pearl", "AQUEOUS"));
     self.widget(gtk.Label, "subtitle").setText(if (self.mode == .demo) @import("i18n").dtr("pearl", "Explore Pearl’s appearance with sample content.") else @import("i18n").dtr("pearl", "Your desktop, taking shape."));

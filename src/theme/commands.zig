@@ -181,7 +181,7 @@ fn runGuarded(a: std.mem.Allocator, request: Request, cancel: *gio.Cancellable, 
                         image = file.bytes;
                     }
                     var hit = false;
-                    resolved.palette = try @import("generator.zig").palette(a, preferences, image, temporary, cancel, &hit);
+                    resolved.palette = try @import("generator.zig").palette(a, preferences.theme, image, temporary, cancel, &hit);
                 } else resolved.palette = if (theme.variant == .dark) @import("theme.zig").dark else @import("theme.zig").light;
             }
             if (blobs) |sink| sink.* = resolved.blobs;

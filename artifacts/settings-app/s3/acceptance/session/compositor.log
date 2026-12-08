@@ -17,8 +17,8 @@ info(input): cursor theme=default size=24
 info(drm_lease): DRM leasing unavailable (no usable lease device)
 info(wlroots): [backend/headless/backend.c:17] Starting headless backend
 info: set Aqueous file descriptor soft limit to hard limit 524288
-info(ipc): protocol=1 listening on /tmp/pearl-dev-gvqqjsga/run/aqueous/61914f22cf83daa5e02129ce76847cd4/ipc.sock
-info(output_service): output protocol=1 listening on /tmp/pearl-dev-gvqqjsga/run/aqueous/outputd.sock
+info(ipc): protocol=1 listening on /tmp/pearl-dev-bmw7ajzz/run/aqueous/6b3caa0cbc6157226ccc29fc8599771c/ipc.sock
+info(output_service): output protocol=1 listening on /tmp/pearl-dev-bmw7ajzz/run/aqueous/outputd.sock
 info: running init executable 'printenv WAYLAND_DISPLAY > "$XDG_RUNTIME_DIR/display"; printenv AQUEOUS_SOCKET > "$XDG_RUNTIME_DIR/endpoint"'
 info: running server
 info(output_service): output service set: staged 1 output(s), rejected 0 setting(s)
@@ -3656,6 +3656,6 @@ error(input): inactive text input tried to commit an update, client bug?
 info: Vulkan rounded effects draw count=2000 texture=1010 rect=990 normal=2000 swapchain=0 explicit-sync=0
 info: destroyed Vulkan blur after 0 checkpoints, 0 offscreen draws, and 0 composites (0 cache hits, 0 partial rebuilds, 0 full rebuilds, 0 pixels processed)
 info: Vulkan blur resources created: 0 scratch sets, 0 images, 0 descriptors, 0 cache images, 0 composite pipelines
-info: destroyed Vulkan rounded effects after 1050 texture and 1031 rect draws (2081 normal, 0 swapchain, 0 explicit-sync)
+info: destroyed Vulkan rounded effects after 1049 texture and 1030 rect draws (2079 normal, 0 swapchain, 0 explicit-sync)
 info: Vulkan rounded resources created: 1 texture pipelines, 1 rect pipelines
 info: destroyed Vulkan effects context

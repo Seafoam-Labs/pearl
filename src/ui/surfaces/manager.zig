@@ -1665,9 +1665,7 @@ pub const Manager = struct {
             window.unref();
         }
         window.setTitle(@import("i18n").dtr("pearl", "Pearl"));
-        window.as(gtk.Widget).addCssClass("pearl-root");
-        window.as(gtk.Widget).addCssClass("pearl-dark");
-        window.as(gtk.Widget).addCssClass("pearl-shell");
+        @import("libpearl").scope(window.as(gtk.Widget), &.{ "pearl-dark", "pearl-shell" });
         layer.initForWindow(window);
         layer.setMonitor(window, output.monitor);
         layer.setNamespace(window, switch (kind) {

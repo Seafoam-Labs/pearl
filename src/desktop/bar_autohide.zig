@@ -38,8 +38,7 @@ pub const Controller = struct {
         sensor.setApplication(window.getApplication());
         sensor.setDecorated(0);
         sensor.setTitle(@import("i18n").dtr("pearl", "Pearl bar reveal"));
-        sensor.as(gtk.Widget).addCssClass("pearl-root");
-        sensor.as(gtk.Widget).addCssClass("pearl-shell");
+        @import("libpearl").scope(sensor.as(gtk.Widget), &.{"pearl-shell"});
         layer.initForWindow(sensor);
         layer.setMonitor(sensor, monitor);
         layer.setNamespace(sensor, "pearl:bar-reveal");

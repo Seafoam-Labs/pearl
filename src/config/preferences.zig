@@ -141,36 +141,9 @@ test "per-screen wallpaper save keeps the left edge and widgets and heals a mate
     try std.testing.expectEqual(false, kept.dock.?.enabled);
     try std.testing.expectEqualStrings("/p/one.png", kept.wallpaper.?.path);
 }
-pub const Theme = struct {
-    mode: @import("libpearl").selection.Mode = .static,
-    package_id: []const u8 = "",
-    palette_id: []const u8 = "",
-    style_id: []const u8 = "",
-    catalog_revision: []const u8 = "",
-    snapshot_digest: []const u8 = "",
-    variant: @import("libpearl").selection.Variant = .dark,
-    seed: []const u8 = "#6750a4",
-    source: enum { seed, wallpaper } = .seed,
-    scheme: Scheme = .tonal_spot,
-    // Empty follows GTK settings, including GTK_THEME and user gtk.css.
-    gtk_name: []const u8 = "",
-    sync_borders: bool = false,
-};
-pub const Scheme = enum { content, expressive, fidelity, fruit_salad, monochrome, neutral, rainbow, tonal_spot, vibrant, smart };
-pub fn matugenScheme(s: Scheme) [:0]const u8 {
-    return switch (s) {
-        .content => "scheme-content",
-        .expressive => "scheme-expressive",
-        .fidelity => "scheme-fidelity",
-        .fruit_salad => "scheme-fruit-salad",
-        .monochrome => "scheme-monochrome",
-        .neutral => "scheme-neutral",
-        .rainbow => "scheme-rainbow",
-        .tonal_spot => "scheme-tonal-spot",
-        .vibrant => "scheme-vibrant",
-        .smart => "scheme-smart",
-    };
-}
+pub const Theme = @import("libpearl").selection.Theme;
+pub const Scheme = @import("libpearl").selection.Scheme;
+pub const matugenScheme = @import("libpearl").selection.matugenScheme;
 pub const Wallpaper = struct {
     mode: enum { gradient, solid, cover, contain } = .gradient,
     path: []const u8 = "",

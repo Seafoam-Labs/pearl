@@ -301,7 +301,7 @@ const Job = struct {
             const cache = try std.fmt.allocPrintSentinel(alloc, "{s}/pearl/matugen", .{std.mem.span(glib.getUserCacheDir())}, 0);
             @import("../config/io.zig").mkdir(cache) catch {};
             var hit = false;
-            if (@import("../theme/generator.zig").full(alloc, prefs, wallpaper_bytes, cache, self.cancel, &hit)) |render| {
+            if (@import("../theme/generator.zig").full(alloc, prefs.theme, wallpaper_bytes, cache, self.cancel, &hit)) |render| {
                 const theme_mod = @import("../theme/theme.zig");
                 // Ship only JSON the greeter can expand for both variants.
                 if (theme_mod.matugenPalette(alloc, render.json, "dark")) |dark| {

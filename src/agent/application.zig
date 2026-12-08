@@ -258,8 +258,7 @@ const App = struct {
         const win = gtk.ApplicationWindow.new(self.app).as(gtk.Window);
         self.window = win;
         win.setTitle(@import("i18n").dtr("pearl-agent", "Pearl Assistant"));
-        win.as(gtk.Widget).addCssClass("pearl-root");
-        win.as(gtk.Widget).addCssClass("pearl-agent");
+        @import("libpearl").scope(win.as(gtk.Widget), &.{"pearl-agent"});
         self.css = gtk.CssProvider.new();
         gtk.StyleContext.addProviderForDisplay(win.as(gtk.Widget).getDisplay(), self.css.?.as(gtk.StyleProvider), gtk.STYLE_PROVIDER_PRIORITY_APPLICATION);
         self.style(@import("../theme/theme.zig").dark) catch {};

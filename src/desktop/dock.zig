@@ -164,8 +164,7 @@ pub const Dock = struct {
             win.setApplication(app);
             win.setDecorated(0);
             win.setTitle(if (i == 0) @import("i18n").dtr("pearl", "Pearl dock") else @import("i18n").dtr("pearl", "Pearl dock reveal"));
-            win.as(gtk.Widget).addCssClass("pearl-root");
-            win.as(gtk.Widget).addCssClass("pearl-shell");
+            @import("libpearl").scope(win.as(gtk.Widget), &.{"pearl-shell"});
             layer.initForWindow(win);
             layer.setMonitor(win, monitor);
             layer.setNamespace(win, if (i == 0) "pearl:dock" else "pearl:dock-reveal");

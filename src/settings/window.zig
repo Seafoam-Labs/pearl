@@ -284,9 +284,7 @@ pub const Window = struct {
         win.setTitle(@import("i18n").dtr("pearl", "Pearl Settings"));
         win.setTitlebar(titlebar.as(gtk.Widget));
         win.setChild(root.as(gtk.Widget));
-        win.as(gtk.Widget).addCssClass("pearl-root");
-        win.as(gtk.Widget).addCssClass("settings-window");
-        win.as(gtk.Widget).addCssClass("settings-narrow");
+        @import("libpearl").scope(win.as(gtk.Widget), &.{ "settings-window", "settings-narrow" });
         win.setDefaultSize(1040, 760);
         const display = win.as(gtk.Widget).getDisplay();
         const monitors = display.getMonitors();

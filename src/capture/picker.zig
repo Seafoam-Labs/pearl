@@ -113,9 +113,7 @@ const State = struct {
         window.setTitle(@import("i18n").dtr("pearl-files", "Share a source"));
         window.setDefaultSize(520, 360);
         const widget = window.as(gtk.Widget);
-        widget.addCssClass("pearl-root");
-        widget.addCssClass("pearl-dark");
-        widget.addCssClass("pearl-capture-picker");
+        @import("libpearl").scope(widget, &.{ "pearl-dark", "pearl-capture-picker" });
         const outer = gtk.Box.new(.vertical, 16);
         const content = outer.as(gtk.Widget);
         content.setMarginTop(24);

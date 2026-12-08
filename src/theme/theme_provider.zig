@@ -255,7 +255,7 @@ pub fn refreshColors(a: std.mem.Allocator, result: *Snapshot, p: Preferences, dy
         } else {
             try io.mkdir(scratch);
             var hit = false;
-            result.render_json = (try generator.fullWithContext(a, source, image, scratch, cancel, &hit, context)).json;
+            result.render_json = (try generator.fullWithContext(a, source.theme, image, scratch, cancel, &hit, context)).json;
         }
     }
     result.color_identity = try a.dupe(u8, &model.hash(try std.json.Stringify.valueAlloc(a, .{

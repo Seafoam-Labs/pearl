@@ -735,7 +735,7 @@ pub fn verifyPackage(a: std.mem.Allocator, path: [:0]const u8, output_directory:
                 p.theme.variant = if (variant == .dark) .dark else .light;
                 p.theme.source = .seed;
                 var hit = false;
-                input = (try @import("generator.zig").full(a, p, null, scratch, cancel, &hit)).json;
+                input = (try @import("generator.zig").full(a, p.theme, null, scratch, cancel, &hit)).json;
             }
             const output = try render(a, captured, .{ .render_json = input, .variant = if (variant == .dark) .dark else .light }, scratch, cancel);
             if (output_directory.len > 0) {

@@ -81,8 +81,7 @@ pub const View = struct {
         self.root.append(self.status.as(gtk.Widget));
         self.root.append(self.details.as(gtk.Widget));
         const sample = w.card();
-        sample.as(gtk.Widget).addCssClass("pearl-root");
-        sample.as(gtk.Widget).addCssClass("pearl-palette-editor-preview");
+        @import("libpearl").scope(sample.as(gtk.Widget), &.{"pearl-palette-editor-preview"});
         sample.append(w.label(@import("i18n").dtr("pearl", "Palette preview"), "pearl-card-title").as(gtk.Widget));
         sample.append(w.label(@import("i18n").dtr("pearl", "Body text"), "pearl-secondary").as(gtk.Widget));
         const accent = w.wrappingButton(@import("i18n").dtr("pearl", "Accent button"));
