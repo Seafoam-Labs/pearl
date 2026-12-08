@@ -74,6 +74,8 @@ pub const Window = struct {
     live_pages: [count]?*@import("live_view.zig").View = @splat(null),
     close_dialog: ?*gtk.Dialog = null,
     saved_dialog: ?*gtk.Dialog = null,
+    defaults_button: ?*gtk.Button = null,
+    defaults_dialog: ?*gtk.Dialog = null,
     saved_button: *gtk.Button,
     font_size: u8 = 14,
     discard: *gtk.Button,
@@ -341,6 +343,16 @@ pub const Window = struct {
             aqueous_advanced_host = aqueous_advanced;
             advanced_page.body = advanced_body.as(gtk.Widget);
             advanced_page.scroll.setChild(w.clamp(content_width, advanced_page.body));
+            // The global reset stays last on Advanced, below both raw documents.
+            const reset = w.column(8);
+            reset.append(w.label(@import("i18n").dtr("pearl", "Replace every Pearl preference with its default value. Aqueous compositor settings are not changed."), "pearl-secondary").as(gtk.Widget));
+            const reset_button = w.wrappingButton(@import("i18n").dtr("pearl", "Restore default settings"));
+            reset_button.as(gtk.Widget).addCssClass("pearl-destructive");
+            reset_button.as(gtk.Widget).setHalign(.start);
+            _ = gtk.Button.signals.clicked.connect(reset_button, *Window, defaultsClicked, self, .{});
+            reset.append(reset_button.as(gtk.Widget));
+            self.defaults_button = reset_button;
+            advanced_body.append(reset.as(gtk.Widget));
             for ([_]nav.Route{.bar}, 0..) |route, i| {
                 const host = object.ext.cast(gtk.Box, self.pages[@backingInt(route)].body).?;
                 while (host.as(gtk.Widget).getFirstChild()) |child| host.remove(child);
@@ -467,6 +479,10 @@ pub const Window = struct {
             dialog.unref();
         }
         if (self.close_dialog) |dialog| {
+            dialog.as(gtk.Window).destroy();
+            dialog.unref();
+        }
+        if (self.defaults_dialog) |dialog| {
             dialog.as(gtk.Window).destroy();
             dialog.unref();
         }
@@ -1345,6 +1361,7 @@ pub const Window = struct {
         self.save.as(gtk.Widget).setSensitive(@intFromBool(available and dirty and (if (editor.local != null) editor.local_valid else editor.state.valid) and !editor.state.conflict and !editor.recovery));
         self.discard.as(gtk.Widget).setSensitive(@intFromBool(available and dirty));
         self.merge_button.as(gtk.Widget).setSensitive(@intFromBool(available));
+        if (self.defaults_button) |button| button.as(gtk.Widget).setSensitive(@intFromBool(available and !editor.state.conflict and !editor.recovery));
         self.footer_text.setText(if (editor.recovery) @import("i18n").dtr("pearl", "Local changes need review. Merge them or discard only the local copy.") else if (editor.local != null) @import("i18n").dtr("pearl", "Pearl preferences · Retaining draft…") else if (editor.state.busy) @import("i18n").dtr("pearl", "Pearl preferences · Preparing settings…") else if (self.target.page == .system and self.scheduler_view != null) @import("i18n").dtr("pearl", "A profile applies immediately and stays selected after a restart.") else if (self.target.page == .system) @import("i18n").dtr("pearl", "Select a scheduler and mode, then use Apply scheduler. Boot defaults are unchanged.") else if (!preference_page) (if (dirty) @import("i18n").dtr("pearl", "Service controls take effect immediately. Pearl preference draft retained.") else if (self.target.page == .defaults) @import("i18n").dtr("pearl", "Changes apply immediately, in Pearl and in other applications that follow the system defaults.") else @import("i18n").dtr("pearl", "Changes on this page take effect immediately.")) else if (self.target.page == .notifications) @import("i18n").dtr("pearl", "Apply saves all Pearl preferences. Filters affect future arrivals; DND and history actions are immediate.") else if (editor.state.dirty) @import("i18n").dtr("pearl", "Pearl preferences · Draft retained in this session. Apply saves all Pearl changes.") else @import("i18n").dtr("pearl", "Pearl preferences · All changes are applied explicitly."));
         if (!self.connected) return;
         const status_text: [:0]const u8 = if (!editor.ready) @import("i18n").dtr("pearl", "Loading Pearl preferences…") else if (editor.uncertain_operation) @import("i18n").dtr("pearl", "The connection ended during an operation. Review the current settings before applying again.") else if (editor.recovery or editor.state.conflict) @import("i18n").dtr("pearl", "Settings changed elsewhere. Your changes are retained. Merge independent changes, or review Advanced to resolve a conflict.") else if (editor.error_code.len > 0) self.errorMessage(editor.error_code.slice()) else if (!editor.state.valid) @import("i18n").dtr("pearl", "The draft is invalid. Correct the fields or review the JSON in Advanced before applying.") else if (editor.export_error.len > 0) @import("i18n").dtr("pearl", "Preferences were saved. An export needs attention; your changes remain applied.") else "";
@@ -1457,6 +1474,47 @@ pub const Window = struct {
     fn mergeClicked(_: *gtk.Button, self: *Window) callconv(.c) void {
         if (!self.fixture) self.editor.act(.merge);
     }
+    fn defaultsClicked(_: *gtk.Button, self: *Window) callconv(.c) void {
+        if (self.fixture) return;
+        if (self.defaults_dialog) |dialog| {
+            dialog.as(gtk.Window).present();
+            return;
+        }
+        const dialog = gtk.Dialog.new();
+        _ = dialog.ref();
+        self.defaults_dialog = dialog;
+        dialog.as(gtk.Window).setTitle(@import("i18n").dtr("pearl", "Restore default settings"));
+        dialog.as(gtk.Window).setTransientFor(self.window);
+        dialog.as(gtk.Window).setModal(1);
+        dialog.as(gtk.Window).setDefaultSize(460, 220);
+        const box = dialog.getContentArea();
+        box.as(gtk.Widget).setMarginStart(20);
+        box.as(gtk.Widget).setMarginEnd(20);
+        box.as(gtk.Widget).setMarginTop(20);
+        box.as(gtk.Widget).setMarginBottom(20);
+        box.append(w.label(@import("i18n").dtr("pearl", "Every Pearl preference returns to its default value and is saved immediately. Unsaved draft edits are replaced. Aqueous compositor settings are not changed."), null).as(gtk.Widget));
+        _ = dialog.addButton(@import("i18n").dtr("pearl", "Cancel"), @backingInt(gtk.ResponseType.cancel));
+        const confirm = dialog.addButton(@import("i18n").dtr("pearl", "Restore defaults"), @backingInt(gtk.ResponseType.accept));
+        confirm.addCssClass("pearl-destructive");
+        dialog.setDefaultResponse(@backingInt(gtk.ResponseType.cancel));
+        _ = gtk.Dialog.signals.response.connect(dialog, *Window, defaultsResponse, self, .{});
+        dialog.as(gtk.Window).present();
+    }
+    fn defaultsResponse(dialog: *gtk.Dialog, response: c_int, self: *Window) callconv(.c) void {
+        self.defaults_dialog = null;
+        dialog.as(gtk.Window).destroy();
+        dialog.unref();
+        if (response != @backingInt(gtk.ResponseType.accept)) return;
+        var arena = std.heap.ArenaAllocator.init(a);
+        defer arena.deinit();
+        const defaults = std.json.Stringify.valueAlloc(arena.allocator(), @import("../config/preferences.zig").Preferences{}, .{ .whitespace = .indent_2 }) catch return;
+        self.editor.edit(defaults) catch |err| {
+            self.editor.error_code.set(@errorName(err));
+            self.editingChanged();
+            return;
+        };
+        self.editor.act(.apply);
+    }
     pub fn closeFailure(self: *Window) void {
         if (self.close_dialog) |dialog| {
             dialog.as(gtk.Window).present();
@@ -1504,6 +1562,11 @@ pub const Window = struct {
                 dialog.as(gtk.Window).destroy();
                 dialog.unref();
                 self.editor.keepOpen();
+            }
+            if (self.defaults_dialog) |dialog| {
+                self.defaults_dialog = null;
+                dialog.as(gtk.Window).destroy();
+                dialog.unref();
             }
             self.window.as(gtk.Widget).setVisible(0);
         }
@@ -2055,8 +2118,12 @@ pub const Window = struct {
                 try controls.append(alloc, .{ .field = id, .focused = false, .enabled = button.as(gtk.Widget).isSensitive() != 0, .bounds = self.bounds(button.as(gtk.Widget)) });
             };
         };
+        if (self.target.page == .advanced) if (self.defaults_button) |button| {
+            const widget = button.as(gtk.Widget);
+            try controls.append(alloc, .{ .field = "advanced.restore_defaults", .focused = focus == widget, .enabled = widget.isSensitive() != 0, .bounds = self.bounds(widget) });
+        };
         defer controls.deinit(alloc);
-        const editor_state = .{ .ready = self.editor.ready, .online = self.editor.online, .recovery = self.editor.recovery, .state = self.editor.state, .local = self.editor.local != null, .upload = self.editor.upload, .download = self.editor.download, .error_code = self.editor.error_code.slice(), .validation = self.editor.validation.slice(), .export_error = self.editor.export_error.slice(), .bytes = self.editor.text().len, .sha256 = @import("editor_protocol.zig").digest(self.editor.text())[0..], .picker = if (self.preferences_view) |view| view.picker != null else false, .folder_picker = if (self.preferences_view) |view| view.folder_picker != null else false, .share_picker = if (self.preferences_view) |view| view.share_picker != null else false, .preview = if (self.preferences_view) |view| view.preview_ready else false, .close_dialog = self.close_dialog != null, .can_apply = self.save.as(gtk.Widget).getSensitive() != 0, .can_edit = self.editor.editable() };
+        const editor_state = .{ .ready = self.editor.ready, .online = self.editor.online, .recovery = self.editor.recovery, .state = self.editor.state, .local = self.editor.local != null, .upload = self.editor.upload, .download = self.editor.download, .error_code = self.editor.error_code.slice(), .validation = self.editor.validation.slice(), .export_error = self.editor.export_error.slice(), .bytes = self.editor.text().len, .sha256 = @import("editor_protocol.zig").digest(self.editor.text())[0..], .picker = if (self.preferences_view) |view| view.picker != null else false, .folder_picker = if (self.preferences_view) |view| view.folder_picker != null else false, .share_picker = if (self.preferences_view) |view| view.share_picker != null else false, .preview = if (self.preferences_view) |view| view.preview_ready else false, .close_dialog = self.close_dialog != null, .defaults_dialog = self.defaults_dialog != null, .can_apply = self.save.as(gtk.Widget).getSensitive() != 0, .can_edit = self.editor.editable() };
         const focus_name = if (focus == self.heading_anchor) "heading" else blk: {
             for (&self.links) |*link| if (focus == link.button.as(gtk.Widget)) break :blk if (link.target.section) |section| try std.fmt.allocPrint(alloc, "aqueous:{s}", .{section}) else link.target.page.id();
             break :blk "body";
