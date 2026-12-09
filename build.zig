@@ -59,7 +59,7 @@ pub fn build(b: *std.Build) void {
     pearl_themes_test_module = pearl_themes_test.module("pearl-themes");
     const preview_options = b.addOptions();
     preview_options.addOption(bool, "test_hooks", false);
-    const preview_module = @import("src/files/preview/build.zig").module(b, bindings, target, optimize, b.path("src/files/preview/root.zig"), preview_options.createModule(), createModule(b, .{ .root_source_file = b.path("src/diagnostics/safe_text.zig"), .target = target, .optimize = optimize }));
+    const preview_module = @import("src/files/preview/build.zig").module(b, bindings, target, optimize, b.path("src/files/preview/root.zig"), preview_options.createModule(), createModule(b, .{ .root_source_file = libpearl.path("src/safe_text.zig"), .target = target, .optimize = optimize }));
     const preview_main = createModule(b, .{ .root_source_file = b.path("src/preview_main.zig"), .target = target, .optimize = optimize, .link_libc = true });
     preview_main.addImport("previews", preview_module);
     const preview_helper = b.addExecutable(.{ .name = "pearl-preview-helper", .root_module = preview_main });
@@ -145,7 +145,7 @@ pub fn build(b: *std.Build) void {
     portal_tests.dependOn(&state_run.step);
     const preview_tests = b.addTest(.{ .root_module = createModule(b, .{ .root_source_file = b.path("src/files/preview/core/preview.zig"), .target = target, .optimize = optimize }) });
     b.step("test-file-previews", "Test the shared thumbnail policy and helper protocol").dependOn(&b.addRunArtifact(preview_tests).step);
-    b.installDirectory(.{ .source_dir = b.path("src/theme/material"), .install_dir = .prefix, .install_subdir = "share/pearl/material" });
+    b.installDirectory(.{ .source_dir = pearl_themes.path("src/material"), .install_dir = .prefix, .install_subdir = "share/pearl/material" });
     var themes_tool: *std.Build.Step.Compile = undefined;
     for ([_][]const u8{ "zed", "equibop", "fluxer", "starship", "steam" }) |application| {
         b.installDirectory(.{ .source_dir = b.path(b.fmt("themes/profiles/seafoam.{s}", .{application})), .install_dir = .prefix, .install_subdir = b.fmt("share/pearl/matugen/profiles/seafoam.{s}", .{application}) });

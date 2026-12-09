@@ -4,7 +4,7 @@ const gtk = @import("gtk4");
 const object = @import("gobject2");
 const m = @import("../config/aqueous_model.zig");
 const model = @import("../config/aqueous_collections.zig");
-const w = @import("../ui/components/widgets.zig");
+const w = @import("libpearl").widgets;
 pub fn For(comptime View: type) type {
     return struct {
         const Kind = enum { rules, bindings, zones };

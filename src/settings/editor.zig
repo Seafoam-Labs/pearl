@@ -58,7 +58,7 @@ pub const Editor = struct {
     theme_error: Text(128) = .{},
     theme_progress: Text(128) = .{},
     preview_transfer: ?@import("asset_transfer.zig").Transfer = null,
-    preview_provider: @import("../theme/assets.zig").Provider = .{},
+    preview_provider: @import("pearl-themes").assets.Provider = .{},
     preview_pending: ?[]u8 = null,
     online: bool = false,
     ready: bool = false,
@@ -728,7 +728,7 @@ pub const Editor = struct {
                     return;
                 }
                 if (try transfer.accept(reply_.result)) {
-                    const provider = try @import("../theme/assets.zig").Provider.init(transfer.blobs.items);
+                    const provider = try @import("pearl-themes").assets.Provider.init(transfer.blobs.items);
                     self.preview_provider.deinit();
                     self.preview_provider = provider;
                     transfer.deinit();
@@ -776,7 +776,7 @@ pub const Editor = struct {
                 if (value == .object and value.object.get("images") != null) {
                     var arena = std.heap.ArenaAllocator.init(a);
                     defer arena.deinit();
-                    const images = try e.read([]const @import("../theme/assets.zig").Image, arena.allocator(), value.object.get("images").?);
+                    const images = try e.read([]const @import("pearl-themes").assets.Image, arena.allocator(), value.object.get("images").?);
                     if (images.len > 0) {
                         self.preview_transfer = try @import("asset_transfer.zig").Transfer.init(images, self.theme_serial, true);
                         self.clear(&self.preview_pending);
@@ -832,7 +832,7 @@ pub const Editor = struct {
                 const app_status = try std.json.Stringify.valueAlloc(a, snapshot.applications, .{});
                 defer a.free(app_status);
                 self.application_status.set(app_status);
-                for (snapshot.applications.targets, std.enums.values(@import("../theme/matugen_profiles.zig").Application)) |status, application| {
+                for (snapshot.applications.targets, std.enums.values(@import("pearl-themes").matugen_profiles.Application)) |status, application| {
                     if (status.state == .unmanaged) continue;
                     const line = try std.fmt.allocPrint(a, "{s}: {s} · {s} · {s}{s}{s}\n{s}\n{s}\n", .{ @tagName(application), @tagName(status.state), status.profile, status.origin, if (status.error_code != null) " · " else "", status.error_code orelse "", status.output, status.instructions });
                     defer a.free(line);

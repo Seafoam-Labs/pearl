@@ -175,7 +175,7 @@ const State = struct {
         gtk.StyleContext.addProviderForDisplay(widget.getDisplay(), self.css.?.as(gtk.StyleProvider), gtk.STYLE_PROVIDER_PRIORITY_APPLICATION);
         self.observer = appearance.Observer.start(self, changed) catch null;
         if (options.test_hooks) if (glib.getenv("PEARL_CAPTURE_TEST_LIGHT") != null) if (self.observer) |observer| {
-            observer.apply(.{ .variant = .light, .palette = @import("../theme/theme.zig").light }) catch {};
+            observer.apply(.{ .variant = .light, .palette = @import("libpearl").theme.light }) catch {};
         };
         if (options.test_hooks) if (glib.getenv("PEARL_CAPTURE_TEST_VIEW")) |view| {
             const mode = std.mem.span(view);

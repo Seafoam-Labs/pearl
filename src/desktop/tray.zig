@@ -1,7 +1,7 @@
 const std = @import("std");
 const gtk = @import("gtk4");
 const gdk = @import("gdk4");
-const w = @import("../ui/components/widgets.zig");
+const w = @import("libpearl").widgets;
 const service = @import("../services/tray.zig");
 const log = std.log.scoped(.desktop);
 const a = std.heap.c_allocator;
@@ -197,7 +197,7 @@ fn menuRow() Row {
     label.setMaxWidthChars(32);
     label.as(gtk.Widget).setHexpand(1);
     label.as(gtk.Widget).setValign(.center);
-    const arrow = w.icon(w.forwardIcon());
+    const arrow = w.icon(w.forwardIcon(@import("i18n").rtl()));
     arrow.setPixelSize(16);
     arrow.as(gtk.Widget).addCssClass("pearl-menu-arrow");
     arrow.as(gtk.Widget).setValign(.center);
@@ -238,7 +238,7 @@ pub const View = struct {
         root.as(gtk.Widget).setVexpand(1);
         host.append(root.as(gtk.Widget));
         const header = w.row(8);
-        const back = w.iconButton(w.backIcon(), @import("i18n").dtr("pearl", "Back"));
+        const back = w.iconButton(w.backIcon(@import("i18n").rtl()), @import("i18n").dtr("pearl", "Back"));
         const title = w.label("", "pearl-card-title");
         header.append(back.as(gtk.Widget));
         header.append(title.as(gtk.Widget));

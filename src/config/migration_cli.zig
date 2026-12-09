@@ -1,7 +1,7 @@
 //! Offline dry-run import. A bundle is a new private directory, never a live config.
 const std = @import("std");
 const glib = @import("glib2");
-const io = @import("io.zig");
+const io = @import("pearl-themes").io;
 const prefs = @import("preferences.zig");
 pub fn file(alloc: std.mem.Allocator, path: []const u8) ![]const u8 {
     const result = try io.read(alloc, try alloc.dupeSentinel(u8, path, 0), prefs.max_bytes, null);

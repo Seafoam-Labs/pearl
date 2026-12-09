@@ -1,17 +1,17 @@
-ts=2026-12-08T18:53:41Z pid=164782 info(settings): event=settings-launch activation_context=false
-ts=2026-12-08T18:53:41Z pid=164782 info(settings): event=settings-instance-ready session_hash=8129f3dfba6e7046
-ts=2026-12-08T18:53:41Z pid=164782 info(services): event=sched-profile-systemd result=polling
-ts=2026-12-08T18:53:41Z pid=164782 info(settings): event=settings-page page=overview
-ts=2026-12-08T18:53:41Z pid=164782 info(settings): event=settings-page page=advanced
-ts=2026-12-08T18:53:41Z pid=164782 info(settings): event=settings-window-created app_id=org.aqueous.Pearl.Settings
-ts=2026-12-08T18:53:41Z pid=164782 warning(services): event=sched-profile-systemd step=unit result=failed
-ts=2026-12-08T18:53:41Z pid=164782 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to connect to system scope bus via local transport: No such file or directory"
-ts=2026-12-08T18:53:41Z pid=164782 info(settings): event=settings-page page=advanced
-ts=2026-12-08T18:53:42Z pid=164782 info(settings): event=settings-activation activation_context=false
-ts=2026-12-08T18:53:42Z pid=164782 info(settings): event=settings-page page=advanced
-ts=2026-12-08T18:53:42Z pid=164782 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to connect to system scope bus via local transport: No such file or directory"
-ts=2026-12-08T18:53:44Z pid=164782 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to connect to system scope bus via local transport: No such file or directory"
-ts=2026-12-08T18:53:46Z pid=164782 info(settings): event=settings-activation activation_context=false
-ts=2026-12-08T18:53:46Z pid=164782 info(settings): event=settings-page page=appearance
+ts=2026-12-09T04:49:35Z pid=301076 info(settings): event=settings-launch activation_context=false
+ts=2026-12-09T04:49:35Z pid=301076 info(settings): event=settings-instance-ready session_hash=463477fdbda4e2f9
+ts=2026-12-09T04:49:35Z pid=301076 info(services): event=sched-profile-systemd result=polling
+ts=2026-12-09T04:49:35Z pid=301076 info(settings): event=settings-page page=overview
+ts=2026-12-09T04:49:35Z pid=301076 info(settings): event=settings-page page=advanced
+ts=2026-12-09T04:49:35Z pid=301076 info(settings): event=settings-window-created app_id=org.aqueous.Pearl.Settings
+ts=2026-12-09T04:49:35Z pid=301076 warning(services): event=sched-profile-systemd step=unit result=failed
+ts=2026-12-09T04:49:35Z pid=301076 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to connect to system scope bus via local transport: No such file or directory"
+ts=2026-12-09T04:49:35Z pid=301076 info(settings): event=settings-page page=advanced
+ts=2026-12-09T04:49:36Z pid=301076 info(settings): event=settings-activation activation_context=false
+ts=2026-12-09T04:49:36Z pid=301076 info(settings): event=settings-page page=advanced
+ts=2026-12-09T04:49:37Z pid=301076 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to connect to system scope bus via local transport: No such file or directory"
+ts=2026-12-09T04:49:39Z pid=301076 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to connect to system scope bus via local transport: No such file or directory"
+ts=2026-12-09T04:49:40Z pid=301076 info(settings): event=settings-activation activation_context=false
+ts=2026-12-09T04:49:40Z pid=301076 info(settings): event=settings-page page=appearance
 
-(pearl-settings-test:164782): GVFS-RemoteVolumeMonitor-WARNING **: 13:53:46.651: remote volume monitor with dbus name org.gtk.vfs.UDisks2VolumeMonitor is not supported
+(pearl-settings-test:301076): GVFS-RemoteVolumeMonitor-WARNING **: 23:49:40.863: remote volume monitor with dbus name org.gtk.vfs.UDisks2VolumeMonitor is not supported

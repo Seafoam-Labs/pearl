@@ -3,7 +3,7 @@
 //! reports. A missing source degrades to a marker line instead of failing the
 //! report, because a broken subsystem is exactly when a report is needed.
 const std = @import("std");
-const diagnostics = @import("../diagnostics/safe_text.zig");
+const diagnostics = @import("libpearl").safe_text;
 
 /// Reports retained in the state directory; older ones are deleted on write.
 pub const keep = 3;

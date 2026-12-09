@@ -3,7 +3,7 @@ const std = @import("std");
 const gtk = @import("gtk4");
 const object = @import("gobject2");
 const m = @import("../config/aqueous_model.zig");
-const w = @import("../ui/components/widgets.zig");
+const w = @import("libpearl").widgets;
 pub fn For(comptime View: type) type {
     return struct {
         const Form = struct {

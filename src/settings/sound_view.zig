@@ -6,7 +6,7 @@ const glib = @import("glib2");
 const object = @import("gobject2");
 const ui = @import("live_protocol.zig");
 const policy = @import("../services/policy.zig");
-const w = @import("../ui/components/widgets.zig");
+const w = @import("libpearl").widgets;
 const Editor = @import("editor.zig").Editor;
 const a = std.heap.c_allocator;
 

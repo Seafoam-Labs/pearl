@@ -1,9 +1,9 @@
 const std = @import("std");
 const gio = @import("gio2");
-const file = @import("palette_file.zig");
-const io = @import("../config/io.zig");
-const model = @import("palette_model.zig");
-const compiler = @import("palette_resolver.zig");
+const file = @import("pearl-themes").palette_file;
+const io = @import("pearl-themes").io;
+const model = @import("libpearl").palette_model;
+const compiler = @import("libpearl").palette_resolver;
 fn failure(a: std.mem.Allocator, err: anyerror, diagnostic: model.Diagnostic) ![]const u8 {
     var d = diagnostic;
     if (std.mem.eql(u8, d.code, "InvalidPalette")) d.code = @errorName(err);
@@ -14,7 +14,7 @@ pub fn run(a: std.mem.Allocator, request: @import("commands.zig").Request, cance
     if (request.action == .palette_preview) {
         const document = compiler.compile(a, request.contents, &diagnostic) catch |err| return failure(a, err, diagnostic);
         const light = request.theme != null and request.theme.?.variant == .light;
-        const resolved: @import("resolve.zig").Resolved = .{ .palette = if (light) document.light else document.dark, .palette_css = try compiler.shellCss(a, document, light), .digest = &document.digest };
+        const resolved: @import("pearl-themes").resolve.Resolved = .{ .palette = if (light) document.light else document.dark, .palette_css = try compiler.shellCss(a, document, light), .digest = &document.digest };
         return std.json.Stringify.valueAlloc(a, .{ .valid = true, .resolved = resolved, .source = document.source }, .{});
     }
     const path = if (request.path.len > 0) try a.dupeSentinel(u8, request.path, 0) else try file.filename(a, request.name);
@@ -36,7 +36,7 @@ pub fn run(a: std.mem.Allocator, request: @import("commands.zig").Request, cance
         const publication = request.publication orelse if (request.metadata_path.len > 0) blk: {
             const metadata = try io.read(a, try a.dupeSentinel(u8, request.metadata_path, 0), 65536, cancel);
             if (metadata.missing) return error.PublicationMetadataRequired;
-            break :blk try @import("package_model.zig").parse(model.Publication, a, metadata.bytes, 65536);
+            break :blk try @import("libpearl").package_model.parse(model.Publication, a, metadata.bytes, 65536);
         } else loaded.document.source.publication orelse return error.PublicationMetadataRequired;
         const exported = try file.exportPackage(a, loaded, try a.dupeSentinel(u8, request.output, 0), publication);
         return std.json.Stringify.valueAlloc(a, .{ .valid = true, .path = request.output, .manifest = exported.manifest, .digest = exported.digest[0..] }, .{});

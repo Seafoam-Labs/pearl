@@ -3,7 +3,7 @@ const std = @import("std");
 const gtk = @import("gtk4");
 const glib = @import("glib2");
 const object = @import("gobject2");
-const w = @import("../ui/components/widgets.zig");
+const w = @import("libpearl").widgets;
 const Editor = @import("editor.zig").Editor;
 const cmd = @import("../theme/commands.zig");
 const a = std.heap.c_allocator;
@@ -29,7 +29,7 @@ pub const View = struct {
     catalog_data: std.heap.ArenaAllocator = .init(a),
     page_data: std.heap.ArenaAllocator = .init(a),
     navigation_data: std.heap.ArenaAllocator = .init(a),
-    sources: []const @import("../theme/repository.zig").Source = &.{},
+    sources: []const @import("pearl-themes").repository.Source = &.{},
     catalog_generation: u64 = 0,
     automatic_refresh: bool = false,
     controls: std.ArrayList(Control) = .empty,
@@ -37,7 +37,7 @@ pub const View = struct {
     entries: []const cmd.Entry = &.{},
     ids: []const []const u8 = &.{},
     next_offset: ?u16 = null,
-    releases: []const @import("../theme/repository.zig").Release = &.{},
+    releases: []const @import("pearl-themes").repository.Release = &.{},
     revision: []const u8 = "",
     next_url: []const u8 = "",
     current_url: []const u8 = "",
@@ -48,7 +48,7 @@ pub const View = struct {
     community: bool = false,
     draft_selection: bool = false,
     preview_context: ?*anyopaque = null,
-    preview_callback: ?*const fn (*anyopaque, ?@import("../theme/theme.zig").Palette) void = null,
+    preview_callback: ?*const fn (*anyopaque, ?@import("libpearl").theme.Palette) void = null,
     preview_digest: ?[64]u8 = null,
     preview_is_draft: bool = false,
     preview_cancel_requested: bool = false,
@@ -72,7 +72,7 @@ pub const View = struct {
         const actions = actionGroup(root);
         try self.button(actions, @import("i18n").dtr("pearl", "Installed"), .installed, 0, false);
         try self.button(actions, @import("i18n").dtr("pearl", "Community · refresh"), .community, 0, false);
-        if (@import("../theme/repository.zig").default_enabled) try self.button(actions, @import("i18n").dtr("pearl", "Add default community repository"), .source_default, 0, false);
+        if (@import("pearl-themes").repository.default_enabled) try self.button(actions, @import("i18n").dtr("pearl", "Add default community repository"), .source_default, 0, false);
         try self.button(actions, @import("i18n").dtr("pearl", "Cancel download"), .cancel, 0, false);
         const choices = actionGroup(root);
         try self.button(choices, @import("i18n").dtr("pearl", "Use built-in theme"), .builtin, 0, false);
@@ -384,7 +384,7 @@ pub const View = struct {
         const preferences = @import("../config/preferences.zig").parse(alloc, self.editor.text()) catch return;
         const p = preferences.theme;
         const colors = if (p.mode != .package) @tagName(p.mode) else if (p.palette_id.len > 0) p.palette_id else p.package_id;
-        const style_id = if (p.mode == .gtk) "GTK" else if (p.style_id.len > 0) p.style_id else if (p.package_id.len > 0 and !@import("../theme/palette_file.zig").editable(p.package_id)) p.package_id else "pearl.default";
+        const style_id = if (p.mode == .gtk) "GTK" else if (p.style_id.len > 0) p.style_id else if (p.package_id.len > 0 and !@import("pearl-themes").palette_file.editable(p.package_id)) p.package_id else "pearl.default";
         var missing = false;
         for ([_][]const u8{ p.package_id, if (p.mode == .package) p.palette_id else "", p.style_id }) |id| {
             if (id.len == 0 or std.mem.eql(u8, id, "pearl.default")) continue;
@@ -410,7 +410,7 @@ pub const View = struct {
                 self.sources = &.{};
                 self.revision = "";
                 const alloc = self.catalog_data.allocator();
-                const Result = struct { entries: []const cmd.Entry, ids: []const []const u8, next_offset: ?u16, diagnostics: []const @import("../theme/catalog.zig").Diagnostic, diagnostic_count: usize, revision: []const u8, sources: []const @import("../theme/repository.zig").Source };
+                const Result = struct { entries: []const cmd.Entry, ids: []const []const u8, next_offset: ?u16, diagnostics: []const @import("pearl-themes").catalog.Diagnostic, diagnostic_count: usize, revision: []const u8, sources: []const @import("pearl-themes").repository.Source };
                 const result = try std.json.parseFromSliceLeaky(Result, alloc, bytes, .{ .allocate = .alloc_always });
                 self.entries = result.entries;
                 self.ids = result.ids;
@@ -432,7 +432,7 @@ pub const View = struct {
                 self.releases = &.{};
                 self.next_url = "";
                 const alloc = self.page_data.allocator();
-                const page = try std.json.parseFromSliceLeaky(@import("../theme/repository.zig").Page, alloc, bytes, .{ .allocate = .alloc_always });
+                const page = try std.json.parseFromSliceLeaky(@import("pearl-themes").repository.Page, alloc, bytes, .{ .allocate = .alloc_always });
                 self.releases = page.index.releases;
                 self.next_url = page.index.next orelse "";
                 self.community = true;
@@ -446,11 +446,11 @@ pub const View = struct {
                     return;
                 };
                 const alloc = temporary.allocator();
-                const resolved = try std.json.parseFromSliceLeaky(@import("../theme/resolve.zig").Resolved, alloc, bytes, .{ .allocate = .alloc_always });
+                const resolved = try std.json.parseFromSliceLeaky(@import("pearl-themes").resolve.Resolved, alloc, bytes, .{ .allocate = .alloc_always });
                 if (self.preview_is_draft and self.editor.target.page == .appearance) if (self.preview_callback) |callback| if (self.preview_context) |context| callback(context, resolved.palette);
-                const theme = @import("../theme/theme.zig");
+                const theme = @import("libpearl").theme;
                 const p = resolved.palette orelse theme.dark;
-                const tokens = try @import("../theme/style.zig").tokenCss(alloc, resolved.tokens, true);
+                const tokens = try @import("libpearl").style.tokenCss(alloc, resolved.tokens, true);
                 const template = try std.fmt.allocPrint(alloc, "{s}\n{s}\n{s}\n{s}", .{ @embedFile("settings_base_style"), tokens, resolved.css, resolved.palette_css });
                 self.provider.loadFromString(try theme.scopedCss(alloc, template, "pearl-theme-preview", p));
                 self.preview_root.as(gtk.Widget).setVisible(1);

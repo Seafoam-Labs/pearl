@@ -2,7 +2,7 @@
 const std = @import("std");
 const glib = @import("glib2");
 extern fn getrandom(*[16]u8, usize, c_uint) isize;
-const io = @import("io.zig");
+const io = @import("pearl-themes").io;
 const m = @import("aqueous_model.zig");
 const c = @import("aqueous_contract.zig");
 extern fn flock(c_int, c_int) c_int;

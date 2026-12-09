@@ -1,6 +1,6 @@
 //! Correlate journal records without dropping untagged GTK/Wayland failures.
 const std = @import("std");
-const diagnostics = @import("../diagnostics/safe_text.zig");
+const diagnostics = @import("libpearl").safe_text;
 pub const limit = 500;
 pub const Result = struct { text: []const u8, truncated: bool, unverified: usize, excluded: usize };
 

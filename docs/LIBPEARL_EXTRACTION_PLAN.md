@@ -1,7 +1,7 @@
 # libpearl extraction plan
 
-Status: in progress. Phases 0–1 and the Phase 2 widget move are implemented and
-validated; the remaining phases are staged follow-up work (see Progress below).
+Status: extraction complete through shim cleanup; the remaining work is release
+pins/packaging and optional refinements (see Progress and Remaining below).
 The **libpearl** repository lives at `~/Projects/libpearl`
 (`github.com/Seafoam-Labs/libpearl`), a sibling workspace root. Pearl consumes it
 via a path dependency (`../libpearl`).
@@ -113,6 +113,43 @@ so headless session suites run.
   instrumented theme suites. Note: a pure external app using only widgets/style
   needs just libpearl; the shell-following appearance client pulls pearl-themes
   for image assets.
+- **Phase 6 (docs/demo/packaging) — partial, done.** Library docs written:
+  `libpearl/README.md`, `themes/README.md` (pearl-themes), `i18n/README.md`
+  (libpearl-i18n); Pearl `docs/LIBPEARL.md` + `COMPONENTS.md` ownership updated.
+  Demo gained an AppStream metainfo + icon (installed). `scripts/release-source.py`
+  now **bundles the sibling libpearl** (libpearl/pearl-themes/libpearl-i18n) into
+  the source archive so path deps resolve in the local recipe (verified). Green:
+  Pearl build/tests. **Remaining Phase 6:** published-tag URL+hash pins (blocked
+  on releasing the packages to a remote) and distro PKGBUILD/CI fetching of the
+  published packages.
+- **Shim cleanup — done.** All 40 migration re-export shims removed
+  (`src/theme/*` engine files, `config/io.zig`, `diagnostics/safe_text.zig`,
+  `ui/components/widgets.zig`, `settings/appearance.zig`,
+  `i18n/{catalog,format,locale,plural}.zig`); 345 imports across 124 files
+  rewritten to resolved library paths. `backIcon`/`forwardIcon` moved into
+  `libpearl.widgets` as `backIcon(rtl)`/`forwardIcon(rtl)` (callers pass
+  `i18n.rtl()`), keeping the library free of shell i18n. The duplicated base
+  Material data tree (`src/theme/material/`, byte-identical to the engine's
+  embedded copy) removed: Pearl installs `share/pearl/material` from
+  `pearl_themes.path("src/material")`, and `generate-material-palette.py` /
+  `test_base_material_profiles.py` read/write the library copy.
+  `material_test_main.zig` projects `Preferences` into `theme_provider.Input`
+  like the production caller. The one-shot `scripts/cleanup-shims.py` deleted.
+  Green: Pearl build + tests, libpearl / pearl-themes / libpearl-i18n tests, all
+  subproject tests, translations tests, `test-components`, `test-matugen`,
+  `test-theme-assets`, `test-theme-publishing`, `test-theme-packages`,
+  `test-theme-github`, `test-settings-appearance` (9 checks),
+  `test-base-material-profiles` (13 checks) and 14 extra unit steps
+  (capture-picker, file-chooser-state, file-previews, greeter-unit, agent,
+  bindings, notification-filters, bar-clock, night-light-clock, catalog-watch,
+  steam-library, accounts, emoji-state, plugin-unit).
+  Pre-existing failures, unchanged by the extraction: the
+  `test-preferences`/`test-settings-appearance` file-chooser GVFS abort and the
+  `test-master-ui` rules-editor a11y assertion (documented earlier);
+  `test-base-material-session` times out expanding the per-application group
+  disclosures — reproduced identically on pre-extraction `origin/main`
+  (95c1fc5e) in a detached worktree, so it is a stale test-helper/layout issue,
+  not a regression.
 
 ### Remaining (staged follow-up)
 
@@ -124,7 +161,7 @@ so headless session suites run.
   `Style.applySnapshot` helper so Pearl's observer delegates rendering.
   i18n primitives extracted to a **dependency-free `libpearl-i18n` package**
   (`libpearl/i18n/`, pure std, no GTK): `catalog`/`format`/`locale`/`plural`.
-  Pearl's i18n helper files are shims; the `pearl_i18n` module, the **GTK-free
+  Pearl's i18n helper files were removed with the shim cleanup; the `pearl_i18n` module, the **GTK-free
   translations build**, and the subprojects all depend on libpearl-i18n. This
   respects the translations build's no-GTK constraint. Green: libpearl-i18n +
   translations + Pearl + subproject builds/tests. The runtime orchestration +
@@ -141,7 +178,7 @@ so headless session suites run.
   code now lives in pearl-themes. Green: libpearl + pearl-themes + Pearl
   builds/tests, subproject builds, `test-matugen`, `test-theme-publishing`.
 - **Phase 6 (rest):** libpearl package + URL+hash release pin, CI/PKGBUILD
-  source fetching, demo icon/metainfo, docs, shim removal.
+  source fetching.
 
 ## Goal
 

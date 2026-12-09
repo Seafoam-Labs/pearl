@@ -15,11 +15,12 @@ pub fn main(init: std.process.Init) !void {
     const scratch = try std.fmt.allocPrintSentinel(a, "{s}/pearl/matugen", .{std.mem.span(glib.getUserCacheDir())}, 0);
     const cancel = gio.Cancellable.new();
     defer cancel.unref();
-    const apps = @import("theme/application_profiles.zig");
-    const provider = @import("theme/theme_provider.zig");
-    var context: @import("theme/generator.zig").Context = .{};
-    var snapshot = if (p.matugen.snapshot_digest.len > 0) try apps.load(a, root, p.matugen.snapshot_digest) else try provider.capture(a, p, null, null, cancel, scratch, &context);
-    if (p.matugen.snapshot_digest.len > 0) try provider.refreshColors(a, &snapshot, p, null, null, cancel, scratch, &context);
+    const apps = @import("pearl-themes").application_profiles;
+    const provider = @import("pearl-themes").theme_provider;
+    var context: @import("pearl-themes").generator.Context = .{};
+    const input: provider.Input = .{ .theme = p.theme, .matugen = p.matugen };
+    var snapshot = if (p.matugen.snapshot_digest.len > 0) try apps.load(a, root, p.matugen.snapshot_digest) else try provider.capture(a, input, null, null, cancel, scratch, &context);
+    if (p.matugen.snapshot_digest.len > 0) try provider.refreshColors(a, &snapshot, input, null, null, cancel, scratch, &context);
     const status = try apps.reconcileGuarded(a, config, p.matugen.enabled, snapshot, cancel, &context, .{});
     const digest = try apps.save(a, root, snapshot);
     const text = try std.json.Stringify.valueAlloc(a, .{ .status = status, .snapshot = digest, .captured = snapshot }, .{});

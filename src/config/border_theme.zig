@@ -1,7 +1,7 @@
 //! Theme-owned border colors use the normal Aqueous transaction path.
 const std = @import("std");
 const m = @import("aqueous_model.zig");
-const theme = @import("../theme/theme.zig");
+const theme = @import("libpearl").theme;
 
 pub const ids = [_][]const u8{ "layout.border_focused", "layout.border_normal", "layout.border_urgent" };
 pub const Colors = [3][10]u8;

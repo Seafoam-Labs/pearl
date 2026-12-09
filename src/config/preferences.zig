@@ -188,8 +188,8 @@ pub const Preferences = struct {
     plugins: @import("../plugins/model.zig").Preferences = .{},
     idle: @import("../services/idle_policy.zig").Config = .{},
     theme: Theme = .{},
-    qt: @import("../theme/qt.zig").Config = .{},
-    matugen: @import("../theme/matugen_profiles.zig").Config = .{},
+    qt: @import("pearl-themes").qt.Config = .{},
+    matugen: @import("pearl-themes").matugen_profiles.Config = .{},
     wallpaper: Wallpaper = .{},
     font: []const u8 = "",
     font_size: u8 = 14,
@@ -282,9 +282,9 @@ pub const Preferences = struct {
         if (self.version != 1) return error.UnsupportedVersion;
         try safeText(self.font, 96);
         try safeText(self.theme.gtk_name, 96);
-        for ([_][]const u8{ self.theme.package_id, self.theme.palette_id, self.theme.style_id }) |id| if (id.len > 0) try @import("../theme/package_model.zig").identifier(id);
-        if (self.theme.catalog_revision.len > 0) try @import("../theme/package_model.zig").digest(self.theme.catalog_revision);
-        if (self.theme.snapshot_digest.len > 0) try @import("../theme/package_model.zig").digest(self.theme.snapshot_digest);
+        for ([_][]const u8{ self.theme.package_id, self.theme.palette_id, self.theme.style_id }) |id| if (id.len > 0) try @import("libpearl").package_model.identifier(id);
+        if (self.theme.catalog_revision.len > 0) try @import("libpearl").package_model.digest(self.theme.catalog_revision);
+        if (self.theme.snapshot_digest.len > 0) try @import("libpearl").package_model.digest(self.theme.snapshot_digest);
         if (self.theme.mode == .package and self.theme.package_id.len == 0 and self.theme.palette_id.len == 0) return error.ThemeSelectionRequired;
         for (self.font) |ch| if (ch == '"' or ch == '\\' or ch == ';' or ch == '{' or ch == '}') return error.InvalidFont;
         for (self.theme.gtk_name) |ch| if (ch == '/' or ch == '\\' or ch == ':') return error.InvalidThemeName;
@@ -400,7 +400,7 @@ test "first installation manages GTK and preserves existing application preferen
     const encoded = try std.json.Stringify.valueAlloc(a, fresh, .{});
     const saved = try parse(a, encoded);
     try std.testing.expect(saved.matugen.enabled);
-    try std.testing.expectEqualDeep(@import("../theme/matugen_profiles.zig").Selection{ .mode = .profile, .profile_id = "pearl.material.gtk" }, saved.matugen.applications.map.get("gtk").?);
+    try std.testing.expectEqualDeep(@import("pearl-themes").matugen_profiles.Selection{ .mode = .profile, .profile_id = "pearl.material.gtk" }, saved.matugen.applications.map.get("gtk").?);
     for ([_][]const u8{ "{}", "{\"version\":0}", "{\"matugen\":{\"enabled\":false}}" }) |document| {
         try std.testing.expect(!(try parse(a, document)).matugen.enabled);
     }

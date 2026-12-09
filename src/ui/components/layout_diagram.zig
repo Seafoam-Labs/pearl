@@ -43,7 +43,7 @@ pub const groups = [_]Group{
 };
 /// One fixed width so options align across galleries.
 pub fn gallery() *gtk.FlowBox {
-    const flow = @import("widgets.zig").flow(6);
+    const flow = @import("libpearl").widgets.flow(6);
     flow.setMinChildrenPerLine(2);
     flow.setColumnSpacing(10);
     flow.setRowSpacing(10);

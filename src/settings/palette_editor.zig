@@ -4,8 +4,8 @@ const gtk = @import("gtk4");
 const glib = @import("glib2");
 const gio = @import("gio2");
 const object = @import("gobject2");
-const w = @import("../ui/components/widgets.zig");
-const model = @import("../theme/palette_model.zig");
+const w = @import("libpearl").widgets;
+const model = @import("libpearl").palette_model;
 const cmd = @import("../theme/commands.zig");
 const a = std.heap.c_allocator;
 const Kind = enum { create, duplicate, save, discard, import_file, open, export_file };
@@ -27,7 +27,7 @@ pub const View = struct {
     metadata: *gtk.Entry,
     memory: std.heap.ArenaAllocator = .init(a),
     actions: std.heap.ArenaAllocator = .init(a),
-    saved: []const u8 = @import("../theme/palette_file.zig").starter,
+    saved: []const u8 = @import("pearl-themes").palette_file.starter,
     path: []const u8 = "",
     expected: []const u8 = "",
     filling: bool = false,
@@ -157,7 +157,7 @@ pub const View = struct {
         const alloc = arena.allocator();
         const raw = self.text();
         defer glib.free(raw);
-        const source = @import("../theme/package_model.zig").parse(model.Source, alloc, std.mem.span(raw), model.max_bytes) catch return;
+        const source = @import("libpearl").package_model.parse(model.Source, alloc, std.mem.span(raw), model.max_bytes) catch return;
         var d: model.Diagnostic = .{};
         const normalized = model.parse(alloc, std.mem.span(raw), &d) catch return;
         const selected = if (self.variant.getSelected() == 1) normalized.light orelse normalized.dark.? else normalized.dark orelse normalized.light.?;
@@ -173,14 +173,14 @@ pub const View = struct {
         const raw = self.text();
         defer glib.free(raw);
         var d: model.Diagnostic = .{};
-        const doc = @import("../theme/palette_resolver.zig").compile(alloc, std.mem.span(raw), &d) catch |err| {
+        const doc = @import("libpearl").palette_resolver.compile(alloc, std.mem.span(raw), &d) catch |err| {
             self.status.setText(std.fmt.allocPrintSentinel(alloc, "{s}: {s} ({s}){s}{s}", .{ d.path, d.code, @errorName(err), if (d.suggested.len > 0) " · Suggested foreground: " else "", d.suggested }, 0) catch return);
             if (d.ratio) |ratio| self.details.setText(std.fmt.allocPrintSentinel(alloc, "Foreground {s} on {s}: {d:.2}:1 contrast; required {d:.1}:1.", .{ d.value, d.background, ratio, d.required orelse 4.5 }, 0) catch return);
             return;
         };
         const palette = if (self.variant.getSelected() == 1) doc.light else doc.dark;
-        const template = std.fmt.allocPrint(alloc, "{s}\n{s}\n.pearl-root.$scope.pearl-card {{ background: var(--pearl-surface); color: var(--pearl-text); }}", .{ @embedFile("settings_base_style"), @import("../theme/palette_resolver.zig").shellCss(alloc, doc, self.variant.getSelected() == 1) catch return }) catch return;
-        self.provider.loadFromString(@import("../theme/theme.zig").scopedCss(alloc, template, "pearl-palette-editor-preview", palette) catch return);
+        const template = std.fmt.allocPrint(alloc, "{s}\n{s}\n.pearl-root.$scope.pearl-card {{ background: var(--pearl-surface); color: var(--pearl-text); }}", .{ @embedFile("settings_base_style"), @import("libpearl").palette_resolver.shellCss(alloc, doc, self.variant.getSelected() == 1) catch return }) catch return;
+        self.provider.loadFromString(@import("libpearl").theme.scopedCss(alloc, template, "pearl-palette-editor-preview", palette) catch return);
         self.status.setText(@import("i18n").dtr("pearl", "Valid palette · preview only until Save palette."));
         const authored = if (self.variant.getSelected() == 1) doc.source.light orelse doc.source.dark.? else doc.source.dark orelse doc.source.light.?;
         self.details.setText(std.fmt.allocPrintSentinel(alloc, "Resolved backgrounds: {s}, {s}, {s} · Text on accent: {s} ({s}) · Secondary text: {s} ({s}){s}", .{ palette.low, palette.container, palette.high, palette.on_primary, if (authored.object.contains("on_primary")) "authored" else "derived", palette.secondary, if (authored.object.contains("on_surface_variant")) "authored" else "derived", if (doc.source.light == null or doc.source.dark == null) " · One variant supplies both modes" else "" }, 0) catch return);
@@ -204,7 +204,7 @@ pub const View = struct {
         const alloc = arena.allocator();
         const raw = self.text();
         defer glib.free(raw);
-        var source = @import("../theme/package_model.zig").parse(model.Source, alloc, std.mem.span(raw), model.max_bytes) catch return;
+        var source = @import("libpearl").package_model.parse(model.Source, alloc, std.mem.span(raw), model.max_bytes) catch return;
         const light = self.variant.getSelected() == 1;
         const selected_colors = if (light) source.light orelse source.dark orelse model.object() else source.dark orelse source.light orelse model.object();
         var colors = std.json.parseFromSliceLeaky(std.json.Value, alloc, std.json.Stringify.valueAlloc(alloc, selected_colors, .{}) catch return, .{}) catch return;

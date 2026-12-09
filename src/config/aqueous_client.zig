@@ -629,7 +629,7 @@ pub const Client = struct {
         try req.object.put(alloc, "protected_apply", .{ .bool = true });
         try req.object.put(alloc, "candidate_digest", .{ .string = impact.digest });
         const encoded = try std.json.Stringify.valueAlloc(alloc, req, .{});
-        try @import("io.zig").mkdir(j.owner.backups.?);
+        try @import("pearl-themes").io.mkdir(j.owner.backups.?);
         // Durable before launching: a timeout/crash can only lead to a receipt query.
         const id = try store.begin(j.owner.helper.?, try contract.text(version, "version", 64), encoded, impact);
         j.operation_id = id;

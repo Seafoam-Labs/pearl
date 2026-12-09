@@ -13,8 +13,8 @@ const SurfaceManager = @import("../ui/surfaces/manager.zig").Manager;
 const control = @import("../cli/server.zig");
 const control_protocol = @import("../cli/protocol.zig");
 const adapter = @import("../aqueous/client.zig");
-const theme = @import("../theme/theme.zig");
-const diagnostics = @import("../diagnostics/safe_text.zig");
+const theme = @import("libpearl").theme;
+const diagnostics = @import("libpearl").safe_text;
 const log = std.log.scoped(.pearl);
 
 pub const TestHooks = struct { worker_delay_ms: u32 = 0, close_after_ms: u32 = 0 };
@@ -334,11 +334,11 @@ fn settingsAllowed(context: *anyopaque) !void {
     const gate = self.surfaces.?.lifecycle.gate;
     if (session.locked or gate.locked or gate.requesting or gate.preparing) return error.Locked;
 }
-fn settingsAppearance(context: *anyopaque) @import("../settings/appearance.zig").Snapshot {
+fn settingsAppearance(context: *anyopaque) @import("libpearl").appearance.Snapshot {
     const self: *State = @ptrCast(@alignCast(context));
     const service = &self.surfaces.?.preferences;
     const p = service.prefs();
-    return .{ .revision = service.appearance, .mode = p.theme.mode, .variant = p.theme.variant, .gtk_name = p.theme.gtk_name, .font = p.font, .font_size = p.font_size, .density = p.density, .reduced_motion = p.reduced_motion, .palette = if (service.live) |job| job.palette else @import("../theme/theme.zig").dark, .style_tokens = if (service.live) |job| job.custom.tokens else .{}, .style_css = if (service.live) |job| job.appearance_style_css else "", .images = if (service.live) |job| job.custom.images else &.{} };
+    return .{ .revision = service.appearance, .mode = p.theme.mode, .variant = p.theme.variant, .gtk_name = p.theme.gtk_name, .font = p.font, .font_size = p.font_size, .density = p.density, .reduced_motion = p.reduced_motion, .palette = if (service.live) |job| job.palette else @import("libpearl").theme.dark, .style_tokens = if (service.live) |job| job.custom.tokens else .{}, .style_css = if (service.live) |job| job.appearance_style_css else "", .images = if (service.live) |job| job.custom.images else &.{} };
 }
 fn sessionFailed(self: *State, err: anyerror) void {
     self.failed = true;

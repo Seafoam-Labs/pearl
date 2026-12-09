@@ -9,16 +9,16 @@ const object = @import("gobject2");
 const pixbuf = @import("gdkpixbuf2");
 const model = @import("preferences.zig");
 const crop = @import("crop_policy.zig");
-const io = @import("io.zig");
-const theme = @import("../theme/theme.zig");
+const io = @import("pearl-themes").io;
+const theme = @import("libpearl").theme;
 const published = @import("published_appearance.zig");
-const qt = @import("../theme/qt.zig");
+const qt = @import("pearl-themes").qt;
 const qt_integration = @import("qt_integration.zig");
-const generator = @import("../theme/generator.zig");
+const generator = @import("pearl-themes").generator;
 const log = std.log.scoped(.config);
 const a = std.heap.c_allocator;
-const applications = @import("../theme/application_profiles.zig");
-const app_provider = @import("../theme/theme_provider.zig");
+const applications = @import("pearl-themes").application_profiles;
+const app_provider = @import("pearl-themes").theme_provider;
 pub const Job = struct {
     service: *Service,
     arena: std.heap.ArenaAllocator,
@@ -27,7 +27,7 @@ pub const Job = struct {
     generation: u64 = 0,
     image_event: bool = false,
     palette_event: bool = false,
-    local_palette: ?@import("../theme/palette_file.zig").File = null,
+    local_palette: ?@import("pearl-themes").palette_file.File = null,
     image_hash: ?[64]u8 = null,
     verify_image: bool = false,
     image_changed: bool = false,
@@ -39,7 +39,7 @@ pub const Job = struct {
     timed_out: bool = false,
     previous_desired_generation: u64 = 0,
     previous_applied_generation: u64 = 0,
-    previous_target_generations: [@import("../theme/matugen_profiles.zig").count]u64 = @splat(0),
+    previous_target_generations: [@import("pearl-themes").matugen_profiles.count]u64 = @splat(0),
     requested: ?[]const u8 = null,
     first_install: bool = false,
     draft_revision: ?u64 = null,
@@ -56,11 +56,11 @@ pub const Job = struct {
     native_provider: ?*gtk.CssProvider = null,
     native_name: [:0]const u8 = "",
     palette: theme.Palette = theme.dark,
-    custom: @import("../theme/resolve.zig").Resolved = .{},
-    asset_provider: @import("../theme/assets.zig").Provider = .{},
+    custom: @import("pearl-themes").resolve.Resolved = .{},
+    asset_provider: @import("pearl-themes").assets.Provider = .{},
     dynamic_json: ?[]const u8 = null,
-    application_snapshot: @import("../theme/theme_provider.zig").Snapshot = .{},
-    application_result: @import("../theme/matugen_profiles.zig").Status = .{},
+    application_snapshot: @import("pearl-themes").theme_provider.Snapshot = .{},
+    application_result: @import("pearl-themes").matugen_profiles.Status = .{},
     application_error: ?anyerror = null,
     applications_unchanged: bool = false,
     failure: ?anyerror = null,
@@ -104,7 +104,7 @@ pub const Service = struct {
     monitor: ?*gio.FileMonitor = null,
     wallpaper_watch: @import("wallpaper_watch.zig").Watch = .{},
     candidate_watch: @import("wallpaper_watch.zig").Watch = .{},
-    publication: @import("../theme/publication.zig").Gate = .{},
+    publication: @import("pearl-themes").publication.Gate = .{},
     publication_initialized: bool = false,
     integration_retry: bool = false,
     pending_image: bool = false,
@@ -125,7 +125,7 @@ pub const Service = struct {
     err: ?anyerror = null,
     export_error: ?anyerror = null,
     qt_status: qt.Status = .{},
-    application_status: @import("../theme/matugen_profiles.zig").Status = .{},
+    application_status: @import("pearl-themes").matugen_profiles.Status = .{},
     application_job_serial: u64 = 0,
     integration_allowed: bool = false,
     shell_appearance: bool = false,
@@ -133,7 +133,7 @@ pub const Service = struct {
     qt_review_digest: ?[64]u8 = null,
     jobs: u64 = 0,
     theme_jobs: @import("../theme/jobs.zig").Manager = .{},
-    theme_discovery: @import("../theme/discovery.zig").Discovery = .{},
+    theme_discovery: @import("pearl-themes").discovery.Discovery = .{},
     draft: @import("draft.zig").Draft = .{},
     pub fn notify(self: *Service) void {
         self.changed(self.context);
@@ -237,7 +237,7 @@ pub const Service = struct {
     fn themeCatalogChanged(context: *anyopaque) void {
         const self: *Service = @ptrCast(@alignCast(context));
         if (self.running) {
-            if (@import("../theme/palette_file.zig").editable(@import("../theme/palette_file.zig").selected(self.prefs().theme))) {
+            if (@import("pearl-themes").palette_file.editable(@import("pearl-themes").palette_file.selected(self.prefs().theme))) {
                 self.pending_palette = true;
                 self.queueReload(true);
             }
@@ -425,8 +425,8 @@ pub const Service = struct {
         const job = self.live orelse return;
         const alloc = job.arena.allocator();
         if (self.theme_jobs.last_action == .application_retry) {
-            const Result = struct { application_status: @import("../theme/matugen_profiles.zig").Status };
-            const result = @import("../theme/package_model.zig").parse(Result, alloc, bytes, 120000) catch return;
+            const Result = struct { application_status: @import("pearl-themes").matugen_profiles.Status };
+            const result = @import("libpearl").package_model.parse(Result, alloc, bytes, 120000) catch return;
             self.application_status = result.application_status;
             for (&self.application_status.targets) |*target| if (target.applied_generation != 0) {
                 target.applied_generation = job.generation;
@@ -445,7 +445,7 @@ pub const Service = struct {
                 self.application_status.applied_generation = job.generation;
             }
         } else if (self.theme_jobs.last_action == .application_install) {
-            self.application_status.targets[@backingInt(@import("../theme/matugen_profiles.zig").Application.starship)].state = .applied;
+            self.application_status.targets[@backingInt(@import("pearl-themes").matugen_profiles.Application.starship)].state = .applied;
         } else return;
         self.application_job_serial = self.theme_jobs.serial;
         self.notify();
@@ -554,7 +554,7 @@ pub const Service = struct {
             if (!j.applications_unchanged and j.prefs.matugen.enabled and j.application_snapshot.profiles.len > 0 and j.renderer.version == null)
                 _ = j.renderer.getVersion(j.arena.allocator(), j.cancel) catch {};
             const application_result = if (j.applications_unchanged) j.application_result else applications.reconcileGuarded(scratch.allocator(), std.mem.span(glib.getUserConfigDir()), j.prefs.matugen.enabled, j.application_snapshot, j.cancel, &j.renderer, .{ .gate = &j.service.publication, .generation = j.generation }) catch |err| blk: {
-                var failed: @import("../theme/matugen_profiles.zig").Status = .{};
+                var failed: @import("pearl-themes").matugen_profiles.Status = .{};
                 for (&failed.targets) |*target| target.* = .{ .state = .failed, .error_code = @errorName(err) };
                 break :blk failed;
             };
@@ -563,14 +563,14 @@ pub const Service = struct {
             const new_status = std.json.Stringify.valueAlloc(scratch.allocator(), application_result, .{}) catch null;
             const old_status = std.json.Stringify.valueAlloc(scratch.allocator(), j.application_result, .{}) catch null;
             if (new_status != null and (old_status == null or !std.mem.eql(u8, new_status.?, old_status.?))) {
-                j.application_result = @import("../theme/package_model.zig").parse(@import("../theme/matugen_profiles.zig").Status, j.arena.allocator(), new_status.?, 65536) catch .{ .targets = @splat(.{ .state = .failed, .error_code = "ApplicationStatusUnavailable" }) };
+                j.application_result = @import("libpearl").package_model.parse(@import("pearl-themes").matugen_profiles.Status, j.arena.allocator(), new_status.?, 65536) catch .{ .targets = @splat(.{ .state = .failed, .error_code = "ApplicationStatusUnavailable" }) };
             }
             if (new_status == null) j.application_result = .{ .targets = @splat(.{ .state = .failed, .error_code = "ApplicationStatusUnavailable" }) };
             if (j.application_error) |err| for (&j.application_result.targets) |*target| {
                 target.* = .{ .state = .unavailable, .error_code = @errorName(err) };
             };
             if (j.cancel.isCancelled() == 0 and j.prefs.matugen.enabled and applicationSucceeded(j.application_result)) {
-                const guard: @import("../theme/publication.zig").Guard = .{ .gate = &j.service.publication, .generation = j.generation };
+                const guard: @import("pearl-themes").publication.Guard = .{ .gate = &j.service.publication, .generation = j.generation };
                 if (guard.begin(j.cancel)) |_| {
                     defer guard.end();
                     applications.saveRuntime(scratch.allocator(), j.service.dir, .{ .theme = j.prefs.theme, .matugen = j.prefs.matugen, .wallpaper_path = j.prefs.wallpaper.path }, j.application_snapshot) catch |err| {
@@ -689,8 +689,8 @@ pub const Service = struct {
         }
         j.palette = if (p.theme.variant == .dark) theme.dark else theme.light;
         if (p.theme.mode != .gtk and (p.theme.mode == .package or p.theme.package_id.len > 0 or p.theme.style_id.len > 0)) {
-            const custom = @import("../theme/resolve.zig");
-            const palette_file = @import("../theme/palette_file.zig");
+            const custom = @import("pearl-themes").resolve;
+            const palette_file = @import("pearl-themes").palette_file;
             const local_id = palette_file.selected(p.theme);
             const local = palette_file.editable(local_id);
             const snapshot = try std.fmt.allocPrintSentinel(alloc, "{s}/theme-snapshots/{s}.json", .{ j.service.dir, p.theme.snapshot_digest }, 0);
@@ -699,22 +699,22 @@ pub const Service = struct {
             if (saved != null and !saved.?.missing) {
                 if (!std.mem.eql(u8, &io.digest(saved.?.bytes), p.theme.snapshot_digest)) return error.ThemeSnapshotCorrupt;
                 j.custom = try modelParseCustom(alloc, saved.?.bytes);
-                j.custom.blobs = try @import("../theme/asset_store.zig").load(alloc, try std.fmt.allocPrintSentinel(alloc, "{s}/theme-assets", .{self.dir}, 0), j.custom.images);
+                j.custom.blobs = try @import("pearl-themes").asset_store.load(alloc, try std.fmt.allocPrintSentinel(alloc, "{s}/theme-assets", .{self.dir}, 0), j.custom.images);
             } else {
                 if (j.requested == null and p.theme.snapshot_digest.len == 64 and !local) return error.ThemeSnapshotMissing;
-                if (!local or j.requested != null) j.custom = try custom.resolve(alloc, p.theme, try @import("../theme/catalog.zig").scan(alloc), j.requested != null);
+                if (!local or j.requested != null) j.custom = try custom.resolve(alloc, p.theme, try @import("pearl-themes").catalog.scan(alloc), j.requested != null);
             }
             if (local) {
                 if (j.requested == null) {
-                    if (@import("../theme/palette_runtime.zig").load(alloc, self.dir, p.theme) catch null) |runtime| {
+                    if (@import("pearl-themes").palette_runtime.load(alloc, self.dir, p.theme) catch null) |runtime| {
                         j.custom = try modelParseCustom(alloc, try std.json.Stringify.valueAlloc(alloc, runtime.custom, .{}));
-                        j.custom.blobs = try @import("../theme/asset_store.zig").load(alloc, try std.fmt.allocPrintSentinel(alloc, "{s}/theme-assets", .{self.dir}, 0), j.custom.images);
-                        var diagnostic: @import("../theme/palette_model.zig").Diagnostic = .{};
-                        const document = try @import("../theme/palette_resolver.zig").compile(alloc, try std.json.Stringify.valueAlloc(alloc, runtime.source, .{}), &diagnostic);
+                        j.custom.blobs = try @import("pearl-themes").asset_store.load(alloc, try std.fmt.allocPrintSentinel(alloc, "{s}/theme-assets", .{self.dir}, 0), j.custom.images);
+                        var diagnostic: @import("libpearl").palette_model.Diagnostic = .{};
+                        const document = try @import("libpearl").palette_resolver.compile(alloc, try std.json.Stringify.valueAlloc(alloc, runtime.source, .{}), &diagnostic);
                         j.local_palette = .{ .id = local_id, .name = runtime.source.name, .document = document };
                     }
                 }
-                var diagnostic: @import("../theme/palette_model.zig").Diagnostic = .{};
+                var diagnostic: @import("libpearl").palette_model.Diagnostic = .{};
                 const path = try palette_file.filename(alloc, local_id["local.palette.".len..]);
                 const current = palette_file.load(alloc, path, j.cancel, &diagnostic) catch |err| blk: {
                     if (j.requested != null or j.custom.palette == null) return err;
@@ -724,7 +724,7 @@ pub const Service = struct {
                 if (current) |file| {
                     j.local_palette = file;
                     j.custom.palette = if (p.theme.variant == .dark) file.document.dark else file.document.light;
-                    j.custom.palette_css = try @import("../theme/palette_resolver.zig").shellCss(alloc, file.document, p.theme.variant == .light);
+                    j.custom.palette_css = try @import("libpearl").palette_resolver.shellCss(alloc, file.document, p.theme.variant == .light);
                     j.custom.digest = "";
                     j.custom.digest = try alloc.dupe(u8, &io.digest(try std.json.Stringify.valueAlloc(alloc, .{ .source = file.document.digest, .appearance = j.custom }, .{})));
                 }
@@ -772,7 +772,7 @@ pub const Service = struct {
         };
         const font = if (p.font.len > 0) try std.fmt.allocPrint(alloc, ".pearl-root.pearl-shell {{ font-family: \"{s}\", sans-serif; font-size: {d}px; }}\n", .{ p.font, p.font_size }) else if (p.theme.mode != .gtk or p.font_size != 14) try std.fmt.allocPrint(alloc, ".pearl-root.pearl-shell {{ font-size: {d}px; }}\n", .{p.font_size}) else "";
         const wallpaper = if (p.wallpaper.mode == .gradient) "" else try std.fmt.allocPrint(alloc, ".pearl-root.pearl-shell.pearl-wallpaper {{ background: {s}; }}\n", .{p.wallpaper.color});
-        const token_template = try @import("../theme/style.zig").tokenCss(alloc, j.custom.tokens, p.reduced_motion);
+        const token_template = try @import("libpearl").style.tokenCss(alloc, j.custom.tokens, p.reduced_motion);
         const tokens = try theme.scopedCss(alloc, token_template, "pearl-custom", j.palette);
         // Authentication surfaces keep built-in layout and receive colors only.
         const custom_css = if (self.shell_appearance) j.custom.css else "";
@@ -826,10 +826,10 @@ pub const Service = struct {
             old.cancel.isCancelled() == 0 and applicationSucceeded(old.application_result))
         {
             j.applications_unchanged = true;
-            j.application_result = try @import("../theme/package_model.zig").parse(@import("../theme/matugen_profiles.zig").Status, alloc, try std.json.Stringify.valueAlloc(alloc, old.application_result, .{}), 65536);
+            j.application_result = try @import("libpearl").package_model.parse(@import("pearl-themes").matugen_profiles.Status, alloc, try std.json.Stringify.valueAlloc(alloc, old.application_result, .{}), 65536);
         };
     }
-    fn applicationSucceeded(result: @import("../theme/matugen_profiles.zig").Status) bool {
+    fn applicationSucceeded(result: @import("pearl-themes").matugen_profiles.Status) bool {
         for (result.targets) |target| switch (target.state) {
             .failed, .conflict, .unavailable, .unsupported => return false,
             else => {},
@@ -847,22 +847,22 @@ pub const Service = struct {
             j.image_changed = current == null or current.?.missing or !std.mem.eql(u8, &current.?.hash, &j.image_hash.?);
         }
         if (!j.recovered and self.shell_appearance and j.prefs.matugen.enabled and j.application_error == null) {
-            _ = try @import("../theme/application_profiles.zig").save(j.arena.allocator(), self.dir, j.application_snapshot);
+            _ = try @import("pearl-themes").application_profiles.save(j.arena.allocator(), self.dir, j.application_snapshot);
         }
         if (!j.recovered and j.custom.digest.len > 0) {
             const alloc = j.arena.allocator();
             const directory = try std.fmt.allocPrintSentinel(alloc, "{s}/theme-snapshots", .{self.dir}, 0);
             try io.mkdir(directory);
-            try @import("../theme/asset_store.zig").save(alloc, try std.fmt.allocPrintSentinel(alloc, "{s}/theme-assets", .{self.dir}, 0), j.custom.blobs);
-            try @import("../theme/snapshots.zig").write(alloc, directory, j.prefs.theme.snapshot_digest, try std.json.Stringify.valueAlloc(alloc, j.custom, .{}));
+            try @import("pearl-themes").asset_store.save(alloc, try std.fmt.allocPrintSentinel(alloc, "{s}/theme-assets", .{self.dir}, 0), j.custom.blobs);
+            try @import("pearl-themes").snapshots.write(alloc, directory, j.prefs.theme.snapshot_digest, try std.json.Stringify.valueAlloc(alloc, j.custom, .{}));
         }
         if (j.requested != null or (j.first_install and !j.recovered)) try io.replace(self.path, j.json, j.disk.?, j.cancel);
         if (j.requested == null and j.cancel.isCancelled() != 0) return error.Cancelled;
         if (j.local_palette) |local| {
-            const guard: @import("../theme/publication.zig").Guard = .{ .gate = &self.publication, .generation = j.generation };
+            const guard: @import("pearl-themes").publication.Guard = .{ .gate = &self.publication, .generation = j.generation };
             try guard.begin(j.cancel);
             defer guard.end();
-            try @import("../theme/palette_runtime.zig").save(j.arena.allocator(), self.dir, j.prefs.theme, local.document.source, j.custom);
+            try @import("pearl-themes").palette_runtime.save(j.arena.allocator(), self.dir, j.prefs.theme, local.document.source, j.custom);
         }
         if (!j.recovered) io.atomic(self.good_path, j.json, false) catch |err| {
             j.warning = err;
@@ -871,8 +871,8 @@ pub const Service = struct {
         if (j.warning == null) {
             const alloc = j.arena.allocator();
             const directory = try std.fmt.allocPrintSentinel(alloc, "{s}/theme-snapshots", .{self.dir}, 0);
-            @import("../theme/snapshots.zig").prune(alloc, directory, j.prefs.theme.snapshot_digest, if (self.live) |old| old.prefs.theme.snapshot_digest else "") catch {};
-            @import("../theme/asset_store.zig").prune(alloc, try std.fmt.allocPrintSentinel(alloc, "{s}/theme-assets", .{self.dir}, 0), directory) catch {};
+            @import("pearl-themes").snapshots.prune(alloc, directory, j.prefs.theme.snapshot_digest, if (self.live) |old| old.prefs.theme.snapshot_digest else "") catch {};
+            @import("pearl-themes").asset_store.prune(alloc, try std.fmt.allocPrintSentinel(alloc, "{s}/theme-assets", .{self.dir}, 0), directory) catch {};
             if (self.shell_appearance) applications.prune(alloc, self.dir, &.{
                 j.prefs.matugen.snapshot_digest,                                j.application_digest,                                j.disk_application_digest,
                 if (self.live) |old| old.prefs.matugen.snapshot_digest else "", if (self.live) |old| old.application_digest else "",
@@ -1177,7 +1177,7 @@ fn wallpaperTexture(wallpaper: model.Wallpaper, image: *pixbuf.Pixbuf) *gdk.Text
 }
 fn validateProviders(j: *Job) !void {
     j.asset_provider.deinit();
-    if (j.service.shell_appearance) j.asset_provider = try @import("../theme/assets.zig").Provider.init(j.custom.blobs);
+    if (j.service.shell_appearance) j.asset_provider = try @import("pearl-themes").assets.Provider.init(j.custom.blobs);
     if (j.service.validate) |validate| try validate(j.service.context, j.prefs);
     if (j.image) |image| j.texture = wallpaperTexture(j.prefs.wallpaper, image);
     var failed = false;
@@ -1243,10 +1243,10 @@ fn exports(j: *Job) !void {
     }
 }
 
-fn modelParseCustom(alloc: std.mem.Allocator, bytes: []const u8) !@import("../theme/resolve.zig").Resolved {
-    const result = try @import("../theme/package_model.zig").parse(@import("../theme/resolve.zig").Resolved, alloc, bytes, 16384);
+fn modelParseCustom(alloc: std.mem.Allocator, bytes: []const u8) !@import("pearl-themes").resolve.Resolved {
+    const result = try @import("libpearl").package_model.parse(@import("pearl-themes").resolve.Resolved, alloc, bytes, 16384);
     if (result.palette_api != 1 or (result.style_api != 1 and result.style_api != 2)) return error.UnsupportedThemeSnapshot;
-    try @import("../theme/assets.zig").bounds(result.images);
+    try @import("pearl-themes").assets.bounds(result.images);
     if (result.palette) |p| try theme.validate(p);
     try result.tokens.validate();
     if (result.css.len > 3072) return error.ThemeCssTooLarge;

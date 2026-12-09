@@ -29,7 +29,7 @@ pub fn main(init: std.process.Init) !void {
         glib.printerr("Usage: pearl-themes '{\"action\":\"catalog\"}'\nActions: catalog, profiles_catalog, validate, verify_profiles, validate_index, pack, publish_build, preview, preview_render, source_add, source_remove, source_default, refresh, install, import_archive, remove, rollback, application_review, application_install, application_retry\n");
         std.process.exit(2);
     }
-    const request = @import("theme/package_model.zig").parse(@import("theme/commands.zig").Request, a, args[1], @import("theme/commands.zig").request_limit) catch |err| {
+    const request = @import("libpearl").package_model.parse(@import("theme/commands.zig").Request, a, args[1], @import("theme/commands.zig").request_limit) catch |err| {
         glib.printerr("%s\n", @errorName(err).ptr);
         std.process.exit(2);
     };
@@ -70,9 +70,9 @@ fn author(a: std.mem.Allocator, args: []const [:0]const u8) !void {
             i += 1;
             if (i >= args.len) return error.AuthorArgumentRequired;
             if (std.mem.eql(u8, option, "--name")) request.name = args[i] else if (std.mem.eql(u8, option, "--output")) request.output = args[i] else if (std.mem.eql(u8, option, "--metadata")) {
-                const metadata = try @import("config/io.zig").read(a, args[i], 65536, null);
+                const metadata = try @import("pearl-themes").io.read(a, args[i], 65536, null);
                 if (metadata.missing) return error.PublicationMetadataRequired;
-                request.publication = try @import("theme/package_model.zig").parse(@import("theme/palette_model.zig").Publication, a, metadata.bytes, 65536);
+                request.publication = try @import("libpearl").package_model.parse(@import("libpearl").palette_model.Publication, a, metadata.bytes, 65536);
             } else return error.UnknownAuthorOption;
         }
     }

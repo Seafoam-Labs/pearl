@@ -1,22 +1,35 @@
 #!/usr/bin/env python3
-"""Make a deterministic worktree source archive and checksum-locked Arch recipe."""
+"""Make a deterministic worktree source archive and checksum-locked Arch recipe.
+
+The archive bundles the sibling libpearl checkout (libpearl, pearl-themes and
+libpearl-i18n packages) alongside pearl so the path dependencies resolve when
+the recipe builds from the local archive. A published-tag recipe must instead
+fetch libpearl as a separate source once it is released.
+"""
 import argparse, gzip, hashlib, io, json, os, re, tarfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
+EXCLUDE={'__pycache__', '.zig-cache', 'zig-pkg', 'zig-out', '.cache', '.git', 'artifacts', 'target'}
 def archive(root, output):
     meta=json.loads((root/'packaging/release.json').read_text())
     epoch=int(os.environ.get('SOURCE_DATE_EPOCH',meta['source_date_epoch']))
     version=meta['arch_pkgver']; output.mkdir(parents=True,exist_ok=True)
-    paths=[]
-    for name in ('build.zig','build.zig.zon','.zigversion','README.md','LICENSE','src','spikes','plugins','bindings','resources','scripts','packaging','tests','docs','themes','community-repository','subprojects/phyto','subprojects/dome','subprojects/coral'):
-        path=root/name
-        if path.is_file():paths.append(path)
-        elif path.is_dir():paths.extend(p for p in path.rglob('*') if p.is_file() and not {'__pycache__', '.zig-cache', 'zig-pkg', 'zig-out', '.cache', '.git', 'artifacts', 'target'}.intersection(p.relative_to(path).parts) and not p.name.endswith('.pyc'))
+    entries=[]
+    def collect(base, prefix, names):
+        for name in names:
+            path=base/name
+            if path.is_file():entries.append((prefix,path,base))
+            elif path.is_dir():
+                entries.extend((prefix,p,base) for p in path.rglob('*') if p.is_file() and not EXCLUDE.intersection(p.relative_to(path).parts) and not p.name.endswith('.pyc'))
+    collect(root, f'pearl-{version}', ('build.zig','build.zig.zon','.zigversion','README.md','LICENSE','src','spikes','plugins','bindings','resources','scripts','packaging','tests','docs','themes','community-repository','subprojects/phyto','subprojects/dome','subprojects/coral'))
+    libpearl=root.parent/'libpearl'
+    if libpearl.is_dir():
+        collect(libpearl, 'libpearl', ('build.zig','build.zig.zon','.zigversion','README.md','src','resources','themes','i18n'))
     target=output/f'pearl-{version}.tar.gz'
     with target.open('wb') as raw, gzip.GzipFile(filename='',fileobj=raw,mode='wb',mtime=epoch) as compressed, tarfile.open(fileobj=compressed,mode='w|',format=tarfile.PAX_FORMAT) as tar:
-        for p in sorted(paths):
+        for prefix,p,base in sorted(entries,key=lambda e:f'{e[0]}/{e[1].relative_to(e[2])}'):
             if p.is_symlink():raise ValueError(f'Source symlink must be reviewed: {p}')
-            data=p.read_bytes();info=tarfile.TarInfo(f'pearl-{version}/{p.relative_to(root)}')
+            data=p.read_bytes();info=tarfile.TarInfo(f'{prefix}/{p.relative_to(base)}')
             info.size=len(data);info.mode=0o755 if p.stat().st_mode&0o111 else 0o644
             info.uid=info.gid=0;info.uname=info.gname='';info.mtime=epoch
             tar.addfile(info,io.BytesIO(data))
@@ -34,7 +47,7 @@ def archive(root, output):
     (output/'PKGBUILD').write_text(recipe)
     # Retire output left by the former standalone backend recipe.
     (output/'PKGBUILD.portal').unlink(missing_ok=True)
-    result={'archive':target.name,'sha256':digest,'source_date_epoch':epoch,'version':meta['version'],'files':len(paths)}
+    result={'archive':target.name,'sha256':digest,'source_date_epoch':epoch,'version':meta['version'],'files':len(entries)}
     (output/'source.json').write_text(json.dumps(result,indent=2)+'\n');return result
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',type=Path,required=True);a=p.parse_args();print(json.dumps(archive(ROOT,a.output.resolve()),indent=2))

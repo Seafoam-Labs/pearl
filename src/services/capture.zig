@@ -425,12 +425,12 @@ pub const Capture = struct {
             const pictures = glib.getUserSpecialDir(.directory_pictures) orelse glib.getHomeDir();
             const dir = try std.fmt.allocPrintSentinel(a, "{s}/Pearl Screenshots", .{pictures}, 0);
             defer a.free(dir);
-            try @import("../config/io.zig").mkdir(dir);
+            try @import("pearl-themes").io.mkdir(dir);
             break :blk try std.fmt.allocPrintSentinel(a, "{s}/Screenshot-{d}-{d}.png", .{ dir, glib.getRealTime(), self.generation }, 0);
         };
         defer a.free(destination);
         if (destination.len == 0 or destination[0] != '/' or destination.len >= 1024) return error.InvalidPath;
-        try @import("../config/io.zig").atomic(destination, bytes, true);
+        try @import("pearl-themes").io.atomic(destination, bytes, true);
         self.saved.set(destination);
         self.message = "Screenshot saved";
         self.changed(self.context);

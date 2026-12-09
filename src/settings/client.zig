@@ -6,12 +6,12 @@ const wire = @import("../aqueous/transport.zig");
 const codec = @import("../aqueous/codec.zig");
 const protocol = @import("protocol.zig");
 const e = @import("../aqueous/entities.zig");
-const diagnostics = @import("../diagnostics/safe_text.zig");
+const diagnostics = @import("libpearl").safe_text;
 const log = std.log.scoped(.settings);
 const a = std.heap.c_allocator;
 pub const Operation = @FieldType(protocol.Request, "op");
 pub const Reply = struct { op: Operation, result: std.json.Value, error_code: ?[]const u8 = null };
-pub const Event = union(enum) { verified, connected: ?@import("appearance.zig").Snapshot, reply: Reply, changed, locked: bool, failed: anyerror };
+pub const Event = union(enum) { verified, connected: ?@import("libpearl").appearance.Snapshot, reply: Reply, changed, locked: bool, failed: anyerror };
 pub const Client = struct {
     transport: wire.Transport = undefined,
     context: *anyopaque,
@@ -32,7 +32,7 @@ pub const Client = struct {
     heartbeat: c_uint = 0,
     appearance_transfer: ?@import("asset_transfer.zig").Transfer = null,
     appearance_json: ?[]u8 = null,
-    asset_provider: @import("../theme/assets.zig").Provider = .{},
+    asset_provider: @import("pearl-themes").assets.Provider = .{},
     asset_revision: ?u64 = null,
     pub fn init(self: *Client) void {
         self.transport = wire.Transport.init(self, event);
@@ -195,10 +195,10 @@ pub const Client = struct {
                     return error.ThemeAssetTransferFailed;
                 }
                 if (try self.appearance_transfer.?.accept(try e.field(v, "result"))) {
-                    var provider = try @import("../theme/assets.zig").Provider.init(self.appearance_transfer.?.blobs.items);
+                    var provider = try @import("pearl-themes").assets.Provider.init(self.appearance_transfer.?.blobs.items);
                     errdefer provider.deinit();
                     const saved = try std.json.parseFromSliceLeaky(std.json.Value, alloc, self.appearance_json.?, .{});
-                    const snapshot = try @import("appearance.zig").Snapshot.read(alloc, saved);
+                    const snapshot = try @import("libpearl").appearance.Snapshot.read(alloc, saved);
                     self.notify(self.context, .{ .connected = snapshot });
                     self.asset_provider.deinit();
                     self.asset_provider = provider;
@@ -237,10 +237,10 @@ pub const Client = struct {
             if (language != .string) return error.InvalidHello;
             @import("i18n").initSession(language.string);
         };
-        var appearance: ?@import("appearance.zig").Snapshot = null;
+        var appearance: ?@import("libpearl").appearance.Snapshot = null;
         if (caps.committed_appearance) {
-            appearance = try @import("appearance.zig").Snapshot.read(alloc, try e.field(result, "appearance"));
-            try @import("../theme/theme.zig").validate(appearance.?.palette);
+            appearance = try @import("libpearl").appearance.Snapshot.read(alloc, try e.field(result, "appearance"));
+            try @import("libpearl").theme.validate(appearance.?.palette);
             // Apply the same text and range validation as backend preferences.
             var p: @import("../config/preferences.zig").Preferences = .{};
             p.font = appearance.?.font;

@@ -3,7 +3,7 @@ const std = @import("std");
 const gtk = @import("gtk4");
 const m = @import("../config/aqueous_model.zig");
 const c = @import("../config/aqueous_contract.zig");
-const w = @import("../ui/components/widgets.zig");
+const w = @import("libpearl").widgets;
 pub fn render(view: anytype, box: *gtk.Box, snapshot: m.Value) !void {
     const a = view.arena.allocator();
     box.append(w.label(@import("i18n").dtr("pearl", "Aqueous owns the preview deadline and rollback. Keep authorizes one durable save. Preview availability is reported per output and feature below."), "pearl-secondary").as(gtk.Widget));

@@ -12,7 +12,7 @@ pub const Request = struct {
     config: ?@import("config.zig").Config = null,
     question: []const u8 = "",
     activation: []const u8 = "",
-    palette: ?@import("../theme/theme.zig").Palette = null,
+    palette: ?@import("libpearl").theme.Palette = null,
 };
 pub const State = struct { visible: bool, busy: bool, suspended: bool, runtime: bool, conversations: usize, turns: []const @import("controller.zig").Turn, sources: usize, status: []const u8, error_code: []const u8 = "", draft_chars: usize = 0, cpu_retry_available: bool = false };
 // enforced_memory remains false for compatibility with existing status clients.
@@ -45,7 +45,7 @@ pub fn parse(a: std.mem.Allocator, bytes: []const u8) !Request {
     if (request.question.len > 0 or request.op == .ask or request.op == .test_submit)
         intent.validateQuestion(request.question) catch return error.InvalidAgentRequest;
     if (request.config) |config| try config.validate();
-    if (request.palette) |palette| try @import("../theme/theme.zig").validate(palette);
+    if (request.palette) |palette| try @import("libpearl").theme.validate(palette);
     return request;
 }
 test "agent test state exposes CPU recovery without losing partial answers or warnings" {
@@ -155,7 +155,7 @@ test "agent frame budget covers escaped maximum questions and configuration but 
             .default_provider_id = providers[0].id,
             .semantic = .{ .folders = &folders },
         },
-        .palette = @import("../theme/theme.zig").dark,
+        .palette = @import("libpearl").theme.dark,
     };
     const json = try std.json.Stringify.valueAlloc(a, request, .{});
     try std.testing.expect(json.len > intent.max_query * 6);

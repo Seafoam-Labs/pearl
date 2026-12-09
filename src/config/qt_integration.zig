@@ -3,12 +3,12 @@
 const std = @import("std");
 const glib = @import("glib2");
 const gio = @import("gio2");
-const io = @import("io.zig");
+const io = @import("pearl-themes").io;
 const ini = @import("ini.zig");
 const json_keys = @import("json_keys.zig");
 const model = @import("preferences.zig");
-const qt = @import("../theme/qt.zig");
-const theme = @import("../theme/theme.zig");
+const qt = @import("pearl-themes").qt;
+const theme = @import("libpearl").theme;
 const helper = @import("helper_process.zig");
 // The pinned GIR marks this return nonnullable; GLib returns NULL at EOF.
 extern "c" fn g_dir_read_name(*glib.Dir) ?[*:0]const u8;
