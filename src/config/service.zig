@@ -573,7 +573,7 @@ pub const Service = struct {
                 const guard: @import("../theme/publication.zig").Guard = .{ .gate = &j.service.publication, .generation = j.generation };
                 if (guard.begin(j.cancel)) |_| {
                     defer guard.end();
-                    applications.saveRuntime(scratch.allocator(), j.service.dir, j.prefs, j.application_snapshot) catch |err| {
+                    applications.saveRuntime(scratch.allocator(), j.service.dir, .{ .theme = j.prefs.theme, .matugen = j.prefs.matugen, .wallpaper_path = j.prefs.wallpaper.path }, j.application_snapshot) catch |err| {
                         j.application_result.targets[0].error_code = @errorName(err);
                         j.application_result.targets[0].state = .failed;
                     };
@@ -657,7 +657,7 @@ pub const Service = struct {
     }
     fn usesWallpaper(p: model.Preferences, application_colors: bool) bool {
         return p.wallpaper.mode == .cover or p.wallpaper.mode == .contain or
-            (p.theme.mode == .dynamic and p.theme.source == .wallpaper) or (application_colors and app_provider.wallpaperColors(p));
+            (p.theme.mode == .dynamic and p.theme.source == .wallpaper) or (application_colors and app_provider.wallpaperColors(.{ .theme = p.theme, .matugen = p.matugen }));
     }
     fn prepareAppearance(j: *Job) !void {
         const alloc = j.arena.allocator();
@@ -799,27 +799,27 @@ pub const Service = struct {
         var reused = false;
         if (p.matugen.snapshot_digest.len > 0) {
             j.application_snapshot = try applications.load(alloc, j.service.dir, p.matugen.snapshot_digest);
-            const key = try app_provider.selectionKey(alloc, p);
+            const key = try app_provider.selectionKey(alloc, .{ .theme = p.theme, .matugen = p.matugen });
             reused = std.mem.eql(u8, j.application_snapshot.selection_key, key) or
                 (j.application_snapshot.selection_key.len == 0 and (j.requested == null or
                     (j.service.live != null and std.mem.eql(u8, j.service.live.?.prefs.matugen.snapshot_digest, p.matugen.snapshot_digest) and
-                        std.mem.eql(u8, try app_provider.selectionKey(alloc, j.service.live.?.prefs), key))));
+                        std.mem.eql(u8, try app_provider.selectionKey(alloc, .{ .theme = j.service.live.?.prefs.theme, .matugen = j.service.live.?.prefs.matugen }), key))));
             if (reused) j.application_snapshot.selection_key = key;
         }
         const previous = j.service.live;
         const same_preferences = j.requested == null and j.disk != null and std.mem.eql(u8, &j.disk.?.hash, &j.expected);
-        if (reused and j.image_event and same_preferences and !app_provider.wallpaperColors(p) and previous != null and previous.?.application_digest.len > 0) {
+        if (reused and j.image_event and same_preferences and !app_provider.wallpaperColors(.{ .theme = p.theme, .matugen = p.matugen }) and previous != null and previous.?.application_digest.len > 0) {
             j.application_snapshot = try applications.load(alloc, j.service.dir, previous.?.application_digest);
         } else if (reused) {
-            if (applications.loadRuntime(alloc, j.service.dir, p) catch null) |runtime| j.application_snapshot = runtime;
-            try app_provider.refreshColors(alloc, &j.application_snapshot, p, j.dynamic_json, image, j.cancel, scratch, &j.renderer);
+            if (applications.loadRuntime(alloc, j.service.dir, .{ .theme = p.theme, .matugen = p.matugen, .wallpaper_path = p.wallpaper.path }) catch null) |runtime| j.application_snapshot = runtime;
+            try app_provider.refreshColors(alloc, &j.application_snapshot, .{ .theme = p.theme, .matugen = p.matugen }, j.dynamic_json, image, j.cancel, scratch, &j.renderer);
         } else {
-            j.application_snapshot = try app_provider.capture(alloc, p, j.dynamic_json, image, j.cancel, scratch, &j.renderer);
+            j.application_snapshot = try app_provider.capture(alloc, .{ .theme = p.theme, .matugen = p.matugen }, j.dynamic_json, image, j.cancel, scratch, &j.renderer);
             j.prefs.matugen.snapshot_digest = try alloc.dupe(u8, &io.digest(try std.json.Stringify.valueAlloc(alloc, j.application_snapshot, .{})));
         }
         if (j.local_palette) |local| if (p.matugen.colors.source == .follow_pearl) {
             j.application_snapshot.render_json = local.document.render_json;
-            try app_provider.refreshColors(alloc, &j.application_snapshot, p, j.dynamic_json, image, j.cancel, scratch, &j.renderer);
+            try app_provider.refreshColors(alloc, &j.application_snapshot, .{ .theme = p.theme, .matugen = p.matugen }, j.dynamic_json, image, j.cancel, scratch, &j.renderer);
         };
         j.application_digest = try alloc.dupe(u8, &io.digest(try std.json.Stringify.valueAlloc(alloc, j.application_snapshot, .{})));
         if (previous) |old| if (old.prefs.matugen.enabled and std.mem.eql(u8, old.application_digest, j.application_digest) and

@@ -1,5 +1,5 @@
 //! Re-export shim: the embedded Base Material profiles live in libpearl-integrations.
-const m = @import("libpearl-integrations").material;
+const m = @import("pearl-themes").material;
 pub const revision = m.revision;
 pub const palette = m.palette;
 pub const descriptor = m.descriptor;

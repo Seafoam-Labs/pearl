@@ -57,26 +57,7 @@ pub fn review(a: std.mem.Allocator, root: []const u8, cancel: *gio.Cancellable) 
 const Probe = struct { version: u32, qt: []const u8, darkly: bool, engine: bool, engine_style: bool, alias: bool, family: []const u8, font: []const u8, icon_theme: []const u8, icon_available: bool };
 
 /// Open/create directories using descriptors so no parent symlink can redirect writes.
-pub fn directory(a: std.mem.Allocator, path: []const u8, create: bool) !c_int {
-    if (path.len == 0 or path[0] != '/' or path.len > 4096) return error.InvalidQtPath;
-    var fd = std.c.open("/", .{ .ACCMODE = .RDONLY, .DIRECTORY = true, .CLOEXEC = true }, @as(c_uint, 0));
-    if (fd < 0) return error.QtDirectoryUnavailable;
-    errdefer _ = std.c.close(fd);
-    var parts = std.mem.tokenizeScalar(u8, path, '/');
-    while (parts.next()) |part| {
-        if (std.mem.eql(u8, part, ".") or std.mem.eql(u8, part, "..")) return error.InvalidQtPath;
-        const z = try a.dupeSentinel(u8, part, 0);
-        var next = std.c.openat(fd, z, .{ .ACCMODE = .RDONLY, .DIRECTORY = true, .CLOEXEC = true, .NOFOLLOW = true }, @as(c_uint, 0));
-        if (next < 0 and std.posix.errno(next) == .NOENT and create) {
-            if (std.c.mkdirat(fd, z, 0o700) != 0 and std.posix.errno(-1) != .EXIST) return error.QtDirectoryUnavailable;
-            next = std.c.openat(fd, z, .{ .ACCMODE = .RDONLY, .DIRECTORY = true, .CLOEXEC = true, .NOFOLLOW = true }, @as(c_uint, 0));
-        }
-        if (next < 0) return error.QtDirectoryUnavailable;
-        _ = std.c.close(fd);
-        fd = next;
-    }
-    return fd;
-}
+pub const directory = @import("pearl-themes").io.directory;
 fn at(a: std.mem.Allocator, fd: c_int, name: []const u8) ![:0]const u8 {
     return std.fmt.allocPrintSentinel(a, "/proc/self/fd/{d}/{s}", .{ fd, name }, 0);
 }

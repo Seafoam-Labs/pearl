@@ -1,5 +1,5 @@
 //! Re-export shim: built-in application metadata lives in libpearl-integrations.
-const ad = @import("libpearl-integrations").application_adapters;
+const ad = @import("pearl-themes").application_adapters;
 pub const Application = ad.Application;
 pub const Group = ad.Group;
 pub const group = ad.group;

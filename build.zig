@@ -5,9 +5,8 @@ const builtin = @import("builtin");
 var pearl_version: *std.Build.Module = undefined;
 var libpearl_module: *std.Build.Module = undefined;
 var libpearl_style: std.Build.LazyPath = undefined;
-var libpearl_integrations_module: *std.Build.Module = undefined;
-var libpearl_test_module: *std.Build.Module = undefined;
-var libpearl_test_integrations_module: *std.Build.Module = undefined;
+var pearl_themes_module: *std.Build.Module = undefined;
+var pearl_themes_test_module: *std.Build.Module = undefined;
 var select_test_libpearl: bool = false;
 
 /// Unpackaged checkouts report their tag distance so About shows a real
@@ -51,13 +50,13 @@ pub fn build(b: *std.Build) void {
         return;
     }
     const bindings = b.dependency("gobject", .{ .target = target, .optimize = optimize });
-    const libpearl = b.dependency("libpearl", .{ .target = target, .optimize = optimize, .@"test-hooks" = false, .@"community-theme-repository" = community_theme_repository });
+    const libpearl = b.dependency("libpearl", .{ .target = target, .optimize = optimize });
     libpearl_module = libpearl.module("libpearl");
     libpearl_style = libpearl.path("resources/style.css");
-    libpearl_integrations_module = libpearl.module("libpearl-integrations");
-    const libpearl_test = b.dependency("libpearl", .{ .target = target, .optimize = optimize, .@"test-hooks" = true, .@"community-theme-repository" = community_theme_repository });
-    libpearl_test_module = libpearl_test.module("libpearl");
-    libpearl_test_integrations_module = libpearl_test.module("libpearl-integrations");
+    const pearl_themes = b.dependency("pearl_themes", .{ .target = target, .optimize = optimize, .@"test-hooks" = false, .@"community-theme-repository" = community_theme_repository });
+    pearl_themes_module = pearl_themes.module("pearl-themes");
+    const pearl_themes_test = b.dependency("pearl_themes", .{ .target = target, .optimize = optimize, .@"test-hooks" = true, .@"community-theme-repository" = community_theme_repository });
+    pearl_themes_test_module = pearl_themes_test.module("pearl-themes");
     const preview_options = b.addOptions();
     preview_options.addOption(bool, "test_hooks", false);
     const preview_module = @import("src/files/preview/build.zig").module(b, bindings, target, optimize, b.path("src/files/preview/root.zig"), preview_options.createModule(), createModule(b, .{ .root_source_file = b.path("src/diagnostics/safe_text.zig"), .target = target, .optimize = optimize }));
@@ -1425,7 +1424,7 @@ fn createModule(b: *std.Build, opts: std.Build.Module.CreateOptions) *std.Build.
     const m = b.addModule(b.fmt("pearl_root_{d}", .{b.modules.count()}), opts);
     m.addImport("i18n", @import("src/i18n/build.zig").module(b, opts.target orelse b.graph.host, opts.optimize orelse .debug, b.path("src/i18n/runtime.zig")));
     m.addImport("pearl_version", pearl_version);
-    m.addImport("libpearl", if (select_test_libpearl) libpearl_test_module else libpearl_module);
-    m.addImport("libpearl-integrations", if (select_test_libpearl) libpearl_test_integrations_module else libpearl_integrations_module);
+    m.addImport("libpearl", libpearl_module);
+    m.addImport("pearl-themes", if (select_test_libpearl) pearl_themes_test_module else pearl_themes_module);
     return m;
 }

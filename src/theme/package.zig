@@ -1,5 +1,5 @@
 //! Re-export shim: immutable theme package snapshots live in libpearl-integrations.
-const p = @import("libpearl-integrations").package;
+const p = @import("pearl-themes").package;
 pub const c = p.c;
 pub const File = p.File;
 pub const read = p.read;

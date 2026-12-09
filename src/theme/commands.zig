@@ -101,10 +101,10 @@ fn runGuarded(a: std.mem.Allocator, request: Request, cancel: *gio.Cancellable, 
                 const file = try io.read(a, try std.fmt.allocPrintSentinel(a, "{s}/preferences.json", .{root}, 0), preferences.max_bytes, cancel);
                 if (!file.missing) {
                     const p = try preferences.parseRecovering(a, file.bytes);
-                    if (p.matugen.enabled and std.mem.eql(u8, snapshot.selection_key, try @import("theme_provider.zig").selectionKey(a, p))) {
+                    if (p.matugen.enabled and std.mem.eql(u8, snapshot.selection_key, try @import("theme_provider.zig").selectionKey(a, .{ .theme = p.theme, .matugen = p.matugen }))) {
                         try guard.begin(cancel);
                         defer guard.end();
-                        try @import("application_profiles.zig").saveRuntime(a, root, p, snapshot);
+                        try @import("application_profiles.zig").saveRuntime(a, root, .{ .theme = p.theme, .matugen = p.matugen, .wallpaper_path = p.wallpaper.path }, snapshot);
                     }
                 }
             }

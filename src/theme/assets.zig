@@ -1,5 +1,5 @@
 //! Re-export shim: PNG validation and memory GResource providers live in libpearl-integrations.
-const a = @import("libpearl-integrations").assets;
+const a = @import("pearl-themes").assets;
 pub const c = a.c;
 pub const max_image = a.max_image;
 pub const max_encoded = a.max_encoded;

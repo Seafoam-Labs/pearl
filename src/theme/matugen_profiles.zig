@@ -1,5 +1,5 @@
 //! Re-export shim: the application-profile contract lives in libpearl-integrations.
-const m = @import("libpearl-integrations").matugen_profiles;
+const m = @import("pearl-themes").matugen_profiles;
 pub const Application = m.Application;
 pub const count = m.count;
 pub const displayName = m.displayName;

@@ -1,5 +1,5 @@
 //! Re-export shim: editable-palette file operations live in libpearl-integrations.
-const f = @import("libpearl-integrations").palette_file;
+const f = @import("pearl-themes").palette_file;
 pub const starter = f.starter;
 pub const File = f.File;
 pub const root = f.root;

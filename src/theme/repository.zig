@@ -1,5 +1,5 @@
 //! Re-export shim: community repository transport lives in libpearl-integrations.
-const r = @import("libpearl-integrations").repository;
+const r = @import("pearl-themes").repository;
 pub const c = r.c;
 pub const Source = r.Source;
 pub const Sources = r.Sources;

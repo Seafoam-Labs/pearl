@@ -1,5 +1,5 @@
 //! Re-export shim: bounded file I/O lives in libpearl-integrations.
-const io = @import("libpearl-integrations").io;
+const io = @import("pearl-themes").io;
 pub const a = io.a;
 pub const Read = io.Read;
 pub const digest = io.digest;

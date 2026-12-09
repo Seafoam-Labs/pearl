@@ -101,6 +101,18 @@ so headless session suites run.
   tests, full build, `test-theme-assets`, `test-matugen`, and the instrumented
   `test-theme-publishing`/`test-theme-packages`/`test-theme-github` (proving
   `test_hooks=true` reaches the library: crash-recovery + GitHub fixtures work).
+- **Package restructure — done.** The engine is now a **separate `pearl-themes`
+  package** (`libpearl/themes/`, own `build.zig.zon`, depends on libpearl), not a
+  module inside libpearl. **libpearl is now the pure presentation library**
+  (widgets, stylesheet, `Style`, `Snapshot`, contracts; GTK-only deps — no
+  curl/archive/png/translate-c). pearl-themes holds the 22 engine files +
+  translate-c infra + `test_hooks`. Pearl depends on both (prod/test pearl-themes
+  instances); the subprojects depend on both (their appearance client uses
+  `assets.Provider` for image blobs). All shims import `pearl-themes`. Green:
+  libpearl + pearl-themes + Pearl builds/tests, all subproject builds, and the
+  instrumented theme suites. Note: a pure external app using only widgets/style
+  needs just libpearl; the shell-following appearance client pulls pearl-themes
+  for image assets.
 
 ### Remaining (staged follow-up)
 
@@ -110,17 +122,24 @@ so headless session suites run.
 - **Phase 3 (rest):** the shell appearance client/subscription/observer stay
   in **Pearl** (they handle the shell); optionally add a pure
   `Style.applySnapshot` helper so Pearl's observer delegates rendering.
-  i18n runtime extraction + extensible domain registry (`aqueous_fields`
-  decoupling), which also lets `backIcon`/`forwardIcon` move into libpearl
-  widgets. Optional standalone Settings-portal source for non-shell apps.
-- **Phases 4–5 (rest):** `build_options` propagation is **resolved** (see
-  above). Remaining files need the full-`Preferences` contract or minor
-  couplings: `commands` (reads preferences.json via `parseRecovering`),
-  `application_profiles`, `theme_provider`, `palette_runtime` (full shell
-  Preferences → narrow inputs like `generator`, keep shell sourcing in Pearl);
-  `discovery` (needs `theme_provider`); `asset_store`
-  (`qt_integration.directory`); `jobs` (`editor_protocol`); `vscode_theme`
-  (`application_profiles.Output`); `palette_commands` (needs `commands`).
+  i18n primitives extracted to a **dependency-free `libpearl-i18n` package**
+  (`libpearl/i18n/`, pure std, no GTK): `catalog`/`format`/`locale`/`plural`.
+  Pearl's i18n helper files are shims; the `pearl_i18n` module, the **GTK-free
+  translations build**, and the subprojects all depend on libpearl-i18n. This
+  respects the translations build's no-GTK constraint. Green: libpearl-i18n +
+  translations + Pearl + subproject builds/tests. The runtime orchestration +
+  `aqueous_fields` + `region` (libc) stay in Pearl. **Caveat:** the translations
+  `source` archive (independent release) must now also bundle libpearl-i18n.
+  Optional standalone Settings-portal source for non-shell apps.
+- **Phases 4–5 (engine extraction) — complete.** `application_profiles`
+  (narrowed to `Input{theme, matugen, wallpaper_path}`; callers project
+  Preferences) and `vscode_theme` moved to pearl-themes; the Seafoam profile
+  fixtures + matugen fixture copied for its tests. **`commands`, `jobs`,
+  `palette_commands` stay in Pearl** — they are shell orchestration
+  (`parseRecovering`/preferences-file reading, request dispatch, session-owned
+  async jobs), which the boundary keeps shell-side. All desktop-generic engine
+  code now lives in pearl-themes. Green: libpearl + pearl-themes + Pearl
+  builds/tests, subproject builds, `test-matugen`, `test-theme-publishing`.
 - **Phase 6 (rest):** libpearl package + URL+hash release pin, CI/PKGBUILD
   source fetching, demo icon/metainfo, docs, shim removal.
 

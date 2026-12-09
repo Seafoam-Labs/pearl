@@ -1,5 +1,6 @@
 const std = @import("std");
 var libpearl_module: *std.Build.Module = undefined;
+var pearl_themes_module: *std.Build.Module = undefined;
 pub fn build(b: *std.Build) void {
     defer @import("pearl_ffi").attach(b, b.path("../../bindings/c"));
     const target = b.standardTargetOptions(.{});
@@ -7,6 +8,8 @@ pub fn build(b: *std.Build) void {
     const bindings = b.dependency("gobject", .{ .target = target, .optimize = optimize });
     const libpearl = b.dependency("libpearl", .{ .target = target, .optimize = optimize });
     libpearl_module = libpearl.module("libpearl");
+    const pearl_themes = b.dependency("pearl_themes", .{ .target = target, .optimize = optimize });
+    pearl_themes_module = pearl_themes.module("pearl-themes");
     const scanner = @import("wayland").Scanner.create(b, .{ .wayland_xml = b.path("../../bindings/protocols/wayland.xml"), .wayland_protocols = b.path("../../bindings/protocols") });
     scanner.addCustomProtocol(b.path("../../bindings/protocols/aqueous-shell-v1.xml"));
     scanner.addCustomProtocol(b.path("../../bindings/protocols/ext-workspace-v1.xml"));
@@ -121,6 +124,7 @@ fn createModule(b: *std.Build, opts: std.Build.Module.CreateOptions) *std.Build.
         const options = b.addOptions();
         options.addOption([]const u8, "prefix", b.option([]const u8, "i18n-prefix", "Language pack installation prefix") orelse "/usr");
         runtime.addOptions("i18n_options", options);
+        runtime.addImport("libpearl-i18n", b.dependency("libpearl_i18n", .{ .target = opts.target orelse b.graph.host, .optimize = opts.optimize orelse .debug }).module("libpearl-i18n"));
         break :blk runtime;
     };
     const app_c: @import("translate_c").Translator = .init(b.dependency("translate_c", .{}), .{
@@ -133,5 +137,6 @@ fn createModule(b: *std.Build, opts: std.Build.Module.CreateOptions) *std.Build.
     m.addImport("pearl_app_c", app_c.mod);
     m.addImport("i18n", runtime);
     m.addImport("libpearl", libpearl_module);
+    m.addImport("pearl-themes", pearl_themes_module);
     return m;
 }

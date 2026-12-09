@@ -1,5 +1,5 @@
 //! Re-export shim: Qt appearance policy lives in libpearl-integrations.
-const q = @import("libpearl-integrations").qt;
+const q = @import("pearl-themes").qt;
 pub const Config = q.Config;
 pub const Target = q.Target;
 pub const Status = q.Status;
