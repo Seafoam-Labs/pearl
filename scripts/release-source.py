@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Make a deterministic worktree source archive and checksum-locked Arch recipe.
 
-The archive bundles the sibling libpearl checkout (libpearl, pearl-themes and
-libpearl-i18n packages) alongside pearl so the path dependencies resolve when
-the recipe builds from the local archive. A published-tag recipe must instead
-fetch libpearl as a separate source once it is released.
+libpearl is a packaged build dependency (makedepends, installed by Shelly), so
+the archive carries only pearl; the recipe's prepare() links the installed
+libpearl source tree (/usr/share/zig/libpearl, overridable with LIBPEARL_PREFIX)
+as the sibling the path dependencies resolve against. The published revision
+and tarball checksum of the libpearl package itself are recorded in
+packaging/release.json and pinned by libpearl's own repository recipe.
 """
 import argparse, gzip, hashlib, io, json, os, re, tarfile
 from pathlib import Path
@@ -22,9 +24,6 @@ def archive(root, output):
             elif path.is_dir():
                 entries.extend((prefix,p,base) for p in path.rglob('*') if p.is_file() and not EXCLUDE.intersection(p.relative_to(path).parts) and not p.name.endswith('.pyc'))
     collect(root, f'pearl-{version}', ('build.zig','build.zig.zon','.zigversion','README.md','LICENSE','src','spikes','plugins','bindings','resources','scripts','packaging','tests','docs','themes','community-repository','subprojects/phyto','subprojects/dome','subprojects/coral'))
-    libpearl=root.parent/'libpearl'
-    if libpearl.is_dir():
-        collect(libpearl, 'libpearl', ('build.zig','build.zig.zon','.zigversion','README.md','src','resources','themes','i18n'))
     target=output/f'pearl-{version}.tar.gz'
     with target.open('wb') as raw, gzip.GzipFile(filename='',fileobj=raw,mode='wb',mtime=epoch) as compressed, tarfile.open(fileobj=compressed,mode='w|',format=tarfile.PAX_FORMAT) as tar:
         for prefix,p,base in sorted(entries,key=lambda e:f'{e[0]}/{e[1].relative_to(e[2])}'):
@@ -50,4 +49,5 @@ def archive(root, output):
     result={'archive':target.name,'sha256':digest,'source_date_epoch':epoch,'version':meta['version'],'files':len(entries)}
     (output/'source.json').write_text(json.dumps(result,indent=2)+'\n');return result
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',type=Path,required=True);a=p.parse_args();print(json.dumps(archive(ROOT,a.output.resolve()),indent=2))
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',type=Path,required=True)
+    a=p.parse_args();print(json.dumps(archive(ROOT,a.output.resolve()),indent=2))

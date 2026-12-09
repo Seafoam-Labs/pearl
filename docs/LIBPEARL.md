@@ -38,6 +38,23 @@ and selects per artifact, so the theme test fixtures work only in test binaries.
 
 ## Status
 
+The repository is published at `github.com/Seafoam-Labs/libpearl` (GPL-3.0).
+Pearl's working tree consumes the three packages as **path dependencies** for
+local development (the Aqueous launch script builds against the sibling
+checkout). Release recipes instead declare **`libpearl>=0.1.0` as a packaged
+build dependency** (installed by Shelly); `prepare()` links the installed
+source tree (`/usr/share/zig/libpearl`, overridable with `LIBPEARL_PREFIX`) as
+the sibling the path deps resolve against. `-git` recipes resolve the same
+dependency through `libpearl-nightly` (`provides`/`conflicts`), which tracks
+the rolling `nightly` prerelease tag published by scheduled CI
+(`.github/workflows/nightly.yml`). The published revision and tarball checksum
+are recorded in `packaging/release.json` and pinned by libpearl's own recipes
+(`packaging/Devario/libpearl`, `packaging/Devario/libpearl-nightly`).
+
+libpearl installs independently: demo binary, desktop entry/metainfo/icon,
+plus the source trees under `/usr/share/zig/libpearl` for Zig consumers.
+`.github/workflows/ci.yml` gates `v*` tags (and dispatch) on build+test of all
+three packages; `pr.yml` runs the same job on pull requests via `workflow_call`.
+
 See [LIBPEARL_EXTRACTION_PLAN.md](LIBPEARL_EXTRACTION_PLAN.md) for the full
-plan, progress, and remaining release/packaging work. The packages are currently
-path dependencies; release URL+hash pins and distro packaging are pending.
+plan and progress.

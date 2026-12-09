@@ -150,6 +150,57 @@ so headless session suites run.
   disclosures — reproduced identically on pre-extraction `origin/main`
   (95c1fc5e) in a detached worktree, so it is a stale test-helper/layout issue,
   not a regression.
+- **Release pinning + independent install — done.** The libpearl repository is
+  published (`github.com/Seafoam-Labs/libpearl`, GPL-3.0). The three packages
+  nest in one repository tarball, so zon url deps cannot address them
+  individually; the release contract therefore uses **multiple pinned
+  sources**: `packaging/release.json` records `libpearl_revision/url/sha256`
+  (published commit tarball), the stable recipes (arch, Devario/pearl) and both
+  lang recipes carry it as a second source marked `# libpearl-pin`, and
+  `prepare()` places it as the `libpearl` sibling the path deps resolve
+  against. `-git` recipes track libpearl master as a git sibling.
+  `release-source.py --pinned` reproduces the contract offline via
+  `git archive` at the pinned revision (separate tarball + checksummed
+  two-source recipe); default mode still bundles the worktree sibling and
+  drops the pin. libpearl gained `packaging/PKGBUILD` (demo install + source
+  trees under `/usr/share/zig/libpearl`) so it installs independently, and
+  `.github/workflows/{ci,pr}.yml` (tag gate + PR validation sharing one
+  reusable job). Pearl CI and the translations workflow clone the libpearl
+  sibling for path deps. `launch_aqueous_pearl.sh` gained `LIBPEARL_DIR`
+  preflight and a staleness watch over the sibling so local dev builds
+  invalidate on library edits. Green: `test-release-tools` (9 checks incl.
+  pinned-mode determinism), a pinned-layout build (pearl + phyto +
+  translations test/check from the extracted archives), working-tree
+  build/tests, and `bash -n` on every touched recipe and the launch script.
+- **libpearl as packaged dependency — done (supersedes the second-source
+  pin).** Pearl recipes no longer fetch or build libpearl: all six declare
+  `libpearl>=0.1.0` in `makedepends` (Shelly installs it), and `prepare()`
+  links `${LIBPEARL_PREFIX:-/usr/share/zig/libpearl}` as the `libpearl`
+  sibling the path deps resolve against. `-git` recipes are satisfied by
+  `libpearl-git` (`provides`/`conflicts`), added beside the stable recipe in
+  `libpearl/packaging/Devario/{libpearl,libpearl-git}` (single Devario family;
+  the Arch and Devario recipes would be identical for this library). `release-source.py` drops the bundle
+  and the `--pinned` export (pearl-only archive); `release.json` keeps
+  revision/url/sha256 as provenance for the libpearl package's own pin.
+  Green: `test-release-tools` (8 checks), a dependency-layout build (pearl +
+  phyto + translations test/check against a symlinked installed prefix),
+  recipe `bash -n`, working-tree build/tests.
+- **Live dev-session validation — user-confirmed.** `launch_aqueous_pearl.sh`
+  selected/built the working-tree shell with libpearl compiled in and ran it
+  in a nested session; startup log normal. The staleness trigger fired on
+  recipe/CI edits but the install was a cached no-op (identical artifacts),
+  confirming the watch and shared-cache behavior. Dev-mode contract validated
+  beyond the headless suites.
+- **Nightly prerelease system — done.** The rolling variant is
+  `libpearl-nightly` (renamed from `libpearl-git`): source pinned to
+  `#tag=nightly`, same `provides`/`conflicts`, so pearl-git's makedepends
+  resolve against the prerelease. `.github/workflows/nightly.yml` runs on
+  `schedule` (cron `0 6 * * *`) plus dispatch: reuses ci.yml's build+test job
+  via `workflow_call`, then — only when HEAD differs from the current nightly
+  tag — force-moves the `nightly` tag and creates/refreshes a GitHub
+  **prerelease** via `gh`. The `v*` tag gate is unaffected (nightly does not
+  match). Caveats: cron fires only on the default branch, is disabled after
+  60 days of repository inactivity, and can lag under load.
 
 ### Remaining (staged follow-up)
 
