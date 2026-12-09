@@ -504,10 +504,10 @@ pub fn run(mode: Mode, hooks: TestHooks) !u8 {
         return error.InvalidResources;
     }
     self.remember(css.as(gobject.Object), gtk.CssProvider.signals.parsing_error.connect(css, *State, cssError, &self, .{}));
-    const stylesheet = gio.resourcesLookupData("/org/libpearl/style.css", .{}, &err) orelse return error.InvalidResources;
-    defer stylesheet.unref();
-    var stylesheet_length: usize = 0;
-    const stylesheet_data: [*]const u8 = @ptrCast(stylesheet.getData(&stylesheet_length).?);
+    const stylesheet_bytes = @import("libpearl").styleCss();
+    if (stylesheet_bytes.len == 0) return error.InvalidResources;
+    const stylesheet_data: [*]const u8 = stylesheet_bytes.ptr;
+    const stylesheet_length = stylesheet_bytes.len;
     const settings_colors = gio.resourcesLookupData("/org/aqueous/Pearl/settings.css", .{}, &err) orelse return error.InvalidResources;
     defer settings_colors.unref();
     const settings_layout = gio.resourcesLookupData("/org/aqueous/Pearl/settings-layout.css", .{}, &err) orelse return error.InvalidResources;

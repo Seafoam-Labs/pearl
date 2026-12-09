@@ -5,11 +5,11 @@ pub fn build(b: *std.Build) void {
     defer @import("pearl_ffi").attach(b, b.path("../../bindings/c"));
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
+    const system_core = b.option(bool, "system-core", "Link the installed libpearl-1 core instead of building it in-tree") orelse false;
     const bindings = b.dependency("gobject", .{ .target = target, .optimize = optimize });
-    const libpearl = b.dependency("libpearl", .{ .target = target, .optimize = optimize });
+    const libpearl = b.dependency("libpearl", .{ .target = target, .optimize = optimize, .@"system-core" = system_core });
     libpearl_module = libpearl.module("libpearl");
-    const pearl_themes = b.dependency("pearl_themes", .{ .target = target, .optimize = optimize });
-    pearl_themes_module = pearl_themes.module("pearl-themes");
+    pearl_themes_module = libpearl.module("pearl-themes");
     const scanner = @import("wayland").Scanner.create(b, .{ .wayland_xml = b.path("../../bindings/protocols/wayland.xml"), .wayland_protocols = b.path("../../bindings/protocols") });
     scanner.addCustomProtocol(b.path("../../bindings/protocols/aqueous-shell-v1.xml"));
     scanner.addCustomProtocol(b.path("../../bindings/protocols/ext-workspace-v1.xml"));

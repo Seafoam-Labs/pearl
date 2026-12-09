@@ -85,26 +85,26 @@ build() {
     cd subprojects/phyto
     zig build -Dgit-variant=true -Doptimize=safe -Dcpu=baseline
     cd ../dome
-    zig build -Doptimize=safe -Dcpu=baseline -Dgit-variant=true
+    zig build -Dsystem-core=true -Doptimize=safe -Dcpu=baseline -Dgit-variant=true
     cd ../coral
-    zig build -Doptimize=safe -Dcpu=baseline -Dgit-variant=true
+    zig build -Dsystem-core=true -Doptimize=safe -Dcpu=baseline -Dgit-variant=true
 }
 
 check() {
     cd "$srcdir/pearl"
     export ZIG_GLOBAL_CACHE_DIR="${ZIG_GLOBAL_CACHE_DIR:-$srcdir/zig-cache}"
-    zig build test test-adapter-unit test-bindings test-release-tools test-plugin-host \
+    zig build test -Dsystem-core=true test-adapter-unit test-bindings test-release-tools test-plugin-host \
         test-capture-picker test-greeter-unit test-greeter-sync -Dportal-variant=git \
         -Doptimize=safe -Dcpu=baseline \
         -Dwasm-plugins=true -Dwasmtime-prefix="$srcdir/wasmtime-v$_wasmtime-x86_64-linux-c-api"
     python3 tests/test_greeter_package.py
     python3 tests/test_greeter_install.py
     cd subprojects/phyto
-    zig build test -Doptimize=safe -Dcpu=baseline
+    zig build test -Dsystem-core=true -Doptimize=safe -Dcpu=baseline
     cd ../dome
-    zig build test -Doptimize=safe -Dcpu=baseline
+    zig build test -Dsystem-core=true -Doptimize=safe -Dcpu=baseline
     cd ../coral
-    zig build test -Doptimize=safe -Dcpu=baseline -Dgit-variant=true
+    zig build test -Dsystem-core=true -Doptimize=safe -Dcpu=baseline -Dgit-variant=true
 }
 
 package_pearl-git() {

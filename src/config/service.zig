@@ -761,13 +761,18 @@ pub const Service = struct {
             try installedTheme(alloc, j.native_name);
         }
         const bytes = blk: {
-            const resource = gio.resourcesLookupData(if (p.theme.mode == .gtk) "/org/aqueous/Pearl/gtk-theme.css" else "/org/libpearl/style.css", .{}, null) orelse return error.MissingResource;
-            defer resource.unref();
-            var n: usize = 0;
-            const raw = resource.getData(&n).?;
             const layout = try resourceText(alloc, "/org/aqueous/Pearl/settings-layout.css");
-            if (p.theme.mode == .gtk) break :blk try std.mem.concatWithSentinel(alloc, u8, &.{ @as([*]const u8, @ptrCast(raw))[0..n], "\n", layout }, 0);
-            const template = try std.mem.concat(alloc, u8, &.{ @as([*]const u8, @ptrCast(raw))[0..n], "\n", try resourceText(alloc, "/org/aqueous/Pearl/settings.css") });
+            if (p.theme.mode == .gtk) {
+                const resource = gio.resourcesLookupData("/org/aqueous/Pearl/gtk-theme.css", .{}, null) orelse return error.MissingResource;
+                defer resource.unref();
+                var n: usize = 0;
+                const raw = resource.getData(&n).?;
+                break :blk try std.mem.concatWithSentinel(alloc, u8, &.{ @as([*]const u8, @ptrCast(raw))[0..n], "\n", layout }, 0);
+            }
+            // Tier 1: installed component stylesheet overrides the bundle.
+            const raw = @import("libpearl").styleCss();
+            if (raw.len == 0) return error.MissingResource;
+            const template = try std.mem.concat(alloc, u8, &.{ raw, "\n", try resourceText(alloc, "/org/aqueous/Pearl/settings.css") });
             break :blk try std.mem.concatWithSentinel(alloc, u8, &.{ try theme.scopedCss(alloc, template, "pearl-custom", j.palette), "\n", layout }, 0);
         };
         const font = if (p.font.len > 0) try std.fmt.allocPrint(alloc, ".pearl-root.pearl-shell {{ font-family: \"{s}\", sans-serif; font-size: {d}px; }}\n", .{ p.font, p.font_size }) else if (p.theme.mode != .gtk or p.font_size != 14) try std.fmt.allocPrint(alloc, ".pearl-root.pearl-shell {{ font-size: {d}px; }}\n", .{p.font_size}) else "";

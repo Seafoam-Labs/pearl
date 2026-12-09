@@ -63,6 +63,16 @@ jobs:
       - name: Run fast tests
         run: python3 scripts/test.py run --group fast --output .cache/ci-results
 
+      - name: Install libpearl core to a private prefix
+        run: |
+          cd "$GITHUB_WORKSPACE/../libpearl"
+          zig build install --prefix "$GITHUB_WORKSPACE/.ci-prefix" -Doptimize=safe
+
+      - name: Unit tests against the installed core
+        env:
+          LD_LIBRARY_PATH: ${{ github.workspace }}/.ci-prefix/lib
+        run: zig build test -Dsystem-core=true -Doptimize=safe --search-prefix "$GITHUB_WORKSPACE/.ci-prefix"
+
       - name: Upload test evidence
         if: always()
         uses: actions/upload-artifact@v4

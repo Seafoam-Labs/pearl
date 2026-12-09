@@ -248,7 +248,7 @@ fn declaresScope(event: Event, scopes: std.EnumSet(logging.Scope)) bool {
 
 /// Coral, Dome and Phyto ship in the same source tree and their lines reach the
 /// same journal stream as the shell's, so their names are declared here too.
-const roots = [_][]const u8{ "src", "../libpearl/src", "../libpearl/themes/src", "subprojects/coral/src", "subprojects/dome/src", "subprojects/phyto/src" };
+const roots = [_][]const u8{ "src", "../libpearl/src", "subprojects/coral/src", "subprojects/dome/src", "subprojects/phyto/src" };
 
 /// Test binaries may be invoked from any working directory (zig cache, IDE
 /// runners). Prefer a source checkout cwd, then walk up from the executable.

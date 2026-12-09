@@ -4,6 +4,7 @@ const builtin = @import("builtin");
 
 var pearl_version: *std.Build.Module = undefined;
 var libpearl_module: *std.Build.Module = undefined;
+var libpearl_test_module: *std.Build.Module = undefined;
 var libpearl_style: std.Build.LazyPath = undefined;
 var pearl_themes_module: *std.Build.Module = undefined;
 var pearl_themes_test_module: *std.Build.Module = undefined;
@@ -33,6 +34,7 @@ pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
     const release = b.option(bool, "release", "Strip production artifacts for reproducible safe packages") orelse false;
+    const system_core = b.option(bool, "system-core", "Link the installed libpearl-1 core instead of building it in-tree") orelse false;
     if (release and optimize != .safe) @panic("-Drelease requires -Doptimize=safe");
     // The version is not tracked in source; packaging passes -Dversion=$pkgver
     // and CI exports PEARL_VERSION from the release tag.
@@ -50,16 +52,16 @@ pub fn build(b: *std.Build) void {
         return;
     }
     const bindings = b.dependency("gobject", .{ .target = target, .optimize = optimize });
-    const libpearl = b.dependency("libpearl", .{ .target = target, .optimize = optimize });
+    const libpearl = b.dependency("libpearl", .{ .target = target, .optimize = optimize, .@"system-core" = system_core, .@"test-hooks" = false, .@"community-theme-repository" = community_theme_repository });
     libpearl_module = libpearl.module("libpearl");
     libpearl_style = libpearl.path("resources/style.css");
-    const pearl_themes = b.dependency("pearl_themes", .{ .target = target, .optimize = optimize, .@"test-hooks" = false, .@"community-theme-repository" = community_theme_repository });
-    pearl_themes_module = pearl_themes.module("pearl-themes");
-    const pearl_themes_test = b.dependency("pearl_themes", .{ .target = target, .optimize = optimize, .@"test-hooks" = true, .@"community-theme-repository" = community_theme_repository });
-    pearl_themes_test_module = pearl_themes_test.module("pearl-themes");
+    const libpearl_test = b.dependency("libpearl", .{ .target = target, .optimize = optimize, .@"system-core" = system_core, .@"test-hooks" = true, .@"community-theme-repository" = community_theme_repository });
+    libpearl_test_module = libpearl_test.module("libpearl");
+    pearl_themes_module = libpearl.module("pearl-themes");
+    pearl_themes_test_module = libpearl_test.module("pearl-themes");
     const preview_options = b.addOptions();
     preview_options.addOption(bool, "test_hooks", false);
-    const preview_module = @import("src/files/preview/build.zig").module(b, bindings, target, optimize, b.path("src/files/preview/root.zig"), preview_options.createModule(), createModule(b, .{ .root_source_file = libpearl.path("src/safe_text.zig"), .target = target, .optimize = optimize }));
+    const preview_module = @import("src/files/preview/build.zig").module(b, bindings, target, optimize, b.path("src/files/preview/root.zig"), preview_options.createModule(), createModule(b, .{ .root_source_file = b.path("src/preview_diagnostics.zig"), .target = target, .optimize = optimize }));
     const preview_main = createModule(b, .{ .root_source_file = b.path("src/preview_main.zig"), .target = target, .optimize = optimize, .link_libc = true });
     preview_main.addImport("previews", preview_module);
     const preview_helper = b.addExecutable(.{ .name = "pearl-preview-helper", .root_module = preview_main });
@@ -145,7 +147,7 @@ pub fn build(b: *std.Build) void {
     portal_tests.dependOn(&state_run.step);
     const preview_tests = b.addTest(.{ .root_module = createModule(b, .{ .root_source_file = b.path("src/files/preview/core/preview.zig"), .target = target, .optimize = optimize }) });
     b.step("test-file-previews", "Test the shared thumbnail policy and helper protocol").dependOn(&b.addRunArtifact(preview_tests).step);
-    b.installDirectory(.{ .source_dir = pearl_themes.path("src/material"), .install_dir = .prefix, .install_subdir = "share/pearl/material" });
+    b.installDirectory(.{ .source_dir = libpearl.path("src/engine/material"), .install_dir = .prefix, .install_subdir = "share/pearl/material" });
     var themes_tool: *std.Build.Step.Compile = undefined;
     for ([_][]const u8{ "zed", "equibop", "fluxer", "starship", "steam" }) |application| {
         b.installDirectory(.{ .source_dir = b.path(b.fmt("themes/profiles/seafoam.{s}", .{application})), .install_dir = .prefix, .install_subdir = b.fmt("share/pearl/matugen/profiles/seafoam.{s}", .{application}) });
@@ -1426,7 +1428,7 @@ fn createModule(b: *std.Build, opts: std.Build.Module.CreateOptions) *std.Build.
     const m = b.addModule(b.fmt("pearl_root_{d}", .{b.modules.count()}), opts);
     m.addImport("i18n", @import("src/i18n/build.zig").module(b, opts.target orelse b.graph.host, opts.optimize orelse .debug, b.path("src/i18n/runtime.zig")));
     m.addImport("pearl_version", pearl_version);
-    m.addImport("libpearl", libpearl_module);
+    m.addImport("libpearl", if (select_test_libpearl) libpearl_test_module else libpearl_module);
     m.addImport("pearl-themes", if (select_test_libpearl) pearl_themes_test_module else pearl_themes_module);
     return m;
 }
