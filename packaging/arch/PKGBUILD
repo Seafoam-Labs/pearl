@@ -8,7 +8,7 @@ epoch=1
 pkgdesc='GTK desktop shell exclusively for Aqueous (release candidate)'
 arch=('x86_64')
 url='https://github.com/Seafoam-Labs/pearl'
-license=('LicenseRef-Pearl-Unlicensed')
+license=('GPL-3.0-only')
 # Capability required by the session dispatcher; bundled, not a separate package.
 provides=('pearl-capture-picker=1')
 depends=('xdg-desktop-portal' 'libcups' 'xdg-utils' 'glycin' 'matugen>=4.2.0' 'curl' 'libarchive' 'libpng' 'libxml2' 'libsecret' 'gtksourceview5' 'enchant' 'hunspell'

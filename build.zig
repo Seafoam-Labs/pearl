@@ -553,6 +553,8 @@ pub fn build(b: *std.Build) void {
     }
     const emoji_license = b.addInstallFile(b.path("resources/emoji/LICENSE.txt"), "share/licenses/pearl/Unicode-Emoji-LICENSE.txt");
     b.getInstallStep().dependOn(&emoji_license.step);
+    const project_license = b.addInstallFile(b.path("LICENSE"), "share/licenses/pearl/LICENSE");
+    b.getInstallStep().dependOn(&project_license.step);
     const emoji_state_module = createModule(b, .{ .root_source_file = b.path("src/desktop/emoji_state.zig"), .target = target, .optimize = optimize, .link_libc = true });
     emoji_state_module.addImport("glib2", bindings.module("glib2"));
     emoji_state_module.linkSystemLibrary("glib-2.0", .{ .use_pkg_config = .yes });

@@ -5,7 +5,7 @@ pkgbase = pearl
 	epoch = 1
 	url = https://github.com/Seafoam-Labs/pearl
 	arch = x86_64
-	license = LicenseRef-Pearl-Unlicensed
+	license = GPL-3.0-only
 	makedepends = git
 	makedepends = zig=0.17.1
 	makedepends = pkgconf

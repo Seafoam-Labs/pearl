@@ -9,7 +9,7 @@ epoch=1
 pkgdesc='GTK desktop shell exclusively for Aqueous (release candidate)'
 arch=('x86_64')
 url='https://github.com/Seafoam-Labs/pearl'
-license=('LicenseRef-Pearl-Unlicensed')
+license=('GPL-3.0-only')
 # Libraries linked by the shell, portal, greeter and bundled applications.
 _build_libraries=('libcups' 'curl' 'libarchive' 'libpng' 'libxml2' 'libsecret' 'gtksourceview5' 'enchant'
                   'gtk4>=1:4.22.5' 'glib2>=2.88.3' 'gtk4-layer-shell>=1.3.0'

@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "arch_pkgver": "1.0.0",
-  "license": "LicenseRef-Pearl-Unlicensed",
+  "license": "GPL-3.0-only",
   "zig": "0.17.1",
   "source_date_epoch": 1792170497,
   "aqueous_revision": "debc0353e745890f205cd399613f942f83e34986",
