@@ -1,8 +1,8 @@
-# Devario Core: build the v1.0.0 Pearl source archive.
+# Devario Core: build the v1.1.0 Pearl source archive.
 # One build produces the independently installable shell and login greeter.
 pkgbase=pearl
 pkgname=(pearl pearl-greeter)
-pkgver=1.0.0
+pkgver=1.1.0
 pkgrel=1
 # Preserve upgrade ordering from packages previously numbered 1.0.0rc2.
 epoch=1
