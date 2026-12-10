@@ -8,9 +8,9 @@ const glib = @import("glib2");
 const object = @import("gobject2");
 const nav = @import("../desktop/settings_navigation.zig");
 const search_index = @import("search_index.zig");
-const w = @import("../ui/components/widgets.zig");
-const theme = @import("../theme/theme.zig");
-const appearance = @import("appearance.zig");
+const w = @import("libpearl").widgets;
+const theme = @import("libpearl").theme;
+const appearance = @import("libpearl").appearance;
 const log = std.log.scoped(.settings);
 const a = std.heap.c_allocator;
 const count = std.enums.values(nav.Route).len;
@@ -284,9 +284,7 @@ pub const Window = struct {
         win.setTitle(@import("i18n").dtr("pearl", "Pearl Settings"));
         win.setTitlebar(titlebar.as(gtk.Widget));
         win.setChild(root.as(gtk.Widget));
-        win.as(gtk.Widget).addCssClass("pearl-root");
-        win.as(gtk.Widget).addCssClass("settings-window");
-        win.as(gtk.Widget).addCssClass("settings-narrow");
+        @import("libpearl").scope(win.as(gtk.Widget), &.{ "settings-window", "settings-narrow" });
         win.setDefaultSize(1040, 760);
         const display = win.as(gtk.Widget).getDisplay();
         const monitors = display.getMonitors();
@@ -1638,7 +1636,7 @@ pub const Window = struct {
         defer a.free(material);
         const app_style = try theme.scopedCss(a, @embedFile("settings_colors"), "pearl-dark", snapshot.palette);
         defer a.free(app_style);
-        const token_template = try @import("../theme/style.zig").tokenCss(a, snapshot.style_tokens, snapshot.reduced_motion);
+        const token_template = try @import("libpearl").style.tokenCss(a, snapshot.style_tokens, snapshot.reduced_motion);
         defer a.free(token_template);
         const token_css = try theme.scopedCss(a, token_template, "pearl-dark", snapshot.palette);
         defer a.free(token_css);
@@ -1951,7 +1949,7 @@ pub const Window = struct {
             for ([_]*gtk.Widget{ view.profiles.enabled.as(gtk.Widget), view.profiles.defaults.as(gtk.Widget), view.profiles.source.as(gtk.Widget), view.profiles.seed.as(gtk.Widget) }, [_][]const u8{ "applications.enabled", "applications.defaults", "applications.source", "applications.seed" }) |widget, name| {
                 try controls.append(alloc, .{ .field = name, .focused = if (focus) |f| f == widget else false, .enabled = widget.isSensitive() != 0, .bounds = self.bounds(widget) });
             }
-            for (std.enums.values(@import("../theme/matugen_profiles.zig").Application), 0..) |application, i| {
+            for (std.enums.values(@import("pearl-themes").matugen_profiles.Application), 0..) |application, i| {
                 for ([_]*gtk.Widget{ view.profiles.modes[i].as(gtk.Widget), view.profiles.pickers[i].as(gtk.Widget) }, [_][]const u8{ "mode", "profile" }) |widget, name| {
                     try controls.append(alloc, .{ .field = try std.fmt.allocPrint(alloc, "applications.{s}.{s}", .{ @tagName(application), name }), .focused = if (focus) |f| f == widget else false, .enabled = widget.isSensitive() != 0, .bounds = self.bounds(widget) });
                 }

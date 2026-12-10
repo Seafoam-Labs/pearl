@@ -21,7 +21,7 @@ const aq = @import("wayland").client.aqueous;
 const wp = @import("wayland").client.wp;
 const entities = @import("../../aqueous/entities.zig");
 const Model = @import("../../aqueous/reducer.zig").Model;
-const theme = @import("../../theme/theme.zig");
+const theme = @import("libpearl").theme;
 const log = std.log.scoped(.platform);
 const a = std.heap.c_allocator;
 

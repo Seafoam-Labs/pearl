@@ -16,15 +16,21 @@ widget behavior; they do not claim to control real services or windows.
 
 ## Component and theme ownership
 
-`src/theme/theme.zig` contains semantic dark/light palettes and design constants.
-`resources/style.css` is the shared template expanded for each palette; every
-selector is rooted in `.pearl-root.pearl-dark` or `.pearl-root.pearl-light`.
+The presentation layer now lives in the **libpearl** library (sibling checkout
+`../libpearl`); the Pearl paths below are re-export shims. See
+[LIBPEARL.md](LIBPEARL.md) and the [extraction plan](LIBPEARL_EXTRACTION_PLAN.md).
+
+`src/theme/theme.zig` (shim to `libpearl.theme`) contains semantic dark/light
+palettes and design constants. The shared stylesheet is libpearl's
+`/org/libpearl/style.css` bundle, expanded for each palette; every selector is
+rooted in `.pearl-root.pearl-dark` or `.pearl-root.pearl-light`.
 Application-scoped classes select compact, large-text and reduced-motion variants.
 The CSS provider is owned by the existing application lifecycle and removed at
 shutdown. Widgets contain no local palette values. Color contrast tests cover
 body, secondary, selected and error text against their intended backgrounds.
 
-`src/ui/components/widgets.zig` provides cards, icon buttons, pills, tiles,
+`libpearl.widgets` (`@import("libpearl").widgets`) provides cards, icon
+buttons, pills, tiles,
 section rows, switches/sliders through GTK's native controls, responsive flow
 containers and empty/error/pending presentations. Constructors return floating
 widgets; the receiving GTK parent takes ownership. Titles and descriptions wrap

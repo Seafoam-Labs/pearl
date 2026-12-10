@@ -4,7 +4,7 @@ const gtk = @import("gtk4");
 const gio = @import("gio2");
 const glib = @import("glib2");
 const object = @import("gobject2");
-const w = @import("../ui/components/widgets.zig");
+const w = @import("libpearl").widgets;
 const a = std.heap.c_allocator;
 
 pub const Kind = enum { font, cursor };

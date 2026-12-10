@@ -2,8 +2,8 @@
 const std = @import("std");
 const gtk = @import("gtk4");
 const prefs = @import("../config/preferences.zig");
-const theme = @import("../theme/theme.zig");
-const w = @import("../ui/components/widgets.zig");
+const theme = @import("libpearl").theme;
+const w = @import("libpearl").widgets;
 const a = std.heap.c_allocator;
 
 pub const View = struct {

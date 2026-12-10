@@ -6,8 +6,8 @@
 //! it synchronously at startup so its first painted frame already matches.
 const std = @import("std");
 const glib = @import("glib2");
-const io = @import("io.zig");
-const theme = @import("../theme/theme.zig");
+const io = @import("pearl-themes").io;
+const theme = @import("libpearl").theme;
 const a = std.heap.c_allocator;
 const Document = struct { version: u8, palette: theme.Palette };
 

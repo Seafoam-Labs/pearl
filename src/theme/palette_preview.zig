@@ -4,7 +4,7 @@ const gtk = @import("gtk4");
 const gdk = @import("gdk4");
 const gio = @import("gio2");
 const glib = @import("glib2");
-const w = @import("../ui/components/widgets.zig");
+const w = @import("libpearl").widgets;
 const a = std.heap.c_allocator;
 const Preview = struct {
     app: *gtk.Application,
@@ -19,14 +19,14 @@ const Preview = struct {
         var arena = std.heap.ArenaAllocator.init(a);
         defer arena.deinit();
         const alloc = arena.allocator();
-        var d: @import("palette_model.zig").Diagnostic = .{};
-        const file = @import("palette_file.zig").inspect(alloc, self.path, null, &d) catch |err| {
+        var d: @import("libpearl").palette_model.Diagnostic = .{};
+        const file = @import("pearl-themes").palette_file.inspect(alloc, self.path, null, &d) catch |err| {
             self.status.?.setText(std.fmt.allocPrintSentinel(alloc, "{s}: {s} ({s}). Keeping the last valid preview.", .{ d.path, d.code, @errorName(err) }, 0) catch return);
             return;
         };
         const palette = if (self.light) file.document.light else file.document.dark;
-        const template = std.fmt.allocPrint(alloc, "{s}\n{s}", .{ @embedFile("settings_base_style"), @import("palette_resolver.zig").shellCss(alloc, file.document, self.light) catch return }) catch return;
-        self.provider.loadFromString(@import("theme.zig").scopedCss(alloc, template, "pearl-author-preview", palette) catch return);
+        const template = std.fmt.allocPrint(alloc, "{s}\n{s}", .{ @embedFile("settings_base_style"), @import("libpearl").palette_resolver.shellCss(alloc, file.document, self.light) catch return }) catch return;
+        self.provider.loadFromString(@import("libpearl").theme.scopedCss(alloc, template, "pearl-author-preview", palette) catch return);
         self.status.?.setText(std.fmt.allocPrintSentinel(alloc, "{s} · {s}{s} · Preview only", .{ file.name, if (self.light) "Light" else "Dark", if (self.watch) " · watching saved edits" else "" }, 0) catch return);
     }
     fn toggled(_: *gtk.Button, self: *Preview) callconv(.c) void {
@@ -55,8 +55,7 @@ const Preview = struct {
         window.as(gtk.Window).setTitle(@import("i18n").dtr("pearl", "Pearl palette preview"));
         window.as(gtk.Window).setDefaultSize(520, 420);
         const root = w.column(16);
-        root.as(gtk.Widget).addCssClass("pearl-root");
-        root.as(gtk.Widget).addCssClass("pearl-author-preview");
+        @import("libpearl").scope(root.as(gtk.Widget), &.{"pearl-author-preview"});
         {
             const widget = root.as(gtk.Widget);
             widget.setMarginTop(20);

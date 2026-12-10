@@ -5,7 +5,7 @@ const glib = @import("glib2");
 const gdk = @import("gdk4");
 const Client = @import("../settings/client.zig").Client;
 const Identity = @import("../settings/identity.zig").Identity;
-const Snapshot = @import("../settings/appearance.zig").Snapshot;
+const Snapshot = @import("libpearl").appearance.Snapshot;
 const a = std.heap.c_allocator;
 
 pub const Subscription = struct {

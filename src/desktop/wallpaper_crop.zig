@@ -7,7 +7,7 @@ const cairo = @import("cairo1");
 const pixbuf = @import("gdkpixbuf2");
 const layer = @import("gtk4layershell1");
 const native = @import("../platform/wayland/effects.zig");
-const w = @import("../ui/components/widgets.zig");
+const w = @import("libpearl").widgets;
 const tr = @import("text.zig").tr;
 const crop = @import("../config/crop_policy.zig");
 const model = @import("../config/preferences.zig");
@@ -172,8 +172,7 @@ pub const Window = struct {
         // A regular native window would sit below Pearl's overlay and lose
         // keyboard input to it, so the editor uses layer-shell like the
         // settings wallpaper chooser does.
-        window.as(gtk.Widget).addCssClass("pearl-root");
-        window.as(gtk.Widget).addCssClass("pearl-shell");
+        @import("libpearl").scope(window.as(gtk.Widget), &.{"pearl-shell"});
         window.setTitle(@import("i18n").dtr("pearl", "Crop wallpaper"));
         window.setTransientFor(self.parent);
         window.setModal(1);

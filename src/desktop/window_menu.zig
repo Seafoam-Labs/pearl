@@ -82,9 +82,7 @@ pub const Menu = struct {
         }
         self.window = win;
         win.setTitle(tr("Window menu"));
-        win.as(gtk.Widget).addCssClass("pearl-root");
-        win.as(gtk.Widget).addCssClass(if (opts.dark) "pearl-dark" else "pearl-light");
-        win.as(gtk.Widget).addCssClass("pearl-shell");
+        @import("libpearl").scope(win.as(gtk.Widget), &.{ if (opts.dark) "pearl-dark" else "pearl-light", "pearl-shell" });
         layer.initForWindow(win);
         layer.setMonitor(win, opts.monitor);
         layer.setNamespace(win, "pearl:window-menu");

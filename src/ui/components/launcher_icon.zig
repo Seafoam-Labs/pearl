@@ -7,7 +7,7 @@ const glib = @import("glib2");
 const object = @import("gobject2");
 const pixbuf = @import("gdkpixbuf2");
 const policy = @import("../../desktop/launcher_icon_policy.zig");
-const assets = @import("../../theme/assets.zig");
+const assets = @import("pearl-themes").assets;
 const a = std.heap.c_allocator;
 pub const Config = policy.Config;
 const Job = struct { owner: ?*Renderer, path: [:0]u8, cancel: *gio.Cancellable };
@@ -82,7 +82,7 @@ pub const Renderer = struct {
     }
     pub fn label(self: *Renderer) *gtk.Label {
         if (self.status) |old| old.unref();
-        const result = @import("widgets.zig").label("", "pearl-secondary");
+        const result = @import("libpearl").widgets.label("", "pearl-secondary");
         _ = result.as(object.Object).refSink();
         self.status = result;
         self.refresh();
@@ -127,7 +127,7 @@ pub const Renderer = struct {
         var arena = std.heap.ArenaAllocator.init(a);
         defer arena.deinit();
         const alloc = arena.allocator();
-        const input = try @import("../../config/io.zig").read(alloc, job.path, assets.max_image, job.cancel);
+        const input = try @import("pearl-themes").io.read(alloc, job.path, assets.max_image, job.cancel);
         const checked = try assets.validate(alloc, "launcher", input.bytes);
         if (job.cancel.isCancelled() != 0) return null;
         const bytes = glib.Bytes.new(checked.blob.bytes.ptr, checked.blob.bytes.len);

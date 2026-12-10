@@ -35,7 +35,7 @@ def main():
         flatpak=root/'.var/app/dev.vencord.Vesktop/config';flatpak.mkdir(parents=True)
         result = run(p)
         assert list((flatpak/'vesktop/themes').glob('pearl-*.css'))
-        coverage = json.loads((ROOT/'src/theme/material/coverage.json').read_text())
+        coverage = json.loads((ROOT.parent/'libpearl/themes/src/material/coverage.json').read_text())
         assert {v['application'] for v in result['captured']['profiles']} == set(coverage['targets'])
         assert not set(coverage['excluded']) & {v['application'] for v in result['status']['targets']}
         def successful(result):

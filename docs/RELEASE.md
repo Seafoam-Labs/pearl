@@ -22,10 +22,11 @@ Material VS Code theme `1.0.1` and refreshed Arch and Devario packaging. Pair it
 with Aqueous `1.4.0`: the compositor keeps minimized windows in its switcher and
 reserves Pearl titlebar extents inside tiles.
 This is a release candidate: physical, actual login-session, screen-reader and
-visual/presentation signoffs remain required. The project also needs its owner's
-license selection; `LicenseRef-Pearl-Unlicensed` records the current absence of a
-project grant. It is not an open-source license. Do not publish this candidate as
-an accepted 1.0 release. The previous candidate gate is `artifacts/aqueous-master/gate.json`. The 0.8.2
+visual/presentation signoffs remain required. The owner's license selection is
+recorded: the project is granted under GPL-3.0-only (`LICENSE`,
+`packaging/release.json` and the package recipes), matching libpearl. Do not
+publish this candidate as an accepted 1.0 release until the remaining signoffs
+pass. The previous candidate gate is `artifacts/aqueous-master/gate.json`. The 0.8.2
 integration has separate [automated evidence](../artifacts/aqueous-082/README.md);
 that evidence does not grant public release acceptance.
 

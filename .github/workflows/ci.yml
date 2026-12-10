@@ -24,11 +24,18 @@ jobs:
     name: Unit tests
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    image: archlinux@sha256:4e77cf2ea5f410e6f8be5abf93ccf17ce2436e87a138c167208356711a405dbd
     steps:
       - name: Check out source
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+
+      - name: Check out libpearl sibling for path dependencies
+        run: git clone --depth 1 https://github.com/Seafoam-Labs/libpearl.git "$GITHUB_WORKSPACE/../libpearl"
+
+      - name: Check out libpearl sibling for path dependencies
+        run: git clone --depth 1 https://github.com/Seafoam-Labs/libpearl.git "$GITHUB_WORKSPACE/../libpearl"
 
       # Tag pushes build the non-git release; zig build reads PEARL_VERSION.
       - name: Use tag version
@@ -55,6 +62,16 @@ jobs:
 
       - name: Run fast tests
         run: python3 scripts/test.py run --group fast --output .cache/ci-results
+
+      - name: Install libpearl core to a private prefix
+        run: |
+          cd "$GITHUB_WORKSPACE/../libpearl"
+          zig build install --prefix "$GITHUB_WORKSPACE/.ci-prefix" -Doptimize=safe
+
+      - name: Unit tests against the installed core
+        env:
+          LD_LIBRARY_PATH: ${{ github.workspace }}/.ci-prefix/lib
+        run: zig build test -Dsystem-core=true -Doptimize=safe --search-prefix "$GITHUB_WORKSPACE/.ci-prefix"
 
       - name: Upload test evidence
         if: always()

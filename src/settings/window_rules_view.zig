@@ -8,7 +8,7 @@ const m = @import("../config/aqueous_model.zig");
 const projection = @import("../config/aqueous_rule_editor.zig");
 const mutations = @import("../config/aqueous_collections.zig");
 const builder = @import("rule_builder.zig");
-const w = @import("../ui/components/widgets.zig");
+const w = @import("libpearl").widgets;
 const a = std.heap.c_allocator;
 pub fn For(comptime Parent: type) type {
     return struct {

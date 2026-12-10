@@ -229,7 +229,7 @@ pub const Backend = struct {
                 const v = try p.fields(struct { preview: bool, revision: []const u8, digest: []const u8, offset: u32 }, alloc, params);
                 try self.allowed(self.context);
                 const revision = try p.number(v.revision);
-                try @import("../theme/package_model.zig").digest(v.digest);
+                try @import("libpearl").package_model.digest(v.digest);
                 const blobs = if (v.preview) blk: {
                     if (revision != self.service.theme_jobs.serial or self.service.theme_jobs.job != null) return error.StaleThemeAsset;
                     break :blk self.service.theme_jobs.blobs;
@@ -250,7 +250,7 @@ pub const Backend = struct {
             .@"theme.start" => {
                 const v = try p.fields(struct { request: []const u8 }, alloc, params);
                 try self.allowed(self.context);
-                var command = try @import("../theme/package_model.zig").parse(@import("../theme/commands.zig").Request, alloc, v.request, @import("../theme/commands.zig").request_limit);
+                var command = try @import("libpearl").package_model.parse(@import("../theme/commands.zig").Request, alloc, v.request, @import("../theme/commands.zig").request_limit);
                 self.service.theme_jobs.publication_guard = .{};
                 if (command.action == .application_review or command.action == .application_install or command.action == .application_retry or command.action == .application_refresh) {
                     if (self.service.job != null or self.service.pending_reload) return error.Busy;
@@ -259,7 +259,7 @@ pub const Backend = struct {
                     if (!preferences.matugen.enabled) return error.ApplicationManagementDisabled;
                     if (command.action == .application_refresh) {
                         if (!std.mem.eql(u8, command.id, "pywalfox")) return error.UnsupportedApplicationRefresh;
-                        const target = self.service.application_status.targets[@backingInt(@import("../theme/matugen_profiles.zig").Application.pywalfox)];
+                        const target = self.service.application_status.targets[@backingInt(@import("pearl-themes").matugen_profiles.Application.pywalfox)];
                         if ((target.state != .activation_required and target.state != .applied) or target.applied_generation != self.service.application_status.desired_generation) return error.ApplicationColorsNotApplied;
                     }
                     command.sha256 = (self.service.live orelse return error.Unavailable).application_digest;

@@ -57,7 +57,7 @@ pub fn main(init: std.process.Init) void {
             return;
         }
         if (std.mem.eql(u8, arg, "--version")) {
-            c.g_print("Dome 1.0.0 (Zig 0.17.1 / GTK4)\n");
+            c.g_print("Dome 1.1.0 (Zig 0.17.1 / GTK4)\n");
             return;
         }
         if (std.mem.eql(u8, arg, "--dump")) {

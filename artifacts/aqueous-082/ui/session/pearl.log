@@ -1,71 +1,132 @@
-info(pearl): event=aqueous-availability state=connecting
-info(pearl): event=ready mode=session
-info: event=blur-capability available=false
-info(pearl): event=aqueous-availability state=subscribing
-info(pearl): event=aqueous-availability state=ready
-info: event=output-mapped id=1 connector=HEADLESS-2 scale=1
-info: event=output-mapped id=2 connector=HEADLESS-1 scale=1
-info(pearl): event=control-ready session=20de9f8cda461ea677fdbc8c0a0fe79d
-info: event=app-index-ready entries=159 truncated=false
-info: event=popup-opened output=1
-info: event=preferences-applied revision=0 mode=static cache=false
-info: event=preferences-applied revision=1 mode=static cache=false
-info: event=popup-closed
-info: event=popup-opened output=1
-info: event=popup-closed
-info: event=popup-opened output=1
-info: event=popup-closed
-info: event=popup-opened output=1
-info: event=popup-closed
-info: event=popup-opened output=1
-info: event=popup-closed
-info: event=popup-opened output=1
-info: event=popup-closed
-info: event=popup-opened output=1
-info: event=preferences-applied revision=2 mode=static cache=false
-info: event=popup-closed
-info: event=popup-opened output=1
-info: event=popup-closed
-info: event=popup-opened output=1
-info: event=popup-closed
-info: event=popup-opened output=1
-info: event=popup-closed
-info: event=popup-opened output=1
-info: event=popup-closed
-info: event=popup-opened output=1
-info: event=popup-closed
-info: event=popup-opened output=1
-info: event=preferences-applied revision=3 mode=gtk cache=false
-info: event=popup-closed
-info: event=popup-opened output=1
-info: event=popup-closed
-info: event=popup-opened output=1
-info: event=popup-closed
-info: event=popup-opened output=1
-info: event=popup-closed
-info: event=popup-opened output=1
-info: event=popup-closed
-info: event=popup-opened output=1
-info: event=popup-closed
-info: event=popup-opened output=1
-info: event=preferences-applied revision=4 mode=static cache=false
-info: event=popup-closed
-info: event=popup-opened output=1
-info: event=popup-closed
-info: event=popup-opened output=1
-info: event=popup-closed
-info: event=popup-opened output=1
-info: event=popup-closed
-info: event=popup-opened output=1
-info: event=popup-closed
-info: event=popup-opened output=1
-info: event=popup-closed
-info: event=popup-opened output=1
-info: event=popup-closed
-info: event=popup-opened output=1
-info: event=preferences-applied revision=5 mode=static cache=false
-info(pearl): event=stopping reason=control-quit pending=false
-info: event=popup-closed
-info(pearl): event=aqueous-availability state=stopped
-info(pearl): event=cleanup pending=false watched_objects=0
-info(pearl): event=stopped
+ts=2026-12-08T18:14:01Z pid=128972 info(platform): event=background-effect-owner owner=gtk gtk=4.24.1
+ts=2026-12-08T18:14:01Z pid=128972 info(desktop): event=steam-library-sync games=0 created=0 removed=0
+ts=2026-12-08T18:14:01Z pid=128972 info(platform): event=blur-capability available=false
+ts=2026-12-08T18:14:01Z pid=128972 info(services): event=sched-profile-systemd result=polling
+ts=2026-12-08T18:14:01Z pid=128972 info(pearl): event=aqueous-availability state=connecting
+ts=2026-12-08T18:14:01Z pid=128972 info(pearl): event=ready mode=session
+ts=2026-12-08T18:14:01Z pid=128972 info(pearl): event=aqueous-availability state=subscribing
+ts=2026-12-08T18:14:01Z pid=128972 info(desktop): event=app-index-ready entries=105 truncated=false
+ts=2026-12-08T18:14:01Z pid=128972 info(pearl): event=aqueous-availability state=ready
+ts=2026-12-08T18:14:01Z pid=128972 info(services): event=autostart-run entries=0 launched=0
+ts=2026-12-08T18:14:01Z pid=128972 info(ui): event=output-mapped id=1 connector=HEADLESS-2 scale=1 renderer=GskCairoRenderer gpu_agreement=unverified session_hash=36c3388a181539d8
+ts=2026-12-08T18:14:01Z pid=128972 info(ui): event=output-mapped id=2 connector=HEADLESS-1 scale=1 renderer=GskCairoRenderer gpu_agreement=unverified session_hash=36c3388a181539d8
+ts=2026-12-08T18:14:01Z pid=128972 info(pearl): event=settings-backend-ready session_hash=36c3388a181539d8
+ts=2026-12-08T18:14:01Z pid=128972 info(pearl): event=control-ready session_hash=36c3388a181539d8
+ts=2026-12-08T18:14:01Z pid=128972 warning(services): event=sched-profile-systemd step=unit result=failed
+ts=2026-12-08T18:14:01Z pid=128972 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to get properties: Process org.freedesktop.systemd1 exited with status 1"
+ts=2026-12-08T18:14:01Z pid=128972 info(desktop): event=app-index-ready entries=105 truncated=false
+ts=2026-12-08T18:14:01Z pid=129242 info(settings): event=settings-launch activation_context=true
+ts=2026-12-08T18:14:02Z pid=129242 info(settings): event=settings-instance-ready session_hash=36c3388a181539d8
+ts=2026-12-08T18:14:02Z pid=128972 info(config): event=preferences-applied revision=1 mode=static cache=false
+ts=2026-12-08T18:14:02Z pid=129242 info(services): event=sched-profile-systemd result=polling
+ts=2026-12-08T18:14:02Z pid=129242 info(settings): event=settings-page page=overview
+ts=2026-12-08T18:14:02Z pid=129242 info(settings): event=settings-page page=aqueous
+ts=2026-12-08T18:14:02Z pid=129242 info(settings): event=settings-window-created app_id=org.aqueous.Pearl.Settings
+ts=2026-12-08T18:14:02Z pid=129242 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to get properties: Process org.freedesktop.systemd1 exited with status 1"
+ts=2026-12-08T18:14:02Z pid=129242 warning(services): event=sched-profile-systemd step=unit result=failed
+ts=2026-12-08T18:14:02Z pid=129242 info(settings): event=settings-page page=aqueous
+ts=2026-12-08T18:14:02Z pid=128972 info(config): event=wallpaper-applications-applied generation=5 elapsed_us=15795 success=true
+ts=2026-12-08T18:14:02Z pid=128972 info(desktop): event=app-index-ready entries=105 truncated=false
+ts=2026-12-08T18:14:03Z pid=128972 info(config): event=preferences-applied revision=2 mode=static cache=false
+ts=2026-12-08T18:14:03Z pid=128972 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to get properties: Process org.freedesktop.systemd1 exited with status 1"
+ts=2026-12-08T18:14:03Z pid=129242 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to get properties: Process org.freedesktop.systemd1 exited with status 1"
+ts=2026-12-08T18:14:03Z pid=128972 info(config): event=wallpaper-applications-applied generation=6 elapsed_us=52747 success=true
+ts=2026-12-08T18:14:03Z pid=129852 info(settings): event=settings-launch activation_context=true
+ts=2026-12-08T18:14:03Z pid=129852 info(settings): event=settings-forward activation_context=true
+ts=2026-12-08T18:14:03Z pid=129242 info(settings): event=settings-activation activation_context=true
+ts=2026-12-08T18:14:03Z pid=129242 info(settings): event=settings-page page=aqueous
+ts=2026-12-08T18:14:03Z pid=130122 info(settings): event=settings-launch activation_context=true
+ts=2026-12-08T18:14:03Z pid=130122 info(settings): event=settings-forward activation_context=true
+ts=2026-12-08T18:14:03Z pid=129242 info(settings): event=settings-activation activation_context=true
+ts=2026-12-08T18:14:03Z pid=129242 info(settings): event=settings-page page=aqueous
+ts=2026-12-08T18:14:04Z pid=130391 info(settings): event=settings-launch activation_context=true
+ts=2026-12-08T18:14:04Z pid=130391 info(settings): event=settings-forward activation_context=true
+ts=2026-12-08T18:14:04Z pid=129242 info(settings): event=settings-activation activation_context=true
+ts=2026-12-08T18:14:04Z pid=129242 info(settings): event=settings-page page=aqueous
+ts=2026-12-08T18:14:04Z pid=130661 info(settings): event=settings-launch activation_context=true
+ts=2026-12-08T18:14:04Z pid=130661 info(settings): event=settings-forward activation_context=true
+ts=2026-12-08T18:14:04Z pid=129242 info(settings): event=settings-activation activation_context=true
+ts=2026-12-08T18:14:04Z pid=129242 info(settings): event=settings-page page=aqueous
+ts=2026-12-08T18:14:05Z pid=129242 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to get properties: Process org.freedesktop.systemd1 exited with status 1"
+ts=2026-12-08T18:14:05Z pid=128972 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to get properties: Process org.freedesktop.systemd1 exited with status 1"
+ts=2026-12-08T18:14:05Z pid=130948 info(settings): event=settings-launch activation_context=true
+ts=2026-12-08T18:14:05Z pid=130948 info(settings): event=settings-forward activation_context=true
+ts=2026-12-08T18:14:05Z pid=129242 info(settings): event=settings-activation activation_context=true
+ts=2026-12-08T18:14:05Z pid=129242 info(settings): event=settings-page page=advanced
+ts=2026-12-08T18:14:06Z pid=128972 info(config): event=preferences-applied revision=3 mode=static cache=false
+ts=2026-12-08T18:14:06Z pid=128972 info(config): event=wallpaper-applications-applied generation=8 elapsed_us=191451 success=true
+ts=2026-12-08T18:14:06Z pid=131492 info(settings): event=settings-launch activation_context=true
+ts=2026-12-08T18:14:06Z pid=131492 info(settings): event=settings-forward activation_context=true
+ts=2026-12-08T18:14:06Z pid=129242 info(settings): event=settings-activation activation_context=true
+ts=2026-12-08T18:14:06Z pid=129242 info(settings): event=settings-page page=aqueous
+ts=2026-12-08T18:14:06Z pid=131697 info(settings): event=settings-launch activation_context=true
+ts=2026-12-08T18:14:06Z pid=131697 info(settings): event=settings-forward activation_context=true
+ts=2026-12-08T18:14:06Z pid=129242 info(settings): event=settings-activation activation_context=true
+ts=2026-12-08T18:14:06Z pid=129242 info(settings): event=settings-page page=aqueous
+ts=2026-12-08T18:14:06Z pid=131904 info(settings): event=settings-launch activation_context=true
+ts=2026-12-08T18:14:06Z pid=131904 info(settings): event=settings-forward activation_context=true
+ts=2026-12-08T18:14:06Z pid=129242 info(settings): event=settings-activation activation_context=true
+ts=2026-12-08T18:14:06Z pid=129242 info(settings): event=settings-page page=aqueous
+ts=2026-12-08T18:14:07Z pid=128972 warning(services): event=sched-profile-systemd step=unit result=failed
+ts=2026-12-08T18:14:07Z pid=129242 warning(services): event=sched-profile-systemd step=unit result=failed
+ts=2026-12-08T18:14:07Z pid=132110 info(settings): event=settings-launch activation_context=true
+ts=2026-12-08T18:14:07Z pid=132110 info(settings): event=settings-forward activation_context=true
+ts=2026-12-08T18:14:07Z pid=129242 info(settings): event=settings-activation activation_context=true
+ts=2026-12-08T18:14:07Z pid=129242 info(settings): event=settings-page page=aqueous
+ts=2026-12-08T18:14:07Z pid=132315 info(settings): event=settings-launch activation_context=true
+ts=2026-12-08T18:14:07Z pid=132315 info(settings): event=settings-forward activation_context=true
+ts=2026-12-08T18:14:07Z pid=129242 info(settings): event=settings-activation activation_context=true
+ts=2026-12-08T18:14:07Z pid=129242 info(settings): event=settings-page page=advanced
+ts=2026-12-08T18:14:08Z pid=128972 info(config): event=preferences-applied revision=4 mode=gtk cache=false
+ts=2026-12-08T18:14:08Z pid=128972 info(config): event=wallpaper-applications-applied generation=10 elapsed_us=91728 success=false
+ts=2026-12-08T18:14:08Z pid=132859 info(settings): event=settings-launch activation_context=true
+ts=2026-12-08T18:14:08Z pid=132859 info(settings): event=settings-forward activation_context=true
+ts=2026-12-08T18:14:08Z pid=129242 info(settings): event=settings-activation activation_context=true
+ts=2026-12-08T18:14:08Z pid=129242 info(settings): event=settings-page page=aqueous
+ts=2026-12-08T18:14:08Z pid=133063 info(settings): event=settings-launch activation_context=true
+ts=2026-12-08T18:14:08Z pid=133063 info(settings): event=settings-forward activation_context=true
+ts=2026-12-08T18:14:08Z pid=129242 info(settings): event=settings-activation activation_context=true
+ts=2026-12-08T18:14:08Z pid=129242 info(settings): event=settings-page page=aqueous
+ts=2026-12-08T18:14:09Z pid=129242 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to get properties: Process org.freedesktop.systemd1 exited with status 1"
+ts=2026-12-08T18:14:09Z pid=128972 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to get properties: Process org.freedesktop.systemd1 exited with status 1"
+ts=2026-12-08T18:14:09Z pid=133283 info(settings): event=settings-launch activation_context=true
+ts=2026-12-08T18:14:09Z pid=133283 info(settings): event=settings-forward activation_context=true
+ts=2026-12-08T18:14:09Z pid=129242 info(settings): event=settings-activation activation_context=true
+ts=2026-12-08T18:14:09Z pid=129242 info(settings): event=settings-page page=aqueous
+ts=2026-12-08T18:14:09Z pid=133487 info(settings): event=settings-launch activation_context=true
+ts=2026-12-08T18:14:09Z pid=133487 info(settings): event=settings-forward activation_context=true
+ts=2026-12-08T18:14:09Z pid=129242 info(settings): event=settings-activation activation_context=true
+ts=2026-12-08T18:14:09Z pid=129242 info(settings): event=settings-page page=aqueous
+ts=2026-12-08T18:14:09Z pid=133692 info(settings): event=settings-launch activation_context=true
+ts=2026-12-08T18:14:10Z pid=133692 info(settings): event=settings-forward activation_context=true
+ts=2026-12-08T18:14:10Z pid=129242 info(settings): event=settings-activation activation_context=true
+ts=2026-12-08T18:14:10Z pid=129242 info(settings): event=settings-page page=advanced
+ts=2026-12-08T18:14:10Z pid=128972 info(config): event=preferences-applied revision=5 mode=static cache=false
+ts=2026-12-08T18:14:10Z pid=128972 info(config): event=wallpaper-applications-applied generation=15 elapsed_us=20841 success=true
+ts=2026-12-08T18:14:10Z pid=134238 info(settings): event=settings-launch activation_context=true
+ts=2026-12-08T18:14:10Z pid=134238 info(settings): event=settings-forward activation_context=true
+ts=2026-12-08T18:14:10Z pid=129242 info(settings): event=settings-activation activation_context=true
+ts=2026-12-08T18:14:10Z pid=129242 info(settings): event=settings-page page=aqueous
+ts=2026-12-08T18:14:11Z pid=134442 info(settings): event=settings-launch activation_context=true
+ts=2026-12-08T18:14:11Z pid=134442 info(settings): event=settings-forward activation_context=true
+ts=2026-12-08T18:14:11Z pid=129242 info(settings): event=settings-activation activation_context=true
+ts=2026-12-08T18:14:11Z pid=129242 info(settings): event=settings-page page=aqueous
+ts=2026-12-08T18:14:11Z pid=134646 info(settings): event=settings-launch activation_context=true
+ts=2026-12-08T18:14:11Z pid=134646 info(settings): event=settings-forward activation_context=true
+ts=2026-12-08T18:14:11Z pid=129242 info(settings): event=settings-activation activation_context=true
+ts=2026-12-08T18:14:11Z pid=129242 info(settings): event=settings-page page=aqueous
+ts=2026-12-08T18:14:12Z pid=134850 info(settings): event=settings-launch activation_context=true
+ts=2026-12-08T18:14:12Z pid=134850 info(settings): event=settings-forward activation_context=true
+ts=2026-12-08T18:14:12Z pid=129242 info(settings): event=settings-activation activation_context=true
+ts=2026-12-08T18:14:12Z pid=129242 info(settings): event=settings-page page=aqueous
+ts=2026-12-08T18:14:12Z pid=129242 warning(services): event=sched-profile-systemd step=unit result=failed
+ts=2026-12-08T18:14:12Z pid=128972 warning(services): event=sched-profile-systemd step=unit result=failed
+ts=2026-12-08T18:14:12Z pid=135056 info(settings): event=settings-launch activation_context=true
+ts=2026-12-08T18:14:12Z pid=135056 info(settings): event=settings-forward activation_context=true
+ts=2026-12-08T18:14:12Z pid=129242 info(settings): event=settings-activation activation_context=true
+ts=2026-12-08T18:14:12Z pid=129242 info(settings): event=settings-page page=advanced
+ts=2026-12-08T18:14:13Z pid=128972 info(pearl): event=stopping reason=signal pending=false
+ts=2026-12-08T18:14:13Z pid=129242 info(settings): event=settings-connection-unavailable error=Eof
+ts=2026-12-08T18:14:13Z pid=128972 info(pearl): event=aqueous-availability state=stopped
+ts=2026-12-08T18:14:13Z pid=128972 info(pearl): event=cleanup pending=false watched_objects=0
+ts=2026-12-08T18:14:13Z pid=128972 info(pearl): event=stopped

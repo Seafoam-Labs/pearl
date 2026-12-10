@@ -8,7 +8,7 @@ const object = @import("gobject2");
 const pixbuf = @import("gdkpixbuf2");
 const model = @import("../config/preferences.zig");
 const writer = @import("../greeter/appearance_sync.zig");
-const w = @import("../ui/components/widgets.zig");
+const w = @import("libpearl").widgets;
 const log = std.log.scoped(.settings);
 const a = std.heap.c_allocator;
 /// Bounds the user's source image only. What crosses the privileged boundary is
@@ -299,10 +299,10 @@ const Job = struct {
         if (palette_wanted) {
             // Reuse the shell's matugen cache; the greeter never runs matugen.
             const cache = try std.fmt.allocPrintSentinel(alloc, "{s}/pearl/matugen", .{std.mem.span(glib.getUserCacheDir())}, 0);
-            @import("../config/io.zig").mkdir(cache) catch {};
+            @import("pearl-themes").io.mkdir(cache) catch {};
             var hit = false;
-            if (@import("../theme/generator.zig").full(alloc, prefs, wallpaper_bytes, cache, self.cancel, &hit)) |render| {
-                const theme_mod = @import("../theme/theme.zig");
+            if (@import("pearl-themes").generator.full(alloc, prefs.theme, wallpaper_bytes, cache, self.cancel, &hit)) |render| {
+                const theme_mod = @import("libpearl").theme;
                 // Ship only JSON the greeter can expand for both variants.
                 if (theme_mod.matugenPalette(alloc, render.json, "dark")) |dark| {
                     if (theme_mod.validate(dark)) |_| {

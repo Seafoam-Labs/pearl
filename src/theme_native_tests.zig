@@ -1,16 +1,16 @@
 const std = @import("std");
 
 test {
-    _ = @import("theme/application_profiles.zig");
-    _ = @import("theme/discovery.zig");
-    _ = @import("theme/render_data.zig");
-    _ = @import("theme/asset_store.zig");
+    _ = @import("pearl-themes").application_profiles;
+    _ = @import("pearl-themes").discovery;
+    _ = @import("libpearl").render_data;
+    _ = @import("pearl-themes").asset_store;
 }
 
 test "appearance bundle survives a packed archive round-trip and bounded extraction" {
     const bundle = @import("config/appearance_bundle.zig");
-    const writer = @import("theme/archive_writer.zig");
-    const install = @import("theme/install.zig");
+    const writer = @import("pearl-themes").archive_writer;
+    const install = @import("pearl-themes").install;
     const prefs = @import("config/preferences.zig");
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
@@ -54,7 +54,7 @@ fn ruleColor(sheet: []const u8, marker: []const u8) ?[]const u8 {
 }
 
 test "checked button fills keep secondary text on the on-primary contrast role" {
-    const theme = @import("theme/theme.zig");
+    const theme = @import("libpearl").theme;
     const template = @embedFile("settings_base_style");
     inline for (.{ .{ "pearl-dark", theme.dark }, .{ "pearl-light", theme.light } }) |pair| {
         const sheet = try theme.scopedCss(std.testing.allocator, template, pair[0], pair[1]);
@@ -80,7 +80,7 @@ test "checkbutton mode tiles own their radius instead of the system theme's" {
 }
 
 test "container-filled checked mode tiles keep text on container contrast roles" {
-    const theme = @import("theme/theme.zig");
+    const theme = @import("libpearl").theme;
     const template = @embedFile("settings_colors");
     inline for (.{ .{ "pearl-dark", theme.dark }, .{ "pearl-light", theme.light } }) |pair| {
         const sheet = try theme.scopedCss(std.testing.allocator, template, pair[0], pair[1]);

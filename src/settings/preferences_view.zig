@@ -12,13 +12,13 @@ const pixbuf = @import("gdkpixbuf2");
 const model = @import("../config/preferences.zig");
 const log = std.log.scoped(.settings);
 const Editor = @import("editor.zig").Editor;
-const w = @import("../ui/components/widgets.zig");
+const w = @import("libpearl").widgets;
 const bundle = @import("../config/appearance_bundle.zig");
-const io = @import("../config/io.zig");
-const archive_writer = @import("../theme/archive_writer.zig");
-const install = @import("../theme/install.zig");
-const package_model = @import("../theme/package_model.zig");
-const palette_file = @import("../theme/palette_file.zig");
+const io = @import("pearl-themes").io;
+const archive_writer = @import("pearl-themes").archive_writer;
+const install = @import("pearl-themes").install;
+const package_model = @import("libpearl").package_model;
+const palette_file = @import("pearl-themes").palette_file;
 const artwork = @import("../services/artwork.zig");
 const a = std.heap.c_allocator;
 pub const Section = struct {
@@ -612,7 +612,7 @@ pub const View = struct {
         self.saveForm();
         if (self.mode.getSelected() == 3) self.themes_section.expander.setExpanded(1);
     }
-    fn previewPalette(context: *anyopaque, palette: ?@import("../theme/theme.zig").Palette) void {
+    fn previewPalette(context: *anyopaque, palette: ?@import("libpearl").theme.Palette) void {
         const self: *View = @ptrCast(@alignCast(context));
         self.desktop_preview.palette(palette, self.prefs.theme.mode == .gtk);
     }

@@ -6,7 +6,7 @@ const tasks = @import("task_model.zig");
 const policy = @import("dock_policy.zig");
 const Apps = @import("apps.zig");
 const Client = @import("../aqueous/client.zig").Client;
-const w = @import("../ui/components/widgets.zig");
+const w = @import("libpearl").widgets;
 const tr = @import("text.zig").tr;
 const a = std.heap.c_allocator;
 fn windowWord(count: usize) [:0]const u8 {

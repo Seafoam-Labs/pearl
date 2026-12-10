@@ -3,6 +3,12 @@ const Scanner = @import("wayland").Scanner;
 const builtin = @import("builtin");
 
 var pearl_version: *std.Build.Module = undefined;
+var libpearl_module: *std.Build.Module = undefined;
+var libpearl_test_module: *std.Build.Module = undefined;
+var libpearl_style: std.Build.LazyPath = undefined;
+var pearl_themes_module: *std.Build.Module = undefined;
+var pearl_themes_test_module: *std.Build.Module = undefined;
+var select_test_libpearl: bool = false;
 
 /// Unpackaged checkouts report their tag distance so About shows a real
 /// identity instead of 0.0.0-dev; packaging and CI still override it.
@@ -28,6 +34,7 @@ pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
     const release = b.option(bool, "release", "Strip production artifacts for reproducible safe packages") orelse false;
+    const system_core = b.option(bool, "system-core", "Link the installed libpearl-1 core instead of building it in-tree") orelse false;
     if (release and optimize != .safe) @panic("-Drelease requires -Doptimize=safe");
     // The version is not tracked in source; packaging passes -Dversion=$pkgver
     // and CI exports PEARL_VERSION from the release tag.
@@ -45,9 +52,16 @@ pub fn build(b: *std.Build) void {
         return;
     }
     const bindings = b.dependency("gobject", .{ .target = target, .optimize = optimize });
+    const libpearl = b.dependency("libpearl", .{ .target = target, .optimize = optimize, .@"system-core" = system_core, .@"test-hooks" = false, .@"community-theme-repository" = community_theme_repository });
+    libpearl_module = libpearl.module("libpearl");
+    libpearl_style = libpearl.path("resources/style.css");
+    const libpearl_test = b.dependency("libpearl", .{ .target = target, .optimize = optimize, .@"system-core" = system_core, .@"test-hooks" = true, .@"community-theme-repository" = community_theme_repository });
+    libpearl_test_module = libpearl_test.module("libpearl");
+    pearl_themes_module = libpearl.module("pearl-themes");
+    pearl_themes_test_module = libpearl_test.module("pearl-themes");
     const preview_options = b.addOptions();
     preview_options.addOption(bool, "test_hooks", false);
-    const preview_module = @import("src/files/preview/build.zig").module(b, bindings, target, optimize, b.path("src/files/preview/root.zig"), preview_options.createModule(), createModule(b, .{ .root_source_file = b.path("src/diagnostics/safe_text.zig"), .target = target, .optimize = optimize }));
+    const preview_module = @import("src/files/preview/build.zig").module(b, bindings, target, optimize, b.path("src/files/preview/root.zig"), preview_options.createModule(), createModule(b, .{ .root_source_file = b.path("src/preview_diagnostics.zig"), .target = target, .optimize = optimize }));
     const preview_main = createModule(b, .{ .root_source_file = b.path("src/preview_main.zig"), .target = target, .optimize = optimize, .link_libc = true });
     preview_main.addImport("previews", preview_module);
     const preview_helper = b.addExecutable(.{ .name = "pearl-preview-helper", .root_module = preview_main });
@@ -133,15 +147,16 @@ pub fn build(b: *std.Build) void {
     portal_tests.dependOn(&state_run.step);
     const preview_tests = b.addTest(.{ .root_module = createModule(b, .{ .root_source_file = b.path("src/files/preview/core/preview.zig"), .target = target, .optimize = optimize }) });
     b.step("test-file-previews", "Test the shared thumbnail policy and helper protocol").dependOn(&b.addRunArtifact(preview_tests).step);
-    b.installDirectory(.{ .source_dir = b.path("src/theme/material"), .install_dir = .prefix, .install_subdir = "share/pearl/material" });
+    b.installDirectory(.{ .source_dir = libpearl.path("src/engine/material"), .install_dir = .prefix, .install_subdir = "share/pearl/material" });
     var themes_tool: *std.Build.Step.Compile = undefined;
     for ([_][]const u8{ "zed", "equibop", "fluxer", "starship", "steam" }) |application| {
         b.installDirectory(.{ .source_dir = b.path(b.fmt("themes/profiles/seafoam.{s}", .{application})), .install_dir = .prefix, .install_subdir = b.fmt("share/pearl/matugen/profiles/seafoam.{s}", .{application}) });
     }
     for ([_]bool{ false, true }) |instrumented| {
+        select_test_libpearl = instrumented;
         const tm = createModule(b, .{ .root_source_file = b.path("src/themes_main.zig"), .target = target, .optimize = optimize, .link_libc = true, .strip = release and !instrumented });
         for ([_][]const u8{ "gtk4", "gdk4", "gio2", "glib2", "gobject2" }) |name| tm.addImport(name, bindings.module(name));
-        tm.addAnonymousImport("settings_base_style", .{ .root_source_file = b.path("resources/style.css") });
+        tm.addAnonymousImport("settings_base_style", .{ .root_source_file = libpearl_style });
         tm.linkSystemLibrary("gtk4", .{ .use_pkg_config = .yes });
         for ([_][]const u8{ "gio-2.0", "libcurl", "libarchive", "libpng" }) |name| tm.linkSystemLibrary(name, .{ .use_pkg_config = .yes });
         const options = b.addOptions();
@@ -165,6 +180,7 @@ pub fn build(b: *std.Build) void {
             }
         }
     }
+    select_test_libpearl = false;
     const assets_module = createModule(b, .{ .root_source_file = b.path("src/theme_assets_tests.zig"), .target = target, .optimize = optimize, .link_libc = true });
     const publishing_test = b.addSystemCommand(&.{ "python3", "tests/integration/test_theme_publishing.py", "--tool" });
     publishing_test.addArtifactArg(themes_tool);
@@ -173,14 +189,16 @@ pub fn build(b: *std.Build) void {
     for ([_][]const u8{ "gio-2.0", "libpng" }) |name| assets_module.linkSystemLibrary(name, .{ .use_pkg_config = .yes });
     const assets_test = b.addTest(.{ .root_module = assets_module });
     b.step("test-theme-assets", "Validate PNG bounds and native memory resource lifetimes").dependOn(&b.addRunArtifact(assets_test).step);
+    select_test_libpearl = true;
     const theme_native_module = createModule(b, .{ .root_source_file = b.path("src/theme_native_tests.zig"), .target = target, .optimize = optimize, .link_libc = true });
+    select_test_libpearl = false;
     for ([_][]const u8{ "gio2", "glib2", "gobject2" }) |name| theme_native_module.addImport(name, bindings.module(name));
     for ([_][]const u8{ "gio-2.0", "libcurl", "libarchive", "libpng" }) |name| theme_native_module.linkSystemLibrary(name, .{ .use_pkg_config = .yes });
     const native_options = b.addOptions();
     native_options.addOption(bool, "test_hooks", true);
     theme_native_module.addOptions("build_options", native_options);
     theme_native_module.addAnonymousImport("matugen_fixture", .{ .root_source_file = b.path("tests/fixtures/community/render-data/matugen-4.2.json") });
-    theme_native_module.addAnonymousImport("settings_base_style", .{ .root_source_file = b.path("resources/style.css") });
+    theme_native_module.addAnonymousImport("settings_base_style", .{ .root_source_file = libpearl_style });
     theme_native_module.addAnonymousImport("settings_colors", .{ .root_source_file = b.path("resources/settings.css") });
     theme_native_module.addAnonymousImport("settings_layout", .{ .root_source_file = b.path("resources/settings-layout.css") });
     const theme_native_test = b.addRunArtifact(b.addTest(.{ .root_module = theme_native_module }));
@@ -190,7 +208,9 @@ pub fn build(b: *std.Build) void {
     matugen_tests.dependOn(&theme_native_test.step);
     const material_tests = b.step("test-base-material-profiles", "Verify built-in Material palettes, target coverage and ownership");
     material_tests.dependOn(matugen_tests);
+    select_test_libpearl = true;
     const material_module = createModule(b, .{ .root_source_file = b.path("src/material_test_main.zig"), .target = target, .optimize = optimize, .link_libc = true });
+    select_test_libpearl = false;
     for ([_][]const u8{ "gio2", "glib2", "gobject2" }) |name| material_module.addImport(name, bindings.module(name));
     for ([_][]const u8{ "gio-2.0", "libcurl", "libarchive", "libpng" }) |name| material_module.linkSystemLibrary(name, .{ .use_pkg_config = .yes });
     material_module.addOptions("build_options", native_options);
@@ -289,6 +309,7 @@ pub fn build(b: *std.Build) void {
     var greeter_test_executable: *std.Build.Step.Compile = undefined;
     var greeter_sync_test_executable: *std.Build.Step.Compile = undefined;
     for ([_]bool{ false, true }) |instrumented| {
+        select_test_libpearl = instrumented;
         for ([_][]const u8{ "greeter", "greeter_session", "greeter_host", "greeter_sync" }) |component| {
             const gm = greeterModule(b, bindings, target, optimize, b.fmt("src/{s}_main.zig", .{component}), instrumented);
             gm.addImport("wayland", native);
@@ -331,6 +352,7 @@ pub fn build(b: *std.Build) void {
         }
     }
 
+    select_test_libpearl = false;
     const module = gtkModule(b, bindings, target, optimize, "src/main.zig", pulse_module);
     configureApp(b, module, resources, false, wasm_plugins, community_theme_repository, true, portal_variant == .git);
     module.addImport("wayland", native);
@@ -356,6 +378,7 @@ pub fn build(b: *std.Build) void {
     b.step("test-agent-benchmark", "Verify local benchmark lifecycle, failures and persistence").dependOn(&benchmark_tests.step);
     var agent_build: *std.Build.Step = undefined;
     for ([_]bool{ false, true }) |instrumented| {
+        select_test_libpearl = instrumented;
         const agent_module = createModule(b, .{ .root_source_file = b.path("src/agent_main.zig"), .target = target, .optimize = optimize, .link_libc = true });
         for ([_][]const u8{ "gtk4", "gdk4", "gio2", "giounix2", "glib2", "gobject2" }) |name| agent_module.addImport(name, bindings.module(name));
         for ([_][]const u8{ "gtk4", "libcurl", "libxml-2.0", "libsecret-1" }) |name| agent_module.linkSystemLibrary(name, .{ .use_pkg_config = .yes });
@@ -377,15 +400,17 @@ pub fn build(b: *std.Build) void {
         if (!instrumented) b.getInstallStep().dependOn(&agent_install.step);
     }
 
+    select_test_libpearl = false;
     var settings_app: *std.Build.Step.Compile = undefined;
     var settings_test_app: *std.Build.Step.Compile = undefined;
     for ([_]bool{ false, true }) |instrumented| {
+        select_test_libpearl = instrumented;
         // Ordinary application: deliberately excludes layer-shell, PulseAudio,
         // polkit/PAM and shell service initialization dependencies.
         const sm = createModule(b, .{ .root_source_file = b.path("src/settings_main.zig"), .target = target, .optimize = optimize, .link_libc = true });
         for ([_][]const u8{ "gtk4", "gdk4", "gio2", "glib2", "glibunix2", "gobject2", "gdkwayland4", "cairo1", "graphene1", "gdkpixbuf2", "giounix2" }) |name| sm.addImport(name, bindings.module(name));
         sm.addImport("wayland", native);
-        sm.addAnonymousImport("settings_base_style", .{ .root_source_file = b.path("resources/style.css") });
+        sm.addAnonymousImport("settings_base_style", .{ .root_source_file = libpearl_style });
         sm.addAnonymousImport("settings_colors", .{ .root_source_file = b.path("resources/settings.css") });
         sm.addAnonymousImport("settings_layout", .{ .root_source_file = b.path("resources/settings-layout.css") });
         sm.addAnonymousImport("settings_native", .{ .root_source_file = b.path("resources/gtk-theme.css") });
@@ -410,15 +435,17 @@ pub fn build(b: *std.Build) void {
         }
     }
 
+    select_test_libpearl = false;
     var test_locker: *std.Build.Step.Compile = undefined;
     var production_locker: *std.Build.Step.Compile = undefined;
     var test_passwd: *std.Build.Step.Compile = undefined;
     for ([_]bool{ false, true }) |instrumented| {
+        select_test_libpearl = instrumented;
         const lock_module = gtkModule(b, bindings, target, optimize, "src/lock_main.zig", pulse_module);
         configureApp(b, lock_module, resources, instrumented, false, community_theme_repository, false, portal_variant == .git);
 
         lock_module.addImport("wayland", native);
-        lock_module.addAnonymousImport("lock_style", .{ .root_source_file = b.path("resources/style.css") });
+        lock_module.addAnonymousImport("lock_style", .{ .root_source_file = libpearl_style });
         lock_module.addImport("pam", pam_module);
         lock_module.linkSystemLibrary("pam", .{});
         lock_module.strip = release and !instrumented;
@@ -433,6 +460,7 @@ pub fn build(b: *std.Build) void {
         }
     }
     for ([_]bool{ false, true }) |instrumented| {
+        select_test_libpearl = instrumented;
         // Unprivileged PAM chauthtok subprocess; the shell owns the conversation UI.
         const passwd_module = createModule(b, .{ .root_source_file = b.path("src/lock/passwd.zig"), .target = target, .optimize = optimize, .link_libc = true });
         passwd_module.addImport("pam", pam_module);
@@ -451,6 +479,7 @@ pub fn build(b: *std.Build) void {
         }
     }
 
+    select_test_libpearl = false;
     const spike_module = gtkModule(b, bindings, target, optimize, "spikes/t00/main.zig", pulse_module);
     // The spike root lives outside src/, so it reaches the handler by module name.
     spike_module.addImport("logging", createModule(b, .{ .root_source_file = b.path("src/core/logging.zig"), .target = target, .optimize = optimize }));
@@ -526,6 +555,8 @@ pub fn build(b: *std.Build) void {
     }
     const emoji_license = b.addInstallFile(b.path("resources/emoji/LICENSE.txt"), "share/licenses/pearl/Unicode-Emoji-LICENSE.txt");
     b.getInstallStep().dependOn(&emoji_license.step);
+    const project_license = b.addInstallFile(b.path("LICENSE"), "share/licenses/pearl/LICENSE");
+    b.getInstallStep().dependOn(&project_license.step);
     const emoji_state_module = createModule(b, .{ .root_source_file = b.path("src/desktop/emoji_state.zig"), .target = target, .optimize = optimize, .link_libc = true });
     emoji_state_module.addImport("glib2", bindings.module("glib2"));
     emoji_state_module.linkSystemLibrary("glib-2.0", .{ .use_pkg_config = .yes });
@@ -774,8 +805,10 @@ pub fn build(b: *std.Build) void {
     adapter_test.addPassthruArgs();
     b.step("test-adapter", "Exercise IPC recovery, policy and commands on private sockets and nested Aqueous").dependOn(&adapter_test.step);
 
+    select_test_libpearl = true;
     const test_module = gtkModule(b, bindings, target, optimize, "src/main.zig", pulse_module);
     configureApp(b, test_module, resources, true, wasm_plugins, community_theme_repository, true, portal_variant == .git);
+    select_test_libpearl = false;
     test_module.addImport("wayland", native);
     const integration_app = b.addExecutable(.{ .name = "pearl-integration", .root_module = test_module });
     const night_test = b.addSystemCommand(&.{ "python3", "tests/integration/test_night_light.py", "--pearl" });
@@ -1376,7 +1409,7 @@ fn gtkModule(b: *std.Build, bindings: *std.Build.Dependency, target: std.Build.R
 
 fn greeterModule(b: *std.Build, bindings: *std.Build.Dependency, target: std.Build.ResolvedTarget, optimize: std.builtin.OptimizeMode, source: []const u8, instrumented: bool) *std.Build.Module {
     const m = createModule(b, .{ .root_source_file = b.path(source), .target = target, .optimize = optimize, .link_libc = true });
-    m.addAnonymousImport("greeter_style", .{ .root_source_file = b.path("resources/style.css") });
+    m.addAnonymousImport("greeter_style", .{ .root_source_file = libpearl_style });
     const options = b.addOptions();
     options.addOption(bool, "test_hooks", instrumented);
     m.addOptions("build_options", options);
@@ -1395,5 +1428,7 @@ fn createModule(b: *std.Build, opts: std.Build.Module.CreateOptions) *std.Build.
     const m = b.addModule(b.fmt("pearl_root_{d}", .{b.modules.count()}), opts);
     m.addImport("i18n", @import("src/i18n/build.zig").module(b, opts.target orelse b.graph.host, opts.optimize orelse .debug, b.path("src/i18n/runtime.zig")));
     m.addImport("pearl_version", pearl_version);
+    m.addImport("libpearl", if (select_test_libpearl) libpearl_test_module else libpearl_module);
+    m.addImport("pearl-themes", if (select_test_libpearl) pearl_themes_test_module else pearl_themes_module);
     return m;
 }

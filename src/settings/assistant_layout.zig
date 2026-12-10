@@ -3,7 +3,7 @@ const std = @import("std");
 const gtk = @import("gtk4");
 const gdk = @import("gdk4");
 const object = @import("gobject2");
-const w = @import("../ui/components/widgets.zig");
+const w = @import("libpearl").widgets;
 
 pub const Section = struct {
     expander: *gtk.Expander,

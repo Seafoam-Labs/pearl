@@ -113,9 +113,7 @@ const State = struct {
         window.setTitle(@import("i18n").dtr("pearl-files", "Share a source"));
         window.setDefaultSize(520, 360);
         const widget = window.as(gtk.Widget);
-        widget.addCssClass("pearl-root");
-        widget.addCssClass("pearl-dark");
-        widget.addCssClass("pearl-capture-picker");
+        @import("libpearl").scope(widget, &.{ "pearl-dark", "pearl-capture-picker" });
         const outer = gtk.Box.new(.vertical, 16);
         const content = outer.as(gtk.Widget);
         content.setMarginTop(24);
@@ -177,7 +175,7 @@ const State = struct {
         gtk.StyleContext.addProviderForDisplay(widget.getDisplay(), self.css.?.as(gtk.StyleProvider), gtk.STYLE_PROVIDER_PRIORITY_APPLICATION);
         self.observer = appearance.Observer.start(self, changed) catch null;
         if (options.test_hooks) if (glib.getenv("PEARL_CAPTURE_TEST_LIGHT") != null) if (self.observer) |observer| {
-            observer.apply(.{ .variant = .light, .palette = @import("../theme/theme.zig").light }) catch {};
+            observer.apply(.{ .variant = .light, .palette = @import("libpearl").theme.light }) catch {};
         };
         if (options.test_hooks) if (glib.getenv("PEARL_CAPTURE_TEST_VIEW")) |view| {
             const mode = std.mem.span(view);

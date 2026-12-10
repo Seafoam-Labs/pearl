@@ -10,7 +10,7 @@ const native = @import("../../platform/wayland/effects.zig");
 const decorations_native = @import("../../platform/wayland/decorations.zig");
 const adapter = @import("../../aqueous/client.zig");
 const protocol = @import("../../cli/protocol.zig");
-const diagnostics = @import("../../diagnostics/safe_text.zig");
+const diagnostics = @import("libpearl").safe_text;
 const policy = @import("policy.zig");
 const Bar = @import("../../desktop/bar.zig");
 const BarOpacity = @import("../../desktop/bar_opacity.zig");
@@ -333,7 +333,7 @@ pub const Manager = struct {
         self.plugins.?.configure(self.preferences.prefs().plugins, self.preferences.prefs().reduced_motion);
         self.syncClipboardPrivacy();
         self.armClock();
-        gtk.IconTheme.getForDisplay(self.display).addResourcePath("/org/aqueous/Pearl/icons");
+        gtk.IconTheme.getForDisplay(self.display).addResourcePath("/org/libpearl/icons");
         self.monitor_signal = gio.ListModel.signals.items_changed.connect(self.display.getMonitors(), *Manager, monitorsChanged, self, .{});
         self.gtk_settings_signal = object.Object.signals.notify.connect(gtk.Settings.getForDisplay(self.display).as(object.Object), *Manager, gtkSettingsChanged, self, .{});
         self.watchMonitors();
@@ -659,7 +659,7 @@ pub const Manager = struct {
     fn askAssistant(context: *anyopaque, question: []const u8) anyerror!void {
         const self: *Manager = @ptrCast(@alignCast(context));
         self.agent.context = self;
-        self.agent.palette = if (self.preferences.live) |live| live.palette else @import("../../theme/theme.zig").dark;
+        self.agent.palette = if (self.preferences.live) |live| live.palette else @import("libpearl").theme.dark;
         self.agent.acknowledge = assistantAcknowledged;
         self.agent.open_settings = assistantSettings;
         self.agent.launch_application = assistantLaunch;
@@ -832,7 +832,7 @@ pub const Manager = struct {
     fn preferencesChanged(context: *anyopaque) void {
         const self: *Manager = @ptrCast(@alignCast(context));
         if (!self.running) return;
-        self.agent.palette = if (self.preferences.live) |live| live.palette else @import("../../theme/theme.zig").dark;
+        self.agent.palette = if (self.preferences.live) |live| live.palette else @import("libpearl").theme.dark;
         self.agent.configure(self.preferences.prefs().assistant);
         self.semantic.configure(self.preferences.prefs().assistant);
         self.lifecycle.configureMaintenance(if (self.preferences.prefs().assistant.semantic.enabled) @import("../../search/schedule.zig").maintenance_idle_seconds else 0);
@@ -1403,7 +1403,7 @@ pub const Manager = struct {
         }
         self.syncAqueousOutputs();
         if (self.decorations) |*decorations| {
-            const live_palette = if (self.preferences.live) |live| live.palette else @import("../../theme/theme.zig").dark;
+            const live_palette = if (self.preferences.live) |live| live.palette else @import("libpearl").theme.dark;
             const prefs = self.preferences.prefs();
             decorations.sync(&self.client.model, live_palette, .{
                 .font = prefs.font,
@@ -1665,9 +1665,7 @@ pub const Manager = struct {
             window.unref();
         }
         window.setTitle(@import("i18n").dtr("pearl", "Pearl"));
-        window.as(gtk.Widget).addCssClass("pearl-root");
-        window.as(gtk.Widget).addCssClass("pearl-dark");
-        window.as(gtk.Widget).addCssClass("pearl-shell");
+        @import("libpearl").scope(window.as(gtk.Widget), &.{ "pearl-dark", "pearl-shell" });
         layer.initForWindow(window);
         layer.setMonitor(window, output.monitor);
         layer.setNamespace(window, switch (kind) {
@@ -1874,9 +1872,9 @@ pub const Manager = struct {
                 const row = gtk.Box.new(.horizontal, 8);
                 row.setHomogeneous(1);
                 s.switcher_controls = row.as(gtk.Widget);
-                const w = @import("../components/widgets.zig");
-                const previous = w.iconButton(w.backIcon(), @import("i18n").dtr("pearl", "Previous window"));
-                const next = w.iconButton(w.forwardIcon(), @import("i18n").dtr("pearl", "Next window"));
+                const w = @import("libpearl").widgets;
+                const previous = w.iconButton(w.backIcon(@import("i18n").rtl()), @import("i18n").dtr("pearl", "Previous window"));
+                const next = w.iconButton(w.forwardIcon(@import("i18n").rtl()), @import("i18n").dtr("pearl", "Next window"));
                 next.as(gtk.Widget).addCssClass("suggested-action");
                 _ = gtk.Button.signals.clicked.connect(previous, *Surface, switcherPrevious, s, .{});
                 _ = gtk.Button.signals.clicked.connect(next, *Surface, switcherNext, s, .{});
@@ -3132,7 +3130,7 @@ fn settingsNavigate(context: *anyopaque, page: navigation.Route) anyerror!void {
 }
 /// The arrow sits beside the pane title; a pane without one gets a labeled row.
 fn addBack(s: *Surface, panel: *gtk.Box) void {
-    const w = @import("../components/widgets.zig");
+    const w = @import("libpearl").widgets;
     const first = panel.as(gtk.Widget).getFirstChild();
     const title = if (first) |child| if (child.hasCssClass("pearl-title") != 0) child else null else null;
     const back = if (title != null) w.iconButton("go-previous-symbolic", @import("i18n").dtr("pearl", "Back to control center")) else w.menuItem("go-previous-symbolic", @import("i18n").dtr("pearl", "Control center")).button;

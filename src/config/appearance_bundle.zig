@@ -8,8 +8,8 @@ const prefs = @import("preferences.zig");
 const presets = @import("bar_dock_presets.zig");
 const crop_policy = @import("crop_policy.zig");
 const policy = @import("../desktop/policy.zig");
-const compiler = @import("../theme/palette_resolver.zig");
-const palette_model = @import("../theme/palette_model.zig");
+const compiler = @import("libpearl").palette_resolver;
+const palette_model = @import("libpearl").palette_model;
 
 pub const manifest_member = "appearance.json";
 pub const palette_member = "palette-source.json";

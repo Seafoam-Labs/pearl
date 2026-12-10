@@ -13,8 +13,8 @@ const SurfaceManager = @import("../ui/surfaces/manager.zig").Manager;
 const control = @import("../cli/server.zig");
 const control_protocol = @import("../cli/protocol.zig");
 const adapter = @import("../aqueous/client.zig");
-const theme = @import("../theme/theme.zig");
-const diagnostics = @import("../diagnostics/safe_text.zig");
+const theme = @import("libpearl").theme;
+const diagnostics = @import("libpearl").safe_text;
 const log = std.log.scoped(.pearl);
 
 pub const TestHooks = struct { worker_delay_ms: u32 = 0, close_after_ms: u32 = 0 };
@@ -183,8 +183,7 @@ fn activate(_: *gio.Application, self: *State) callconv(.c) void {
     self.watch(window.as(gobject.Object));
     window.setTitle(if (self.mode == .demo) @import("i18n").dtr("pearl", "Pearl · Demo gallery") else @import("i18n").dtr("pearl", "Pearl"));
     window.setDefaultSize(if (self.mode == .demo) 1160 else 680, if (self.mode == .demo) 660 else 480);
-    window.as(gtk.Widget).addCssClass("pearl-root");
-    window.as(gtk.Widget).addCssClass("pearl-dark");
+    @import("libpearl").scope(window.as(gtk.Widget), &.{"pearl-dark"});
     window.setChild(self.widget(gtk.Widget, "content"));
     self.widget(gtk.Label, "badge").setText(if (self.mode == .demo) @import("i18n").dtr("pearl", "DEMO · SAMPLE CONTENT") else @import("i18n").dtr("pearl", "AQUEOUS"));
     self.widget(gtk.Label, "subtitle").setText(if (self.mode == .demo) @import("i18n").dtr("pearl", "Explore Pearl’s appearance with sample content.") else @import("i18n").dtr("pearl", "Your desktop, taking shape."));
@@ -335,11 +334,11 @@ fn settingsAllowed(context: *anyopaque) !void {
     const gate = self.surfaces.?.lifecycle.gate;
     if (session.locked or gate.locked or gate.requesting or gate.preparing) return error.Locked;
 }
-fn settingsAppearance(context: *anyopaque) @import("../settings/appearance.zig").Snapshot {
+fn settingsAppearance(context: *anyopaque) @import("libpearl").appearance.Snapshot {
     const self: *State = @ptrCast(@alignCast(context));
     const service = &self.surfaces.?.preferences;
     const p = service.prefs();
-    return .{ .revision = service.appearance, .mode = p.theme.mode, .variant = p.theme.variant, .gtk_name = p.theme.gtk_name, .font = p.font, .font_size = p.font_size, .density = p.density, .reduced_motion = p.reduced_motion, .palette = if (service.live) |job| job.palette else @import("../theme/theme.zig").dark, .style_tokens = if (service.live) |job| job.custom.tokens else .{}, .style_css = if (service.live) |job| job.appearance_style_css else "", .images = if (service.live) |job| job.custom.images else &.{} };
+    return .{ .revision = service.appearance, .mode = p.theme.mode, .variant = p.theme.variant, .gtk_name = p.theme.gtk_name, .font = p.font, .font_size = p.font_size, .density = p.density, .reduced_motion = p.reduced_motion, .palette = if (service.live) |job| job.palette else @import("libpearl").theme.dark, .style_tokens = if (service.live) |job| job.custom.tokens else .{}, .style_css = if (service.live) |job| job.appearance_style_css else "", .images = if (service.live) |job| job.custom.images else &.{} };
 }
 fn sessionFailed(self: *State, err: anyerror) void {
     self.failed = true;
@@ -477,6 +476,7 @@ pub fn run(mode: Mode, hooks: TestHooks) !u8 {
     defer resource.unref();
     gio.resourcesRegister(resource);
     defer gio.resourcesUnregister(resource);
+    @import("libpearl").init();
 
     // No named application service or remote activation. Verified uniqueness comes
     // with T04/T05; using an unverified global ID here would cross sessions.
@@ -504,10 +504,10 @@ pub fn run(mode: Mode, hooks: TestHooks) !u8 {
         return error.InvalidResources;
     }
     self.remember(css.as(gobject.Object), gtk.CssProvider.signals.parsing_error.connect(css, *State, cssError, &self, .{}));
-    const stylesheet = gio.resourcesLookupData("/org/aqueous/Pearl/style.css", .{}, &err) orelse return error.InvalidResources;
-    defer stylesheet.unref();
-    var stylesheet_length: usize = 0;
-    const stylesheet_data: [*]const u8 = @ptrCast(stylesheet.getData(&stylesheet_length).?);
+    const stylesheet_bytes = @import("libpearl").styleCss();
+    if (stylesheet_bytes.len == 0) return error.InvalidResources;
+    const stylesheet_data: [*]const u8 = stylesheet_bytes.ptr;
+    const stylesheet_length = stylesheet_bytes.len;
     const settings_colors = gio.resourcesLookupData("/org/aqueous/Pearl/settings.css", .{}, &err) orelse return error.InvalidResources;
     defer settings_colors.unref();
     const settings_layout = gio.resourcesLookupData("/org/aqueous/Pearl/settings-layout.css", .{}, &err) orelse return error.InvalidResources;

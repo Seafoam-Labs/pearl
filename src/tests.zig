@@ -21,9 +21,9 @@ test {
     _ = @import("desktop/task_model.zig");
     _ = @import("settings/bar_model.zig");
     _ = @import("settings/bar_dock_fields.zig");
-    _ = @import("theme/package_model.zig");
-    _ = @import("theme/palette_resolver.zig");
-    _ = @import("theme/style.zig");
+    _ = @import("libpearl").package_model;
+    _ = @import("libpearl").palette_resolver;
+    _ = @import("libpearl").style;
     _ = @import("plugins/model.zig");
     _ = @import("plugins/placement.zig");
     _ = @import("plugins/artwork_policy.zig");
@@ -32,12 +32,12 @@ test {
     _ = @import("plugins/protocol.zig");
     _ = @import("config/ini.zig");
     _ = @import("config/json_keys.zig");
-    _ = @import("theme/qt.zig");
+    _ = @import("pearl-themes").qt;
     _ = @import("settings/distribution.zig");
     _ = @import("settings/editor_protocol.zig");
     _ = @import("settings/transfer.zig");
     _ = @import("config/draft.zig");
-    _ = @import("settings/appearance.zig");
+    _ = @import("libpearl").appearance;
     _ = @import("settings/activation.zig");
     _ = @import("settings/options.zig");
     _ = @import("settings/protocol.zig");
@@ -87,9 +87,9 @@ test {
     _ = @import("cli/report.zig");
     _ = @import("core/tests.zig");
     _ = @import("core/log_events.zig");
-    _ = @import("diagnostics/safe_text.zig");
+    _ = @import("libpearl").safe_text;
     _ = @import("aqueous/tests.zig");
-    _ = @import("theme/theme.zig");
+    _ = @import("libpearl").theme;
     _ = @import("ui/i18n.zig");
 }
 

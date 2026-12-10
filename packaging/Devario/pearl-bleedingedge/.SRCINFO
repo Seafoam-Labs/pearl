@@ -1,0 +1,127 @@
+pkgbase = pearl
+	pkgdesc = GTK desktop shell exclusively for Aqueous (release candidate)
+	pkgver = 1.1.0
+	pkgrel = 1
+	epoch = 1
+	url = https://github.com/Seafoam-Labs/pearl
+	arch = x86_64
+	license = GPL-3.0-only
+	makedepends = git
+	makedepends = zig=0.17.1
+	makedepends = pkgconf
+	makedepends = gcc
+	makedepends = qt5-base
+	makedepends = qt6-base
+	makedepends = python>=3.14
+	makedepends = rust
+	makedepends = rust-wasm
+	makedepends = librsvg
+	makedepends = libpearl>=0.1.1
+	makedepends = libcups
+	makedepends = curl
+	makedepends = libarchive
+	makedepends = libpng
+	makedepends = libxml2
+	makedepends = libsecret
+	makedepends = gtksourceview5
+	makedepends = enchant
+	makedepends = gtk4>=1:4.22.5
+	makedepends = glib2>=2.88.3
+	makedepends = gtk4-layer-shell>=1.3.0
+	makedepends = libpulse>=17.0
+	makedepends = pam>=1.7.2
+	makedepends = polkit>=127
+	makedepends = glibc>=2.44
+	makedepends = wayland>=1.26.0
+	makedepends = pango>=1:1.58.2
+	makedepends = gdk-pixbuf2>=2.44.7
+	makedepends = cairo>=1.18.4
+	options = !strip
+	options = !debug
+	source = pearl::git+https://github.com/Seafoam-Labs/pearl.git#branch=libpearl-swap
+	source = https://github.com/bytecodealliance/wasmtime/releases/download/v48.0.2/wasmtime-v48.0.2-x86_64-linux-c-api.tar.xz
+	source = https://github.com/bytecodealliance/wit-bindgen/releases/download/v0.62.0/wit-bindgen-0.62.0-x86_64-linux.tar.gz
+	source = https://github.com/bytecodealliance/wasm-tools/releases/download/v1.259.0/wasm-tools-1.259.0-x86_64-linux.tar.gz
+	source = pearl-greeter.install
+	sha256sums = SKIP
+	sha256sums = d9a2b5dfaf688035f288a7ae81a4b96c3acdd3e849262c2ab577b61908c3f9f9
+	sha256sums = 3e81cc6523729f7532b4aa7968648a04abf0c711b7d1677150e9121f4e6458fe
+	sha256sums = 3e9b374b4c7715b771b69bf0d65a337990ed4546ec5e97e01c0ff587dfc52160
+	sha256sums = SKIP
+
+pkgname = pearl
+	depends = libcups
+	depends = curl
+	depends = libarchive
+	depends = libpng
+	depends = libxml2
+	depends = libsecret
+	depends = gtksourceview5
+	depends = enchant
+	depends = gtk4>=1:4.22.5
+	depends = glib2>=2.88.3
+	depends = gtk4-layer-shell>=1.3.0
+	depends = libpulse>=17.0
+	depends = pam>=1.7.2
+	depends = polkit>=127
+	depends = glibc>=2.44
+	depends = wayland>=1.26.0
+	depends = pango>=1:1.58.2
+	depends = gdk-pixbuf2>=2.44.7
+	depends = cairo>=1.18.4
+	depends = libpearl>=0.1.1
+	depends = xdg-desktop-portal
+	depends = xdg-utils
+	depends = glycin
+	depends = matugen>=4.2.0
+	depends = hunspell
+	depends = systemd>=261.3
+	depends = aqueous>0.7
+	depends = uwsm>=0.26.7
+	optdepends = ddcutil: brightness control for compatible external monitors
+	optdepends = pearl-assistant-runtime: optional private mistral.rs runtime; system mistralrs or custom executable also supported
+	optdepends = mistralrs: system runtime for launcher assistant setup
+	optdepends = shelly: assistant runtime installation on Devario
+	optdepends = ghostty: terminal for interactive assistant runtime installation
+	optdepends = gvfs: Trash, SFTP connections, and administrative filesystems in Phyto
+	optdepends = gvfs-smb: SMB network connections in Phyto
+	optdepends = gvfs-dnssd: WebDAV connections and network discovery in Phyto
+	optdepends = file-roller: archive context menu actions in Phyto
+	optdepends = poppler: PDF first-page previews in Phyto (requires bubblewrap)
+	optdepends = ffmpeg: video still previews in Phyto (requires bubblewrap)
+	optdepends = bubblewrap: sandbox required for PDF and video previews in Phyto
+	optdepends = hunspell-en_us: English spelling dictionary for Coral (other Enchant dictionaries supported)
+	optdepends = nvidia-utils: optional NVIDIA GPU metrics in Dome
+	optdepends = qtengine: shared Qt 5/6 application appearance management
+	optdepends = pearl-darkly-style: Darkly Qt application styles without KWin decorations
+	optdepends = networkmanager>=1.58.1: network controls
+	optdepends = bluez>=5.87: Bluetooth controls
+	optdepends = upower>=1.91.4: battery status
+	optdepends = power-profiles-daemon>=0.30: power profiles
+	optdepends = scx-scheds>1.1.4: CPU scheduler profiles (scxcli and the scx scheduler catalog)
+	provides = pearl=1:1.1.0-1
+	provides = pearl-capture-picker=1
+	conflicts = pearl-git
+	backup = etc/pam.d/pearl
+	backup = etc/pearl/portal-policy.conf
+
+pkgname = pearl-greeter
+	pkgdesc = GTK greetd login screen hosted by ordinary Aqueous
+	install = pearl-greeter.install
+	depends = greetd>=0.10.3
+	depends = aqueous>0.7
+	depends = uwsm>=0.26.7
+	depends = dbus
+	depends = polkit
+	depends = gtk4>=1:4.22.5
+	depends = glib2>=2.88.3
+	depends = gtk4-layer-shell>=1.3.0
+	depends = wayland>=1.26.0
+	depends = glibc>=2.44
+	depends = systemd>=261.3
+	depends = python>=3.14
+	optdepends = accountsservice: account names and avatars
+	optdepends = orca: optional screen reader
+	optdepends = xorg-xinit: optional X11 session launching
+	conflicts = pearl-greeter-git
+	backup = etc/pearl/greeter.json

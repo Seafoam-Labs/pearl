@@ -21,6 +21,9 @@ jobs:
       - name: Check out main
         uses: actions/checkout@v4
 
+      - name: Check out libpearl sibling for the i18n path dependency
+        run: git clone --depth 1 https://github.com/Seafoam-Labs/libpearl.git "$GITHUB_WORKSPACE/../libpearl"
+
       - name: Install build dependencies
         run: |
           sudo apt-get update

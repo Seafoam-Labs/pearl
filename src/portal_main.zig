@@ -1,5 +1,5 @@
 const std = @import("std");
-pub const safe = @import("diagnostics/safe_text.zig").safe;
+pub const safe = @import("libpearl").safe_text.safe;
 comptime {
     _ = @import("previews").api;
     _ = @import("file_chooser");

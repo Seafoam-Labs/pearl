@@ -5,7 +5,7 @@ const object = @import("gobject2");
 const unix = @import("giounix2");
 const policy = @import("model.zig");
 const persistence = @import("state.zig");
-const io = @import("../../config/io.zig");
+const io = @import("pearl-themes").io;
 const a = std.heap.c_allocator;
 pub const attrs = "standard::name,standard::display-name,standard::type,standard::icon,standard::is-hidden,standard::is-symlink,etag::value,id::file";
 pub const Item = struct { uri: [:0]const u8, path: [:0]const u8, name: [:0]const u8, info: *gio.FileInfo, launcher: bool, digest: ?[64]u8 = null, command: [:0]const u8 = "", launch_name: [:0]const u8 = "" };
