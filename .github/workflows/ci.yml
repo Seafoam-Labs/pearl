@@ -24,15 +24,11 @@ jobs:
     name: Unit tests
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    image: archlinux@sha256:4e77cf2ea5f410e6f8be5abf93ccf17ce2436e87a138c167208356711a405dbd
     steps:
       - name: Check out source
         uses: actions/checkout@v4
         with:
           persist-credentials: false
-
-      - name: Check out libpearl sibling for path dependencies
-        run: git clone --depth 1 https://github.com/Seafoam-Labs/libpearl.git "$GITHUB_WORKSPACE/../libpearl"
 
       - name: Check out libpearl sibling for path dependencies
         run: git clone --depth 1 https://github.com/Seafoam-Labs/libpearl.git "$GITHUB_WORKSPACE/../libpearl"
