@@ -41,7 +41,12 @@ jobs:
       - name: Install test dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends libglib2.0-dev pkg-config python3 tzdata
+          # Fast tests translate libpearl's C bindings (png/archive/curl) and link
+          # its facade against GTK4 even for the no-GTK test targets; noble's
+          # GTK 4.14/glib 2.80 cover every symbol libpearl references (<= 4.12/2.72).
+          sudo apt-get install --yes --no-install-recommends \
+            libglib2.0-dev libgtk-4-dev libpng-dev libarchive-dev libcurl4-openssl-dev \
+            pkg-config python3 tzdata
 
       # Reads minimum_zig_version from build.zig.zon and caches Zig builds.
       - name: Set up Zig
