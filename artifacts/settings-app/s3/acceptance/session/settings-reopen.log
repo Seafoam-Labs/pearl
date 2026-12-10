@@ -1,17 +1,18 @@
-ts=2026-12-09T22:33:21Z pid=106242 info(settings): event=settings-launch activation_context=false
-ts=2026-12-09T22:33:21Z pid=106242 info(settings): event=settings-instance-ready session_hash=bc7a1b34bac8c54a
-ts=2026-12-09T22:33:21Z pid=106242 info(services): event=sched-profile-systemd result=polling
-ts=2026-12-09T22:33:21Z pid=106242 info(settings): event=settings-page page=overview
-ts=2026-12-09T22:33:21Z pid=106242 info(settings): event=settings-page page=advanced
-ts=2026-12-09T22:33:21Z pid=106242 info(settings): event=settings-window-created app_id=org.aqueous.Pearl.Settings
-ts=2026-12-09T22:33:21Z pid=106242 warning(services): event=sched-profile-systemd step=unit result=failed
-ts=2026-12-09T22:33:21Z pid=106242 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to connect to system scope bus via local transport: No such file or directory"
-ts=2026-12-09T22:33:21Z pid=106242 info(settings): event=settings-page page=advanced
-ts=2026-12-09T22:33:21Z pid=106242 info(settings): event=settings-activation activation_context=false
-ts=2026-12-09T22:33:21Z pid=106242 info(settings): event=settings-page page=advanced
-ts=2026-12-09T22:33:22Z pid=106242 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to connect to system scope bus via local transport: No such file or directory"
-ts=2026-12-09T22:33:24Z pid=106242 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to connect to system scope bus via local transport: No such file or directory"
-ts=2026-12-09T22:33:25Z pid=106242 info(settings): event=settings-activation activation_context=false
-ts=2026-12-09T22:33:25Z pid=106242 info(settings): event=settings-page page=appearance
+ts=2026-12-10T00:06:37Z pid=174569 info(settings): event=settings-launch activation_context=false
+ts=2026-12-10T00:06:37Z pid=174569 info(settings): event=settings-instance-ready session_hash=138e54ae6148b8c0
+ts=2026-12-10T00:06:37Z pid=174569 info(services): event=sched-profile-systemd result=polling
+ts=2026-12-10T00:06:37Z pid=174569 info(settings): event=settings-page page=overview
+ts=2026-12-10T00:06:37Z pid=174569 info(settings): event=settings-page page=advanced
+ts=2026-12-10T00:06:38Z pid=174569 info(settings): event=settings-window-created app_id=org.aqueous.Pearl.Settings
+ts=2026-12-10T00:06:38Z pid=174569 warning(services): event=sched-profile-systemd step=unit result=failed
+ts=2026-12-10T00:06:38Z pid=174569 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to connect to system scope bus via local transport: No such file or directory"
+ts=2026-12-10T00:06:38Z pid=174569 info(settings): event=settings-page page=advanced
+ts=2026-12-10T00:06:38Z pid=174569 info(settings): event=settings-activation activation_context=false
+ts=2026-12-10T00:06:38Z pid=174569 info(settings): event=settings-page page=advanced
+ts=2026-12-10T00:06:38Z pid=174569 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to connect to system scope bus via local transport: No such file or directory"
+ts=2026-12-10T00:06:40Z pid=174569 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to connect to system scope bus via local transport: No such file or directory"
+ts=2026-12-10T00:06:42Z pid=174569 info(settings): event=settings-activation activation_context=false
+ts=2026-12-10T00:06:42Z pid=174569 info(settings): event=settings-page page=appearance
+ts=2026-12-10T00:06:42Z pid=174569 warning(services): event=sched-profile-systemd step=unit result=failed
 
-(pearl-settings-test:106242): GVFS-RemoteVolumeMonitor-WARNING **: 17:33:26.448: remote volume monitor with dbus name org.gtk.vfs.UDisks2VolumeMonitor is not supported
+(pearl-settings-test:174569): GVFS-RemoteVolumeMonitor-WARNING **: 19:06:42.992: remote volume monitor with dbus name org.gtk.vfs.UDisks2VolumeMonitor is not supported

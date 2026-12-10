@@ -1,2 +1,2 @@
-dbus-daemon[123922]: [session uid=1000 pid=123922 pidfd=4] Activating service name='org.gtk.vfs.Daemon' requested by ':1.1' (uid=1000 pid=124009 comm="/home/zoey/Projects/pearl/.zig-cache/o/13193ec8a76")
-dbus-daemon[123922]: [session uid=1000 pid=123922 pidfd=4] Successfully activated service 'org.gtk.vfs.Daemon'
+dbus-daemon[165504]: [session uid=1000 pid=165504 pidfd=4] Activating service name='org.gtk.vfs.Daemon' requested by ':1.1' (uid=1000 pid=165588 comm="/home/zoey/Projects/pearl/.zig-cache/o/f93f7323aee")
+dbus-daemon[165504]: [session uid=1000 pid=165504 pidfd=4] Successfully activated service 'org.gtk.vfs.Daemon'

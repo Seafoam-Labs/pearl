@@ -1,100 +1,100 @@
-ts=2026-12-09T22:59:58Z pid=124009 info(gallery): event=language value=en
-ts=2026-12-09T22:59:58Z pid=124009 info(gallery): event=search results=518
-ts=2026-12-09T22:59:58Z pid=124009 info(gallery): event=appearance light=false compact=false large=false reduced=false
-ts=2026-12-09T22:59:58Z pid=124009 info(pearl): event=work-started generation=1
-ts=2026-12-09T22:59:58Z pid=124009 info(pearl): event=ready mode=demo
-ts=2026-12-09T22:59:58Z pid=124009 info(gallery): event=search results=518
-ts=2026-12-09T22:59:58Z pid=124009 info(pearl): event=work-finished applied=true canceled=false
-ts=2026-12-09T22:59:59Z pid=124009 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=8 focus=search volume=65 quiet=false selected=0
-ts=2026-12-09T23:00:00Z pid=124009 info(gallery): event=appearance light=true compact=false large=false reduced=false
-ts=2026-12-09T23:00:00Z pid=124009 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=73 focus=search volume=65 quiet=false selected=0
-ts=2026-12-09T23:00:01Z pid=124009 info(gallery): event=appearance light=true compact=true large=false reduced=false
-ts=2026-12-09T23:00:01Z pid=124009 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=137 focus=search volume=65 quiet=false selected=0
-ts=2026-12-09T23:00:02Z pid=124009 info(gallery): event=appearance light=false compact=true large=false reduced=false
-ts=2026-12-09T23:00:02Z pid=124009 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=201 focus=search volume=65 quiet=false selected=0
-ts=2026-12-09T23:00:03Z pid=124009 info(gallery): event=appearance light=false compact=false large=false reduced=false
-ts=2026-12-09T23:00:03Z pid=124009 info(gallery): event=appearance light=false compact=false large=true reduced=false
-ts=2026-12-09T23:00:04Z pid=124009 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=289 focus=search volume=65 quiet=false selected=0
-ts=2026-12-09T23:00:04Z pid=124009 info(gallery): event=appearance light=false compact=false large=false reduced=false
-ts=2026-12-09T23:00:05Z pid=124009 info(gallery): event=search results=4
-ts=2026-12-09T23:00:05Z pid=124009 info(gallery): event=search results=2
-ts=2026-12-09T23:00:05Z pid=124009 info(gallery): event=search results=1
-ts=2026-12-09T23:00:05Z pid=124009 info(gallery): event=search results=1
-ts=2026-12-09T23:00:05Z pid=124009 info(gallery): event=search results=1
-ts=2026-12-09T23:00:05Z pid=124009 info(gallery): event=search results=1
-ts=2026-12-09T23:00:05Z pid=124009 info(gallery): event=search results=1
-ts=2026-12-09T23:00:05Z pid=124009 info(gallery): event=search results=1
-ts=2026-12-09T23:00:05Z pid=124009 info(gallery): event=sample-activated title=Terminal
-ts=2026-12-09T23:00:06Z pid=124009 info(gallery): event=search results=518
-ts=2026-12-09T23:00:06Z pid=124009 info(gallery): event=search results=518
-ts=2026-12-09T23:00:06Z pid=124009 info(gallery): event=search results=1
-ts=2026-12-09T23:00:06Z pid=124009 info(gallery): event=search results=1
-ts=2026-12-09T23:00:06Z pid=124009 info(gallery): event=search results=1
-ts=2026-12-09T23:00:06Z pid=124009 info(gallery): event=search results=1
-ts=2026-12-09T23:00:07Z pid=124009 info(gallery): event=sample-activated title=Café notes
-ts=2026-12-09T23:00:07Z pid=124009 info(gallery): event=search results=518
-ts=2026-12-09T23:00:07Z pid=124009 info(gallery): event=search results=518
-ts=2026-12-09T23:00:07Z pid=124009 info(gallery): event=search results=515
-ts=2026-12-09T23:00:07Z pid=124009 info(gallery): event=search results=1
-ts=2026-12-09T23:00:07Z pid=124009 info(gallery): event=search results=0
-ts=2026-12-09T23:00:07Z pid=124009 info(gallery): event=search results=0
-ts=2026-12-09T23:00:07Z pid=124009 info(gallery): event=search results=0
-ts=2026-12-09T23:00:07Z pid=124009 info(gallery): event=search results=0
-ts=2026-12-09T23:00:07Z pid=124009 info(gallery): event=search results=0
-ts=2026-12-09T23:00:07Z pid=124009 info(gallery): event=search results=0
-ts=2026-12-09T23:00:07Z pid=124009 info(gallery): event=search results=0
-ts=2026-12-09T23:00:07Z pid=124009 info(gallery): event=search results=0
-ts=2026-12-09T23:00:07Z pid=124009 info(gallery): event=search results=0
-ts=2026-12-09T23:00:07Z pid=124009 info(gallery): event=search results=0
-ts=2026-12-09T23:00:08Z pid=124009 info(gallery): event=search results=0
-ts=2026-12-09T23:00:08Z pid=124009 info(gallery): event=search results=0
-ts=2026-12-09T23:00:08Z pid=124009 info(gallery): event=search results=0
-ts=2026-12-09T23:00:08Z pid=124009 info(gallery): event=gallery-probe rows=0 total=0 clipped=0 width=1280 height=720 frame=559 focus=search volume=65 quiet=false selected=4294967295
-ts=2026-12-09T23:00:09Z pid=124009 info(gallery): event=search results=518
-ts=2026-12-09T23:00:09Z pid=124009 info(gallery): event=search results=518
-ts=2026-12-09T23:00:09Z pid=124009 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=612 focus=GtkApplicationWindow volume=65 quiet=false selected=517
-ts=2026-12-09T23:00:09Z pid=124009 info(gallery): event=sample-activated title=Sample window 0512
-ts=2026-12-09T23:00:10Z pid=124009 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=703 focus=GtkApplicationWindow volume=65 quiet=false selected=517
-ts=2026-12-09T23:00:11Z pid=124009 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=747 focus=GtkApplicationWindow volume=65 quiet=false selected=517
-ts=2026-12-09T23:00:12Z pid=124009 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=790 focus=GtkApplicationWindow volume=65 quiet=false selected=517
-ts=2026-12-09T23:00:13Z pid=124009 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=811 focus=GtkApplicationWindow volume=65 quiet=false selected=517
-ts=2026-12-09T23:00:13Z pid=124009 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=839 focus=GtkApplicationWindow volume=65 quiet=false selected=517
-ts=2026-12-09T23:00:14Z pid=124009 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=881 focus=GtkApplicationWindow volume=65 quiet=false selected=517
-ts=2026-12-09T23:00:15Z pid=124009 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=925 focus=GtkApplicationWindow volume=65 quiet=false selected=517
-ts=2026-12-09T23:00:15Z pid=124009 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=968 focus=GtkApplicationWindow volume=65 quiet=false selected=517
-ts=2026-12-09T23:00:16Z pid=124009 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1013 focus=GtkApplicationWindow volume=65 quiet=false selected=517
-ts=2026-12-09T23:00:17Z pid=124009 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1055 focus=GtkApplicationWindow volume=65 quiet=false selected=517
-ts=2026-12-09T23:00:17Z pid=124009 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1079 focus=GtkApplicationWindow volume=65 quiet=false selected=517
-ts=2026-12-09T23:00:18Z pid=124009 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1110 focus=GtkApplicationWindow volume=65 quiet=false selected=517
-ts=2026-12-09T23:00:19Z pid=124009 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1153 focus=theme-light volume=65 quiet=false selected=517
-ts=2026-12-09T23:00:19Z pid=124009 info(gallery): event=appearance light=true compact=false large=false reduced=false
-ts=2026-12-09T23:00:20Z pid=124009 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1203 focus=GtkApplicationWindow volume=65 quiet=false selected=517
-ts=2026-12-09T23:00:21Z pid=124009 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1247 focus=density-compact volume=65 quiet=false selected=517
-ts=2026-12-09T23:00:21Z pid=124009 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1290 focus=GtkApplicationWindow volume=65 quiet=false selected=517
-ts=2026-12-09T23:00:22Z pid=124009 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1334 focus=text-large volume=65 quiet=false selected=517
-ts=2026-12-09T23:00:23Z pid=124009 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1365 focus=GtkApplicationWindow volume=65 quiet=false selected=517
-ts=2026-12-09T23:00:23Z pid=124009 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1408 focus=motion-reduced volume=65 quiet=false selected=517
-ts=2026-12-09T23:00:24Z pid=124009 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1439 focus=GtkApplicationWindow volume=65 quiet=false selected=517
-ts=2026-12-09T23:00:25Z pid=124009 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1485 focus=GtkApplicationWindow volume=65 quiet=false selected=517
-ts=2026-12-09T23:00:25Z pid=124009 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1529 focus=GtkApplicationWindow volume=65 quiet=false selected=517
-ts=2026-12-09T23:00:26Z pid=124009 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1560 focus=GtkApplicationWindow volume=65 quiet=false selected=517
-ts=2026-12-09T23:00:27Z pid=124009 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1603 focus=GtkApplicationWindow volume=65 quiet=false selected=517
-ts=2026-12-09T23:00:27Z pid=124009 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1634 focus=GtkApplicationWindow volume=65 quiet=false selected=517
-ts=2026-12-09T23:00:28Z pid=124009 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1677 focus=GtkApplicationWindow volume=65 quiet=false selected=517
-ts=2026-12-09T23:00:29Z pid=124009 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1708 focus=GtkApplicationWindow volume=65 quiet=false selected=517
-ts=2026-12-09T23:00:30Z pid=124009 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1751 focus=GtkApplicationWindow volume=65 quiet=false selected=517
-ts=2026-12-09T23:00:30Z pid=124009 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1782 focus=GtkApplicationWindow volume=65 quiet=false selected=517
-ts=2026-12-09T23:00:31Z pid=124009 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1826 focus=volume volume=65 quiet=false selected=517
-ts=2026-12-09T23:00:32Z pid=124009 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1869 focus=volume volume=66 quiet=false selected=517
-ts=2026-12-09T23:00:32Z pid=124009 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1912 focus=brightness volume=66 quiet=false selected=517
-ts=2026-12-09T23:00:33Z pid=124009 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1954 focus=quiet volume=66 quiet=false selected=517
-ts=2026-12-09T23:00:34Z pid=124009 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1999 focus=quiet volume=66 quiet=true selected=517
-ts=2026-12-09T23:00:34Z pid=124009 info(gallery): event=appearance light=true compact=false large=false reduced=true
-ts=2026-12-09T23:00:38Z pid=124009 info(gallery): event=idle-audit frames=1
-ts=2026-12-09T23:00:39Z pid=124009 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=2072 focus=GtkApplicationWindow volume=66 quiet=true selected=517
-ts=2026-12-09T23:00:40Z pid=124009 info(gallery): event=appearance light=true compact=false large=true reduced=true
-ts=2026-12-09T23:00:41Z pid=124009 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=640 height=720 frame=2108 focus=theme-light volume=66 quiet=true selected=516
-ts=2026-12-09T23:00:42Z pid=124009 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=640 height=720 frame=2132 focus=GtkApplicationWindow volume=66 quiet=true selected=516
-ts=2026-12-09T23:00:42Z pid=124009 info(pearl): event=stopping reason=signal pending=false
-ts=2026-12-09T23:00:42Z pid=124009 info(pearl): event=cleanup pending=false watched_objects=0
-ts=2026-12-09T23:00:42Z pid=124009 info(pearl): event=stopped
+ts=2026-12-10T00:00:39Z pid=165588 info(gallery): event=language value=en
+ts=2026-12-10T00:00:39Z pid=165588 info(gallery): event=search results=518
+ts=2026-12-10T00:00:39Z pid=165588 info(gallery): event=appearance light=false compact=false large=false reduced=false
+ts=2026-12-10T00:00:39Z pid=165588 info(pearl): event=work-started generation=1
+ts=2026-12-10T00:00:39Z pid=165588 info(pearl): event=ready mode=demo
+ts=2026-12-10T00:00:39Z pid=165588 info(gallery): event=search results=518
+ts=2026-12-10T00:00:39Z pid=165588 info(pearl): event=work-finished applied=true canceled=false
+ts=2026-12-10T00:00:40Z pid=165588 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=8 focus=search volume=65 quiet=false selected=0
+ts=2026-12-10T00:00:40Z pid=165588 info(gallery): event=appearance light=true compact=false large=false reduced=false
+ts=2026-12-10T00:00:41Z pid=165588 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=73 focus=search volume=65 quiet=false selected=0
+ts=2026-12-10T00:00:41Z pid=165588 info(gallery): event=appearance light=true compact=true large=false reduced=false
+ts=2026-12-10T00:00:42Z pid=165588 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=137 focus=search volume=65 quiet=false selected=0
+ts=2026-12-10T00:00:43Z pid=165588 info(gallery): event=appearance light=false compact=true large=false reduced=false
+ts=2026-12-10T00:00:43Z pid=165588 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=201 focus=search volume=65 quiet=false selected=0
+ts=2026-12-10T00:00:44Z pid=165588 info(gallery): event=appearance light=false compact=false large=false reduced=false
+ts=2026-12-10T00:00:44Z pid=165588 info(gallery): event=appearance light=false compact=false large=true reduced=false
+ts=2026-12-10T00:00:45Z pid=165588 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=289 focus=search volume=65 quiet=false selected=0
+ts=2026-12-10T00:00:45Z pid=165588 info(gallery): event=appearance light=false compact=false large=false reduced=false
+ts=2026-12-10T00:00:46Z pid=165588 info(gallery): event=search results=4
+ts=2026-12-10T00:00:46Z pid=165588 info(gallery): event=search results=2
+ts=2026-12-10T00:00:46Z pid=165588 info(gallery): event=search results=1
+ts=2026-12-10T00:00:46Z pid=165588 info(gallery): event=search results=1
+ts=2026-12-10T00:00:46Z pid=165588 info(gallery): event=search results=1
+ts=2026-12-10T00:00:46Z pid=165588 info(gallery): event=search results=1
+ts=2026-12-10T00:00:46Z pid=165588 info(gallery): event=search results=1
+ts=2026-12-10T00:00:46Z pid=165588 info(gallery): event=search results=1
+ts=2026-12-10T00:00:46Z pid=165588 info(gallery): event=sample-activated title=Terminal
+ts=2026-12-10T00:00:47Z pid=165588 info(gallery): event=search results=518
+ts=2026-12-10T00:00:47Z pid=165588 info(gallery): event=search results=518
+ts=2026-12-10T00:00:47Z pid=165588 info(gallery): event=search results=1
+ts=2026-12-10T00:00:47Z pid=165588 info(gallery): event=search results=1
+ts=2026-12-10T00:00:47Z pid=165588 info(gallery): event=search results=1
+ts=2026-12-10T00:00:47Z pid=165588 info(gallery): event=search results=1
+ts=2026-12-10T00:00:47Z pid=165588 info(gallery): event=sample-activated title=Café notes
+ts=2026-12-10T00:00:48Z pid=165588 info(gallery): event=search results=518
+ts=2026-12-10T00:00:48Z pid=165588 info(gallery): event=search results=518
+ts=2026-12-10T00:00:48Z pid=165588 info(gallery): event=search results=515
+ts=2026-12-10T00:00:48Z pid=165588 info(gallery): event=search results=1
+ts=2026-12-10T00:00:48Z pid=165588 info(gallery): event=search results=0
+ts=2026-12-10T00:00:48Z pid=165588 info(gallery): event=search results=0
+ts=2026-12-10T00:00:48Z pid=165588 info(gallery): event=search results=0
+ts=2026-12-10T00:00:48Z pid=165588 info(gallery): event=search results=0
+ts=2026-12-10T00:00:48Z pid=165588 info(gallery): event=search results=0
+ts=2026-12-10T00:00:48Z pid=165588 info(gallery): event=search results=0
+ts=2026-12-10T00:00:48Z pid=165588 info(gallery): event=search results=0
+ts=2026-12-10T00:00:48Z pid=165588 info(gallery): event=search results=0
+ts=2026-12-10T00:00:48Z pid=165588 info(gallery): event=search results=0
+ts=2026-12-10T00:00:48Z pid=165588 info(gallery): event=search results=0
+ts=2026-12-10T00:00:48Z pid=165588 info(gallery): event=search results=0
+ts=2026-12-10T00:00:48Z pid=165588 info(gallery): event=search results=0
+ts=2026-12-10T00:00:48Z pid=165588 info(gallery): event=search results=0
+ts=2026-12-10T00:00:49Z pid=165588 info(gallery): event=gallery-probe rows=0 total=0 clipped=0 width=1280 height=720 frame=559 focus=search volume=65 quiet=false selected=4294967295
+ts=2026-12-10T00:00:49Z pid=165588 info(gallery): event=search results=518
+ts=2026-12-10T00:00:49Z pid=165588 info(gallery): event=search results=518
+ts=2026-12-10T00:00:50Z pid=165588 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=612 focus=GtkApplicationWindow volume=65 quiet=false selected=517
+ts=2026-12-10T00:00:50Z pid=165588 info(gallery): event=sample-activated title=Sample window 0512
+ts=2026-12-10T00:00:51Z pid=165588 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=703 focus=GtkApplicationWindow volume=65 quiet=false selected=517
+ts=2026-12-10T00:00:52Z pid=165588 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=747 focus=GtkApplicationWindow volume=65 quiet=false selected=517
+ts=2026-12-10T00:00:53Z pid=165588 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=790 focus=GtkApplicationWindow volume=65 quiet=false selected=517
+ts=2026-12-10T00:00:53Z pid=165588 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=811 focus=GtkApplicationWindow volume=65 quiet=false selected=517
+ts=2026-12-10T00:00:54Z pid=165588 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=839 focus=GtkApplicationWindow volume=65 quiet=false selected=517
+ts=2026-12-10T00:00:55Z pid=165588 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=882 focus=GtkApplicationWindow volume=65 quiet=false selected=517
+ts=2026-12-10T00:00:55Z pid=165588 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=925 focus=GtkApplicationWindow volume=65 quiet=false selected=517
+ts=2026-12-10T00:00:56Z pid=165588 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=967 focus=GtkApplicationWindow volume=65 quiet=false selected=517
+ts=2026-12-10T00:00:57Z pid=165588 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1013 focus=GtkApplicationWindow volume=65 quiet=false selected=517
+ts=2026-12-10T00:00:58Z pid=165588 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1055 focus=GtkApplicationWindow volume=65 quiet=false selected=517
+ts=2026-12-10T00:00:58Z pid=165588 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1079 focus=GtkApplicationWindow volume=65 quiet=false selected=517
+ts=2026-12-10T00:00:59Z pid=165588 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1110 focus=GtkApplicationWindow volume=65 quiet=false selected=517
+ts=2026-12-10T00:01:00Z pid=165588 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1153 focus=theme-light volume=65 quiet=false selected=517
+ts=2026-12-10T00:01:00Z pid=165588 info(gallery): event=appearance light=true compact=false large=false reduced=false
+ts=2026-12-10T00:01:01Z pid=165588 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1203 focus=GtkApplicationWindow volume=65 quiet=false selected=517
+ts=2026-12-10T00:01:01Z pid=165588 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1247 focus=density-compact volume=65 quiet=false selected=517
+ts=2026-12-10T00:01:02Z pid=165588 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1291 focus=GtkApplicationWindow volume=65 quiet=false selected=517
+ts=2026-12-10T00:01:03Z pid=165588 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1335 focus=text-large volume=65 quiet=false selected=517
+ts=2026-12-10T00:01:03Z pid=165588 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1366 focus=GtkApplicationWindow volume=65 quiet=false selected=517
+ts=2026-12-10T00:01:04Z pid=165588 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1409 focus=motion-reduced volume=65 quiet=false selected=517
+ts=2026-12-10T00:01:05Z pid=165588 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1439 focus=GtkApplicationWindow volume=65 quiet=false selected=517
+ts=2026-12-10T00:01:06Z pid=165588 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1484 focus=GtkApplicationWindow volume=65 quiet=false selected=517
+ts=2026-12-10T00:01:06Z pid=165588 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1528 focus=GtkApplicationWindow volume=65 quiet=false selected=517
+ts=2026-12-10T00:01:07Z pid=165588 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1558 focus=GtkApplicationWindow volume=65 quiet=false selected=517
+ts=2026-12-10T00:01:08Z pid=165588 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1602 focus=GtkApplicationWindow volume=65 quiet=false selected=517
+ts=2026-12-10T00:01:08Z pid=165588 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1633 focus=GtkApplicationWindow volume=65 quiet=false selected=517
+ts=2026-12-10T00:01:09Z pid=165588 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1676 focus=GtkApplicationWindow volume=65 quiet=false selected=517
+ts=2026-12-10T00:01:10Z pid=165588 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1707 focus=GtkApplicationWindow volume=65 quiet=false selected=517
+ts=2026-12-10T00:01:10Z pid=165588 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1751 focus=GtkApplicationWindow volume=65 quiet=false selected=517
+ts=2026-12-10T00:01:11Z pid=165588 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1782 focus=GtkApplicationWindow volume=65 quiet=false selected=517
+ts=2026-12-10T00:01:12Z pid=165588 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1826 focus=volume volume=65 quiet=false selected=517
+ts=2026-12-10T00:01:12Z pid=165588 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1869 focus=volume volume=66 quiet=false selected=517
+ts=2026-12-10T00:01:13Z pid=165588 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1912 focus=brightness volume=66 quiet=false selected=517
+ts=2026-12-10T00:01:14Z pid=165588 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1955 focus=quiet volume=66 quiet=false selected=517
+ts=2026-12-10T00:01:15Z pid=165588 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=1999 focus=quiet volume=66 quiet=true selected=517
+ts=2026-12-10T00:01:15Z pid=165588 info(gallery): event=appearance light=true compact=false large=false reduced=true
+ts=2026-12-10T00:01:19Z pid=165588 info(gallery): event=idle-audit frames=1
+ts=2026-12-10T00:01:20Z pid=165588 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=1280 height=720 frame=2070 focus=GtkApplicationWindow volume=66 quiet=true selected=517
+ts=2026-12-10T00:01:21Z pid=165588 info(gallery): event=appearance light=true compact=false large=true reduced=true
+ts=2026-12-10T00:01:22Z pid=165588 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=640 height=720 frame=2106 focus=theme-light volume=66 quiet=true selected=516
+ts=2026-12-10T00:01:23Z pid=165588 info(gallery): event=gallery-probe rows=205 total=518 clipped=0 width=640 height=720 frame=2130 focus=GtkApplicationWindow volume=66 quiet=true selected=516
+ts=2026-12-10T00:01:23Z pid=165588 info(pearl): event=stopping reason=signal pending=false
+ts=2026-12-10T00:01:23Z pid=165588 info(pearl): event=cleanup pending=false watched_objects=0
+ts=2026-12-10T00:01:23Z pid=165588 info(pearl): event=stopped

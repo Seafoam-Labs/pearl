@@ -8,7 +8,7 @@ pkgdesc='German translations for Pearl and its bundled applications (partial cov
 arch=('any')
 url='https://github.com/Seafoam-Labs/pearl'
 license=('GPL-3.0-only')
-makedepends=('zig=0.17.1' 'gettext' 'tar' 'libpearl>=0.1.0')
+makedepends=('zig=0.17.1' 'gettext' 'tar' 'libpearl>=0.1.1')
 # No dependency on the shell: the greeter can use this pack independently.
 # Stable and development applications currently share catalog contract 1.
 provides=('pearl-translations-de=1')
