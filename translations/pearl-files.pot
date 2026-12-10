@@ -7,7 +7,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/capture/picker.zig:160
+#: src/capture/picker.zig:158
 msgid "Cancel"
 msgstr ""
 
@@ -15,7 +15,7 @@ msgstr ""
 msgid "Choose a location stored on this computer."
 msgstr ""
 
-#: src/capture/picker.zig:130
+#: src/capture/picker.zig:128
 msgid "Choose the source you want to share."
 msgstr ""
 
@@ -71,11 +71,11 @@ msgstr ""
 msgid "Select"
 msgstr ""
 
-#: src/capture/picker.zig:113 src/capture/picker.zig:126
+#: src/capture/picker.zig:113 src/capture/picker.zig:124
 msgid "Share a source"
 msgstr ""
 
-#: src/capture/picker.zig:161
+#: src/capture/picker.zig:159
 msgid "Share source"
 msgstr ""
 
