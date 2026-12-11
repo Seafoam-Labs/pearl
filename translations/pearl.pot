@@ -222,7 +222,7 @@ msgstr ""
 msgid "About {0} h {1} min until full"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:73
+#: src/config/aqueous_presentation.zig:75
 msgid "Acceleration, handedness and XKB options"
 msgstr ""
 
@@ -258,7 +258,7 @@ msgstr ""
 msgid "Accounts on this computer. Managing them requires administrator authorization."
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:80
+#: src/config/aqueous_presentation.zig:82
 msgid "Action commands"
 msgstr ""
 
@@ -419,7 +419,7 @@ msgstr ""
 msgid "Add widget to group"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:81
+#: src/config/aqueous_presentation.zig:83
 msgid "Add, edit, delete and record custom bindings"
 msgstr ""
 
@@ -427,11 +427,11 @@ msgstr ""
 msgid "Added through Pearl"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:88
+#: src/config/aqueous_presentation.zig:90
 msgid "Additional display configuration"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:97
+#: src/config/aqueous_presentation.zig:99
 msgid "Additional settings"
 msgstr ""
 
@@ -447,7 +447,7 @@ msgstr ""
 msgid "Administrator authorization applies to this operation. The accounts service hashes the password; it is never logged."
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:169 src/desktop/aqueous_settings.zig:291 src/desktop/settings.zig:66 src/desktop/settings_navigation.zig:43 src/settings/search_index.zig:42 src/settings/window.zig:581
+#: src/config/aqueous_presentation.zig:172 src/desktop/aqueous_settings.zig:291 src/desktop/settings.zig:66 src/desktop/settings_navigation.zig:43 src/settings/search_index.zig:42 src/settings/window.zig:581
 msgid "Advanced"
 msgstr ""
 
@@ -467,11 +467,11 @@ msgstr ""
 msgid "Advanced settings"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:218
+#: src/config/aqueous_presentation.zig:221
 msgid "Advanced: create user override"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:218
+#: src/config/aqueous_presentation.zig:221
 msgid "Advanced: raw configuration files"
 msgstr ""
 
@@ -614,7 +614,7 @@ msgstr ""
 msgid "Another profile is being applied."
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:169 src/desktop/settings.zig:64 src/desktop/settings_navigation.zig:34
+#: src/config/aqueous_presentation.zig:172 src/desktop/settings.zig:64 src/desktop/settings_navigation.zig:34
 msgid "Appearance"
 msgstr ""
 
@@ -622,11 +622,11 @@ msgstr ""
 msgid "Appearance bundles"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:218
+#: src/config/aqueous_presentation.zig:221
 msgid "Appearance: cursor synchronization"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:218
+#: src/config/aqueous_presentation.zig:221
 msgid "Appearance: font synchronization"
 msgstr ""
 
@@ -1169,11 +1169,11 @@ msgctxt "aqueous.layout.border_width.label"
 msgid "Border width"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:57
+#: src/config/aqueous_presentation.zig:58
 msgid "Borders and decorations"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:59
+#: src/config/aqueous_presentation.zig:60
 msgid "Borders, blur, opacity and transitions"
 msgstr ""
 
@@ -1295,7 +1295,7 @@ msgstr ""
 msgid "Cancel semantic operation"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:93
+#: src/config/aqueous_presentation.zig:95
 msgid "Candidate effects, receipts and display rollback"
 msgstr ""
 
@@ -1703,6 +1703,10 @@ msgstr ""
 msgid "Color variant"
 msgstr ""
 
+#: src/config/aqueous_presentation.zig:61
+msgid "Colorblind filter"
+msgstr ""
+
 #: src/settings/themes_view.zig:80
 msgid "Colors · use selected theme"
 msgstr ""
@@ -1828,7 +1832,7 @@ msgstr ""
 msgid "Configuration added to your draft. Apply saves it; Discard restores your prior settings."
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:90
+#: src/config/aqueous_presentation.zig:92
 msgid "Configuration status"
 msgstr ""
 
@@ -1922,7 +1926,7 @@ msgstr ""
 msgid "Connected"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:88
+#: src/config/aqueous_presentation.zig:90
 msgid "Connected and offline output declarations"
 msgstr ""
 
@@ -2269,7 +2273,7 @@ msgstr ""
 msgid "Custom shortcut editor"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:81
+#: src/config/aqueous_presentation.zig:83
 msgid "Custom shortcuts"
 msgstr ""
 
@@ -2299,6 +2303,10 @@ msgstr ""
 
 #: src/core/application.zig:188
 msgid "DEMO · SAMPLE CONTENT"
+msgstr ""
+
+#: src/config/aqueous_presentation.zig:61
+msgid "Daltonization for protanopia, deuteranopia and tritanopia"
 msgstr ""
 
 #: src/settings/palette_editor.zig:37
@@ -2338,7 +2346,7 @@ msgstr ""
 msgid "Default bar layout. Display overrides take priority and remain in Advanced."
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:63
+#: src/config/aqueous_presentation.zig:65
 msgid "Default layout"
 msgstr ""
 
@@ -2419,7 +2427,7 @@ msgstr ""
 msgid "Desktop ID"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:61
+#: src/config/aqueous_presentation.zig:63
 msgid "Desktop behavior"
 msgstr ""
 
@@ -2469,7 +2477,7 @@ msgstr ""
 msgid "Desktop settings…"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:60
+#: src/config/aqueous_presentation.zig:62
 msgid "Desktop typography and synchronization"
 msgstr ""
 
@@ -2613,7 +2621,7 @@ msgstr ""
 msgid "Display overrides replace these defaults on: {0}. Edit or remove them in Advanced."
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:87
+#: src/config/aqueous_presentation.zig:89
 msgid "Display policy"
 msgstr ""
 
@@ -2629,7 +2637,7 @@ msgstr ""
 msgid "Display unavailable"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:169 src/settings/search_index.zig:41 src/settings/window.zig:581
+#: src/config/aqueous_presentation.zig:172 src/settings/search_index.zig:41 src/settings/window.zig:581
 msgid "Displays"
 msgstr ""
 
@@ -2637,11 +2645,11 @@ msgstr ""
 msgid "Displays overlap. Move them apart or choose mirroring before applying."
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:218
+#: src/config/aqueous_presentation.zig:221
 msgid "Displays: declarations and profiles"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:218
+#: src/config/aqueous_presentation.zig:221
 msgid "Displays: monitor settings"
 msgstr ""
 
@@ -2848,7 +2856,7 @@ msgstr ""
 msgid "Editable local palette · saved edits apply live"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:80
+#: src/config/aqueous_presentation.zig:82
 msgid "Editing a command never executes it"
 msgstr ""
 
@@ -2856,7 +2864,7 @@ msgstr ""
 msgid "Editors"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:59
+#: src/config/aqueous_presentation.zig:60
 msgid "Effect tuning"
 msgstr ""
 
@@ -3209,15 +3217,15 @@ msgstr ""
 msgid "Flipped, 90°"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:48
+#: src/config/aqueous_presentation.zig:49
 msgid "Floating layout"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:52
+#: src/config/aqueous_presentation.zig:53
 msgid "Floating placement"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:78
+#: src/config/aqueous_presentation.zig:80
 msgid "Floating, resizing, stacking and snap actions"
 msgstr ""
 
@@ -3235,11 +3243,11 @@ msgctxt "aqueous.input.focus_crosses_workspaces.label"
 msgid "Focus across workspaces"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:76
+#: src/config/aqueous_presentation.zig:78
 msgid "Focus and movement"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:72
+#: src/config/aqueous_presentation.zig:74
 msgid "Focus behavior"
 msgstr ""
 
@@ -3315,7 +3323,7 @@ msgstr ""
 msgid "Font size"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:60
+#: src/config/aqueous_presentation.zig:62
 msgid "Fonts and cursor"
 msgstr ""
 
@@ -3323,7 +3331,7 @@ msgstr ""
 msgid "Food & Drink"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:66
+#: src/config/aqueous_presentation.zig:68
 msgid "Four slots for quick switching"
 msgstr ""
 
@@ -3358,7 +3366,7 @@ msgstr ""
 msgid "Full Pearl preferences JSON"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:92
+#: src/config/aqueous_presentation.zig:94
 msgid "Full draft request"
 msgstr ""
 
@@ -3395,7 +3403,7 @@ msgstr ""
 msgid "Fully charged"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:97
+#: src/config/aqueous_presentation.zig:99
 msgid "Further fields supplied by this Aqueous helper"
 msgstr ""
 
@@ -3432,7 +3440,7 @@ msgctxt "aqueous.game_mode.gaps_inner.label"
 msgid "Game Mode gap"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:84
+#: src/config/aqueous_presentation.zig:86
 msgid "Game mode"
 msgstr ""
 
@@ -3700,7 +3708,7 @@ msgctxt "aqueous.layout.gaps_inner.label"
 msgid "Inner gaps"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:169 src/desktop/services.zig:145 src/settings/search_index.zig:38 src/settings/sound_view.zig:310 src/settings/window.zig:581
+#: src/config/aqueous_presentation.zig:172 src/desktop/services.zig:145 src/settings/search_index.zig:38 src/settings/sound_view.zig:310 src/settings/window.zig:581
 msgid "Input"
 msgstr ""
 
@@ -3803,7 +3811,7 @@ msgstr ""
 msgid "Isolated window source"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:92
+#: src/config/aqueous_presentation.zig:94
 msgid "JSON and explicit user overrides"
 msgstr ""
 
@@ -3879,7 +3887,7 @@ msgstr ""
 msgid "Kernel"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:70
+#: src/config/aqueous_presentation.zig:72
 msgid "Keyboard"
 msgstr ""
 
@@ -3936,7 +3944,7 @@ msgstr ""
 msgid "Latest operation receipt and recovery details"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:75
+#: src/config/aqueous_presentation.zig:77
 msgid "Launch and session"
 msgstr ""
 
@@ -3969,7 +3977,7 @@ msgstr ""
 msgid "Layout ID"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:65
+#: src/config/aqueous_presentation.zig:67
 msgid "Layout behavior"
 msgstr ""
 
@@ -4014,11 +4022,11 @@ msgctxt "aqueous.layout.slots.tertiary.description"
 msgid "Layout selected by the tertiary layout action."
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:79
+#: src/config/aqueous_presentation.zig:81
 msgid "Layout selection"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:66
+#: src/config/aqueous_presentation.zig:68
 msgid "Layout shortcuts"
 msgstr ""
 
@@ -4036,23 +4044,23 @@ msgctxt "aqueous.layout.default.description"
 msgid "Layout used without a more specific mapping."
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:169 src/settings/search_index.zig:37 src/settings/window.zig:581
+#: src/config/aqueous_presentation.zig:172 src/settings/search_index.zig:37 src/settings/window.zig:581
 msgid "Layouts"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:218
+#: src/config/aqueous_presentation.zig:221
 msgid "Layouts: default snap layout"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:218
+#: src/config/aqueous_presentation.zig:221
 msgid "Layouts: legacy snap zones"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:218
+#: src/config/aqueous_presentation.zig:221
 msgid "Layouts: named snap layouts"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:218
+#: src/config/aqueous_presentation.zig:221
 msgid "Layouts: normalize stacking aliases"
 msgstr ""
 
@@ -4079,7 +4087,7 @@ msgctxt "aqueous.input.touchpad.left_handed.label"
 msgid "Left-handed touchpad"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:68 src/desktop/aqueous_collections.zig:127
+#: src/config/aqueous_presentation.zig:70 src/desktop/aqueous_collections.zig:127
 msgid "Legacy snap zones"
 msgstr ""
 
@@ -4314,7 +4322,7 @@ msgstr ""
 msgid "March"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:65
+#: src/config/aqueous_presentation.zig:67
 msgid "Master area, per-layout options and inheritance"
 msgstr ""
 
@@ -4513,7 +4521,7 @@ msgstr ""
 msgid "More applications"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:73
+#: src/config/aqueous_presentation.zig:75
 msgid "More input options"
 msgstr ""
 
@@ -4616,7 +4624,7 @@ msgstr ""
 msgid "Name"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:67
+#: src/config/aqueous_presentation.zig:69
 msgid "Named layouts, default selection and ordered zones"
 msgstr ""
 
@@ -4912,7 +4920,7 @@ msgctxt "aqueous.layout.border_normal.label"
 msgid "Normal border"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:68
+#: src/config/aqueous_presentation.zig:70
 msgid "Normalized geometry and source inventory"
 msgstr ""
 
@@ -5138,7 +5146,7 @@ msgstr ""
 msgid "Open settings Overview"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:252 src/config/aqueous_presentation.zig:253 src/config/aqueous_presentation.zig:254
+#: src/config/aqueous_presentation.zig:259 src/config/aqueous_presentation.zig:260 src/config/aqueous_presentation.zig:261
 msgid "Open terminal"
 msgstr ""
 
@@ -5166,7 +5174,7 @@ msgstr ""
 msgid "Operation complete. Apply saves your configuration selection."
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:93
+#: src/config/aqueous_presentation.zig:95
 msgid "Operation details"
 msgstr ""
 
@@ -5641,7 +5649,7 @@ msgctxt "aqueous.input.pointer_acceleration.label"
 msgid "Pointer acceleration"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:71
+#: src/config/aqueous_presentation.zig:73
 msgid "Pointer and touchpad"
 msgstr ""
 
@@ -5650,7 +5658,7 @@ msgctxt "aqueous.layout.options.float.snap_threshold.description"
 msgid "Pointer distance from an output edge which activates snapping."
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:72
+#: src/config/aqueous_presentation.zig:74
 msgid "Pointer focus, new windows and raising"
 msgstr ""
 
@@ -5830,7 +5838,7 @@ msgctxt "aqueous.layout.slots.primary.label"
 msgid "Primary slot"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:79
+#: src/config/aqueous_presentation.zig:81
 msgid "Primary, secondary, tertiary and quaternary"
 msgstr ""
 
@@ -5934,7 +5942,7 @@ msgstr ""
 msgid "Random"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:91
+#: src/config/aqueous_presentation.zig:93
 msgid "Raw configuration"
 msgstr ""
 
@@ -6066,7 +6074,7 @@ msgstr ""
 msgid "Reload preview"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:84
+#: src/config/aqueous_presentation.zig:86
 msgid "Remainder layout, fallback and spacing"
 msgstr ""
 
@@ -6180,7 +6188,7 @@ msgstr ""
 msgid "Rescan folder"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:61
+#: src/config/aqueous_presentation.zig:63
 msgid "Reserved space, fullscreen and bell"
 msgstr ""
 
@@ -6390,11 +6398,11 @@ msgstr ""
 msgid "Review the complete Pearl preferences document."
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:223
+#: src/config/aqueous_presentation.zig:226
 msgid "Review the complete draft in Advanced."
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:204
+#: src/config/aqueous_presentation.zig:207
 msgid "Review the full request"
 msgstr ""
 
@@ -6442,11 +6450,11 @@ msgstr ""
 msgid "Rule order changed. Review & apply or Discard before making other Aqueous edits."
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:169 src/settings/search_index.zig:40 src/settings/window.zig:581
+#: src/config/aqueous_presentation.zig:172 src/settings/search_index.zig:40 src/settings/window.zig:581
 msgid "Rules"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:218
+#: src/config/aqueous_presentation.zig:221
 msgid "Rules: window rules"
 msgstr ""
 
@@ -6581,7 +6589,7 @@ msgstr ""
 msgid "Saved positions could not be read. Automatic positions are shown; the old file will be kept for recovery."
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:85
+#: src/config/aqueous_presentation.zig:87
 msgid "Saved rule inventory"
 msgstr ""
 
@@ -7526,11 +7534,11 @@ msgstr ""
 msgid "Shortcut recording cancelled."
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:169 src/settings/search_index.zig:39 src/settings/window.zig:581
+#: src/config/aqueous_presentation.zig:172 src/settings/search_index.zig:39 src/settings/window.zig:581
 msgid "Shortcuts"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:218
+#: src/config/aqueous_presentation.zig:221
 msgid "Shortcuts: custom bindings"
 msgstr ""
 
@@ -7603,7 +7611,7 @@ msgctxt "aqueous.layout.single_window_aspect_ratio.label"
 msgid "Single window aspect ratio"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:91
+#: src/config/aqueous_presentation.zig:93
 msgid "Six sources; raw edits own the complete file"
 msgstr ""
 
@@ -7644,7 +7652,7 @@ msgstr ""
 msgid "Snap layout"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:67
+#: src/config/aqueous_presentation.zig:69
 msgid "Snap layouts"
 msgstr ""
 
@@ -7698,11 +7706,11 @@ msgstr ""
 msgid "Source code, community chat and donations."
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:85
+#: src/config/aqueous_presentation.zig:87
 msgid "Source order and preserved settings"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:64
+#: src/config/aqueous_presentation.zig:66
 msgid "Spacing"
 msgstr ""
 
@@ -7769,7 +7777,7 @@ msgstr ""
 msgid "Startup applications"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:87
+#: src/config/aqueous_presentation.zig:89
 msgid "Startup, reload, fallback and compatibility"
 msgstr ""
 
@@ -7872,7 +7880,7 @@ msgstr ""
 msgid "Switch to the light theme"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:77
+#: src/config/aqueous_presentation.zig:79
 msgid "Switch workspaces and move windows"
 msgstr ""
 
@@ -9058,7 +9066,7 @@ msgstr ""
 msgid "Window decorations"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:58
+#: src/config/aqueous_presentation.zig:59
 msgid "Window effects"
 msgstr ""
 
@@ -9089,11 +9097,11 @@ msgstr ""
 msgid "Window rule editor"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:83
+#: src/config/aqueous_presentation.zig:85
 msgid "Window rules"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:78
+#: src/config/aqueous_presentation.zig:80
 msgid "Window sizing and snapping"
 msgstr ""
 
@@ -9102,7 +9110,7 @@ msgctxt "aqueous.layout.options.float.resistance.description"
 msgid "Window/output edge attraction distance."
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:76
+#: src/config/aqueous_presentation.zig:78
 msgid "Windows, columns and viewport"
 msgstr ""
 
@@ -9135,7 +9143,7 @@ msgstr ""
 msgid "Workspaces"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:77
+#: src/config/aqueous_presentation.zig:79
 msgid "Workspaces and outputs"
 msgstr ""
 
@@ -10603,7 +10611,7 @@ msgstr ""
 msgid "{0} stopped: {1}. The kernel's default scheduler is running."
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:197
+#: src/config/aqueous_presentation.zig:200
 msgid "{0} unsaved changes · "
 msgstr ""
 
