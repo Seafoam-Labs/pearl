@@ -104,7 +104,7 @@ pub const entries = [_]Entry{
     .{ .target = .{ .page = .aqueous, .section = "input" }, .group = .devices, .keywords = "keyboard mouse pointer touchpad typing repeat" },
     .{ .target = .{ .page = .aqueous, .section = "keybinds" }, .group = .devices, .keywords = "shortcut keybinding hotkey keys" },
     .{ .target = .{ .page = .appearance }, .group = .desktop, .keywords = "theme wallpaper color font dark light" },
-    .{ .target = .{ .page = .aqueous, .section = "appearance" }, .group = .desktop, .keywords = "border effects blur shadow decoration" },
+    .{ .target = .{ .page = .aqueous, .section = "appearance" }, .group = .desktop, .keywords = "border effects blur shadow decoration colorblind accessibility daltonize protanopia deuteranopia tritanopia" },
     .{ .target = .{ .page = .aqueous, .section = "layouts" }, .group = .desktop, .keywords = "workspace tiling snap gaps arrangement" },
     .{ .target = .{ .page = .aqueous, .section = "rules" }, .group = .desktop, .keywords = "window rules floating matcher behavior" },
     .{ .target = .{ .page = .assistant }, .group = .desktop, .keywords = "ai search engine answers" },

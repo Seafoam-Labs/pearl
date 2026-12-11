@@ -10,7 +10,7 @@ const a = std.heap.c_allocator;
 /// Project destinations shared with the navigation shortcut row.
 pub const links = struct {
     pub const repository = "https://github.com/Seafoam-Labs";
-    pub const chat = "https://fluxer.gg/ML39pObM";
+    pub const chat = "https://fluxer.gg/seafoam-labs";
     pub const donate = "https://www.patreon.com/cw/SeafoamLabs/membership";
 };
 
