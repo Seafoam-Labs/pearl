@@ -5,6 +5,7 @@ pub const Group = enum {
     borders,
     effects,
     effect_tuning,
+    accessibility,
     typography,
     desktop,
     appearance_extra,
@@ -57,6 +58,7 @@ pub fn spec(g: Group) Spec {
         .borders => .{ .page = "appearance", .en = @import("i18n").mark("Borders and decorations"), .collapsed = false },
         .effects => .{ .page = "appearance", .en = @import("i18n").mark("Window effects"), .collapsed = false },
         .effect_tuning => .{ .page = "appearance", .en = @import("i18n").mark("Effect tuning"), .detail_en = @import("i18n").mark("Borders, blur, opacity and transitions") },
+        .accessibility => .{ .page = "appearance", .en = @import("i18n").mark("Colorblind filter"), .detail_en = @import("i18n").mark("Daltonization for protanopia, deuteranopia and tritanopia") },
         .typography => .{ .page = "appearance", .en = @import("i18n").mark("Fonts and cursor"), .detail_en = @import("i18n").mark("Desktop typography and synchronization") },
         .desktop => .{ .page = "appearance", .en = @import("i18n").mark("Desktop behavior"), .detail_en = @import("i18n").mark("Reserved space, fullscreen and bell") },
         .appearance_extra => extra("appearance"),
@@ -114,6 +116,7 @@ pub fn group(field: m.Value) Group {
         if (one(id, &.{ "layout.border_width", "layout.border_focused", "decoration.corner_radius", "decoration.renderer" })) return .borders;
         if (one(id, &.{ "blur.enabled", "opacity.enabled" })) return .effects;
         if (prefix(id, &.{ "blur.", "opacity.", "workspace_transition.", "layout.border_" })) return .effect_tuning;
+        if (prefix(id, &.{"accessibility."})) return .accessibility;
         if (prefix(id, &.{ "desktop.font.", "desktop.cursor." })) return .typography;
         if (prefix(id, &.{ "struts.", "state.", "bell." })) return .desktop;
         return .appearance_extra;
@@ -247,6 +250,10 @@ test "all pinned scalar fields have exactly one section and future fields remain
     try std.testing.expectEqual(Group.layout_behavior, group(centering));
     const corners = try m.parse(arena.allocator(), "{\"id\":\"decoration.corner_radius\",\"category\":\"appearance\"}", 1024);
     try std.testing.expectEqual(Group.borders, group(corners));
+    const color_filter = try m.parse(arena.allocator(), "{\"id\":\"accessibility.color_filter\",\"category\":\"appearance\"}", 1024);
+    try std.testing.expectEqual(Group.accessibility, group(color_filter));
+    const filter_strength = try m.parse(arena.allocator(), "{\"id\":\"accessibility.color_filter_strength\",\"category\":\"appearance\"}", 1024);
+    try std.testing.expectEqual(Group.accessibility, group(filter_strength));
 }
 test "search uses id label or chord without rewriting field values" {
     try std.testing.expect(matches("TERMINAL", "spawn_terminal", @import("i18n").dtr("pearl", "Open terminal"), "Super+Return"));
