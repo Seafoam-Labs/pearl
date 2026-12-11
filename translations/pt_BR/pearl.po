@@ -266,9 +266,8 @@ msgid "Account service is off"
 msgstr "Serviço de contas está desativado"
 
 #: src/settings/users_view.zig:298
-#, fuzzy
 msgid "Account service unavailable"
-msgstr " · Serviço de contas indisponível"
+msgstr "Serviço de contas indisponível"
 
 #: src/settings/users_view.zig:731 src/settings/users_view.zig:857
 msgid "Account type"
@@ -324,7 +323,7 @@ msgstr "Adaptador indisponível"
 
 #: src/desktop/connectivity.zig:95
 msgid "Adapters, nearby and saved networks"
-msgstr "Adaptadores, disposítivos próximos e redes salvas"
+msgstr "Adaptadores, redes próximas e salvas"
 
 #: src/desktop/aqueous_display_setup.zig:470
 msgid "Adaptive sync (VRR)"
