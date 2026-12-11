@@ -32,7 +32,7 @@ msgstr " · Ativação indisponível"
 
 #: src/desktop/services.zig:145
 msgid " · Applying…"
-msgstr " · Aplicando..."
+msgstr " · Aplicando…"
 
 #: src/settings/users_view.zig:404
 msgid " · Disabled"
@@ -350,53 +350,57 @@ msgid ""
 "Add a widget to a group. Drag rows between groups to move or reorder them, "
 "or use the trash button to remove one."
 msgstr ""
+"Adicionar um widget a um grupo. Arraste linhas entre grupos para movê-las "
+"ou reordená-las, ou use o botão da lixeira para remover uma."
 
 #: src/settings/users_view.zig:424 src/settings/window.zig:1108
 msgid "Add an account"
-msgstr ""
+msgstr "Adicionar uma conta"
 
 #: src/settings/bar_view.zig:509
 msgid "Add another clock…"
-msgstr ""
+msgstr "Adicionar outro relógio…"
 
 #: src/desktop/icons/view.zig:473
 msgid "Add application shortcut…"
-msgstr ""
+msgstr "Adicionar atalho de aplicativo…"
 
 #: src/settings/autostart_view.zig:60
 msgid "Add application…"
-msgstr ""
+msgstr "Adicionar aplicativo…"
 
 #: src/settings/window_rules_view.zig:723
 msgid ""
 "Add at least one condition and one setting for a new rule. Scope alone is "
 "not a condition."
 msgstr ""
+"Adicione pelo menos uma condição e uma configuração para uma nova regra. O "
+"escopo por si só não é uma condição."
 
 #: src/settings/semantic_view.zig:434
 msgid "Add at least one folder before indexing."
-msgstr ""
+msgstr "Adicione pelo menos uma pasta antes de indexar."
 
 #: src/settings/bar_view.zig:1084
 msgid "Add clock"
-msgstr ""
+msgstr "Adicionar relógio"
 
 #: src/settings/notification_filters_view.zig:419
 #: src/settings/window_rules_view.zig:592
 msgid "Add condition"
-msgstr ""
+msgstr "Adicionar condição"
 
 #: src/settings/themes_view.zig:75
 msgid "Add default community repository"
-msgstr ""
+msgstr "Adicionar repositório de comunidade padrão"
 
 #: src/settings/notification_filters_view.zig:81
 msgid "Add filter"
-msgstr ""
+msgstr "Adicionar filtro"
 
 #: src/settings/assistant_tools_view.zig:55 src/settings/semantic_view.zig:108
 msgid "Add folder…"
-msgstr ""
+msgstr "Adicionar pasta…"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.scrolling.prefer_vertical_on_portrait.description"
@@ -407,146 +411,150 @@ msgstr ""
 
 #: src/settings/notification_filters_view.zig:354
 msgid "Add notification filter"
-msgstr ""
+msgstr "Adicionar filtro de notificações"
 
 #: src/settings/scheduler_view.zig:73
 msgid "Add profile"
-msgstr ""
+msgstr "Adicionar perfil"
 
 #: src/settings/themes_view.zig:99
 msgid "Add repository"
-msgstr ""
+msgstr "Adicionar repositório"
 
 #: src/settings/window_rules_view.zig:169
 msgid "Add rule"
-msgstr ""
+msgstr "Adicionar regra"
 
 #: src/settings/scheduler_view.zig:403
 msgid "Add scheduler profile"
-msgstr ""
+msgstr "Adicionar perfil de agendamento"
 
 #: src/settings/assistant_view.zig:188
 msgid "Add search engine"
-msgstr ""
+msgstr "Adicionar mecanismo de busca"
 
 #: src/settings/window_rules_view.zig:592
 msgid "Add setting"
-msgstr ""
+msgstr "Adicionar configuração"
 
 #: src/desktop/icons/view.zig:517
 msgid "Add shortcut"
-msgstr ""
+msgstr "Adicionar atalho"
 
 #: src/settings/users_view.zig:842
 msgid "Add user"
-msgstr ""
+msgstr "Adicionar usuário"
 
 #: src/settings/users_view.zig:427
 msgid "Add user…"
-msgstr ""
+msgstr "Adicionar usuário…"
 
 #: src/settings/bar_view.zig:487
 msgid "Add widget"
-msgstr ""
+msgstr "Adicionar widget"
 
 #: src/settings/bar_view.zig:491
 msgid "Add widget to group"
-msgstr ""
+msgstr "Adicionar widget ao grupo"
 
 #: src/config/aqueous_presentation.zig:81
 msgid "Add, edit, delete and record custom bindings"
-msgstr ""
+msgstr "Adicionar, editar, excluir e gravar associações personalizadas"
 
 #: src/settings/autostart_view.zig:166
 msgid "Added through Pearl"
-msgstr ""
+msgstr "Adicionado por meio do Pearl"
 
 #: src/config/aqueous_presentation.zig:88
 msgid "Additional display configuration"
-msgstr ""
+msgstr "Configuração adicional de telas"
 
 #: src/config/aqueous_presentation.zig:97
 msgid "Additional settings"
-msgstr ""
+msgstr "Configurações adicionais"
 
 #: src/ui/components/network.zig:490
 msgid "Additional setup required"
-msgstr ""
+msgstr "Configuração adicional necessária"
 
 #: src/settings/users_view.zig:327 src/settings/users_view.zig:402
 #: src/settings/users_view.zig:734 src/settings/users_view.zig:860
 msgid "Administrator"
-msgstr ""
+msgstr "Administrador"
 
 #: src/settings/users_view.zig:797
 msgid ""
 "Administrator authorization applies to this operation. The accounts service "
 "hashes the password; it is never logged."
 msgstr ""
+"A autorização do administrador se aplica a esta operação. O serviço de "
+"contas gera um hash da senha; ela nunca é registrada."
 
 #: src/config/aqueous_presentation.zig:169 src/desktop/aqueous_settings.zig:291
 #: src/desktop/settings.zig:66 src/desktop/settings_navigation.zig:43
 #: src/settings/search_index.zig:42 src/settings/window.zig:581
 msgid "Advanced"
-msgstr ""
+msgstr "Avançado"
 
 #: src/desktop/settings.zig:468
 msgid "Advanced JSON is invalid. Correct it before using the form."
-msgstr ""
+msgstr "O JSON avançado é inválido. Corrija-o antes de usar o formulário."
 
 #: src/settings/preferences_view.zig:552
 msgid "Advanced JSON is invalid. Correct it there to use these controls."
-msgstr ""
+msgstr "O JSON avançado é inválido. Corrija-o lá para usar esses controles."
 
 #: src/ui/components/network.zig:148
 msgid "Advanced network settings…"
-msgstr ""
+msgstr "Configurações avançadas de rede…"
 
 #: src/ui/components/network.zig:150
 msgid "Advanced settings"
-msgstr ""
+msgstr "Configurações avançadas"
 
 #: src/config/aqueous_presentation.zig:218
 msgid "Advanced: create user override"
-msgstr ""
+msgstr "Avançado: criar substituição de usuário"
 
 #: src/config/aqueous_presentation.zig:218
 msgid "Advanced: raw configuration files"
-msgstr ""
+msgstr "Avançado: arquivos de configuração brutos"
 
 #: src/settings/bar_view.zig:425
 msgid "Album art"
-msgstr ""
+msgstr "Capa do álbum"
 
 #: src/desktop/aqueous_display_setup.zig:501
 msgid "Align edges"
-msgstr ""
+msgstr "Alinhar bordas"
 
 #: src/desktop/aqueous_settings.zig:669
 msgid "All Aqueous settings saved"
-msgstr ""
+msgstr "Todas as configurações do Aqueous salvas"
 
 #: src/desktop/running_apps.zig:330 src/desktop/running_apps.zig:352
 msgid "All applications"
-msgstr ""
+msgstr "Todos os aplicativos"
 
 #: src/ui/i18n.zig:34
 msgid "All caught up"
-msgstr ""
+msgstr "Tudo em dia"
 
 #: src/desktop/aqueous_settings.zig:698
 msgid ""
 "All display settings saved.\n"
 "Changes take effect only when you apply them."
 msgstr ""
+"Todas as configurações de tela foram salvas.\nAs alterações só entram em "
+"vigor quando você as aplica."
 
 #: src/settings/preferences_view.zig:218
 msgid "All displays (default)"
-msgstr ""
+msgstr "Todas as telas (padrão)"
 
 #: src/desktop/panels.zig:332 src/desktop/panels.zig:624
 msgid "All layouts"
-msgstr ""
+msgstr "Todos os layouts"
 
 #: src/desktop/aqueous_collections.zig:130
 msgid ""
@@ -554,42 +562,46 @@ msgid ""
 "case sensitive. Inherit removes a field; false and zero remain explicit. "
 "Save a move before other rule operations."
 msgstr ""
+"Todos os critérios devem corresponder; a primeira regra de "
+"correspondência prevalece. Os globs são ancorados e sensíveis a maiúsculas "
+"e minúsculas. A herança remove um campo; falso e zero permanecem "
+"explícitos. Salve uma movimentação antes de outras operações de regra."
 
 #: src/settings/plugins_view.zig:153
 msgid "All on this page"
-msgstr ""
+msgstr "Tudo nesta página"
 
 #: src/portal/print.zig:679
 msgid "All pages"
-msgstr ""
+msgstr "Todas as páginas"
 
 #: src/portal/print.zig:672
 msgid "All pages, or 1-3,5"
-msgstr ""
+msgstr "Todas as páginas ou 1-3,5"
 
 #: src/desktop/running_apps.zig:257
 msgid "All workspaces · All displays"
-msgstr ""
+msgstr "Todas as áreas de trabalho · Todas as telas"
 
 #: src/settings/window_rules_view.zig:570
 msgid "Allow an explicit empty pattern (advanced)"
-msgstr ""
+msgstr "Permitir um padrão vazio explícito (avançado)"
 
 #: src/settings/plugins_view.zig:424
 msgid "Allow desktop overlay"
-msgstr ""
+msgstr "Permitir sobreposição na área de trabalho"
 
 #: src/settings/plugins_view.zig:438
 msgid "Allow keyboard and mouse activity"
-msgstr ""
+msgstr "Permitir atividade do teclado e do mouse"
 
 #: src/desktop/icons/view.zig:497
 msgid "Allow launching"
-msgstr ""
+msgstr "Permitir iniciar"
 
 #: src/desktop/icons/view.zig:470
 msgid "Allow launching…"
-msgstr ""
+msgstr "Permitir iniciar…"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.scrolling.allow_overscroll.label"
@@ -601,31 +613,35 @@ msgid ""
 "Allow the assistant to open applications you ask for. Opening apps is "
 "separate from file access."
 msgstr ""
+"Permitir que o assistente abra os aplicativos que você solicitar. A "
+"abertura de aplicativos é independente do acesso a arquivos."
 
 #: src/desktop/icons/view.zig:496
 msgid "Allow this exact launcher to start applications?"
-msgstr ""
+msgstr "Permitir que este lançador específico inicie aplicativos?"
 
 #: src/settings/preference_pages.zig:395
 msgid "Always"
-msgstr ""
+msgstr "Sempre"
 
 #: src/settings/preference_pages.zig:64
 msgid "Always visible"
-msgstr ""
+msgstr "Sempre visível"
 
 #: src/settings/benchmark_view.zig:442
 msgid ""
 "An answer is running. Leave it running, or choose Stop answer and benchmark."
 msgstr ""
+"Uma resposta está em execução. Deixe-a em execução ou escolha Parar "
+"resposta e benchmark."
 
 #: src/settings/preference_pages.zig:397
 msgid "Anchored"
-msgstr ""
+msgstr "Ancorado"
 
 #: src/desktop/emoji.zig:50
 msgid "Animals & Nature"
-msgstr ""
+msgstr "Animais e natureza"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.workspace_transition.enabled.description"
@@ -635,10 +651,11 @@ msgstr ""
 #: src/settings/power_view.zig:198
 msgid "Animates the screen at the turn-off timeout instead of blanking it."
 msgstr ""
+"Anima a tela no tempo limite de desligamento em vez de deixá-la em branco."
 
 #: src/settings/preferences_view.zig:285
 msgid "Animation length (ms)"
-msgstr ""
+msgstr "Duração da animação (ms)"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.workspace_transition.rate.label"
@@ -647,24 +664,24 @@ msgstr ""
 
 #: src/settings/users_view.zig:949
 msgid "Another account change is still in progress."
-msgstr ""
+msgstr "Outra alteração de conta ainda está em andamento."
 
 #: src/settings/editor.zig:880
 msgid "Another color service is active"
-msgstr ""
+msgstr "Outro serviço de cores está ativo"
 
 #: src/desktop/notifications.zig:112
 msgid "Another notification service is active."
-msgstr ""
+msgstr "Outro serviço de notificação está ativo."
 
 #: src/desktop/scheduling.zig:192 src/settings/scheduler_view.zig:300
 msgid "Another profile is being applied."
-msgstr ""
+msgstr "Outro perfil está sendo aplicado."
 
 #: src/config/aqueous_presentation.zig:169 src/desktop/settings.zig:64
 #: src/desktop/settings_navigation.zig:34
 msgid "Appearance"
-msgstr ""
+msgstr "Aparência"
 
 #: src/settings/preferences_view.zig:1088
 msgid "Appearance bundles"
