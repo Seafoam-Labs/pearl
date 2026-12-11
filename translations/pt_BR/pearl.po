@@ -20,7 +20,7 @@ msgid ""
 "Filtering is paused."
 msgstr ""
 "\n"
-"A filtragem está pausada."
+"A filtragem está em pausa."
 
 #: src/desktop/launcher_picker.zig:50
 msgid " Its dock pin will also be updated."
@@ -36,7 +36,7 @@ msgstr " · Aplicando..."
 
 #: src/desktop/running_apps.zig:339 src/desktop/running_apps.zig:354
 msgid " · Focused"
-msgstr " · Focado"
+msgstr " · Em foco"
 
 #: src/desktop/running_apps.zig:339 src/desktop/running_apps.zig:354
 msgid " · Minimized"
@@ -60,15 +60,15 @@ msgstr ""
 
 #: src/settings/bar_view.zig:369
 msgid "+ Add widget"
-msgstr ""
+msgstr "+ Adicionar widget"
 
 #: src/desktop/running_apps.zig:144
 msgid ", focused"
-msgstr ""
+msgstr ", em foco"
 
 #: src/desktop/running_apps.zig:144
 msgid ", minimized"
-msgstr ""
+msgstr ", minimizado"
 
 #: src/desktop/bar.zig:732
 msgid "-"
@@ -80,31 +80,31 @@ msgstr ""
 
 #: src/settings/preferences_view.zig:303
 msgid "0 keeps the existing value."
-msgstr ""
+msgstr "0 mantém o valor existente."
 
 #: src/settings/power_view.zig:214 src/settings/power_view.zig:412
 msgid "1 hour"
-msgstr ""
+msgstr "1 hora"
 
 #: src/settings/power_view.zig:214 src/settings/power_view.zig:412
 msgid "1 minute"
-msgstr ""
+msgstr "1 minuto"
 
 #: src/settings/power_view.zig:214 src/settings/power_view.zig:412
 msgid "10 minutes"
-msgstr ""
+msgstr "10 minutos"
 
 #: src/settings/preferences_view.zig:406
 msgid "12-hour clock"
-msgstr ""
+msgstr "Relógio de 12 horas"
 
 #: src/settings/bar_view.zig:1115
 msgid "12-hour time"
-msgstr ""
+msgstr "Horário de 12 horas"
 
 #: src/settings/power_view.zig:214 src/settings/power_view.zig:412
 msgid "15 minutes"
-msgstr ""
+msgstr "15 minutos"
 
 #: src/desktop/aqueous_settings.zig:507
 msgid "180°"
@@ -112,7 +112,7 @@ msgstr ""
 
 #: src/settings/bar_view.zig:1115
 msgid "24-hour time"
-msgstr ""
+msgstr "Horário de 24 horas"
 
 #: src/desktop/aqueous_settings.zig:507
 msgid "270°"
@@ -120,15 +120,15 @@ msgstr ""
 
 #: src/settings/power_view.zig:214 src/settings/power_view.zig:412
 msgid "30 minutes"
-msgstr ""
+msgstr "30 minutos"
 
 #: src/settings/power_view.zig:214 src/settings/power_view.zig:412
 msgid "5 minutes"
-msgstr ""
+msgstr "5 minutos"
 
 #: src/desktop/weather_view.zig:104
 msgid "7-day forecast"
-msgstr ""
+msgstr "Previsão de 7 dias"
 
 #: src/desktop/aqueous_settings.zig:507
 msgid "90°"
@@ -143,32 +143,36 @@ msgid ""
 "A grant covers a very broad location, such as the whole home folder. This is not "
 "recommended; grant only the folders you need."
 msgstr ""
+"Uma permissão cobre uma localização muito ampla, como o seu diretório /home. Isso não é "
+"recomendado. Permita apenas as pastas que você precisa."
 
 #: src/ui/i18n.zig:6
 msgid "A little less noise. A little more space for what matters."
-msgstr ""
+msgstr "Um pouco menos de barulho. Um pouco mais de espaço para aquilo que realmente importa."
 
 #: src/core/application.zig:191
 msgid "A place for your day"
-msgstr ""
+msgstr "Um lugar para o seu dia"
 
 #: src/settings/window.zig:1278
 msgid "A profile applies immediately and stays selected after a restart."
-msgstr ""
+msgstr "Um perfil é aplicado imediatamente e se mantém assim depois de uma reinicialização."
 
 #: src/settings/scheduler_view.zig:462
 msgid "A profile takes at most 32 options."
-msgstr ""
+msgstr "Um perfil aceita até 32 opções."
 
 #: src/desktop/dock.zig:874
 msgid ""
 "A unique application identity is needed. Existing choices can be removed in "
 "Settings."
 msgstr ""
+"Uma identidade de aplicação única é necessária. As escolhas atuais podem ser "
+"removidas nas configurações."
 
 #: src/settings/assistant_view.zig:207
 msgid "API key (never included in preferences)"
-msgstr ""
+msgstr "Chave de API (nunca incluída nas preferências)"
 
 #: src/core/application.zig:189
 msgid "AQUEOUS"
@@ -177,17 +181,17 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.border_focused.description"
 msgid "ARGB color for focused windows."
-msgstr ""
+msgstr "Cor ARGB para janelas em foco."
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.border_normal.description"
 msgid "ARGB color for normal windows."
-msgstr ""
+msgstr "Cor ARGB para janelas padrão."
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.border_urgent.description"
 msgid "ARGB color for urgent windows."
-msgstr ""
+msgstr "Cor ARGB para janelas urgentes."
 
 #: src/settings/appearance_preview.zig:36
 msgid "Aa"
@@ -199,23 +203,23 @@ msgstr ""
 
 #: src/desktop/settings_navigation.zig:43
 msgid "About"
-msgstr ""
+msgstr "Sobre"
 
 #: src/settings/window.zig:669
 msgid "About this system"
-msgstr ""
+msgstr "Sobre este sistema"
 
 #: src/ui/surfaces/manager.zig:1100
 msgid "About {0} h {1} min left"
-msgstr ""
+msgstr "Cerca de {0} h e {1} min restante(s)"
 
 #: src/desktop/text.zig:28 src/settings/power_view.zig:312
 msgid "About {0} h {1} min remaining"
-msgstr ""
+msgstr "Cerca de {0} h e {1} min restante(s)"
 
 #: src/desktop/text.zig:26 src/settings/power_view.zig:312
 msgid "About {0} h {1} min until full"
-msgstr ""
+msgstr "Cerca de {0} h e {1} min até carga completa"
 
 #: src/config/aqueous_presentation.zig:63
 msgid "Acceleration, handedness and XKB options"
