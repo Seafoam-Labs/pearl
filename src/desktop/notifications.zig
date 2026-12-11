@@ -2,7 +2,7 @@
 const std = @import("std");
 const gtk = @import("gtk4");
 const glib = @import("glib2");
-const w = @import("../ui/components/widgets.zig");
+const w = @import("libpearl").widgets;
 const service = @import("../services/notifications.zig");
 const tr = @import("text.zig").tr;
 const log = std.log.scoped(.desktop);
@@ -31,7 +31,7 @@ pub const View = struct {
             self.dnd = dnd;
             _ = gtk.Button.signals.clicked.connect(dnd, *View, toggleDnd, self, .{});
             controls.append(dnd.as(gtk.Widget));
-            const clear = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Clear history"));
+            const clear = w.iconButton("pearl-edit-clear-all-symbolic", @import("i18n").dtr("pearl", "Clear history"));
             _ = gtk.Button.signals.clicked.connect(clear, *View, clearHistory, self, .{});
             controls.append(clear.as(gtk.Widget));
             host.append(controls.as(gtk.Widget));

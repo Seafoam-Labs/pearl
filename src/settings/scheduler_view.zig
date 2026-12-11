@@ -4,7 +4,7 @@
 const std = @import("std");
 const gtk = @import("gtk4");
 const object = @import("gobject2");
-const w = @import("../ui/components/widgets.zig");
+const w = @import("libpearl").widgets;
 const builder = @import("rule_builder.zig");
 const p = @import("../services/sched_profiles.zig");
 const editor = @import("../services/sched_editor.zig");
@@ -206,7 +206,7 @@ pub const View = struct {
                     .{ .obj = down.as(object.Object), .id = gtk.Button.signals.clicked.connect(down, *Binding, moveDown, binding, .{}) },
                 });
             }
-            const edit = w.wrappingButton(@import("i18n").dtr("pearl", "Edit"));
+            const edit = w.iconButton("pearl-document-edit-symbolic", @import("i18n").dtr("pearl", "Edit"));
             edit.as(gtk.Widget).setValign(.center);
             top.append(edit.as(gtk.Widget));
             if (profile.isDefault()) {

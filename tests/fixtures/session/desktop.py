@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Private real D-Bus protocol clients and controllable MPRIS/SNI/DBusMenu peers."""
 from gi.repository import Gio, GLib
-import json, os, sys
+import http.server, json, os, sys, threading
 from pathlib import Path
+from urllib.parse import unquote, urlparse
 assert os.environ['DBUS_SESSION_BUS_ADDRESS'].startswith('unix:path=/tmp/pearl-dev-')
 bus=Gio.bus_get_sync(Gio.BusType.SESSION,None)
 loop=GLib.MainLoop(); log=Path(os.environ['PEARL_TEST_SESSION_LOG']); conflict='--conflict' in sys.argv
@@ -22,6 +23,13 @@ def metadata(title='Night drive',url=''):
     return V('a{sv}',{'xesam:title':V('s',title),'xesam:artist':V('as',['Pearl Ensemble']),'mpris:trackid':V('o','/track/one'),'mpris:length':V('x',240000000),'mpris:artUrl':V('s',url)})
 media={'PlaybackStatus':V('s','Playing'),'Rate':V('d',1),'Position':V('x',30000000),'Metadata':metadata(url=os.environ.get('PEARL_TEST_ART',''))}
 for cap in ('CanControl','CanPlay','CanPause','CanGoNext','CanGoPrevious','CanSeek'): media[cap]=V('b',True)
+if os.environ.get('PEARL_TEST_ART','').startswith('file://'):
+    art_dir=Path(unquote(urlparse(os.environ['PEARL_TEST_ART']).path)).parent
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self,*args): pass
+    httpd=http.server.ThreadingHTTPServer(('127.0.0.1',0),lambda *a,**k:Quiet(*a,directory=str(art_dir),**k))
+    threading.Thread(target=httpd.serve_forever,daemon=True).start()
+    print(f'event=art-http url=http://127.0.0.1:{httpd.server_address[1]}',flush=True)
 pixels=bytes([255,186,161,240])*32*32
 item={'Title':V('s','Pearl fixture'),'Status':V('s','Active'),'IconName':V('s',''),'IconPixmap':V('a(iiay)',[(32,32,pixels)]),'ToolTip':V('(sa(iiay)ss)',('',[],'Fixture tray tooltip','Nested menu test')),'Menu':V('o','/Menu'),'ItemIsMenu':V('b',False)}
 def node(id,label,children=(),**props):
@@ -121,6 +129,7 @@ def command(channel,condition):
                     register(path,si,dict(item),meth('Activate','ii')+meth('SecondaryActivate','ii')+meth('ContextMenu','ii')+meth('Scroll','is'))
                     own(name);call(wn,'/StatusNotifierWatcher',wn,'RegisterStatusNotifierItem',V('(s)',(name+path,)))
                 else: release(name)
+        if 'tray_menu_path' in data: item['Menu']=V('o',data['tray_menu_path']);changed('/StatusNotifierItem',si)
         if 'tray_is_menu' in data: item['ItemIsMenu']=V('b',data['tray_is_menu']);changed('/StatusNotifierItem',si)
         if 'tray_title' in data: item['Title']=V('s',data['tray_title']);changed('/StatusNotifierItem',si)
         if 'tray_id' in data: item['Id']=V('s',data['tray_id']);changed('/StatusNotifierItem',si)

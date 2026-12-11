@@ -8,25 +8,42 @@ pub const Control = struct {
     op: Op,
     params: []const u8,
     enabled: bool = true,
-    kind: enum { button, number, choice } = .button,
+    /// menu: each choice carries complete params in `value`.
+    kind: enum { button, number, choice, toggle, menu } = .button,
     field: []const u8 = "",
     value: f64 = 0,
     min: f64 = 0,
     max: f64 = 100,
     choices: []const Choice = &.{},
+    /// Symbolic icon shown in place of the label.
+    icon: []const u8 = "",
+    /// Kept for protocol clients but not shown.
+    hidden: bool = false,
 };
 pub const Choice = struct { label: []const u8, value: []const u8 };
-pub const Row = struct { id: []const u8, title: []const u8, detail: []const u8 = "", controls: []const Control = &.{} };
+/// A new section starts a headed card; hidden rows stay protocol-only.
+pub const Row = struct { id: []const u8, title: []const u8, detail: []const u8 = "", controls: []const Control = &.{}, icon: []const u8 = "", section: []const u8 = "", hidden: bool = false };
 /// Complete bounded audio inventory, independent of the generic row pagination.
 pub const SoundDevice = struct {
     kind: @import("../services/policy.zig").Kind,
     index: u32,
+    name: []const u8 = "",
     label: []const u8,
     volume: u8,
     muted: bool,
     writable: bool,
     is_default: bool,
     target: u32,
+    monitor: bool = false,
+};
+/// One entry of the persisted Sound hide list. `present` is false when the
+/// device is not currently connected; such rows still offer Show so the name
+/// can be removed. `kind` is null for absent devices.
+pub const SoundHidden = struct {
+    name: []const u8,
+    label: []const u8,
+    kind: ?@import("../services/policy.zig").Kind = null,
+    present: bool = false,
 };
 pub const Sound = struct {
     generation: []const u8,
@@ -35,6 +52,9 @@ pub const Sound = struct {
     truncated: bool,
     error_message: []const u8 = "",
     devices: []const SoundDevice,
+    revision: []const u8 = "0",
+    saving: bool = false,
+    hidden: []const SoundHidden = &.{},
 };
 pub const Prompt = struct { service: enum { network, bluetooth }, serial: p.Number, kind: []const u8, title: []const u8, challenge: []const u8 = "", secret: bool, editable: bool = true };
 pub const Plugin = struct { view: []const u8, operation: []const u8, id: []const u8, action: enum { retry, preview } };
@@ -47,6 +67,7 @@ pub const Audio = struct { view: []const u8, operation: []const u8, generation: 
 pub const NightLight = struct { view: []const u8, operation: []const u8, generation: []const u8, action: @import("../services/night_light_policy.zig").Action };
 pub const Brightness = struct { view: []const u8, operation: []const u8, generation: []const u8, percent: ?u8 = null, target: ?[]const u8 = null };
 pub const PowerSettings = struct { view: []const u8, operation: []const u8, revision: []const u8, source: @import("../config/power_patch.zig").Source, field: @import("../config/power_patch.zig").Field, value: u32 };
+pub const SoundHide = struct { view: []const u8, operation: []const u8, revision: []const u8, name: []const u8, hidden: bool };
 pub const Profile = struct { view: []const u8, operation: []const u8, generation: []const u8, profile: []const u8 };
 pub const Network = struct { view: []const u8, operation: []const u8, generation: []const u8, path: []const u8, action: enum { scan, connect, connect_saved, disconnect, enable, disable, cancel } };
 pub const Bluetooth = struct { view: []const u8, operation: []const u8, generation: []const u8, path: []const u8, action: enum { pair, connect, disconnect, trust, untrust, power_on, power_off, discover, stop_discovery, cancel } };

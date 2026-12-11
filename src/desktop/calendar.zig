@@ -5,7 +5,7 @@ const std = @import("std");
 const gtk = @import("gtk4");
 const gdk = @import("gdk4");
 const glib = @import("glib2");
-const w = @import("../ui/components/widgets.zig");
+const w = @import("libpearl").widgets;
 const tr = @import("text.zig").tr;
 const model = @import("calendar_model.zig");
 const Date = model.Date;
@@ -66,8 +66,8 @@ pub const View = struct {
 
         const header = w.row(6);
         card.append(header.as(gtk.Widget));
-        const previous = stepButton(if (@import("i18n").rtl()) "›" else "‹", @import("i18n").dtr("pearl", "Previous month"));
-        const next = stepButton(if (@import("i18n").rtl()) "‹" else "›", @import("i18n").dtr("pearl", "Next month"));
+        const previous = stepButton(w.backIcon(@import("i18n").rtl()), @import("i18n").dtr("pearl", "Previous month"));
+        const next = stepButton(w.forwardIcon(@import("i18n").rtl()), @import("i18n").dtr("pearl", "Next month"));
         const heading = gtk.Label.new("");
         heading.setXalign(0.5);
         heading.as(gtk.Widget).addCssClass("pearl-calendar-heading");
@@ -221,12 +221,9 @@ pub const View = struct {
     }
 };
 
-fn stepButton(glyph: [*:0]const u8, tip: [*:0]const u8) *gtk.Button {
-    const button = gtk.Button.newWithLabel(glyph);
-    button.as(gtk.Widget).addCssClass("pearl-icon");
+fn stepButton(symbol: [*:0]const u8, tip: [*:0]const u8) *gtk.Button {
+    const button = w.iconButton(symbol, tip);
     button.as(gtk.Widget).addCssClass("pearl-calendar-nav");
-    button.as(gtk.Widget).setTooltipText(tip);
-    w.name(button.as(gtk.Widget), tip);
     return button;
 }
 

@@ -154,8 +154,8 @@ Pearl. The implementation uses Zig 0.16.0 and the pinned Ghostty GTK/GIO binding
 ## Standalone editor
 
 **Bar & dock → Layout presets** starts the bar and dock from a shipped layout —
-**macOS** (slim top bar, always-visible bottom dock), **Windows 11** (bottom
-taskbar with the applications strip centered in the bar) and **Windows 10**
+**Cupertino** (slim top bar, always-visible bottom dock), **Redmond** (bottom
+taskbar with the applications strip centered in the bar) and **Redmond Classic**
 (bottom taskbar with launcher and applications on the left). A preset rewrites only the bar
 and dock settings it names and their widgets; everything else — other
 preferences, per-display overrides, pinned applications and widget data such as
@@ -163,7 +163,7 @@ the weather location and custom clocks — is left exactly as it was. Installed
 plugin widgets and custom clock references keep their place in the group they
 were in.
 
-The Windows 10 preset does not change compositor settings. On Aqueous, the
+The Redmond Classic preset does not change compositor settings. On Aqueous, the
 optional [window behavior example](aqueous-windows-10.example.json) enables
 Pearl titlebars for apps that request server-side decorations, removes the
 floating snap gap and edge resistance, and maximizes windows dragged to the
@@ -194,7 +194,7 @@ universal fallback. A missing or undecodable image leaves the tile without a
 picture.
 
 The JSON field is the top-level `bar_dock_preset`, recording the id of the last
-applied preset (for example `"macos"`). It is informational only: the `bar` and
+applied preset (for example `"macos"` for Cupertino). It is informational only: the `bar` and
 `dock` values remain the source of truth. Changing any bar or dock setting, or
 moving a widget, clears it back to `""` so the picker reports a custom layout.
 Presets are authored in `src/config/bar_dock_presets.json`; `bar` and `dock` keys
@@ -234,6 +234,20 @@ the last display showing a bar insensitive, and the shell additionally refuses
 to hide every bar: if a hand-edited document lists all connected outputs, the
 first output keeps its bar. The list is independent of `outputs[].bar`
 overrides, so a display override never re-enables a hidden bar.
+
+**Sound → Hidden devices** hides individual sound devices from the enabled
+Output/Input lists without changing the server. The JSON field is the top-level
+`sound_hidden_devices`, a list of Pulse device names (for example
+`["alsa_output.pci-0000_01_00.1.hdmi-stereo"]`), bounded to 64 unique names of at
+most 256 bytes. Hiding is presentation-only: the device keeps its server-side
+volume, mute and default, applications can still route to it, and the bar and
+compact control center are unaffected. Hidden devices collect in a **Hidden
+devices** section below the enabled ones with a **Show** action; a name whose
+device is unplugged still lists as "Not connected" so it can be removed. The
+current default device cannot be hidden, and a hidden name that becomes the
+default stays visible in the enabled list. Hide/Show save immediately through
+the same allowlisted, draft-isolated path as power settings, not the global
+Apply & save draft.
 
 The Zig `pearl-settings --page appearance` application edits the same session-owned
 Pearl draft as the shell preference popup. A search box above the navigation

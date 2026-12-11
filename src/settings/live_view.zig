@@ -9,7 +9,7 @@ const e = @import("../aqueous/entities.zig");
 const ui = @import("live_protocol.zig");
 const nav = @import("../desktop/settings_navigation.zig");
 const Editor = @import("editor.zig").Editor;
-const w = @import("../ui/components/widgets.zig");
+const w = @import("libpearl").widgets;
 const a = std.heap.c_allocator;
 const Prompt = struct { service: []const u8, serial: []const u8, kind: []const u8, title: []const u8, challenge: []const u8, secret: bool, editable: bool };
 const Page = struct { power: ?@import("../services/power_presentation.zig").Snapshot = null, sound: ?ui.Sound = null, network: ?@import("../services/network_presentation.zig").Snapshot = null, notification_header: ?ui.Row = null, summary: []const u8, pending: bool, truncated: bool, rows: []const ui.Row, offset: []const u8, next_offset: ?[]const u8 = null, prompt: ?Prompt = null };
@@ -55,7 +55,8 @@ pub const View = struct {
         if (self.network_view) |view| view.destroy();
         self.network_view = null;
         self.invalidate(self.context, self.route);
-        for (self.bindings.items) |binding| object.signalHandlerDisconnect(binding.widget.as(object.Object), binding.signal);
+        // A menu binding has no handler of its own; its choices carry them.
+        for (self.bindings.items) |binding| if (binding.signal != 0) object.signalHandlerDisconnect(binding.widget.as(object.Object), binding.signal);
         if (self.header_host) |header| while (header.as(gtk.Widget).getFirstChild()) |child| header.remove(child);
         while (self.host.as(gtk.Widget).getFirstChild()) |child| self.host.remove(child);
         self.bindings.clearRetainingCapacity();
@@ -172,7 +173,14 @@ pub const View = struct {
         for (shown_rows.items) |row| if (isLayoutRow(row)) layout_rows.append(arena, row) catch return;
         var layout_shown = false;
         var lists: [2]?*gtk.Box = .{ null, null };
+        var section: []const u8 = "";
         for (shown_rows.items) |row| {
+            if (row.hidden) continue;
+            if (!std.mem.eql(u8, row.section, section)) {
+                section = row.section;
+                lists[0] = null;
+                if (section.len > 0) self.host.append(w.label(arena.dupeSentinel(u8, section, 0) catch continue, "settings-group-heading").as(gtk.Widget));
+            }
             // Session and workspace layout rows get their own cards.
             if (std.mem.eql(u8, row.id, "session")) {
                 self.sessionCard(arena, row) catch {};
@@ -200,20 +208,64 @@ pub const View = struct {
                 detail.setMaxWidthChars(64);
                 heading.append(detail.as(gtk.Widget));
             }
-            line.insert(heading.as(gtk.Widget), -1);
+            if (row.icon.len > 0) {
+                const titled = w.row(12);
+                const glyph = w.icon(arena.dupeSentinel(u8, row.icon, 0) catch continue);
+                glyph.as(gtk.Widget).addCssClass("settings-live-row-icon");
+                glyph.as(gtk.Widget).setValign(.center);
+                titled.append(glyph.as(gtk.Widget));
+                titled.append(heading.as(gtk.Widget));
+                line.insert(titled.as(gtk.Widget), -1);
+            } else line.insert(heading.as(gtk.Widget), -1);
             const actions = w.actionFlow(3);
             // Cap the line at the row's controls: a flow box sizes for its full maximum.
-            actions.setMaxChildrenPerLine(@intCast(@max(1, @min(3, row.controls.len))));
+            var icons: usize = 0;
+            var shown: usize = 0;
+            for (row.controls) |spec| if (!spec.hidden) {
+                shown += 1;
+                if (spec.icon.len > 0 or spec.kind == .toggle or spec.kind == .menu) icons += 1;
+            };
+            actions.setMaxChildrenPerLine(@intCast(@max(1, @min(@as(usize, if (icons > 0) 6 else 3), shown))));
             actions.as(gtk.Widget).addCssClass("settings-live-actions");
             actions.as(gtk.Widget).setHalign(.end);
             actions.as(gtk.Widget).setValign(.center);
             for (row.controls) |spec| {
+                if (spec.hidden) continue;
                 const binding = arena.create(Binding) catch continue;
                 const label = w.readable(arena, spec.label);
                 const widget = switch (spec.kind) {
                     // Wrapping labels make the flow box reserve word-per-line heights.
-                    .button => gtk.Button.newWithLabel(label).as(gtk.Widget),
+                    .button => if (spec.icon.len > 0) w.iconButton(arena.dupeSentinel(u8, spec.icon, 0) catch continue, label).as(gtk.Widget) else gtk.Button.newWithLabel(label).as(gtk.Widget),
                     .number => gtk.SpinButton.newWithRange(spec.min, spec.max, if (std.mem.eql(u8, spec.field, "position")) 1000000 else 1).as(gtk.Widget),
+                    .toggle => blk: {
+                        const toggle = gtk.Switch.new();
+                        toggle.setActive(@intFromBool(spec.value != 0));
+                        toggle.as(gtk.Widget).setValign(.center);
+                        break :blk toggle.as(gtk.Widget);
+                    },
+                    .menu => blk: {
+                        const menu = gtk.MenuButton.new();
+                        menu.setIconName("pearl-view-more-symbolic");
+                        menu.as(gtk.Widget).addCssClass("pearl-icon");
+                        menu.as(gtk.Widget).setTooltipText(label);
+                        const items = w.column(2);
+                        for (spec.choices) |choice| {
+                            const item = gtk.Button.newWithLabel(w.readable(arena, choice.label));
+                            item.as(gtk.Widget).addCssClass("flat");
+                            const entry = arena.create(Binding) catch continue;
+                            var copy = spec;
+                            copy.kind = .button;
+                            copy.params = choice.value;
+                            entry.* = .{ .view = self, .spec = copy, .widget = item.as(gtk.Widget), .id = std.fmt.allocPrint(arena, "{s}/{s}/{s}", .{ row.id, spec.id, choice.label }) catch continue, .signal = 0 };
+                            entry.signal = gtk.Button.signals.clicked.connect(item, *Binding, clicked, entry, .{});
+                            self.bindings.append(a, entry) catch continue;
+                            items.append(item.as(gtk.Widget));
+                        }
+                        const popover = gtk.Popover.new();
+                        popover.setChild(items.as(gtk.Widget));
+                        menu.setPopover(popover);
+                        break :blk menu.as(gtk.Widget);
+                    },
                     .choice => blk: {
                         const names = arena.alloc(?[*:0]const u8, spec.choices.len + 1) catch continue;
                         for (spec.choices, 0..) |choice, i| names[i] = w.readable(arena, choice.label);
@@ -230,11 +282,13 @@ pub const View = struct {
                 binding.* = .{ .view = self, .spec = spec, .widget = widget, .id = std.fmt.allocPrint(arena, "{s}/{s}", .{ row.id, spec.id }) catch continue, .signal = 0 };
                 binding.signal = switch (spec.kind) {
                     .button => gtk.Button.signals.clicked.connect(object.ext.cast(gtk.Button, widget).?, *Binding, clicked, binding, .{}),
+                    .toggle => object.Object.signals.notify.connect(widget.as(object.Object), *Binding, selected, binding, .{ .detail = "active" }),
+                    .menu => 0,
                     .number => gtk.SpinButton.signals.value_changed.connect(object.ext.cast(gtk.SpinButton, widget).?, *Binding, numbered, binding, .{}),
                     .choice => object.Object.signals.notify.connect(widget.as(object.Object), *Binding, selected, binding, .{ .detail = "selected" }),
                 };
                 self.bindings.append(a, binding) catch {
-                    object.signalHandlerDisconnect(widget.as(object.Object), binding.signal);
+                    if (binding.signal != 0) object.signalHandlerDisconnect(widget.as(object.Object), binding.signal);
                     continue;
                 };
                 if (spec.kind == .number or spec.kind == .choice) {
@@ -583,9 +637,19 @@ pub const View = struct {
                 const number = std.fmt.parseInt(i64, binding.spec.choices[index].value, 10) catch return;
                 params.object.put(alloc, binding.spec.field, .{ .integer = number }) catch return;
             },
-            .button => {},
+            .button, .toggle, .menu => {},
         }
-        self.editor.liveAction(binding.spec.op, params) catch |err| self.editor.error_code.set(@errorName(err));
+        self.editor.liveAction(binding.spec.op, params) catch |err| {
+            self.editor.error_code.set(@errorName(err));
+            // A refused toggle goes back to the state it shows, and the next
+            // snapshot redraws even when it has not changed.
+            if (binding.spec.kind == .toggle) {
+                object.signalHandlerBlock(binding.widget.as(object.Object), binding.signal);
+                object.ext.cast(gtk.Switch, binding.widget).?.setActive(@intFromBool(binding.spec.value != 0));
+                object.signalHandlerUnblock(binding.widget.as(object.Object), binding.signal);
+            }
+            self.shown = null;
+        };
     }
     fn networkRequested(context: *anyopaque, request: @import("network_view.zig").Request) void {
         const self: *View = @ptrCast(@alignCast(context));

@@ -1,42 +1,14 @@
-info: event=settings-launch activation_context=false
-info: event=settings-instance-ready session=79b9ab487e59250989cadccbac8ff9c3
-info: event=settings-page page=overview
-info: event=settings-page page=sound
-info: event=settings-window-created app_id=org.aqueous.Pearl.Settings
-info: event=settings-page page=sound
-info: event=settings-activation activation_context=false
-info: event=settings-page page=sound
-info: event=settings-activation activation_context=false
-info: event=settings-page page=power
-info: event=settings-activation activation_context=false
-info: event=settings-page page=notifications
-info: event=settings-activation activation_context=false
-info: event=settings-page page=overview
-info: event=settings-activation activation_context=false
-info: event=settings-page page=sound
-info: event=settings-activation activation_context=false
-info: event=settings-page page=power
-info: event=settings-activation activation_context=false
-info: event=settings-page page=notifications
-info: event=settings-activation activation_context=false
-info: event=settings-page page=sound
-info: event=settings-activation activation_context=false
-info: event=settings-page page=power
-info: event=settings-activation activation_context=false
-info: event=settings-page page=notifications
-info: event=settings-activation activation_context=false
-info: event=settings-page page=sound
-info: event=settings-activation activation_context=false
-info: event=settings-page page=power
-info: event=settings-activation activation_context=false
-info: event=settings-page page=notifications
-info: event=settings-activation activation_context=false
-info: event=settings-page page=sound
-info: event=settings-activation activation_context=false
-info: event=settings-page page=power
-info: event=settings-activation activation_context=false
-info: event=settings-page page=notifications
-info: event=settings-activation activation_context=false
-info: event=settings-page page=overview
-info: event=settings-activation activation_context=false
-info: event=settings-page page=power
+ts=2026-12-08T04:43:47Z pid=289748 info(settings): event=settings-launch activation_context=false
+ts=2026-12-08T04:43:47Z pid=289748 info(settings): event=settings-instance-ready session_hash=05279be059883512
+ts=2026-12-08T04:43:47Z pid=289748 info(services): event=sched-profile-systemd result=polling
+ts=2026-12-08T04:43:47Z pid=289748 info(settings): event=settings-page page=overview
+ts=2026-12-08T04:43:47Z pid=289748 info(settings): event=settings-page page=sound
+ts=2026-12-08T04:43:47Z pid=289748 info(settings): event=settings-window-created app_id=org.aqueous.Pearl.Settings
+ts=2026-12-08T04:43:47Z pid=289748 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to get properties: Process org.freedesktop.systemd1 exited with status 1"
+ts=2026-12-08T04:43:47Z pid=289748 warning(services): event=sched-profile-systemd step=unit result=failed
+ts=2026-12-08T04:43:47Z pid=289748 info(settings): event=settings-page page=sound
+ts=2026-12-08T04:43:49Z pid=289748 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to get properties: Process org.freedesktop.systemd1 exited with status 1"
+ts=2026-12-08T04:43:51Z pid=289748 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to get properties: Process org.freedesktop.systemd1 exited with status 1"
+ts=2026-12-08T04:43:53Z pid=289748 warning(services): event=sched-profile-systemd step=unit result=failed
+ts=2026-12-08T04:43:55Z pid=289748 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to get properties: Process org.freedesktop.systemd1 exited with status 1"
+ts=2026-12-08T04:43:58Z pid=289748 warning(services): event=sched-profile-systemd step=unit result=failed

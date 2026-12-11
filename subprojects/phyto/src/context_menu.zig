@@ -285,6 +285,7 @@ pub const Menu = struct {
             .preview => accessible and count == 1 and !f.all_directories and !f.trash,
             .open => accessible and count > 0 and (place or !f.trash),
             .copy => rules.enabled(f, .copy),
+            .copy_name => c.kind == .selection and count > 0 and !f.trash,
             .cut => rules.enabled(f, .cut),
             .rename => rules.enabled(f, .rename),
             .trash => rules.enabled(f, .trash),
@@ -469,6 +470,8 @@ pub const Menu = struct {
             const edit = gio.Menu.new();
             self.add(edit, @import("i18n").dtr("phyto", "Cut"), .cut);
             self.add(edit, @import("i18n").dtr("phyto", "Copy"), .copy);
+            self.add(edit, @import("i18n").dtr("phyto", "Copy path"), .copy_location);
+            self.add(edit, @import("i18n").dtr("phyto", "Copy name"), .copy_name);
             if (f.all_directories and c.items.items.len == 1) self.add(edit, @import("i18n").dtr("phyto", "Paste into folder"), .paste_into);
             if (self.owner.preferences.advanced) {
                 self.destinations(edit, false);
@@ -610,11 +613,7 @@ pub const Menu = struct {
             .preview => @import("preview.zig").Quick.show(owner, c.target(), c.tab_id),
             .open_with => apps.choose(owner, c),
             .terminal => apps.terminal(owner, c.target()),
-            .copy_location => {
-                const path = c.target().getParseName();
-                defer glib.free(path);
-                gdk.Display.getDefault().?.getClipboard().setText(path);
-            },
+            .copy_location, .copy_name => self.copyText(c, cmd == .copy_name),
             .containing => {
                 const parent = c.target().getParent() orelse return;
                 defer parent.unref();
@@ -651,6 +650,30 @@ pub const Menu = struct {
                 owner.dispatch(cmd);
             },
         }
+    }
+    fn copyText(self: *Menu, c: *const Context, names: bool) void {
+        if (c.kind != .selection) {
+            const path = c.target().getParseName();
+            defer glib.free(path);
+            self.owner.clipboard.native.setText(path);
+        } else {
+            var text: std.ArrayList(u8) = .empty;
+            defer text.deinit(a);
+            for (c.items.items, 0..) |item, i| {
+                const value = if (names) blk: {
+                    const basename = item.file.getBasename() orelse return;
+                    defer glib.free(basename);
+                    break :blk glib.filenameDisplayName(basename);
+                } else item.file.getParseName();
+                defer glib.free(value);
+                if (i > 0) text.append(a, '\n') catch unreachable;
+                text.appendSlice(a, std.mem.span(value)) catch unreachable;
+            }
+            const clipboard_text = a.dupeSentinel(u8, text.items, 0) catch unreachable;
+            defer a.free(clipboard_text);
+            self.owner.clipboard.native.setText(clipboard_text);
+        }
+        self.owner.setStatus(@import("i18n").dtr("phyto", "Copied to clipboard"));
     }
     fn openTargets(self: *Menu, c: *const Context, cmd: Command) void {
         const owner = self.owner;

@@ -2,7 +2,7 @@
 const std = @import("std");
 const glib = @import("glib2");
 const gio = @import("gio2");
-const io = @import("config/io.zig");
+const io = @import("pearl-themes").io;
 pub fn main() !void {
     var arena = std.heap.ArenaAllocator.init(std.heap.c_allocator);
     defer arena.deinit();
@@ -12,7 +12,7 @@ pub fn main() !void {
     defer cancel.unref();
     const file = try io.read(a, try std.fmt.allocPrintSentinel(a, "{s}/preferences.json", .{root}, 0), 65536, cancel);
     const p = try @import("config/preferences.zig").parse(a, file.bytes);
-    const palette = if (p.theme.variant == .dark) @import("theme/theme.zig").dark else @import("theme/theme.zig").light;
+    const palette = if (p.theme.variant == .dark) @import("libpearl").theme.dark else @import("libpearl").theme.light;
     if (glib.getenv("PEARL_QT_TEST_REVIEW")) |_| {
         const review = try @import("config/qt_integration.zig").review(a, root, cancel);
         glib.print("%s\n", (try a.dupeSentinel(u8, try std.json.Stringify.valueAlloc(a, .{ .digest = review.digest[0..], .text = review.text }, .{}), 0)).ptr);

@@ -7,7 +7,7 @@ const object = @import("gobject2");
 const cairo = @import("cairo1");
 const m = @import("../config/aqueous_model.zig");
 const model = @import("../config/aqueous_display_setup.zig");
-const w = @import("../ui/components/widgets.zig");
+const w = @import("libpearl").widgets;
 pub fn For(comptime View: type) type {
     return struct {
         const Self = @This();
@@ -29,6 +29,10 @@ pub fn For(comptime View: type) type {
             subtitle: *gtk.Label,
             status: *gtk.Label,
             warning: *gtk.Label,
+            recovery: *gtk.Box,
+            recovery_label: *gtk.Label,
+            recovery_button: *gtk.Button,
+            recovery_reconcile: bool = false,
             hdr_help: *gtk.Label,
             vrr_help: *gtk.Label,
             position_help: *gtk.Label,
@@ -260,6 +264,21 @@ pub fn For(comptime View: type) type {
                 if (unavailable.len > 0 or f.input_error != null) f.view.display_blocked = true;
                 f.warning.setText(if (f.input_error) |err| f.z(err) else if (overlap) @import("i18n").dtr("pearl", "Displays overlap. Move them apart or choose mirroring before applying.") else f.z(unavailable));
                 f.warning.as(gtk.Widget).setVisible(@intFromBool(overlap or unavailable.len > 0 or f.input_error != null));
+                if (model.renamedDisplay(f.base)) |rn| {
+                    var reconciled = false;
+                    for (m.list(m.get(m.get(f.draft, "display_declaration_changes"), "operations"))) |op| {
+                        if (m.equal(m.get(op, "id"), m.get(rn.declaration, "id")) and std.mem.eql(u8, m.str(m.get(m.get(op, "set"), "name")), model.connector(rn.output))) reconciled = true;
+                    }
+                    f.recovery_reconcile = true;
+                    f.recovery_label.setText(f.format("This monitor is now connected as {s}, but its saved settings still use {s}. Reconcile to keep them.", .{ model.connector(rn.output), model.declarationName(rn.declaration) }));
+                    f.recovery_button.setLabel(@import("i18n").dtr("pearl", "Reconcile display"));
+                    f.recovery.as(gtk.Widget).setVisible(@intFromBool(!reconciled));
+                } else if (f.view.client.conflict()) {
+                    f.recovery_reconcile = false;
+                    f.recovery_label.setText(@import("i18n").dtr("pearl", "Display settings changed elsewhere. Reload to keep editing."));
+                    f.recovery_button.setLabel(@import("i18n").dtr("pearl", "Reload"));
+                    f.recovery.as(gtk.Widget).setVisible(1);
+                } else f.recovery.as(gtk.Widget).setVisible(0);
                 const count = model.changeCount(f.draft);
                 f.view.display_changes = count;
                 f.view.display_other_changes = model.otherChanges(f.draft);
@@ -384,6 +403,19 @@ pub fn For(comptime View: type) type {
             const heads = try a.alloc(Head, outputs.len);
             const tabs = try a.alloc(*gtk.ToggleButton, outputs.len);
             for (outputs, 0..) |out, i| heads[i] = .{ .output = out, .rect = .{}, .enabled = true, .number = model.number(out, i + 1) };
+            const recovery = w.card();
+            recovery.setSpacing(10);
+            recovery.as(gtk.Widget).addCssClass("display-recovery");
+            const recovery_row = w.row(10);
+            const recovery_label = w.label("", "pearl-secondary");
+            recovery_label.as(gtk.Widget).setHexpand(1);
+            const recovery_button = gtk.Button.newWithLabel("");
+            recovery_button.as(gtk.Widget).addCssClass("settings-value");
+            recovery_row.append(recovery_label.as(gtk.Widget));
+            recovery_row.append(recovery_button.as(gtk.Widget));
+            recovery.append(recovery_row.as(gtk.Widget));
+            recovery.as(gtk.Widget).setVisible(0);
+            box.append(recovery.as(gtk.Widget));
             const arrangement = w.card();
             arrangement.setSpacing(8);
             arrangement.as(gtk.Widget).addCssClass("display-arrangement");
@@ -511,7 +543,7 @@ pub fn For(comptime View: type) type {
             const reset = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Use automatic settings"));
             advanced.append(reset.as(gtk.Widget));
             advanced.append(w.label(@import("i18n").dtr("pearl", "Automatic SDR brightness uses inherited/default settings. Other color options and display profiles are below."), "pearl-secondary").as(gtk.Widget));
-            f.* = .{ .view = view, .base = base, .draft = .null, .heads = heads, .canvas = canvas, .title = title, .subtitle = subtitle, .status = status, .warning = warning, .hdr_help = hdr_help, .vrr_help = vrr_help, .position_help = position_help, .enabled = enabled, .hdr = hdr, .adaptive_sync = adaptive_sync, .fullscreen_only = fullscreen_only, .primary = primary, .resolution = resolution, .refresh = refresh, .scale = scale, .transform = transform, .x = x, .y = y, .side = side, .relative = relative, .mirror = mirror, .hdr_level = level, .sdr_white = white, .tabs = tabs, .align_buttons = align_buttons, .level_reset = reset };
+            f.* = .{ .view = view, .base = base, .draft = .null, .heads = heads, .canvas = canvas, .title = title, .subtitle = subtitle, .status = status, .warning = warning, .recovery = recovery, .recovery_label = recovery_label, .recovery_button = recovery_button, .hdr_help = hdr_help, .vrr_help = vrr_help, .position_help = position_help, .enabled = enabled, .hdr = hdr, .adaptive_sync = adaptive_sync, .fullscreen_only = fullscreen_only, .primary = primary, .resolution = resolution, .refresh = refresh, .scale = scale, .transform = transform, .x = x, .y = y, .side = side, .relative = relative, .mirror = mirror, .hdr_level = level, .sdr_white = white, .tabs = tabs, .align_buttons = align_buttons, .level_reset = reset };
             inline for (.{ .{ enabled, .enabled }, .{ hdr, .hdr }, .{ adaptive_sync, .adaptive_sync }, .{ fullscreen_only, .fullscreen_only_adaptive_sync }, .{ primary, .primary }, .{ resolution, .resolution }, .{ refresh, .refresh }, .{ scale, .scale }, .{ transform, .transform }, .{ x, .x }, .{ y, .y }, .{ side, .side }, .{ relative, .relative }, .{ mirror, .mirror }, .{ level, .hdr_level }, .{ white, .sdr_white } }) |entry| try bind(f, entry[0].as(gtk.Widget), entry[1]);
             try register(f, "arrangement", canvas.as(gtk.Widget));
             try register(f, "exact", exact.as(gtk.Widget));
@@ -533,6 +565,7 @@ pub fn For(comptime View: type) type {
             view.form_signals.add(side_by_side.as(object.Object), gtk.Button.signals.clicked.connect(side_by_side, *Form, arrange, f, .{}));
             view.form_signals.add(reset.as(object.Object), gtk.Button.signals.clicked.connect(reset, *Form, automatic, f, .{}));
             view.form_signals.add(identify.as(object.Object), gtk.Button.signals.clicked.connect(identify, *Form, identifyClicked, f, .{}));
+            view.form_signals.add(recovery_button.as(object.Object), gtk.Button.signals.clicked.connect(recovery_button, *Form, recoveryClicked, f, .{}));
             view.form_signals.add(exact.as(object.Object), object.Object.signals.notify.connect(exact.as(object.Object), *View, exactChanged, view, .{ .detail = "expanded" }));
             view.form_signals.add(more.as(object.Object), object.Object.signals.notify.connect(more.as(object.Object), *View, moreChanged, view, .{ .detail = "expanded" }));
             for (heads, 0..) |h, i| if (std.mem.eql(u8, model.connector(h.output), std.mem.sliceTo(&view.display_selected, 0))) {
@@ -735,6 +768,19 @@ pub fn For(comptime View: type) type {
         }
         fn arrange(_: *gtk.Button, f: *Form) callconv(.c) void {
             arrangeHeads(f) catch |e| f.view.fail(e);
+            f.sync();
+        }
+        fn reconcile(f: *Form) !void {
+            const bytes = try model.stageReconcile(f.alloc(), f.base, f.view.client.draft orelse try f.view.client.emptyDraft(f.alloc()));
+            try f.publish(bytes);
+        }
+        fn recoveryClicked(_: *gtk.Button, f: *Form) callconv(.c) void {
+            if (f.view.client.job != null) return;
+            if (f.recovery_reconcile) {
+                reconcile(f) catch |e| f.view.fail(e);
+            } else {
+                f.view.client.rebase() catch |e| f.view.fail(e);
+            }
             f.sync();
         }
         fn arrangeHeads(f: *Form) !void {

@@ -6,14 +6,14 @@ const object = @import("gobject2");
 const Network = @import("../services/network.zig").Network;
 const Bluetooth = @import("../services/bluetooth.zig").Bluetooth;
 const Text = @import("../services/policy.zig").Text;
-const w = @import("../ui/components/widgets.zig");
+const w = @import("libpearl").widgets;
 const log = std.log.scoped(.desktop);
 const a = std.heap.c_allocator;
 const focus_state = @import("focus_state.zig");
 const network_ui = @import("../ui/components/network.zig");
 const Connection = struct { object: *object.Object, id: c_ulong };
 const Kind = enum { device, ap, saved, adapter, bluetooth };
-const Row = struct { view: *View, kind: Kind, path: Text(512), epoch: u64, title: *gtk.Label, primary: *gtk.Button, secondary: *gtk.Button };
+const Row = struct { view: *View, kind: Kind, path: Text(512), epoch: u64, title: *gtk.Label, primary: *gtk.Button, secondary: *gtk.Button, icon: *gtk.Image, box: *gtk.Box };
 const Prompt = struct { box: *gtk.Box, title: *gtk.Label, entry: *gtk.PasswordEntry, accept: *gtk.Button, cancel: *gtk.Button, serial: u64 = 0, reveal_tick: c_uint = 0, reveal_frames: u8 = 0 };
 pub const Page = enum { network, bluetooth };
 pub const View = struct {
@@ -28,6 +28,9 @@ pub const View = struct {
     radio: ?*gtk.Button = null,
     cancel: *gtk.Button,
     scan_stop: ?*gtk.Button = null,
+    power: ?*gtk.Switch = null,
+    search: ?*gtk.Button = null,
+    power_signal: c_ulong = 0,
     items: *gtk.Box,
     expander: *gtk.Expander,
     prompt: Prompt,
@@ -74,12 +77,22 @@ pub const View = struct {
         if (page == .network) {
             self.radio = self.button(actions, @import("i18n").dtr("pearl", "Wi-Fi"), radioClicked);
             _ = self.button(actions, @import("i18n").dtr("pearl", "Network editor…"), editorClicked);
-        } else self.scan_stop = self.button(actions, @import("i18n").dtr("pearl", "Stop discovery"), stopClicked);
+        } else {
+            self.search = self.button(actions, @import("i18n").dtr("pearl", "Search for devices"), searchClicked);
+            self.scan_stop = self.button(actions, @import("i18n").dtr("pearl", "Stop searching"), stopClicked);
+            const power = gtk.Switch.new();
+            power.as(gtk.Widget).setValign(.center);
+            power.as(gtk.Widget).setHexpand(1);
+            power.as(gtk.Widget).setHalign(.end);
+            w.name(power.as(gtk.Widget), @import("i18n").dtr("pearl", "Bluetooth"));
+            state_row.append(power.as(gtk.Widget));
+            self.power = power;
+        }
         self.cancel = self.button(actions, @import("i18n").dtr("pearl", "Cancel request"), cancelClicked);
         self.prompt = self.makePrompt(card, page == .network);
         self.items = w.column(12);
-        self.expander = gtk.Expander.new(if (page == .network) "Adapters, nearby and saved networks" else "Adapters and devices");
-        self.expander.setLabelWidget(w.label(if (page == .network) @import("i18n").dtr("pearl", "Adapters, nearby and saved networks") else @import("i18n").dtr("pearl", "Adapters and devices"), "pearl-section-title").as(gtk.Widget));
+        self.expander = gtk.Expander.new(if (page == .network) "Adapters, nearby and saved networks" else "Devices");
+        self.expander.setLabelWidget(w.label(if (page == .network) @import("i18n").dtr("pearl", "Adapters, nearby and saved networks") else @import("i18n").dtr("pearl", "Devices"), "pearl-section-title").as(gtk.Widget));
         focus_state.tag(self.expander.as(gtk.Widget), "connectivity-expander", .{});
         self.expander.setChild(self.items.as(gtk.Widget));
         self.expander.setExpanded(1);
@@ -140,7 +153,13 @@ pub const View = struct {
         const box = w.row(10);
         box.as(gtk.Widget).addCssClass("pearl-row-card");
         self.items.append(box.as(gtk.Widget));
+        const glyph = w.icon("pearl-bluetooth-active-symbolic");
+        glyph.as(gtk.Widget).setValign(.center);
+        glyph.as(gtk.Widget).setVisible(@intFromBool(kind == .bluetooth));
+        box.append(glyph.as(gtk.Widget));
         const title = w.label("", null);
+        title.as(gtk.Widget).setHexpand(1);
+        title.setXalign(0);
         box.append(title.as(gtk.Widget));
         const actions = w.row(6);
         box.append(actions.as(gtk.Widget));
@@ -149,7 +168,7 @@ pub const View = struct {
         actions.append(primary.as(gtk.Widget));
         actions.append(secondary.as(gtk.Widget));
         for ([_]*gtk.Button{ primary, secondary }, 0..) |button_, control| focus_state.tag(button_.as(gtk.Widget), "connection:{d}:{s}:{s}:{d}", .{ epoch, @tagName(kind), path.slice(), control });
-        row.* = .{ .view = self, .kind = kind, .path = path, .epoch = epoch, .title = title, .primary = primary, .secondary = secondary };
+        row.* = .{ .view = self, .kind = kind, .path = path, .epoch = epoch, .title = title, .primary = primary, .secondary = secondary, .icon = glyph, .box = box };
         for ([_]*gtk.Button{ primary, secondary }) |b| self.remember(b.as(object.Object), gtk.Button.signals.clicked.connect(b, *Row, rowClicked, row, .{}), true);
     }
     fn identitiesMatch(self: *View) bool {
@@ -199,10 +218,27 @@ pub const View = struct {
             self.radio.?.as(gtk.Widget).setSensitive(@intFromBool(n.peer.owner.len != 0 and n.hardware_enabled and !n.pending));
             self.cancel.as(gtk.Widget).setVisible(@intFromBool(n.ownsPrompt(self.owner) and n.pending and n.device.len != 0));
         } else {
-            t.set(b.err orelse b.peer.err orelse if (b.peer.owner.len == 0) "BlueZ unavailable" else if (b.pending) (if (b.cancelling) "Cancelling…" else "Waiting for device…") else if (b.discovery_path.len != 0) "Discovering nearby devices · up to 30 seconds" else if (b.device_count == 0) "No devices yet · start discovery" else "Ready to connect");
+            var powered = false;
+            for (b.adapters[0..b.adapter_count]) |*candidate| powered = powered or candidate.powered;
+            t.set(b.err orelse b.peer.err orelse if (b.peer.owner.len == 0) "BlueZ unavailable" else if (b.adapter_count == 0) "No Bluetooth adapter" else if (!powered) "Bluetooth is off" else if (b.discovery_path.len != 0) "Searching for devices · up to 30 seconds" else if (b.device_count == 0) "No devices yet · search for devices" else "Ready to connect");
             self.status.setText(t.z());
             self.cancel.as(gtk.Widget).setVisible(@intFromBool(b.ownsPrompt(self.owner) and b.pending));
-            self.scan_stop.?.as(gtk.Widget).setVisible(@intFromBool(b.discovery_owner == self.owner and b.discovery_path.len != 0));
+            const searching = b.discovery_owner == self.owner and b.discovery_path.len != 0;
+            self.scan_stop.?.as(gtk.Widget).setVisible(@intFromBool(searching));
+            // One adapter gets the switch; several get their own rows.
+            const adapter = if (b.adapter_count == 1) &b.adapters[0] else null;
+            self.search.?.as(gtk.Widget).setVisible(@intFromBool(!searching and adapter != null and adapter.?.powered));
+            self.search.?.as(gtk.Widget).setSensitive(@intFromBool(b.discovery_path.len == 0 and !b.pending));
+            const power = self.power.?;
+            if (self.power_signal != 0) object.signalHandlerBlock(power.as(object.Object), self.power_signal);
+            power.setActive(@intFromBool(adapter != null and b.poweredView(adapter.?)));
+            if (self.power_signal != 0) object.signalHandlerUnblock(power.as(object.Object), self.power_signal);
+            if (self.power_signal == 0) {
+                self.power_signal = object.Object.signals.notify.connect(power.as(object.Object), *View, powerChanged, self, .{ .detail = "active" });
+                self.remember(power.as(object.Object), self.power_signal, false);
+            }
+            power.as(gtk.Widget).setVisible(@intFromBool(adapter != null));
+            power.as(gtk.Widget).setSensitive(@intFromBool(adapter != null and !b.pending));
         }
         if (!self.identitiesMatch()) {
             disconnect(&self.row_connections);
@@ -247,18 +283,25 @@ pub const View = struct {
                     break;
                 },
                 .adapter => if (b.findAdapter(row.path.slice())) |adapter| {
+                    row.box.as(gtk.Widget).setVisible(@intFromBool(b.adapter_count > 1));
                     row.title.setText(std.mem.printSentinel(&buffer, "{s} · {s}", .{ adapter.label.slice(), if (adapter.powered) "On" else "Off" }, 0) catch "Bluetooth adapter");
                     row.primary.setLabel(if (adapter.powered) @import("i18n").dtr("pearl", "Turn off") else @import("i18n").dtr("pearl", "Turn on"));
                     row.secondary.setLabel(@import("i18n").dtr("pearl", "Discover"));
                     row.secondary.as(gtk.Widget).setSensitive(@intFromBool(adapter.powered and b.discovery_path.len == 0));
                 },
                 .bluetooth => if (b.findDevice(row.path.slice())) |dev| {
-                    row.title.setText(std.mem.printSentinel(&buffer, "{s} · {s}{s}\n{s}", .{ dev.label.slice(), if (dev.connected) "Connected" else if (dev.paired) "Paired" else "Not paired", if (dev.trusted) " · Trusted" else "", dev.address.slice() }, 0) catch "Bluetooth device");
+                    const state = if (dev.connected) "Connected" else if (dev.paired) "Not connected" else "Ready to pair";
+                    if (dev.battery) |level| {
+                        row.title.setText(std.mem.printSentinel(&buffer, "{s}\n{s} · {d}%", .{ dev.label.slice(), state, level }, 0) catch "Bluetooth device");
+                    } else row.title.setText(std.mem.printSentinel(&buffer, "{s}\n{s}", .{ dev.label.slice(), state }, 0) catch "Bluetooth device");
+                    row.icon.setFromIconName(@import("../services/bluetooth.zig").iconName(dev.icon.slice()));
                     row.primary.setLabel(if (dev.connected) @import("i18n").dtr("pearl", "Disconnect") else if (dev.paired) @import("i18n").dtr("pearl", "Connect") else @import("i18n").dtr("pearl", "Pair…"));
                     const powered = if (b.findAdapter(dev.adapter.slice())) |adapter| adapter.powered else false;
                     row.primary.as(gtk.Widget).setSensitive(@intFromBool(!b.pending and !dev.blocked and powered));
                     row.secondary.setLabel(if (dev.trusted) @import("i18n").dtr("pearl", "Remove trust") else @import("i18n").dtr("pearl", "Trust device"));
                     row.secondary.as(gtk.Widget).setSensitive(@intFromBool(!b.pending and dev.paired and !dev.blocked and powered));
+                    // Trust stays in Settings.
+                    row.secondary.as(gtk.Widget).setVisible(0);
                 },
             }
         }
@@ -331,6 +374,24 @@ pub const View = struct {
                 b.request(self.owner, row.epoch, row.path.slice(), if (button_ == row.secondary) (if (dev.trusted) .untrust else .trust) else if (dev.connected) .disconnect else if (dev.paired) .connect else .pair) catch {};
             },
         }
+    }
+    fn searchClicked(_: *gtk.Button, self: *View) callconv(.c) void {
+        const b = self.bluetooth;
+        if (b.adapter_count == 0) return;
+        b.discover(self.owner, b.peer.epoch, b.adapters[0].path.slice()) catch {
+            b.err = "Bluetooth search is unavailable. Try again.";
+            self.update();
+        };
+    }
+    fn powerChanged(_: *object.Object, _: *object.ParamSpec, self: *View) callconv(.c) void {
+        const b = self.bluetooth;
+        if (b.adapter_count != 1) return;
+        const adapter = &b.adapters[0];
+        if ((self.power.?.getActive() != 0) == adapter.powered) return;
+        b.request(self.owner, b.peer.epoch, adapter.path.slice(), if (adapter.powered) .power_off else .power_on) catch |e| {
+            b.err = if (e == error.Unavailable) "Bluetooth is busy. Try again." else "Bluetooth power could not be changed.";
+        };
+        self.update();
     }
     fn radioClicked(_: *gtk.Button, self: *View) callconv(.c) void {
         self.network.setEnabled(!self.network.enabled) catch {};

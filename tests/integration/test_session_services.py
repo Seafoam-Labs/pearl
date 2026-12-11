@@ -8,6 +8,7 @@ from pearl_session import PrivateSession,wait_for
 from pearl_session import fixture_prefix, fixture_source
 from test_surfaces import ctl,status,capture,clean,eventually_status,click
 from t00 import Session as T00Session
+from wayland_test_input import pointer_click, pointer_move
 FIX=ROOT/'tests/fixtures/session/desktop.py'
 def command(child,**data):
     # Repeated commands must wait for a new acknowledgement, not an old line.
@@ -29,6 +30,45 @@ def action(s,b,name,code=0,**kw):
     for k,v in kw.items(): args.extend(['--'+k.replace('_','-'),str(v)])
     return ctl(s,b,*args,code=code)
 def records(s): return [json.loads(x) for x in Path(s.env['PEARL_TEST_SESSION_LOG']).read_text().splitlines()]
+def tray_method(s,method,trigger):
+    start=len(records(s))
+    trigger()
+    return wait_for(lambda:next((r['args'] for r in records(s)[start:] if r.get('method')==method and r.get('path')=='/StatusNotifierItem'),None))
+def tray_menu_path(s,binary,fixture,generation,path):
+    def item(): return next(i for i in state(s,binary)['tray']['items'] if i['generation']==generation)
+    revision=item()['menu_revision']
+    command(fixture,tray_menu_path=path)
+    wait_for(lambda:item()['menu_revision']>revision)
+def tray_pointer(s,x,y):
+    # Click off-centre at fractional logical coordinates. A widget centre or an
+    # output-local coordinate must not pass for the original pointer position.
+    for button,method in ((0x111,'ContextMenu'),(0x112,'SecondaryActivate'),(0x110,'Activate')):
+        def click_item():
+            pointer_move(s,x+.5,y+.5)
+            pointer_click(s,button)
+        assert tray_method(s,method,click_item)==[x,y],(method,x,y,records(s)[-3:])
+        x+=1
+def check_bar_point(s,binary,fixture,generation,output):
+    tray_menu_path(s,binary,fixture,generation,'/NO_DBUSMENU')
+    def item_rect():
+        layout=ctl(s,binary,'aqueous','status','--text','test-bar-layout:'+output['id'])['result']
+        return next((part for item in layout['items'] if item['name']=='tray' for part in item['parts'] if part['width']>0),None)
+    r=wait_for(item_rect)
+    b=output['bounds']
+    x=b['x']+(b['width']-output['bar_size'] if output['bar_edge']=='right' else 0)
+    y=b['y']+(b['height']-output['bar_size'] if output['bar_edge']=='bottom' else 0)
+    tray_pointer(s,int(x+r['x']+r['width']/2)-2,int(y+r['y']+r['height']/2))
+    tray_menu_path(s,binary,fixture,generation,'/Menu')
+def check_chooser_point(s,binary,fixture,generation,output,rect):
+    tray_menu_path(s,binary,fixture,generation,'/NO_DBUSMENU')
+    x=output['bounds']['x']+rect['x']+rect['width']//2
+    y=output['bounds']['y']+rect['y']+rect['height']//2
+    tray_pointer(s,x-3,y-2)
+    pointer_move(s,x-19,y-19)
+    for method,keys in (('ContextMenu',('-M','shift','-k','F10','-m','shift')),('Activate',('-k','space'))):
+        point=tray_method(s,method,lambda:key(s,*keys))
+        assert abs(point[0]-x)<=1 and abs(point[1]-y)<=1,(method,point,x,y)
+    tray_menu_path(s,binary,fixture,generation,'/Menu')
 def notified(s,fixture,**kw):
     n=sum(x['kind']=='notification' for x in records(s));command(fixture,notify=kw)
     values=[x for x in records(s) if x['kind']=='notification'];assert len(values)==n+1,records(s)[-5:];return values[-1]['id']
@@ -184,12 +224,20 @@ def main():
             command(fixture,capability='CanSeek',value=False);await_state(s,args.ctl,lambda v:not v['media']['players'][0]['seek']);action(s,args.ctl,'seek',generation=gen,position=100,code=4)
             command(fixture,deny=True);action(s,args.ctl,'next',generation=gen);await_state(s,args.ctl,lambda v:v['media']['err'] is not None);time.sleep(.3);assert state(s,args.ctl)['media']['err'] is not None;command(fixture,deny=False)
             checks['media-keyboard-controls-position-capabilities-and-rejection']=True
-            command(fixture,title='Remote artwork',art='https://invalid.example/cover.png');await_state(s,args.ctl,lambda v:v['media']['players'][0]['title']=='Remote artwork');wait_for(lambda:not status(s,args.ctl)['artwork'] and not status(s,args.ctl)['artwork_pending'])
+            command(fixture,title='Remote artwork',art='https://127.0.0.1:1/cover.png');await_state(s,args.ctl,lambda v:v['media']['players'][0]['title']=='Remote artwork');wait_for(lambda:not status(s,args.ctl)['artwork'] and not status(s,args.ctl)['artwork_pending'])
             big=s.base/'oversized.png';big.write_bytes(b'X'*(2*1024*1024+1));command(fixture,title='Oversized',art=big.as_uri());await_state(s,args.ctl,lambda v:v['media']['players'][0]['title']=='Oversized');wait_for(lambda:not status(s,args.ctl)['artwork_pending']);assert not status(s,args.ctl)['artwork']
             fifo=s.base/'cover-fifo';os.mkfifo(fifo);command(fixture,title='FIFO',art=fifo.as_uri());await_state(s,args.ctl,lambda v:v['media']['players'][0]['title']=='FIFO');wait_for(lambda:not status(s,args.ctl)['artwork_pending'])
+            http_base=next(line.split('url=',1)[1] for line in fixture.lines if line.startswith('event=art-http'))
+            command(fixture,title='HTTP artwork',art=http_base+'/cover.png');await_state(s,args.ctl,lambda v:v['media']['players'][0]['title']=='HTTP artwork');wait_for(lambda:status(s,args.ctl)['artwork'])
+            capture(s,'media-card-http-art',output['connector'])
+            command(fixture,title='HTTP oversized',art=http_base+'/oversized.png');await_state(s,args.ctl,lambda v:v['media']['players'][0]['title']=='HTTP oversized');wait_for(lambda:not status(s,args.ctl)['artwork_pending']);assert not status(s,args.ctl)['artwork']
             ctl(s,args.ctl,'popup','hide');assert status(s,args.ctl)['media_views']==0
             time.sleep(.3);assert not state(s,args.ctl)['media']['timer']
-            checks['bounded-cancellable-artwork-local-only-and-hidden-view-timers']=True
+            checks['bounded-cancellable-artwork-local-and-http-and-hidden-view-timers']=True
+            other=next(o for o in status(s,args.ctl)['outputs'] if o['id']!=output['id'])
+            for host in (other,output):
+                check_bar_point(s,args.ctl,fixture,traygen,host)
+            checks['tray-bar-sends-desktop-click-coordinates']=True
             command(fixture,release_tray=True)
             await_state(s,args.ctl,lambda v:v['tray']['count']==0)
             command(fixture,extra_trays=True)
@@ -209,6 +257,8 @@ def main():
             assert abs(2*x+iw-pw)<=1 and abs(2*y+ih-ph)<=1, ('tray image is not centered',match.group(0))
             checks['overflow-image-centered-in-panel']=True
             checks['single-overflow-icon-popup-hugs-content']=True
+            check_chooser_point(s,args.ctl,fixture,traygen,output,one)
+            checks['overflow-tray-sends-pointer-and-keyboard-anchors']=True
             before=sum(r.get('method')=='Activate' for r in records(s))
             key(s,'-k','space')
             wait_for(lambda:sum(r.get('method')=='Activate' for r in records(s))>before)
@@ -304,7 +354,9 @@ def main():
         with PrivateSession(args.output/'ownership') as s:
             s.env['PEARL_TEST_SESSION_LOG']=str(s.output/'clients.jsonl');Path(s.env['PEARL_TEST_SESSION_LOG']).write_text('')
             fixture=s.child('existing-services',['python3',FIX,'--conflict'],input_pipe=True);fixture.expect('event=ready')
-            pearl=s.child('pearl',[args.production_pearl],G_DEBUG='fatal-warnings');pearl.expect('event=control-ready')
+            # gvfs keeps GIO's shared bus connection, which cannot survive this session's
+            # bus restart; its teardown AddMatch on the dead connection aborts fatal-warnings.
+            pearl=s.child('pearl',[args.production_pearl],G_DEBUG='fatal-warnings',GIO_USE_VFS='local');pearl.expect('event=control-ready')
             live=await_state(s,args.ctl,lambda v:v['tray']['external'] and v['tray']['count']==1 and v['tray']['items'][0]['ready'])
             assert not live['notifications']['available'] and not live['tray']['watcher']
             wait_for(lambda:any(r['kind']=='call' and r['method']=='RegisterStatusNotifierHost' for r in records(s)))

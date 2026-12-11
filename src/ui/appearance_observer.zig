@@ -3,7 +3,7 @@ const std = @import("std");
 const gtk = @import("gtk4");
 const gdk = @import("gdk4");
 const Subscription = @import("appearance_subscription.zig").Subscription;
-pub const Snapshot = @import("../settings/appearance.zig").Snapshot;
+pub const Snapshot = @import("libpearl").appearance.Snapshot;
 const a = std.heap.c_allocator;
 pub const Observer = struct {
     context: *anyopaque,
@@ -26,15 +26,15 @@ pub const Observer = struct {
         } else self.native_css.?.loadFromString("");
         var rgb: [3]f64 = undefined;
         for (&rgb, 0..) |*v, i| v.* = @as(f64, @floatFromInt(try std.fmt.parseInt(u8, s.palette.primary[1 + i * 2 ..][0..2], 16))) / 255;
-        const font = try std.fmt.allocPrintSentinel(a, "{s} {d}", .{ if (s.font.len > 0) s.font else "Sans", s.font_size }, 0);
+        const font = try std.fmt.allocPrintSentinel(a, "{s} {d}px", .{ if (s.font.len > 0) s.font else "Sans", s.font_size }, 0);
         defer a.free(font);
-        const base = try @import("../theme/theme.zig").scopedCss(a, @embedFile("portal_style"), "pearl-dark", s.palette);
+        const base = try @import("libpearl").theme.scopedCss(a, @embedFile("portal_style"), "pearl-dark", s.palette);
         defer a.free(base);
-        const tokens = try @import("../theme/style.zig").tokenCss(a, s.style_tokens, s.reduced_motion);
+        const tokens = try @import("libpearl").style.tokenCss(a, s.style_tokens, s.reduced_motion);
         defer a.free(tokens);
-        const resolved = try @import("../theme/theme.zig").scopedCss(a, tokens, "pearl-dark", s.palette);
+        const resolved = try @import("libpearl").theme.scopedCss(a, tokens, "pearl-dark", s.palette);
         defer a.free(resolved);
-        const custom = try @import("../theme/theme.zig").scopedCss(a, s.style_css, "pearl-dark", s.palette);
+        const custom = try @import("libpearl").theme.scopedCss(a, s.style_css, "pearl-dark", s.palette);
         defer a.free(custom);
         const css = try std.fmt.allocPrintSentinel(a, "{s}\n{s}\n{s}", .{ base, resolved, custom }, 0);
         defer a.free(css);

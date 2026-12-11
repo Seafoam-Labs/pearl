@@ -6,7 +6,7 @@ const gtk = @import("gtk4");
 const gio = @import("gio2");
 const glib = @import("glib2");
 const object = @import("gobject2");
-const w = @import("../ui/components/widgets.zig");
+const w = @import("libpearl").widgets;
 const layout = @import("assistant_layout.zig");
 const prefs = @import("../config/preferences.zig");
 const cfg = @import("../agent/config.zig");
@@ -240,7 +240,7 @@ pub const View = struct {
                 text.as(gtk.Widget).setHexpand(1);
                 text.setEllipsize(.middle);
                 row.append(text.as(gtk.Widget));
-                const remove_button = w.wrappingButton(@import("i18n").dtr("pearl", "Remove"));
+                const remove_button = w.iconButton("pearl-user-trash-symbolic", @import("i18n").dtr("pearl", "Remove"));
                 const row_data = a.create(Row) catch continue;
                 row_data.* = .{ .view = self, .index = i };
                 self.rows.append(a, row_data) catch {

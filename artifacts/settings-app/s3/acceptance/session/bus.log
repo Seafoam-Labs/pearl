@@ -1,0 +1,12 @@
+dbus-daemon[172350]: [session uid=1000 pid=172350 pidfd=4] Activating service name='org.gtk.vfs.Daemon' requested by ':1.0' (uid=1000 pid=172500 comm="/home/zoey/Projects/pearl/.zig-cache/o/27e838849cb")
+dbus-daemon[172350]: [session uid=1000 pid=172350 pidfd=4] Successfully activated service 'org.gtk.vfs.Daemon'
+dbus-daemon[172350]: [session uid=1000 pid=172350 pidfd=4] Activating service name='org.gtk.vfs.Metadata' requested by ':1.5' (uid=1000 pid=172603 comm="/home/zoey/Projects/pearl/.zig-cache/o/19cd1fbfb2b")
+dbus-daemon[172350]: [session uid=1000 pid=172350 pidfd=4] Successfully activated service 'org.gtk.vfs.Metadata'
+dbus-daemon[172350]: [session uid=1000 pid=172350 pidfd=4] Activating service name='org.gtk.vfs.UDisks2VolumeMonitor' requested by ':1.9' (uid=1000 pid=174569 comm="/home/zoey/Projects/pearl/.zig-cache/o/19cd1fbfb2b")
+
+(process:177218): GVFS-UDisks2-WARNING **: 19:06:42.991: Failed to connect to UDisks: Could not connect: No such file or directory
+
+(process:177218): GVFS-RemoteVolumeMonitorDaemon-WARNING **: 19:06:42.991: monitor says it's not supported
+dbus-daemon[172350]: [session uid=1000 pid=172350 pidfd=4] Successfully activated service 'org.gtk.vfs.UDisks2VolumeMonitor'
+
+(process:177218): GVFS-RemoteVolumeMonitorDaemon-WARNING **: 19:06:42.992: monitor says it's not supported

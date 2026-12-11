@@ -13,7 +13,7 @@ const Identity = @import("identity.zig").Identity;
 const Instance = @import("instance.zig").Server;
 const Window = @import("window.zig").Window;
 const Editor = @import("editor.zig").Editor;
-const diagnostics = @import("../diagnostics/safe_text.zig");
+const diagnostics = @import("libpearl").safe_text;
 const log = std.log.scoped(.settings);
 const a = std.heap.c_allocator;
 const App = struct {
@@ -215,6 +215,9 @@ const App = struct {
                 };
             },
             .close_ready => self.finishClose(),
+            .users_password => if (self.window) |window| {
+                window.usersPasswordChanged();
+            },
             .close_failed => if (self.window) |window| {
                 window.closeFailure();
             },
@@ -294,7 +297,8 @@ pub fn run(target: nav.Target) !u8 {
     defer resource.unref();
     gio.resourcesRegister(resource);
     defer gio.resourcesUnregister(resource);
-    gtk.IconTheme.getForDisplay(gdk.Display.getDefault().?).addResourcePath("/org/aqueous/Pearl/icons");
+    @import("libpearl").init();
+    gtk.IconTheme.getForDisplay(gdk.Display.getDefault().?).addResourcePath("/org/libpearl/icons");
     const app = gtk.Application.new(@import("distribution.zig").appId(), .{ .non_unique = true });
     defer app.unref();
     const display = try @import("../cli/protocol.zig").displayPath(a, env("XDG_RUNTIME_DIR"), env("WAYLAND_DISPLAY"));

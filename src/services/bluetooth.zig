@@ -13,7 +13,15 @@ const adapterif = "org.bluez.Adapter1";
 const deviceif = "org.bluez.Device1";
 const agentpath = "/org/aqueous/Pearl/BluetoothAgent";
 pub const Adapter = struct { path: Text(512), label: Text(512), powered: bool, discovering: bool };
-pub const Device = struct { path: Text(512), adapter: Text(512), label: Text(512), address: Text(512), paired: bool, trusted: bool, connected: bool, blocked: bool };
+pub const Device = struct { path: Text(512), adapter: Text(512), label: Text(512), address: Text(512), paired: bool, trusted: bool, connected: bool, blocked: bool, icon: Text(512) = .{}, battery: ?u8 = null };
+pub fn iconName(icon: []const u8) [:0]const u8 {
+    if (std.mem.startsWith(u8, icon, "audio-")) return "pearl-audio-headphones-symbolic";
+    if (std.mem.eql(u8, icon, "input-keyboard")) return "pearl-keyboard-symbolic";
+    if (std.mem.eql(u8, icon, "input-mouse") or std.mem.eql(u8, icon, "input-tablet")) return "pearl-input-mouse-symbolic";
+    if (std.mem.eql(u8, icon, "phone")) return "pearl-phone-symbolic";
+    if (std.mem.eql(u8, icon, "computer")) return "pearl-computer-symbolic";
+    return "pearl-bluetooth-active-symbolic";
+}
 pub const PromptKind = enum { none, pin, passkey, confirm, authorize, display };
 pub const Action = enum { pair, connect, disconnect, trust, untrust, power_on, power_off };
 pub const Bluetooth = struct {
@@ -145,6 +153,14 @@ pub const Bluetooth = struct {
                 dev.* = .{ .path = .{}, .adapter = d.string(props, "Adapter", "o"), .label = d.string(props, "Alias", "s"), .address = d.string(props, "Address", "s"), .paired = d.boolean(props, "Paired"), .trusted = d.boolean(props, "Trusted"), .connected = d.boolean(props, "Connected"), .blocked = d.boolean(props, "Blocked") };
                 dev.path.set(raw);
                 if (dev.label.len == 0) dev.label = dev.address;
+                dev.icon = d.string(props, "Icon", "s");
+                if (d.lookup(interfaces, "org.bluez.Battery1", "a{sv}")) |battery| {
+                    defer battery.unref();
+                    if (d.lookup(battery, "Percentage", "y")) |value| {
+                        defer value.unref();
+                        dev.battery = @min(100, value.getByte());
+                    }
+                }
             }
         }
         if (self.pending and self.action != .power_on and self.action != .power_off and self.findDevice(self.target.slice()) == null) {
@@ -160,6 +176,11 @@ pub const Bluetooth = struct {
     pub fn findAdapter(self: *Bluetooth, path: []const u8) ?*Adapter {
         for (self.adapters[0..self.adapter_count]) |*adapter| if (std.mem.eql(u8, adapter.path.slice(), path)) return adapter;
         return null;
+    }
+    /// The power state to show: the requested one while a power request is pending.
+    pub fn poweredView(self: *Bluetooth, adapter: *const Adapter) bool {
+        if (self.pending and (self.action == .power_on or self.action == .power_off) and std.mem.eql(u8, self.target.slice(), adapter.path.slice())) return self.action == .power_on;
+        return adapter.powered;
     }
     pub fn discover(self: *Bluetooth, owner: Owner, epoch: u64, path: []const u8) !void {
         if (!self.interest.contains(owner) or epoch != self.peer.epoch or self.discovery_path.len != 0) return error.Unavailable;

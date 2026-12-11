@@ -14,7 +14,7 @@ const Client = @import("../aqueous/client.zig").Client;
 const Preferences = @import("../config/service.zig").Service;
 const p = @import("dock_policy.zig");
 const placement = @import("../ui/surfaces/policy.zig");
-const w = @import("../ui/components/widgets.zig");
+const w = @import("libpearl").widgets;
 const log = std.log.scoped(.desktop);
 const a = std.heap.c_allocator;
 const fade_ms: f64 = 180;
@@ -164,8 +164,7 @@ pub const Dock = struct {
             win.setApplication(app);
             win.setDecorated(0);
             win.setTitle(if (i == 0) @import("i18n").dtr("pearl", "Pearl dock") else @import("i18n").dtr("pearl", "Pearl dock reveal"));
-            win.as(gtk.Widget).addCssClass("pearl-root");
-            win.as(gtk.Widget).addCssClass("pearl-shell");
+            @import("libpearl").scope(win.as(gtk.Widget), &.{"pearl-shell"});
             layer.initForWindow(win);
             layer.setMonitor(win, monitor);
             layer.setNamespace(win, if (i == 0) "pearl:dock" else "pearl:dock-reveal");

@@ -11,6 +11,14 @@ const watcher_name = "org.kde.StatusNotifierWatcher";
 const watcher_path = "/StatusNotifierWatcher";
 const item_iface = "org.kde.StatusNotifierItem";
 const menu_iface = "com.canonical.dbusmenu";
+pub const Point = struct {
+    x: i32 = 0,
+    y: i32 = 0,
+
+    fn args(self: Point) *glib.Variant {
+        return db.tuple(&.{ glib.Variant.newInt32(self.x), glib.Variant.newInt32(self.y) });
+    }
+};
 pub const Node = struct {
     id: i32 = 0,
     parent: i32 = -1,
@@ -297,14 +305,14 @@ pub const Tray = struct {
         self.notify();
         if (item.dirty) self.arm();
     }
-    pub fn activate(self: *Tray, generation: u64, secondary: bool) !void {
+    pub fn activate(self: *Tray, generation: u64, secondary: bool, point: Point) !void {
         const item = self.find(generation) orelse return error.InvalidValue;
         if (!item.ready) return error.Unavailable;
-        try self.bus.call(self, generation, item.owner.z(), item.path.z(), item_iface, if (secondary) "SecondaryActivate" else "Activate", db.tuple(&.{ glib.Variant.newInt32(0), glib.Variant.newInt32(0) }), "()", actionDone);
+        try self.bus.call(self, generation, item.owner.z(), item.path.z(), item_iface, if (secondary) "SecondaryActivate" else "Activate", point.args(), "()", actionDone);
     }
-    pub fn contextMenu(self: *Tray, generation: u64) !void {
+    pub fn contextMenu(self: *Tray, generation: u64, point: Point) !void {
         const item = self.find(generation) orelse return error.InvalidValue;
-        try self.bus.call(self, generation, item.owner.z(), item.path.z(), item_iface, "ContextMenu", db.tuple(&.{ glib.Variant.newInt32(0), glib.Variant.newInt32(0) }), "()", actionDone);
+        try self.bus.call(self, generation, item.owner.z(), item.path.z(), item_iface, "ContextMenu", point.args(), "()", actionDone);
     }
     pub fn scroll(self: *Tray, generation: u64, delta: i32, vertical: bool) !void {
         const item = self.find(generation) orelse return error.InvalidValue;

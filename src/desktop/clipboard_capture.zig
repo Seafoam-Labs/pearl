@@ -6,7 +6,7 @@ const glib = @import("glib2");
 const gio = @import("gio2");
 const pixbuf = @import("gdkpixbuf2");
 const object = @import("gobject2");
-const w = @import("../ui/components/widgets.zig");
+const w = @import("libpearl").widgets;
 const tr = @import("text.zig").tr;
 const apps = @import("apps.zig");
 const Clipboard = @import("../services/clipboard.zig").Clipboard;
@@ -200,7 +200,7 @@ pub const View = struct {
     fn button(self: *View, parent: *gtk.Box, label: [:0]const u8, action: Action) !void {
         const b = try a.create(Button);
         errdefer a.destroy(b);
-        const widget = gtk.Button.newWithLabel(label);
+        const widget = if (action == .clear) w.iconButton("pearl-edit-clear-all-symbolic", label) else gtk.Button.newWithLabel(label);
         _ = widget.as(object.Object).refSink();
         b.* = .{ .view = self, .widget = widget, .signal = 0, .action = action };
         try self.buttons.append(a, b);
@@ -348,8 +348,8 @@ pub const View = struct {
         w.name(image.as(gtk.Widget), @import("i18n").dtr("pearl", "Clipboard image preview"));
         card.append(image.as(gtk.Widget));
         const actions = w.row(6);
-        const copy = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Copy"));
-        const remove = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Delete"));
+        const copy = w.iconButton("pearl-edit-copy-symbolic", @import("i18n").dtr("pearl", "Copy"));
+        const remove = w.iconButton("pearl-user-trash-symbolic", @import("i18n").dtr("pearl", "Delete"));
         actions.append(copy.as(gtk.Widget));
         actions.append(remove.as(gtk.Widget));
         card.append(actions.as(gtk.Widget));

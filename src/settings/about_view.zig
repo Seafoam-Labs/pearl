@@ -3,7 +3,7 @@
 const std = @import("std");
 const gtk = @import("gtk4");
 const gio = @import("gio2");
-const w = @import("../ui/components/widgets.zig");
+const w = @import("libpearl").widgets;
 const info = @import("system_info.zig");
 const a = std.heap.c_allocator;
 

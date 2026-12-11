@@ -14,6 +14,7 @@ pub const Route = enum {
     defaults,
     system,
     startup,
+    users,
     aqueous,
     advanced,
     plugins,
@@ -37,6 +38,7 @@ pub const Route = enum {
             .defaults => @import("i18n").mark("Default applications"),
             .system => @import("i18n").mark("System"),
             .startup => @import("i18n").mark("Startup applications"),
+            .users => @import("i18n").mark("Users"),
             .aqueous => @import("i18n").mark("Aqueous"),
             .advanced => @import("i18n").mark("Advanced"),
             .plugins => @import("i18n").mark("Plugins"),
@@ -47,7 +49,7 @@ pub const Route = enum {
     pub fn isCompact(self: Route) bool {
         return switch (self) {
             .overview, .network, .bluetooth, .sound, .power => true,
-            .appearance, .assistant, .bar, .notifications, .defaults, .system, .startup, .aqueous, .advanced, .plugins, .about => false,
+            .appearance, .assistant, .bar, .notifications, .defaults, .system, .startup, .users, .aqueous, .advanced, .plugins, .about => false,
         };
     }
 };
@@ -111,6 +113,7 @@ pub const entries = [_]Entry{
     .{ .target = .{ .page = .system }, .group = .system, .keywords = "scheduler cpu performance" },
     .{ .target = .{ .page = .defaults }, .group = .system, .keywords = "default applications browser web files manager terminal mail editor music video" },
     .{ .target = .{ .page = .startup }, .group = .system, .keywords = "autostart login applications" },
+    .{ .target = .{ .page = .users }, .group = .system, .keywords = "users accounts password avatar profile administrator login person" },
     .{ .target = .{ .page = .advanced }, .group = .system, .keywords = "json raw toml configuration draft" },
     .{ .target = .{ .page = .plugins }, .group = .system, .keywords = "extension addons" },
     .{ .target = .{ .page = .about }, .group = .system, .keywords = "about distro distribution hardware kernel driver graphics mesa nvidia version logo donate support" },

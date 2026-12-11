@@ -9,5 +9,6 @@ pub fn module(b: *std.Build, root: std.Build.LazyPath, host: *std.Build.Module, 
     m.addOptions("chooser_options", options);
     m.linkSystemLibrary("gtk4", .{ .use_pkg_config = .yes });
     m.addImport("i18n", host.import_table.get("i18n").?);
+    m.addImport("libpearl", host.import_table.get("libpearl").?);
     return m;
 }

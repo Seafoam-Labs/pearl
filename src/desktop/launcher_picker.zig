@@ -7,7 +7,7 @@ const glib = @import("glib2");
 const object = @import("gobject2");
 const identity = @import("app_identity.zig");
 const Apps = @import("apps.zig");
-const widgets = @import("../ui/components/widgets.zig");
+const widgets = @import("libpearl").widgets;
 const tr = @import("text.zig").tr;
 const a = std.heap.c_allocator;
 pub const Request = struct {
@@ -136,7 +136,7 @@ pub const View = struct {
     }
     fn available(self: *View, id: []const u8) bool {
         if (self.index.catalog) |catalog| for (catalog.entries.items) |entry| {
-            if (entry.action == null and std.mem.eql(u8, id, entry.id)) return true;
+            if (entry.action == null and !entry.hidden and std.mem.eql(u8, id, entry.id)) return true;
         };
         return false;
     }
@@ -157,7 +157,7 @@ pub const View = struct {
         const query = try Apps.fold(alloc, std.mem.span(self.search.as(gtk.Editable).getText()));
         var matches: usize = 0;
         if (self.index.catalog) |catalog| for (catalog.entries.items) |entry| {
-            if (entry.action != null or !@import("dock_policy.zig").desktopId(entry.id)) continue;
+            if (entry.action != null or entry.hidden or !@import("dock_policy.zig").desktopId(entry.id)) continue;
             if (query.len != 0 and std.mem.indexOf(u8, entry.folded, query) == null and std.mem.indexOf(u8, try Apps.fold(alloc, entry.id), query) == null) continue;
             matches += 1;
             if (self.rows.items.len >= self.limit) continue;

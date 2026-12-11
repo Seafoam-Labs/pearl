@@ -10,7 +10,7 @@ const native = @import("../../platform/wayland/effects.zig");
 const decorations_native = @import("../../platform/wayland/decorations.zig");
 const adapter = @import("../../aqueous/client.zig");
 const protocol = @import("../../cli/protocol.zig");
-const diagnostics = @import("../../diagnostics/safe_text.zig");
+const diagnostics = @import("libpearl").safe_text;
 const policy = @import("policy.zig");
 const Bar = @import("../../desktop/bar.zig");
 const BarOpacity = @import("../../desktop/bar_opacity.zig");
@@ -188,6 +188,7 @@ pub const Manager = struct {
     audio: @import("../../services/audio.zig").Audio = undefined,
     lifecycle: @import("../../services/lifecycle.zig").Lifecycle = undefined,
     auth: @import("../../services/polkit.zig").Agent = undefined,
+    password: @import("../../services/password.zig").Service = undefined,
     night_light: @import("../../services/night_light.zig").NightLight = undefined,
     weather: @import("../../services/weather.zig").Service = .{},
     scheduling: @import("../../services/scheduling.zig").Service = undefined,
@@ -213,6 +214,7 @@ pub const Manager = struct {
     power_profile: ?*gio.PowerProfileMonitor = null,
     slideshow: @import("../../config/slideshow.zig").Engine = undefined,
     border_theme: @import("../../config/border_theme.zig").Sync = .{},
+    outputs_sync: @import("../../config/aqueous_client.zig").OutputsSync = .{},
     identifiers: std.ArrayList(*Surface) = .empty,
     identify_timer: c_uint = 0,
     osd_view: ?Osd.View = null,
@@ -313,6 +315,7 @@ pub const Manager = struct {
         self.lifecycle = .{ .app = self.app.as(gio.Application), .display = self.display, .client = self.client, .context = self, .changed = lifecycleChanged, .request_logout = logoutRequested, .activity_broker = self.activity, .power = &self.power };
         self.auth = .{ .app = self.app.as(gio.Application), .context = self, .changed = authChanged, .activity_broker = self.activity, .focused_monitor = authMonitor };
         self.auth.start();
+        self.password = .{ .app = self.app.as(gio.Application), .context = self, .changed = passwordChanged, .activity_broker = self.activity };
         try self.lifecycle.start();
         self.power.start();
         self.scheduling.start();
@@ -330,7 +333,7 @@ pub const Manager = struct {
         self.plugins.?.configure(self.preferences.prefs().plugins, self.preferences.prefs().reduced_motion);
         self.syncClipboardPrivacy();
         self.armClock();
-        gtk.IconTheme.getForDisplay(self.display).addResourcePath("/org/aqueous/Pearl/icons");
+        gtk.IconTheme.getForDisplay(self.display).addResourcePath("/org/libpearl/icons");
         self.monitor_signal = gio.ListModel.signals.items_changed.connect(self.display.getMonitors(), *Manager, monitorsChanged, self, .{});
         self.gtk_settings_signal = object.Object.signals.notify.connect(gtk.Settings.getForDisplay(self.display).as(object.Object), *Manager, gtkSettingsChanged, self, .{});
         self.watchMonitors();
@@ -381,6 +384,7 @@ pub const Manager = struct {
             self.audio.stop();
             self.lifecycle.stop();
             self.auth.stop();
+            self.password.stop();
             self.night_light.stop();
             self.weather.stop();
             self.scheduling.stop();
@@ -524,6 +528,19 @@ pub const Manager = struct {
             },
         }
     }
+    /// Hotplug and external mode changes invalidate the cached config snapshot
+    /// that Settings serves. Re-read it once the client is idle so the displays
+    /// page never keeps reporting a connector the compositor has already gone.
+    fn syncAqueousOutputs(self: *Manager) void {
+        const c = &self.aqueous_settings;
+        const idle = c.job == null and c.reload_ticket == null and !c.recording and !c.unresolved;
+        if (!self.outputs_sync.next(self.client.model.outputsSignature(), c.live != null, idle)) return;
+        log.debug("event=aqueous-outputs-refresh", .{});
+        c.begin(.refresh) catch |err| {
+            log.debug("event=aqueous-outputs-refresh-failed error={s}", .{@errorName(err)});
+            self.outputs_sync.pending = true;
+        };
+    }
     fn aqueousCanRecord(context: *anyopaque) bool {
         const self: *Manager = @ptrCast(@alignCast(context));
         return aqueousCanReload(context) and self.client.capabilities.shortcut_inhibition;
@@ -642,7 +659,7 @@ pub const Manager = struct {
     fn askAssistant(context: *anyopaque, question: []const u8) anyerror!void {
         const self: *Manager = @ptrCast(@alignCast(context));
         self.agent.context = self;
-        self.agent.palette = if (self.preferences.live) |live| live.palette else @import("../../theme/theme.zig").dark;
+        self.agent.palette = if (self.preferences.live) |live| live.palette else @import("libpearl").theme.dark;
         self.agent.acknowledge = assistantAcknowledged;
         self.agent.open_settings = assistantSettings;
         self.agent.launch_application = assistantLaunch;
@@ -742,7 +759,7 @@ pub const Manager = struct {
     pub fn syncClipboardPrivacy(self: *Manager) void {
         const gate = self.lifecycle.gate;
         const matched = if (self.effects.display_session) |identity| std.mem.eql(u8, &identity, self.client.model.session) else false;
-        const locked = (if (self.activity) |broker| broker.inhibited() else false) or !matched or self.client.availability != .ready or !gate.available or !gate.active or gate.locked or gate.requesting or gate.preparing or self.auth.request != null or (if (self.client.model.get(.session, "session")) |session| session.locked else true);
+        const locked = (if (self.activity) |broker| broker.inhibited() else false) or !matched or self.client.availability != .ready or !gate.available or !gate.active or gate.locked or gate.requesting or gate.preparing or self.auth.request != null or self.password.state == .running or (if (self.client.model.get(.session, "session")) |session| session.locked else true);
         for (self.outputs.items) |output| if (output.bar) |surface| if (surface.autohide) |controller| controller.inhibit(self.barInhibited(), self.lifecycle.saver_on);
         // A lock request may originate inside a flyout button callback. Revoke
         // reveal immediately, but destroy that callback's view from syncIdle.
@@ -786,6 +803,13 @@ pub const Manager = struct {
         if (self.auth.window) |window| self.preferences.style(window.as(gtk.Widget), self.auth.panel.?.as(gtk.Widget));
         self.schedule();
     }
+    fn passwordChanged(context: *anyopaque) void {
+        const self: *Manager = @ptrCast(@alignCast(context));
+        if (!self.running) return;
+        self.syncClipboardPrivacy();
+        if (self.password.window) |window| self.preferences.style(window.as(gtk.Widget), self.password.panel.?.as(gtk.Widget));
+        self.schedule();
+    }
     fn activityChanged(context: *anyopaque) void {
         const self: *Manager = @ptrCast(@alignCast(context));
         if (!self.running) return;
@@ -808,7 +832,7 @@ pub const Manager = struct {
     fn preferencesChanged(context: *anyopaque) void {
         const self: *Manager = @ptrCast(@alignCast(context));
         if (!self.running) return;
-        self.agent.palette = if (self.preferences.live) |live| live.palette else @import("../../theme/theme.zig").dark;
+        self.agent.palette = if (self.preferences.live) |live| live.palette else @import("libpearl").theme.dark;
         self.agent.configure(self.preferences.prefs().assistant);
         self.semantic.configure(self.preferences.prefs().assistant);
         self.lifecycle.configureMaintenance(if (self.preferences.prefs().assistant.semantic.enabled) @import("../../search/schedule.zig").maintenance_idle_seconds else 0);
@@ -1031,7 +1055,7 @@ pub const Manager = struct {
     fn barInhibited(self: *Manager) bool {
         const gate = self.lifecycle.gate;
         const matched = if (self.effects.display_session) |identity| std.mem.eql(u8, &identity, self.client.model.session) else false;
-        return (if (self.activity) |broker| broker.inhibited() else false) or !matched or self.client.availability != .ready or (self.lifecycle.session_id.len != 0 and (!gate.available or !gate.active)) or gate.locked or gate.requesting or gate.preparing or self.auth.request != null or (if (self.client.model.get(.session, "session")) |session| session.locked else true);
+        return (if (self.activity) |broker| broker.inhibited() else false) or !matched or self.client.availability != .ready or (self.lifecycle.session_id.len != 0 and (!gate.available or !gate.active)) or gate.locked or gate.requesting or gate.preparing or self.auth.request != null or self.password.state == .running or (if (self.client.model.get(.session, "session")) |session| session.locked else true);
     }
     /// The bar is switched off for this output. A hand-edited draft hiding
     /// every output still keeps the first bar, so the shell never disappears.
@@ -1377,12 +1401,13 @@ pub const Manager = struct {
             self.clear();
             return error.SessionDisplayMismatch;
         }
+        self.syncAqueousOutputs();
         if (self.decorations) |*decorations| {
-            const live_palette = if (self.preferences.live) |live| live.palette else @import("../../theme/theme.zig").dark;
+            const live_palette = if (self.preferences.live) |live| live.palette else @import("libpearl").theme.dark;
             const prefs = self.preferences.prefs();
             decorations.sync(&self.client.model, live_palette, .{
                 .font = prefs.font,
-                .font_size_pt = prefs.font_size,
+                .font_size_px = prefs.font_size,
                 .corner_radius = self.decorationCornerRadius(),
                 .shadows = !prefs.reduced_motion,
             });
@@ -1640,9 +1665,7 @@ pub const Manager = struct {
             window.unref();
         }
         window.setTitle(@import("i18n").dtr("pearl", "Pearl"));
-        window.as(gtk.Widget).addCssClass("pearl-root");
-        window.as(gtk.Widget).addCssClass("pearl-dark");
-        window.as(gtk.Widget).addCssClass("pearl-shell");
+        @import("libpearl").scope(window.as(gtk.Widget), &.{ "pearl-dark", "pearl-shell" });
         layer.initForWindow(window);
         layer.setMonitor(window, output.monitor);
         layer.setNamespace(window, switch (kind) {
@@ -1730,7 +1753,7 @@ pub const Manager = struct {
                 const bar_pref = self.preferences.prefs().forOutput(output.connector);
                 if (bar_pref.attached) panel_widget.addCssClass("pearl-bar-attached");
                 panelMargins(panel_widget, output.reservations.bar_edge, bar_pref.attached);
-                s.bar = try Bar.Bar.create(panel, self.client, output.id, s, barAction, &self.audio, &self.power, &self.network, &self.bluetooth, &self.session_services, self.plugins, &self.tasks.snapshot, &self.index, &self.scheduling, &self.weather);
+                s.bar = try Bar.Bar.create(panel, self.client, output.id, .{ .bounds = &output.bounds, .edge = &s.edge }, s, barAction, &self.audio, &self.power, &self.network, &self.bluetooth, &self.session_services, self.plugins, &self.tasks.snapshot, &self.index, &self.scheduling, &self.weather);
                 s.bar.?.setDockDeps(.{ .preferences = &self.preferences, .tasks = &self.tasks, .context = self, .changed = appsChanged, .choose_launcher = chooseLauncher });
                 s.bar.?.setThemeVariant(self.preferences.prefs().theme.variant == .dark);
                 window.setChild(panel_widget);
@@ -1800,7 +1823,7 @@ pub const Manager = struct {
                         s.media = try @import("../../desktop/media.zig").View.create(content, &self.session_services.media);
                     },
                     .tray => {
-                        s.tray = try @import("../../desktop/tray.zig").View.create(panel, &self.session_services.tray);
+                        s.tray = try @import("../../desktop/tray.zig").View.create(panel, &self.session_services.tray, .{ .bounds = &output.usable });
                         const bar = if (output.bar) |surface| surface.bar else null;
                         s.tray.?.setBar(if (bar) |b| b.tray else null);
                         s.tray.?.update();
@@ -1849,8 +1872,9 @@ pub const Manager = struct {
                 const row = gtk.Box.new(.horizontal, 8);
                 row.setHomogeneous(1);
                 s.switcher_controls = row.as(gtk.Widget);
-                const previous = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Previous"));
-                const next = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Cycle →"));
+                const w = @import("libpearl").widgets;
+                const previous = w.iconButton(w.backIcon(@import("i18n").rtl()), @import("i18n").dtr("pearl", "Previous window"));
+                const next = w.iconButton(w.forwardIcon(@import("i18n").rtl()), @import("i18n").dtr("pearl", "Next window"));
                 next.as(gtk.Widget).addCssClass("suggested-action");
                 _ = gtk.Button.signals.clicked.connect(previous, *Surface, switcherPrevious, s, .{});
                 _ = gtk.Button.signals.clicked.connect(next, *Surface, switcherNext, s, .{});
@@ -3106,7 +3130,7 @@ fn settingsNavigate(context: *anyopaque, page: navigation.Route) anyerror!void {
 }
 /// The arrow sits beside the pane title; a pane without one gets a labeled row.
 fn addBack(s: *Surface, panel: *gtk.Box) void {
-    const w = @import("../components/widgets.zig");
+    const w = @import("libpearl").widgets;
     const first = panel.as(gtk.Widget).getFirstChild();
     const title = if (first) |child| if (child.hasCssClass("pearl-title") != 0) child else null else null;
     const back = if (title != null) w.iconButton("go-previous-symbolic", @import("i18n").dtr("pearl", "Back to control center")) else w.menuItem("go-previous-symbolic", @import("i18n").dtr("pearl", "Control center")).button;

@@ -6,7 +6,7 @@ const gio = @import("gio2");
 const glib = @import("glib2");
 const object = @import("gobject2");
 const cairo = @import("cairo1");
-const w = @import("../ui/components/widgets.zig");
+const w = @import("libpearl").widgets;
 const ui = @import("live_protocol.zig");
 const model = @import("../services/power_presentation.zig");
 const patch = @import("../config/power_patch.zig");
@@ -235,15 +235,16 @@ pub const View = struct {
         more.setChild(w.sessionContent("pearl-power-symbolic", @import("i18n").dtr("pearl", "More")).box.as(gtk.Widget));
         if (more.as(gtk.Widget).getFirstChild()) |inner| inner.addCssClass("settings-session-tile");
         const popover = gtk.Popover.new();
-        const menu = w.column(6);
+        const menu = w.column(2);
         popover.setChild(menu.as(gtk.Widget));
         more.setPopover(popover);
         self.action_popover = popover;
         for ([_][]const u8{ "lock", "suspend", "hibernate", "logout", "inhibit", "shutdown", "reboot", "confirm", "cancel", "power-cancel", "power-confirm" }, 0..) |id, i| {
             const tile: ?w.SessionTile = if (i == 0) w.sessionTile("pearl-system-lock-screen-symbolic", "") else if (i == 1) w.sessionTile("pearl-sleep-symbolic", "") else null;
-            const button = if (tile) |t| t.button else w.wrappingButton("");
+            const item: ?w.MenuItem = if (i >= 2 and i < 7) w.menuItem(([_][*:0]const u8{ "pearl-weather-snow-symbolic", "pearl-system-log-out-symbolic", "pearl-display-brightness-symbolic", "pearl-system-shutdown-symbolic", "pearl-system-reboot-symbolic" })[i - 2], "") else null;
+            const button = if (tile) |t| t.button else if (item) |m| m.button else w.wrappingButton("");
             if (tile != null) button.as(gtk.Widget).setHexpand(0);
-            self.actions[i] = .{ .view = self, .button = button, .id = id, .caption = if (tile) |t| t.caption else null };
+            self.actions[i] = .{ .view = self, .button = button, .id = id, .caption = if (tile) |t| t.caption else if (item) |m| m.label else null };
             if (i < 2) tiles.insert(button.as(gtk.Widget), -1) else if (i >= 7) action_flow.append(button.as(gtk.Widget)) else menu.append(button.as(gtk.Widget));
             try self.remember(button, gtk.Button.signals.clicked.connect(button, *Action, actionClicked, &self.actions[i], .{}));
             try self.control(([_][]const u8{ "session/lock", "session/suspend", "session/hibernate", "session/logout", "session/inhibit", "session/shutdown", "session/reboot", "session/confirm", "session/cancel", "session/power-cancel", "session/power-confirm" })[i], button.as(gtk.Widget));

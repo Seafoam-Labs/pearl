@@ -21,7 +21,7 @@ pub const Server = struct {
     backend: ?@import("backend.zig").Backend = null,
     last_locked: bool = false,
     appearance_context: ?*anyopaque = null,
-    appearance: ?*const fn (*anyopaque) @import("appearance.zig").Snapshot = null,
+    appearance: ?*const fn (*anyopaque) @import("libpearl").appearance.Snapshot = null,
     pub fn init(runtime: []const u8, session: []const u8, display: []const u8) !Server {
         const path = try protocol.endpoint(a, runtime, session);
         errdefer a.free(path);
@@ -312,8 +312,8 @@ const Slot = struct {
                 .display = self.owner.display,
                 .epoch = self.owner.epoch[0..],
                 .language = @import("i18n").sessionLanguages(),
-                .capabilities = protocol.Capabilities{ .power_settings = if (self.owner.backend) |backend| backend.live != null else false, .notification_filters = self.owner.backend != null, .launcher_icon = if (self.owner.backend) |backend| if (backend.live) |live| live.launcher_icon_retry != null else false else false, .night_light = if (self.owner.backend) |backend| if (backend.live) |live| live.night_light != null else false else false, .bar_widgets = if (self.owner.backend) |backend| backend.live != null else false, .community_themes = self.owner.backend != null, .theme_assets = self.owner.backend != null, .application_profiles = self.owner.backend != null, .application_profiles_version = 2, .committed_appearance = self.owner.appearance != null, .page_snapshots = self.owner.backend != null, .pearl_draft = self.owner.backend != null, .aqueous_draft = if (self.owner.backend) |backend| backend.aqueous != null else false, .display_preview = if (self.owner.backend) |backend| backend.aqueous != null else false, .live_controls = if (self.owner.backend) |backend| backend.live != null else false, .prompts = if (self.owner.backend) |backend| backend.live != null else false, .pearl_version = @import("../version.zig").string },
-                .appearance = if (self.owner.appearance) |get| @as(?@import("appearance.zig").Snapshot, get(self.owner.appearance_context.?)) else null,
+                .capabilities = protocol.Capabilities{ .power_settings = if (self.owner.backend) |backend| backend.live != null else false, .notification_filters = self.owner.backend != null, .launcher_icon = if (self.owner.backend) |backend| if (backend.live) |live| live.launcher_icon_retry != null else false else false, .night_light = if (self.owner.backend) |backend| if (backend.live) |live| live.night_light != null else false else false, .user_password = if (self.owner.backend) |backend| if (backend.live) |live| live.password != null else false else false, .bar_widgets = if (self.owner.backend) |backend| backend.live != null else false, .community_themes = self.owner.backend != null, .theme_assets = self.owner.backend != null, .application_profiles = self.owner.backend != null, .application_profiles_version = 2, .committed_appearance = self.owner.appearance != null, .page_snapshots = self.owner.backend != null, .pearl_draft = self.owner.backend != null, .aqueous_draft = if (self.owner.backend) |backend| backend.aqueous != null else false, .display_preview = if (self.owner.backend) |backend| backend.aqueous != null else false, .live_controls = if (self.owner.backend) |backend| backend.live != null else false, .prompts = if (self.owner.backend) |backend| backend.live != null else false, .pearl_version = @import("../version.zig").string },
+                .appearance = if (self.owner.appearance) |get| @as(?@import("libpearl").appearance.Snapshot, get(self.owner.appearance_context.?)) else null,
                 .limits = limits,
             },
         }, .{});

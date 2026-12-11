@@ -755,6 +755,27 @@
     "options": []
   },
   {
+    "id": "test-accounts",
+    "description": "Test local account guards and daemon unit state parsing",
+    "groups": [
+      "fast"
+    ],
+    "cwd": ".",
+    "targets": [
+      "test-accounts"
+    ],
+    "capabilities": [
+      "zig",
+      "glib"
+    ],
+    "fixture": null,
+    "output": "none",
+    "timeout": 900,
+    "sources": [],
+    "args": [],
+    "options": []
+  },
+  {
     "id": "test",
     "description": "Run model and Unicode policy tests without GTK or a compositor",
     "groups": [
@@ -980,6 +1001,32 @@
     "options": []
   },
   {
+    "id": "test-appearance-share",
+    "description": "Verify appearance bundle export/import round-trip through the Settings UI",
+    "groups": [
+      "integration"
+    ],
+    "cwd": ".",
+    "targets": [
+      "test-appearance-share"
+    ],
+    "capabilities": [
+      "zig",
+      "native",
+      "session",
+      "aqueous",
+      "native-input"
+    ],
+    "fixture": "production",
+    "output": "directory",
+    "timeout": 900,
+    "sources": [
+      "tests/integration/test_appearance_share.py"
+    ],
+    "args": [],
+    "options": []
+  },
+  {
     "id": "test-settings-field-search",
     "description": "Verify field-level search across Aqueous schema fields and the Pearl manifest",
     "groups": [
@@ -1052,6 +1099,32 @@
     "timeout": 900,
     "sources": [
       "tests/integration/test_settings_services.py"
+    ],
+    "args": [],
+    "options": []
+  },
+  {
+    "id": "test-settings-users",
+    "description": "Verify the Users page, accounts boundary and session password conversation in private fixtures",
+    "groups": [
+      "integration"
+    ],
+    "cwd": ".",
+    "targets": [
+      "test-settings-users"
+    ],
+    "capabilities": [
+      "zig",
+      "native",
+      "session",
+      "aqueous",
+      "native-input"
+    ],
+    "fixture": "production",
+    "output": "directory",
+    "timeout": 900,
+    "sources": [
+      "tests/integration/test_settings_users.py"
     ],
     "args": [],
     "options": []

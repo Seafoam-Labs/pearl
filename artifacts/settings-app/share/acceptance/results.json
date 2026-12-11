@@ -1,0 +1,15 @@
+{
+  "status": "passed",
+  "checks": {
+    "share-controls-present-on-appearance": true,
+    "export-writes-self-contained-archive": true,
+    "import-merges-into-reviewable-draft": true,
+    "apply-commits-imported-look": true,
+    "invalid-bundle-refused-without-draft-edit": true
+  },
+  "binaries": {
+    "settings": "1ecdd61c182387757ce901511ac1ccc0625c9b5ecd82123bb54e73b195ff0ce3",
+    "pearl": "e1a33e4421b1f82e78dae90ce50f7b7e3db31b43c565b6785938dcd6cb601ce8",
+    "ctl": "f568859905e39f551ada3b3420e8b35f3ca787d1ea8e7d889351e40b05d665bc"
+  }
+}

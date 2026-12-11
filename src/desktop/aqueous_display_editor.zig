@@ -4,7 +4,7 @@ const gtk = @import("gtk4");
 const object = @import("gobject2");
 const m = @import("../config/aqueous_model.zig");
 const mutations = @import("../config/aqueous_display_mutations.zig");
-const w = @import("../ui/components/widgets.zig");
+const w = @import("libpearl").widgets;
 pub fn For(comptime View: type) type {
     return struct {
         const Field = struct { key: []const u8, spec: m.Value, action: *gtk.DropDown, input: *gtk.Widget, y: ?*gtk.SpinButton = null };

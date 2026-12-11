@@ -8,9 +8,9 @@ const glib = @import("glib2");
 const object = @import("gobject2");
 const nav = @import("../desktop/settings_navigation.zig");
 const search_index = @import("search_index.zig");
-const w = @import("../ui/components/widgets.zig");
-const theme = @import("../theme/theme.zig");
-const appearance = @import("appearance.zig");
+const w = @import("libpearl").widgets;
+const theme = @import("libpearl").theme;
+const appearance = @import("libpearl").appearance;
 const log = std.log.scoped(.settings);
 const a = std.heap.c_allocator;
 const count = std.enums.values(nav.Route).len;
@@ -40,6 +40,7 @@ pub const Window = struct {
     heading_slot: *gtk.Widget,
     toolbar_row: *gtk.Widget,
     header_controls: *gtk.Widget,
+    window_controls: [2]*gtk.WindowControls,
     aqueous_section: usize = 0,
     pending_aqueous_selection: ?@import("editor.zig").Selection = null,
     subtitle: *gtk.Label,
@@ -61,6 +62,8 @@ pub const Window = struct {
     scheduler_view: ?*@import("scheduler_view.zig").View = null,
     autostart_service: ?*@import("../services/autostart.zig").Service = null,
     autostart_view: ?*@import("autostart_view.zig").View = null,
+    accounts_service: ?*@import("../services/accounts.zig").Service = null,
+    accounts_view: ?*@import("users_view.zig").View = null,
     default_apps_view: ?*@import("default_apps_view.zig").View = null,
     plugins_view: ?*@import("plugins_view.zig").View = null,
     about_view: ?*@import("about_view.zig").View = null,
@@ -71,6 +74,8 @@ pub const Window = struct {
     live_pages: [count]?*@import("live_view.zig").View = @splat(null),
     close_dialog: ?*gtk.Dialog = null,
     saved_dialog: ?*gtk.Dialog = null,
+    defaults_button: ?*gtk.Button = null,
+    defaults_dialog: ?*gtk.Dialog = null,
     saved_button: *gtk.Button,
     font_size: u8 = 14,
     discard: *gtk.Button,
@@ -121,6 +126,7 @@ pub const Window = struct {
     pointer_x: f64 = -1,
     pointer_y: f64 = -1,
     layout_id: c_ulong = 0,
+    capabilities_id: c_ulong = 0,
     native: ?*gdk.Surface = null,
     resize_id: c_uint = 0,
     restore_id: c_uint = 0,
@@ -278,9 +284,7 @@ pub const Window = struct {
         win.setTitle(@import("i18n").dtr("pearl", "Pearl Settings"));
         win.setTitlebar(titlebar.as(gtk.Widget));
         win.setChild(root.as(gtk.Widget));
-        win.as(gtk.Widget).addCssClass("pearl-root");
-        win.as(gtk.Widget).addCssClass("settings-window");
-        win.as(gtk.Widget).addCssClass("settings-narrow");
+        @import("libpearl").scope(win.as(gtk.Widget), &.{ "settings-window", "settings-narrow" });
         win.setDefaultSize(1040, 760);
         const display = win.as(gtk.Widget).getDisplay();
         const monitors = display.getMonitors();
@@ -291,7 +295,7 @@ pub const Window = struct {
             monitor.getGeometry(&rect);
             win.setDefaultSize(@min(1040, @max(240, rect.f_width - 32)), @min(760, @max(200, rect.f_height - 64)));
         }
-        self.* = .{ .aqueous = aqueous, .aqueous_footer = aqueous_footer, .review_button = review_button, .window = win, .root = root, .sidebar = sidebar, .narrow_brand = narrow_brand, .sections = sections, .popover = popover, .popup_scroll = popup_scroll, .heading = heading, .heading_anchor = page_header.as(gtk.Widget), .heading_slot = heading_slot, .toolbar_row = toolbar_handle.as(gtk.Widget), .header_controls = header_controls_box.as(gtk.Widget), .subtitle = subtitle, .stack = stack, .footer = footer, .footer_line = footer_line, .footer_text = footer_text, .save = save, .discard = discard, .merge_button = merge_button, .actions = actions, .draft_badge = draft_badge, .editor = editor, .saved_button = saved_button, .retry_button = retry_button, .status = status, .display_count = display_count, .arena = .init(a), .results_arena = .init(a), .context = context, .retry = retry, .close = close, .fixture = fixture, .narrow = true, .css = gtk.CssProvider.new(), .native_css = gtk.CssProvider.new(), .font_css = gtk.CssProvider.new() };
+        self.* = .{ .aqueous = aqueous, .aqueous_footer = aqueous_footer, .review_button = review_button, .window = win, .root = root, .sidebar = sidebar, .narrow_brand = narrow_brand, .sections = sections, .popover = popover, .popup_scroll = popup_scroll, .heading = heading, .heading_anchor = page_header.as(gtk.Widget), .heading_slot = heading_slot, .toolbar_row = toolbar_handle.as(gtk.Widget), .header_controls = header_controls_box.as(gtk.Widget), .window_controls = .{ controls, header_controls }, .subtitle = subtitle, .stack = stack, .footer = footer, .footer_line = footer_line, .footer_text = footer_text, .save = save, .discard = discard, .merge_button = merge_button, .actions = actions, .draft_badge = draft_badge, .editor = editor, .saved_button = saved_button, .retry_button = retry_button, .status = status, .display_count = display_count, .arena = .init(a), .results_arena = .init(a), .context = context, .retry = retry, .close = close, .fixture = fixture, .narrow = true, .css = gtk.CssProvider.new(), .native_css = gtk.CssProvider.new(), .font_css = gtk.CssProvider.new() };
         errdefer self.destroy();
         sidebar_scroll.setChild(self.navigationShell(0).as(gtk.Widget));
         popup_scroll.setChild(self.navigationShell(1).as(gtk.Widget));
@@ -337,6 +341,16 @@ pub const Window = struct {
             aqueous_advanced_host = aqueous_advanced;
             advanced_page.body = advanced_body.as(gtk.Widget);
             advanced_page.scroll.setChild(w.clamp(content_width, advanced_page.body));
+            // The global reset stays last on Advanced, below both raw documents.
+            const reset = w.column(8);
+            reset.append(w.label(@import("i18n").dtr("pearl", "Replace every Pearl preference with its default value. Aqueous compositor settings are not changed."), "pearl-secondary").as(gtk.Widget));
+            const reset_button = w.wrappingButton(@import("i18n").dtr("pearl", "Restore default settings"));
+            reset_button.as(gtk.Widget).addCssClass("pearl-destructive");
+            reset_button.as(gtk.Widget).setHalign(.start);
+            _ = gtk.Button.signals.clicked.connect(reset_button, *Window, defaultsClicked, self, .{});
+            reset.append(reset_button.as(gtk.Widget));
+            self.defaults_button = reset_button;
+            advanced_body.append(reset.as(gtk.Widget));
             for ([_]nav.Route{.bar}, 0..) |route, i| {
                 const host = object.ext.cast(gtk.Box, self.pages[@backingInt(route)].body).?;
                 while (host.as(gtk.Widget).getFirstChild()) |child| host.remove(child);
@@ -374,6 +388,18 @@ pub const Window = struct {
                 autostart.err = "Startup applications are unavailable.";
             };
             self.autostart_view = try @import("autostart_view.zig").View.create(body, autostart);
+        }
+        if (!fixture) {
+            const body = object.ext.cast(gtk.Box, self.pages[@backingInt(nav.Route.users)].body).?;
+            while (body.as(gtk.Widget).getFirstChild()) |child| body.remove(child);
+            const accounts_service = try a.create(@import("../services/accounts.zig").Service);
+            accounts_service.* = .{ .app = app.as(gio.Application), .context = self, .changed = accountsChanged };
+            self.accounts_service = accounts_service;
+            accounts_service.start();
+            self.accounts_view = try @import("users_view.zig").View.create(body, accounts_service, self, invalidatePageFocus);
+            self.accounts_view.?.password_action = usersPasswordRequested;
+            self.accounts_view.?.cancel_action = usersPasswordCancelRequested;
+            self.accounts_view.?.password_context = self;
         }
         if (!fixture) {
             const body = object.ext.cast(gtk.Box, self.pages[@backingInt(nav.Route.defaults)].body).?;
@@ -454,6 +480,10 @@ pub const Window = struct {
             dialog.as(gtk.Window).destroy();
             dialog.unref();
         }
+        if (self.defaults_dialog) |dialog| {
+            dialog.as(gtk.Window).destroy();
+            dialog.unref();
+        }
         if (self.aqueous_view) |view| {
             view.rebuild_observer = null;
             self.aqueous_rebuilding = true;
@@ -474,6 +504,13 @@ pub const Window = struct {
             a.destroy(service);
         }
         self.autostart_service = null;
+        if (self.accounts_view) |view| view.destroy();
+        self.accounts_view = null;
+        if (self.accounts_service) |service| {
+            service.stop();
+            a.destroy(service);
+        }
+        self.accounts_service = null;
         if (self.default_apps_view) |view| view.destroy();
         self.default_apps_view = null;
         if (self.plugins_view) |view| view.destroy();
@@ -485,8 +522,8 @@ pub const Window = struct {
         if (self.restore_id != 0) _ = glib.Source.remove(self.restore_id);
         if (self.restore_tick != 0) self.stack.as(gtk.Widget).removeTickCallback(self.restore_tick);
         if (self.resize_id != 0) _ = glib.Source.remove(self.resize_id);
-        if (self.native) |surface| if (self.layout_id != 0) {
-            object.signalHandlerDisconnect(surface.as(object.Object), self.layout_id);
+        if (self.native) |surface| for ([_]c_ulong{ self.layout_id, self.capabilities_id }) |id| {
+            if (id != 0) object.signalHandlerDisconnect(surface.as(object.Object), id);
         };
         const display = self.window.as(gtk.Widget).getDisplay();
         for ([_]*gtk.CssProvider{ self.css, self.native_css, self.font_css }) |provider| {
@@ -516,6 +553,7 @@ pub const Window = struct {
             .defaults => @import("i18n").dtr("pearl", "Choose the applications that open links and files."),
             .system => @import("i18n").dtr("pearl", "Manage system performance and CPU scheduling."),
             .startup => @import("i18n").dtr("pearl", "Choose which applications start when you log in."),
+            .users => @import("i18n").dtr("pearl", "Manage accounts and your profile."),
             .aqueous => @import("i18n").dtr("pearl", "Configure your compositor by section."),
             .plugins => @import("i18n").dtr("pearl", "Manage installed plugins, permissions and placement."),
             .advanced => @import("i18n").dtr("pearl", "Review the complete Pearl preferences document."),
@@ -534,6 +572,7 @@ pub const Window = struct {
             .bar, .aqueous => "pearl-window-symbolic",
             .notifications => "pearl-notifications-symbolic",
             .startup, .defaults => "pearl-application-x-executable-symbolic",
+            .users => "pearl-avatar-default-symbolic",
             .system, .advanced, .plugins => "pearl-emblem-system-symbolic",
             .about => "pearl-about-symbolic",
         };
@@ -774,6 +813,26 @@ pub const Window = struct {
                 if (!std.mem.startsWith(u8, id, prefix)) return false;
                 const category = id[prefix.len..];
                 for (view.rows) |*row| if (std.mem.eql(u8, @tagName(row.spec.category), category)) return revealWidget(row.dropdown.as(gtk.Widget));
+            },
+            .users => {
+                const view = self.accounts_view orelse return false;
+                const widget: ?*gtk.Widget = if (std.mem.eql(u8, id, "users.name"))
+                    (if (view.name_entry) |entry| entry.as(gtk.Widget) else null)
+                else if (std.mem.eql(u8, id, "users.name.save"))
+                    (if (view.name_save) |button| button.as(gtk.Widget) else null)
+                else if (std.mem.eql(u8, id, "users.avatar"))
+                    (if (view.avatar_button) |button| button.as(gtk.Widget) else null)
+                else if (std.mem.eql(u8, id, "users.password"))
+                    (if (view.password_button) |button| button.as(gtk.Widget) else null)
+                else if (std.mem.eql(u8, id, "users.add"))
+                    (if (view.add_button) |button| button.as(gtk.Widget) else null)
+                else if (std.mem.eql(u8, id, "users.retry"))
+                    (if (view.retry_button) |button| button.as(gtk.Widget) else null)
+                else if (std.mem.eql(u8, id, "users.enable"))
+                    (if (view.enable_button) |button| button.as(gtk.Widget) else null)
+                else
+                    null;
+                if (widget) |target| return revealWidget(target);
             },
             else => {},
         }
@@ -1036,6 +1095,18 @@ pub const Window = struct {
                 self.sampleRow(self.card(body), "Brightness", @import("i18n").dtr("pearl", "Built-in display"), value("72%"));
                 self.sampleRow(self.card(body), "Session & lock", @import("i18n").dtr("pearl", "Automatic locking and sleep"), value("Open settings"));
             },
+            .users => {
+                const me = self.card(body);
+                self.sampleRow(me, "Zoey Rivera", @import("i18n").dtr("pearl", "@zoey · Administrator · Logged in"), value("Profile picture"));
+                const account = self.card(body);
+                self.sampleRow(account, @import("i18n").dtr("pearl", "Full name"), null, value("Zoey Rivera"));
+                self.sampleRow(account, @import("i18n").dtr("pearl", "Profile picture"), null, value("Change…"));
+                self.sampleRow(account, @import("i18n").dtr("pearl", "Password"), null, value("Change…"));
+                const others = self.card(body);
+                self.sampleRow(others, "Mika Tanaka", @import("i18n").dtr("pearl", "@mika · Standard"), value("Manage"));
+                self.sampleRow(others, "Sam Okafor", @import("i18n").dtr("pearl", "@sam · Administrator · Logged in"), value("Manage"));
+                self.sampleRow(others, @import("i18n").dtr("pearl", "Add an account"), null, value("Add user…"));
+            },
             .about => {
                 const header = self.card(body);
                 header.append(w.label(@import("i18n").dtr("pearl", "Example Linux"), "pearl-title").as(gtk.Widget));
@@ -1068,6 +1139,7 @@ pub const Window = struct {
     }
     pub fn select(self: *Window, target: nav.Target, external: bool) void {
         target.validate() catch return;
+        if (target.page != .users) if (self.accounts_view) |view| view.dismiss();
         if (self.aqueous_view) |view| view.stopRecording();
         if (self.restore_id != 0) {
             _ = glib.Source.remove(self.restore_id);
@@ -1235,6 +1307,16 @@ pub const Window = struct {
             if (!self.changing and (self.target.page == .aqueous or self.target.page == .advanced) and self.restore_id == 0 and self.restore_tick == 0 and self.popover.as(gtk.Widget).getVisible() == 0) self.scheduleRestore(true);
         }
     }
+    pub fn usersPasswordChanged(self: *Window) void {
+        const view = self.accounts_view orelse return;
+        const text: ?[:0]const u8 = switch (self.editor.password_state) {
+            .success => @import("i18n").dtr("pearl", "Password changed."),
+            .failed => @import("i18n").dtr("pearl", "The password was not changed. Check the current password and the system password policy."),
+            .cancelled => @import("i18n").dtr("pearl", "Password change cancelled."),
+            else => null,
+        };
+        view.setPasswordStatus(text);
+    }
     pub fn setShellVersion(self: *Window, version: []const u8) void {
         if (self.about_view) |view| view.setShellVersion(version);
     }
@@ -1245,6 +1327,8 @@ pub const Window = struct {
         self.status.setText(if (connected) @import("i18n").dtr("pearl", "Connected to Pearl.") else if (err == null) @import("i18n").dtr("pearl", "Connecting to your Pearl session…") else if (err.? == error.DisplayMismatch) @import("i18n").dtr("pearl", "Session mismatch. Open Settings from the matching Aqueous session.") else if (err.? == error.Version) @import("i18n").dtr("pearl", "This Pearl session uses an incompatible Settings version.") else @import("i18n").dtr("pearl", "Pearl session unavailable. Start Pearl, then choose Retry."));
         self.status.as(gtk.Widget).getParent().?.setVisible(@intFromBool(!self.fixture));
         self.retry_button.as(gtk.Widget).setVisible(@intFromBool(!connected));
+        if (self.accounts_view) |view| view.setConnected(connected);
+        if (!connected) if (self.accounts_view) |view| view.setPasswordStatus(null);
         if (connected and !self.fixture) self.editingChanged();
     }
     fn invalidatePageFocus(context: *anyopaque, route: nav.Route) void {
@@ -1275,6 +1359,7 @@ pub const Window = struct {
         self.save.as(gtk.Widget).setSensitive(@intFromBool(available and dirty and (if (editor.local != null) editor.local_valid else editor.state.valid) and !editor.state.conflict and !editor.recovery));
         self.discard.as(gtk.Widget).setSensitive(@intFromBool(available and dirty));
         self.merge_button.as(gtk.Widget).setSensitive(@intFromBool(available));
+        if (self.defaults_button) |button| button.as(gtk.Widget).setSensitive(@intFromBool(available and !editor.state.conflict and !editor.recovery));
         self.footer_text.setText(if (editor.recovery) @import("i18n").dtr("pearl", "Local changes need review. Merge them or discard only the local copy.") else if (editor.local != null) @import("i18n").dtr("pearl", "Pearl preferences · Retaining draft…") else if (editor.state.busy) @import("i18n").dtr("pearl", "Pearl preferences · Preparing settings…") else if (self.target.page == .system and self.scheduler_view != null) @import("i18n").dtr("pearl", "A profile applies immediately and stays selected after a restart.") else if (self.target.page == .system) @import("i18n").dtr("pearl", "Select a scheduler and mode, then use Apply scheduler. Boot defaults are unchanged.") else if (!preference_page) (if (dirty) @import("i18n").dtr("pearl", "Service controls take effect immediately. Pearl preference draft retained.") else if (self.target.page == .defaults) @import("i18n").dtr("pearl", "Changes apply immediately, in Pearl and in other applications that follow the system defaults.") else @import("i18n").dtr("pearl", "Changes on this page take effect immediately.")) else if (self.target.page == .notifications) @import("i18n").dtr("pearl", "Apply saves all Pearl preferences. Filters affect future arrivals; DND and history actions are immediate.") else if (editor.state.dirty) @import("i18n").dtr("pearl", "Pearl preferences · Draft retained in this session. Apply saves all Pearl changes.") else @import("i18n").dtr("pearl", "Pearl preferences · All changes are applied explicitly."));
         if (!self.connected) return;
         const status_text: [:0]const u8 = if (!editor.ready) @import("i18n").dtr("pearl", "Loading Pearl preferences…") else if (editor.uncertain_operation) @import("i18n").dtr("pearl", "The connection ended during an operation. Review the current settings before applying again.") else if (editor.recovery or editor.state.conflict) @import("i18n").dtr("pearl", "Settings changed elsewhere. Your changes are retained. Merge independent changes, or review Advanced to resolve a conflict.") else if (editor.error_code.len > 0) self.errorMessage(editor.error_code.slice()) else if (!editor.state.valid) @import("i18n").dtr("pearl", "The draft is invalid. Correct the fields or review the JSON in Advanced before applying.") else if (editor.export_error.len > 0) @import("i18n").dtr("pearl", "Preferences were saved. An export needs attention; your changes remain applied.") else "";
@@ -1387,6 +1472,47 @@ pub const Window = struct {
     fn mergeClicked(_: *gtk.Button, self: *Window) callconv(.c) void {
         if (!self.fixture) self.editor.act(.merge);
     }
+    fn defaultsClicked(_: *gtk.Button, self: *Window) callconv(.c) void {
+        if (self.fixture) return;
+        if (self.defaults_dialog) |dialog| {
+            dialog.as(gtk.Window).present();
+            return;
+        }
+        const dialog = gtk.Dialog.new();
+        _ = dialog.ref();
+        self.defaults_dialog = dialog;
+        dialog.as(gtk.Window).setTitle(@import("i18n").dtr("pearl", "Restore default settings"));
+        dialog.as(gtk.Window).setTransientFor(self.window);
+        dialog.as(gtk.Window).setModal(1);
+        dialog.as(gtk.Window).setDefaultSize(460, 220);
+        const box = dialog.getContentArea();
+        box.as(gtk.Widget).setMarginStart(20);
+        box.as(gtk.Widget).setMarginEnd(20);
+        box.as(gtk.Widget).setMarginTop(20);
+        box.as(gtk.Widget).setMarginBottom(20);
+        box.append(w.label(@import("i18n").dtr("pearl", "Every Pearl preference returns to its default value and is saved immediately. Unsaved draft edits are replaced. Aqueous compositor settings are not changed."), null).as(gtk.Widget));
+        _ = dialog.addButton(@import("i18n").dtr("pearl", "Cancel"), @backingInt(gtk.ResponseType.cancel));
+        const confirm = dialog.addButton(@import("i18n").dtr("pearl", "Restore defaults"), @backingInt(gtk.ResponseType.accept));
+        confirm.addCssClass("pearl-destructive");
+        dialog.setDefaultResponse(@backingInt(gtk.ResponseType.cancel));
+        _ = gtk.Dialog.signals.response.connect(dialog, *Window, defaultsResponse, self, .{});
+        dialog.as(gtk.Window).present();
+    }
+    fn defaultsResponse(dialog: *gtk.Dialog, response: c_int, self: *Window) callconv(.c) void {
+        self.defaults_dialog = null;
+        dialog.as(gtk.Window).destroy();
+        dialog.unref();
+        if (response != @backingInt(gtk.ResponseType.accept)) return;
+        var arena = std.heap.ArenaAllocator.init(a);
+        defer arena.deinit();
+        const defaults = std.json.Stringify.valueAlloc(arena.allocator(), @import("../config/preferences.zig").Preferences{}, .{ .whitespace = .indent_2 }) catch return;
+        self.editor.edit(defaults) catch |err| {
+            self.editor.error_code.set(@errorName(err));
+            self.editingChanged();
+            return;
+        };
+        self.editor.act(.apply);
+    }
     pub fn closeFailure(self: *Window) void {
         if (self.close_dialog) |dialog| {
             dialog.as(gtk.Window).present();
@@ -1427,6 +1553,7 @@ pub const Window = struct {
             if (self.preferences_view) |view| {
                 view.closePicker();
                 view.closeFolderPicker();
+                view.closeSharePicker();
             }
             if (self.close_dialog) |dialog| {
                 self.close_dialog = null;
@@ -1434,8 +1561,15 @@ pub const Window = struct {
                 dialog.unref();
                 self.editor.keepOpen();
             }
+            if (self.defaults_dialog) |dialog| {
+                self.defaults_dialog = null;
+                dialog.as(gtk.Window).destroy();
+                dialog.unref();
+            }
             self.window.as(gtk.Widget).setVisible(0);
         }
+        if (self.accounts_service) |service| service.enabled = !is_locked;
+        if (self.accounts_view) |view| view.update();
         self.editingChanged();
     }
     fn savedClicked(_: *gtk.Button, self: *Window) callconv(.c) void {
@@ -1502,7 +1636,7 @@ pub const Window = struct {
         defer a.free(material);
         const app_style = try theme.scopedCss(a, @embedFile("settings_colors"), "pearl-dark", snapshot.palette);
         defer a.free(app_style);
-        const token_template = try @import("../theme/style.zig").tokenCss(a, snapshot.style_tokens, snapshot.reduced_motion);
+        const token_template = try @import("libpearl").style.tokenCss(a, snapshot.style_tokens, snapshot.reduced_motion);
         defer a.free(token_template);
         const token_css = try theme.scopedCss(a, token_template, "pearl-dark", snapshot.palette);
         defer a.free(token_css);
@@ -1540,6 +1674,9 @@ pub const Window = struct {
         if (self.changing or self.restore_id != 0 or self.restore_tick != 0 or self.aqueous_rebuilding) return;
         const page = &self.pages[@backingInt(self.target.page)];
         const focus = self.window.getFocus() orelse return;
+        // The Users page rebuilds its body widgets, so a cached body focus would
+        // dangle; restore() falls back to the always-alive heading instead.
+        if (self.target.page == .users) return;
         // Remember body focus before a pointer click moves it to navigation.
         // S2 page widgets remain alive for the window lifetime.
         if (focus == page.body or focus.isAncestor(page.body) != 0) self.pageFocus().* = focus;
@@ -1554,7 +1691,27 @@ pub const Window = struct {
     }
     fn realized(_: *gtk.Widget, self: *Window) callconv(.c) void {
         self.native = self.window.as(gtk.Native).getSurface();
-        if (self.native) |surface| self.layout_id = gdk.Surface.signals.layout.connect(surface, *Window, resized, self, .{});
+        const surface = self.native orelse return;
+        self.layout_id = gdk.Surface.signals.layout.connect(surface, *Window, resized, self, .{});
+        self.capabilities_id = object.Object.signals.notify.connect(surface.as(object.Object), *Window, capabilitiesChanged, self, .{ .detail = "capabilities" });
+        self.applyCapabilities(surface);
+    }
+    // GTK only greys out buttons the compositor refuses, so leave them out.
+    fn capabilitiesChanged(_: *object.Object, _: *object.ParamSpec, self: *Window) callconv(.c) void {
+        if (self.native) |surface| self.applyCapabilities(surface);
+    }
+    fn applyCapabilities(self: *Window, surface: *gdk.Surface) void {
+        const toplevel = object.ext.cast(gdk.Toplevel, surface) orelse return;
+        const caps = toplevel.getCapabilities();
+        const layout: [*:0]const u8 = if (caps.minimize and caps.maximize)
+            "menu:minimize,maximize,close"
+        else if (caps.minimize)
+            "menu:minimize,close"
+        else if (caps.maximize)
+            "menu:maximize,close"
+        else
+            "menu:close";
+        for (self.window_controls) |controls| controls.setDecorationLayout(layout);
     }
     fn resized(_: *gdk.Surface, _: c_int, _: c_int, self: *Window) callconv(.c) void {
         if (self.resize_id == 0) self.resize_id = glib.idleAdd(reflow, self);
@@ -1756,7 +1913,7 @@ pub const Window = struct {
             }
         };
         if (self.preferences_view) |view| {
-            const widgets = [_]*gtk.Widget{ view.mode.widget(), view.variant.as(gtk.Widget), view.source.as(gtk.Widget), view.entries[0].as(gtk.Widget), view.entries[1].as(gtk.Widget), view.entries[2].as(gtk.Widget), view.entries[3].as(gtk.Widget), view.entries[4].as(gtk.Widget), view.font_size.as(gtk.Widget), view.fit.as(gtk.Widget), view.density.as(gtk.Widget), view.motion.as(gtk.Widget), view.choose.as(gtk.Widget), view.raw_view.as(gtk.Widget), self.save.as(gtk.Widget), self.discard.as(gtk.Widget), self.merge_button.as(gtk.Widget) };
+            const widgets = [_]*gtk.Widget{ view.mode.widget(), view.variant.as(gtk.Widget), view.source.as(gtk.Widget), view.entries[0].as(gtk.Widget), view.entries[1].as(gtk.Widget), view.entries[2].as(gtk.Widget), view.entries[3].as(gtk.Widget), view.font.dropdown.as(gtk.Widget), view.font_size.as(gtk.Widget), view.fit.as(gtk.Widget), view.density.as(gtk.Widget), view.motion.as(gtk.Widget), view.choose.as(gtk.Widget), view.raw_view.as(gtk.Widget), self.save.as(gtk.Widget), self.discard.as(gtk.Widget), self.merge_button.as(gtk.Widget) };
             for (widgets, [_][]const u8{ "mode", "variant", "source", "gtk_name", "seed", "wallpaper", "color", "font", "font_size", "fit", "density", "motion", "choose", "raw", "apply", "discard", "merge" }) |widget, name| {
                 try controls.append(alloc, .{ .field = name, .focused = if (focus) |f| f == widget or f.isAncestor(widget) != 0 else false, .bounds = self.bounds(widget) });
             }
@@ -1766,7 +1923,7 @@ pub const Window = struct {
                 const widget = button.as(gtk.Widget);
                 try controls.append(alloc, .{ .field = name, .focused = focus == widget, .enabled = widget.isSensitive() != 0, .selected = button.getActive() != 0, .bounds = self.bounds(widget) });
             }
-            for ([_]@import("preferences_view.zig").Section{ view.image_section, view.text_section, view.night_section, view.qt_section, view.profiles_section, view.themes_section, view.login_section }, [_][]const u8{ "image", "text", "night", "qt", "profiles", "themes", "login" }) |section, name| {
+            for ([_]@import("preferences_view.zig").Section{ view.image_section, view.text_section, view.night_section, view.qt_section, view.profiles_section, view.themes_section, view.login_section, view.share_section }, [_][]const u8{ "image", "text", "night", "qt", "profiles", "themes", "login", "share" }) |section, name| {
                 try controls.append(alloc, .{ .field = try std.fmt.allocPrint(alloc, "appearance.section.{s}", .{name}), .focused = focus == section.expander.as(gtk.Widget), .enabled = section.expander.as(gtk.Widget).isSensitive() != 0, .selected = section.expander.getExpanded() != 0, .text = std.mem.span(section.summary.getText()), .bounds = self.bounds(section.expander.getLabelWidget().?) });
             }
             try controls.append(alloc, .{ .field = "bar.section.desktop", .focused = focus == view.desktop_section.expander.as(gtk.Widget), .enabled = view.desktop_section.expander.as(gtk.Widget).isSensitive() != 0, .selected = view.desktop_section.expander.getExpanded() != 0, .text = std.mem.span(view.desktop_section.summary.getText()), .bounds = self.bounds(view.desktop_section.expander.getLabelWidget().?) });
@@ -1792,7 +1949,7 @@ pub const Window = struct {
             for ([_]*gtk.Widget{ view.profiles.enabled.as(gtk.Widget), view.profiles.defaults.as(gtk.Widget), view.profiles.source.as(gtk.Widget), view.profiles.seed.as(gtk.Widget) }, [_][]const u8{ "applications.enabled", "applications.defaults", "applications.source", "applications.seed" }) |widget, name| {
                 try controls.append(alloc, .{ .field = name, .focused = if (focus) |f| f == widget else false, .enabled = widget.isSensitive() != 0, .bounds = self.bounds(widget) });
             }
-            for (std.enums.values(@import("../theme/matugen_profiles.zig").Application), 0..) |application, i| {
+            for (std.enums.values(@import("pearl-themes").matugen_profiles.Application), 0..) |application, i| {
                 for ([_]*gtk.Widget{ view.profiles.modes[i].as(gtk.Widget), view.profiles.pickers[i].as(gtk.Widget) }, [_][]const u8{ "mode", "profile" }) |widget, name| {
                     try controls.append(alloc, .{ .field = try std.fmt.allocPrint(alloc, "applications.{s}.{s}", .{ @tagName(application), name }), .focused = if (focus) |f| f == widget else false, .enabled = widget.isSensitive() != 0, .bounds = self.bounds(widget) });
                 }
@@ -1805,6 +1962,9 @@ pub const Window = struct {
                 try controls.append(alloc, .{ .field = name, .focused = if (focus) |f| f == widget else false, .bounds = self.bounds(widget) });
             for ([_]*gtk.Widget{view.clock_12h.as(gtk.Widget)}, [_][]const u8{"login.clock_12h"}) |widget, name|
                 try controls.append(alloc, .{ .field = name, .focused = if (focus) |f| f == widget else false, .bounds = self.bounds(widget) });
+            for ([_]*gtk.Widget{ view.share_export.as(gtk.Widget), view.share_import.as(gtk.Widget) }, [_][]const u8{ "appearance.share_export", "appearance.share_import" }) |widget, name|
+                try controls.append(alloc, .{ .field = name, .focused = if (focus) |f| f == widget else false, .enabled = widget.isSensitive() != 0, .bounds = self.bounds(widget) });
+            try controls.append(alloc, .{ .field = "appearance.share_status", .focused = false, .text = std.mem.span(view.share_status.getText()), .bounds = self.bounds(view.share_status.as(gtk.Widget)) });
         }
         if (self.plugins_view) |view| if (self.target.page == .plugins) {
             inline for (.{ "refresh", "search", "filter", "next", "previous" }) |name| {
@@ -1858,6 +2018,57 @@ pub const Window = struct {
         if (self.default_apps_view) |view| for (view.rows) |*row| {
             try controls.append(alloc, .{ .field = try std.fmt.allocPrint(alloc, "defaults.{s}", .{@tagName(row.spec.category)}), .focused = if (focus) |f| f == row.dropdown.as(gtk.Widget) or f.isAncestor(row.dropdown.as(gtk.Widget)) != 0 else false, .enabled = row.dropdown.as(gtk.Widget).isSensitive() != 0, .bounds = self.bounds(row.dropdown.as(gtk.Widget)) });
         };
+        if (self.accounts_view) |view| {
+            const pairs = [_]struct { id: [:0]const u8, widget: ?*gtk.Widget }{
+                .{ .id = "users.name", .widget = if (view.name_entry) |entry| entry.as(gtk.Widget) else null },
+                .{ .id = "users.name.save", .widget = if (view.name_save) |button| button.as(gtk.Widget) else null },
+                .{ .id = "users.avatar", .widget = if (view.avatar_button) |button| button.as(gtk.Widget) else null },
+                .{ .id = "users.password", .widget = if (view.password_button) |button| button.as(gtk.Widget) else null },
+                .{ .id = "users.add", .widget = if (view.add_button) |button| button.as(gtk.Widget) else null },
+                .{ .id = "users.retry", .widget = if (view.retry_button) |button| button.as(gtk.Widget) else null },
+                .{ .id = "users.enable", .widget = if (view.enable_button) |button| button.as(gtk.Widget) else null },
+            };
+            for (pairs) |pair| {
+                const widget = pair.widget orelse continue;
+                if (widget.getMapped() == 0) continue;
+                try controls.append(alloc, .{ .field = pair.id, .focused = if (focus) |f| f == widget or f.isAncestor(widget) != 0 else false, .enabled = widget.isSensitive() != 0, .bounds = self.bounds(widget) });
+            }
+            const dialog_pairs: []const struct { id: [:0]const u8, widget: ?*gtk.Widget } = switch (view.dialog_kind) {
+                .add => if (view.add_dialog) |binding| &.{
+                    .{ .id = "users.add.name", .widget = binding.name.as(gtk.Widget) },
+                    .{ .id = "users.add.username", .widget = binding.username.as(gtk.Widget) },
+                    .{ .id = "users.add.password", .widget = binding.pw.as(gtk.Widget) },
+                    .{ .id = "users.add.confirm", .widget = binding.pw2.as(gtk.Widget) },
+                    .{ .id = "users.dialog.accept", .widget = if (view.accept_button) |button| button.as(gtk.Widget) else null },
+                } else &.{},
+                .user => if (view.user_dialog) |binding| &.{
+                    .{ .id = "users.dialog.type", .widget = binding.combo.as(gtk.Widget) },
+                    .{ .id = "users.dialog.locked", .widget = binding.locked.as(gtk.Widget) },
+                    .{ .id = "users.dialog.reset", .widget = binding.reset_button.as(gtk.Widget) },
+                    .{ .id = "users.dialog.remove", .widget = binding.remove_button.as(gtk.Widget) },
+                    .{ .id = "users.dialog.accept", .widget = if (view.accept_button) |button| button.as(gtk.Widget) else null },
+                } else &.{},
+                .reset => &.{
+                    .{ .id = "users.reset.password", .widget = if (view.secrets[0]) |entry| entry.as(gtk.Widget) else null },
+                    .{ .id = "users.reset.confirm", .widget = if (view.secrets[1]) |entry| entry.as(gtk.Widget) else null },
+                    .{ .id = "users.dialog.accept", .widget = if (view.accept_button) |button| button.as(gtk.Widget) else null },
+                },
+                .remove => &.{
+                    .{ .id = "users.remove.delete", .widget = if (view.remove_delete) |check| check.as(gtk.Widget) else null },
+                    .{ .id = "users.dialog.accept", .widget = if (view.accept_button) |button| button.as(gtk.Widget) else null },
+                },
+                else => &.{},
+            };
+            for (dialog_pairs) |pair| {
+                const widget = pair.widget orelse continue;
+                if (widget.getMapped() == 0) continue;
+                try controls.append(alloc, .{ .field = pair.id, .focused = if (focus) |f| f == widget or f.isAncestor(widget) != 0 else false, .enabled = widget.isSensitive() != 0, .bounds = self.bounds(widget) });
+            }
+            for (view.row_buttons.items) |row| {
+                if (row.button.as(gtk.Widget).getMapped() == 0) continue;
+                try controls.append(alloc, .{ .field = try std.fmt.allocPrint(alloc, "users.row.{s}", .{row.username}), .focused = if (focus) |f| f == row.button.as(gtk.Widget) or f.isAncestor(row.button.as(gtk.Widget)) != 0 else false, .enabled = true, .bounds = self.bounds(row.button.as(gtk.Widget)) });
+            }
+        }
         if (self.live_pages[@backingInt(self.target.page)]) |view| for (view.bindings.items) |binding| {
             try controls.append(alloc, .{ .field = binding.id, .focused = if (focus) |f| f == binding.widget or f.isAncestor(binding.widget) != 0 else false, .bounds = self.bounds(binding.widget) });
         };
@@ -1905,8 +2116,12 @@ pub const Window = struct {
                 try controls.append(alloc, .{ .field = id, .focused = false, .enabled = button.as(gtk.Widget).isSensitive() != 0, .bounds = self.bounds(button.as(gtk.Widget)) });
             };
         };
+        if (self.target.page == .advanced) if (self.defaults_button) |button| {
+            const widget = button.as(gtk.Widget);
+            try controls.append(alloc, .{ .field = "advanced.restore_defaults", .focused = focus == widget, .enabled = widget.isSensitive() != 0, .bounds = self.bounds(widget) });
+        };
         defer controls.deinit(alloc);
-        const editor_state = .{ .ready = self.editor.ready, .online = self.editor.online, .recovery = self.editor.recovery, .state = self.editor.state, .local = self.editor.local != null, .upload = self.editor.upload, .download = self.editor.download, .error_code = self.editor.error_code.slice(), .validation = self.editor.validation.slice(), .export_error = self.editor.export_error.slice(), .bytes = self.editor.text().len, .sha256 = @import("editor_protocol.zig").digest(self.editor.text())[0..], .picker = if (self.preferences_view) |view| view.picker != null else false, .folder_picker = if (self.preferences_view) |view| view.folder_picker != null else false, .preview = if (self.preferences_view) |view| view.preview_ready else false, .close_dialog = self.close_dialog != null, .can_apply = self.save.as(gtk.Widget).getSensitive() != 0, .can_edit = self.editor.editable() };
+        const editor_state = .{ .ready = self.editor.ready, .online = self.editor.online, .recovery = self.editor.recovery, .state = self.editor.state, .local = self.editor.local != null, .upload = self.editor.upload, .download = self.editor.download, .error_code = self.editor.error_code.slice(), .validation = self.editor.validation.slice(), .export_error = self.editor.export_error.slice(), .bytes = self.editor.text().len, .sha256 = @import("editor_protocol.zig").digest(self.editor.text())[0..], .picker = if (self.preferences_view) |view| view.picker != null else false, .folder_picker = if (self.preferences_view) |view| view.folder_picker != null else false, .share_picker = if (self.preferences_view) |view| view.share_picker != null else false, .preview = if (self.preferences_view) |view| view.preview_ready else false, .close_dialog = self.close_dialog != null, .defaults_dialog = self.defaults_dialog != null, .can_apply = self.save.as(gtk.Widget).getSensitive() != 0, .can_edit = self.editor.editable() };
         const focus_name = if (focus == self.heading_anchor) "heading" else blk: {
             for (&self.links) |*link| if (focus == link.button.as(gtk.Widget)) break :blk if (link.target.section) |section| try std.fmt.allocPrint(alloc, "aqueous:{s}", .{section}) else link.target.page.id();
             break :blk "body";
@@ -1918,7 +2133,7 @@ pub const Window = struct {
                 bar_groups[i] = std.mem.span(label.getText());
             };
         };
-        return std.json.Stringify.valueAlloc(alloc, .{ .plugins = plugins_state, .assistant_state = if (self.assistant_view) |view| view.diagnostic() else null, .window_rules = if (self.aqueous_view) |view| if (view.rules_view) |rules| try rules.diagnostic(alloc) else null else null, .notification_filters = if (self.notification_filters) |view| try view.diagnostic(alloc) else null, .launcher_icon_picker = if (self.preference_pages[0]) |view| if (view.bar) |bar| bar.picker != null else false else false, .bar_groups = bar_groups, .links = links, .shortcuts = shortcut_bounds, .controls = controls.items, .editor = editor_state, .theme_busy = self.editor.theme_busy, .theme_status = if (self.preferences_view) |view| std.mem.span(view.themes.status.getText()) else "", .service_prompt = if (self.live_pages[@backingInt(self.target.page)]) |view| view.prompt != null else false, .aqueous = .{ .online = self.aqueous.online, .ready = self.aqueous.ready, .recovery = self.aqueous.recovery, .dirty = self.aqueous.dirty, .version = self.aqueous.version, .revision = self.aqueous.server_revision, .backend_version = self.aqueous.server_version, .mode = self.aqueous.mode, .phase = self.aqueous.phase, .busy = self.aqueous.job != null, .receipt_pending = self.aqueous.pending_receipt, .recording = self.aqueous.recording, .shared_focus = if (self.aqueous_view) |view| view.sharedFocus() else "", .shared_review = if (self.aqueous_view) |view| view.shared_dialog != null else false, .display_changes = if (self.aqueous_view) |view| view.display_changes else 0, .display_blocked = if (self.aqueous_view) |view| view.display_blocked else false, .fields = if (self.aqueous_view) |view| view.editors.items.len else 0, .err = if (self.aqueous.err) |err| @errorName(err) else null, .detail = std.mem.sliceTo(&self.aqueous.detail, 0) }, .greeter_sync_status = if (self.preferences_view) |view| std.mem.span(view.greeter_sync.status.getText()) else "", .footer_text = std.mem.span(self.footer_text.getText()), .widget_focus = @import("../desktop/aqueous_settings.zig").ViewFor(@import("aqueous_editor.zig").Editor).focusName(self.window), .focus = focus_name, .active = self.window.isActive() != 0, .key_events = self.key_events, .header_bounds = self.bounds(if (self.heading_anchor.getVisible() != 0) self.heading.as(gtk.Widget) else self.stack.as(gtk.Widget)), .footer_bounds = self.bounds(self.footer.as(gtk.Widget)), .body_bounds = self.bounds(page.scroll.as(gtk.Widget)), .retry_bounds = self.bounds(self.retry_button.as(gtk.Widget)), .navigation_bounds = self.bounds(self.nav_scrolls[if (self.narrow) @as(usize, 1) else 0].as(gtk.Widget)), .sections_bounds = self.bounds(self.sections.as(gtk.Widget)), .nav_search = std.mem.sliceTo(&self.nav_search, 0), .search_results = search_results.items, .search_bounds = self.bounds(search_entry), .search_focused = focus == search_entry or (focus != null and focus.?.isAncestor(search_entry) != 0), .pid = std.os.linux.getpid(), .page = self.target.page, .section = self.target.section, .connected = self.connected, .fixture = self.fixture, .narrow = self.narrow, .width = self.window.as(gtk.Widget).getWidth(), .height = self.window.as(gtk.Widget).getHeight(), .visible = self.window.as(gtk.Widget).getVisible() != 0, .scroll = page.scroll.getVadjustment().getValue(), .heading = std.mem.span(self.heading.getText()), .status = std.mem.span(self.status.getText()), .style = self.style_mode, .appearance_updates = self.appearance_updates, .activation_contexts = self.activation_contexts, .sections_open = self.popover.as(gtk.Widget).getVisible() != 0 }, .{});
+        return std.json.Stringify.valueAlloc(alloc, .{ .plugins = plugins_state, .assistant_state = if (self.assistant_view) |view| view.diagnostic() else null, .window_rules = if (self.aqueous_view) |view| if (view.rules_view) |rules| try rules.diagnostic(alloc) else null else null, .notification_filters = if (self.notification_filters) |view| try view.diagnostic(alloc) else null, .launcher_icon_picker = if (self.preference_pages[0]) |view| if (view.bar) |bar| bar.picker != null else false else false, .bar_groups = bar_groups, .links = links, .shortcuts = shortcut_bounds, .controls = controls.items, .editor = editor_state, .theme_busy = self.editor.theme_busy, .theme_status = if (self.preferences_view) |view| std.mem.span(view.themes.status.getText()) else "", .service_prompt = if (self.live_pages[@backingInt(self.target.page)]) |view| view.prompt != null else false, .aqueous = .{ .online = self.aqueous.online, .ready = self.aqueous.ready, .recovery = self.aqueous.recovery, .dirty = self.aqueous.dirty, .version = self.aqueous.version, .revision = self.aqueous.server_revision, .backend_version = self.aqueous.server_version, .mode = self.aqueous.mode, .phase = self.aqueous.phase, .busy = self.aqueous.job != null, .receipt_pending = self.aqueous.pending_receipt, .recording = self.aqueous.recording, .shared_focus = if (self.aqueous_view) |view| view.sharedFocus() else "", .shared_review = if (self.aqueous_view) |view| view.shared_dialog != null else false, .display_changes = if (self.aqueous_view) |view| view.display_changes else 0, .display_blocked = if (self.aqueous_view) |view| view.display_blocked else false, .fields = if (self.aqueous_view) |view| view.editors.items.len else 0, .err = if (self.aqueous.err) |err| @errorName(err) else null, .detail = std.mem.sliceTo(&self.aqueous.detail, 0) }, .users_dialog = if (self.accounts_view) |view| @tagName(view.dialog_kind) else "none", .users_status = if (self.accounts_view) |view| std.mem.span(view.status.getText()) else "", .users_password_state = @tagName(self.editor.password_state), .user_password_cap = self.editor.client.capabilities.user_password, .greeter_sync_status = if (self.preferences_view) |view| std.mem.span(view.greeter_sync.status.getText()) else "", .footer_text = std.mem.span(self.footer_text.getText()), .widget_focus = @import("../desktop/aqueous_settings.zig").ViewFor(@import("aqueous_editor.zig").Editor).focusName(self.window), .focus = focus_name, .active = self.window.isActive() != 0, .key_events = self.key_events, .header_bounds = self.bounds(if (self.heading_anchor.getVisible() != 0) self.heading.as(gtk.Widget) else self.stack.as(gtk.Widget)), .footer_bounds = self.bounds(self.footer.as(gtk.Widget)), .body_bounds = self.bounds(page.scroll.as(gtk.Widget)), .retry_bounds = self.bounds(self.retry_button.as(gtk.Widget)), .navigation_bounds = self.bounds(self.nav_scrolls[if (self.narrow) @as(usize, 1) else 0].as(gtk.Widget)), .sections_bounds = self.bounds(self.sections.as(gtk.Widget)), .nav_search = std.mem.sliceTo(&self.nav_search, 0), .search_results = search_results.items, .search_bounds = self.bounds(search_entry), .search_focused = focus == search_entry or (focus != null and focus.?.isAncestor(search_entry) != 0), .pid = std.os.linux.getpid(), .page = self.target.page, .section = self.target.section, .connected = self.connected, .fixture = self.fixture, .narrow = self.narrow, .width = self.window.as(gtk.Widget).getWidth(), .height = self.window.as(gtk.Widget).getHeight(), .visible = self.window.as(gtk.Widget).getVisible() != 0, .scroll = page.scroll.getVadjustment().getValue(), .heading = std.mem.span(self.heading.getText()), .status = std.mem.span(self.status.getText()), .style = self.style_mode, .appearance_updates = self.appearance_updates, .activation_contexts = self.activation_contexts, .sections_open = self.popover.as(gtk.Widget).getVisible() != 0 }, .{});
     }
 };
 /// Keeps the heading clear of the window controls without raising the window's minimum width.
@@ -1966,4 +2181,16 @@ fn schedulerChanged(context: *anyopaque) void {
 fn autostartChanged(context: *anyopaque) void {
     const self: *Window = @ptrCast(@alignCast(context));
     if (self.autostart_view) |view| view.update();
+}
+fn accountsChanged(context: *anyopaque) void {
+    const self: *Window = @ptrCast(@alignCast(context));
+    if (self.accounts_view) |view| view.update();
+}
+fn usersPasswordRequested(context: *anyopaque) void {
+    const self: *Window = @ptrCast(@alignCast(context));
+    self.editor.startPassword();
+}
+fn usersPasswordCancelRequested(context: *anyopaque) void {
+    const self: *Window = @ptrCast(@alignCast(context));
+    self.editor.cancelPassword();
 }

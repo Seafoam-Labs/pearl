@@ -9,7 +9,7 @@ const model = @import("../config/preferences.zig");
 const p = @import("editor_protocol.zig");
 const Editor = @import("editor.zig").Editor;
 const Text = @import("../services/policy.zig").Text;
-const w = @import("../ui/components/widgets.zig");
+const w = @import("libpearl").widgets;
 const tr = @import("../desktop/text.zig").tr;
 const a = std.heap.c_allocator;
 const builder = @import("rule_builder.zig");
@@ -225,7 +225,7 @@ pub const View = struct {
             binding.id.set(r.id);
             _ = object.Object.signals.notify.connect(toggle.as(object.Object), *Binding, ruleToggled, binding, .{ .detail = "active" });
             top.append(toggle.as(gtk.Widget));
-            const edit = w.wrappingButton(@import("i18n").dtr("pearl", "Edit"));
+            const edit = w.iconButton("pearl-document-edit-symbolic", @import("i18n").dtr("pearl", "Edit"));
             _ = gtk.Button.signals.clicked.connect(edit, *Binding, editClicked, binding, .{});
             top.append(edit.as(gtk.Widget));
             card.append(top.as(gtk.Widget));
@@ -374,7 +374,7 @@ pub const View = struct {
             const label = w.label(try std.fmt.allocPrintSentinel(alloc, "{s} {d}", .{ @import("i18n").dtr("pearl", "Condition"), i + 1 }, 0), "settings-row-title");
             label.as(gtk.Widget).setHexpand(1);
             line.append(label.as(gtk.Widget));
-            const remove = w.wrappingButton(@import("i18n").dtr("pearl", "Remove"));
+            const remove = w.iconButton("pearl-user-trash-symbolic", @import("i18n").dtr("pearl", "Remove"));
             w.name(remove.as(gtk.Widget), try std.fmt.allocPrintSentinel(alloc, "{s} {d}", .{ @import("i18n").dtr("pearl", "Remove condition"), i + 1 }, 0));
             line.append(remove.as(gtk.Widget));
             box.append(line.as(gtk.Widget));

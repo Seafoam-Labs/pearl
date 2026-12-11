@@ -5,5 +5,6 @@ pub fn module(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.bui
     const options = b.addOptions();
     options.addOption([]const u8, "prefix", b.option([]const u8, "i18n-prefix", "Installed language-pack prefix (defaults to /usr)") orelse "/usr");
     m.addOptions("i18n_options", options);
+    m.addImport("libpearl-i18n", b.dependency("libpearl_i18n", .{ .target = target, .optimize = optimize }).module("libpearl-i18n"));
     return m;
 }

@@ -7,7 +7,7 @@ const std = @import("std");
 const gtk = @import("gtk4");
 const glib = @import("glib2");
 const object = @import("gobject2");
-const w = @import("../ui/components/widgets.zig");
+const w = @import("libpearl").widgets;
 const layout = @import("assistant_layout.zig");
 const prefs = @import("../config/preferences.zig");
 const cfg = @import("../agent/config.zig");
@@ -170,7 +170,7 @@ pub const View = struct {
         path_label.as(gtk.Widget).setHexpand(1);
         path_label.setEllipsize(.middle);
         top.append(path_label.as(gtk.Widget));
-        const remove_button = w.wrappingButton(@import("i18n").dtr("pearl", "Remove"));
+        const remove_button = w.iconButton("pearl-user-trash-symbolic", @import("i18n").dtr("pearl", "Remove"));
         w.name(remove_button.as(gtk.Widget), std.fmt.allocPrintSentinel(alloc, "{s} · {s}", .{ @import("i18n").dtr("pearl", "Remove"), grant.path }, 0) catch return);
         top.append(remove_button.as(gtk.Widget));
         grant_box.append(top.as(gtk.Widget));

@@ -3,7 +3,7 @@ const std = @import("std");
 const glib = @import("glib2");
 const cfg = @import("config.zig");
 const trusted = @import("trusted.zig");
-const theme = @import("../theme/theme.zig");
+const theme = @import("libpearl").theme;
 const a = std.heap.c_allocator;
 extern "c" fn flock(c_int, c_int) c_int;
 pub const max_image = 16 * 1024 * 1024;

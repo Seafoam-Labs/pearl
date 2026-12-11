@@ -285,7 +285,7 @@ pub const App = struct {
     fn applySettings(self: *App) void {
         if (self.dialog) |dialog| self.styleWindow(dialog);
         self.themeClasses(self.window);
-        const css = u.fmt("textview {{ font-family: monospace; font-size: {d:.3}em; }}", .{@as(f64, @floatFromInt(self.settings.font)) / 14.667});
+        const css = u.fmt("textview {{ font-family: monospace; font-size: {d}px; }}", .{self.settings.font});
         defer a.free(css);
         c.gtk_css_provider_load_from_string(self.font_css, css);
         for (self.docs.items) |d| self.configure(d);
@@ -1378,7 +1378,7 @@ fn onAction(action: ?*c.GSimpleAction, _: ?*c.GVariant, data: ?*anyopaque) callc
         if (self.active()) |d| self.requestSuggestions(d);
     } else if (std.mem.eql(u8, name, "preferences")) self.preferences() else if (std.mem.eql(u8, name, "close")) {
         if (self.active()) |d| self.closeDocument(d);
-    } else if (std.mem.eql(u8, name, "quit")) self.quit() else if (std.mem.eql(u8, name, "about")) c.gtk_show_about_dialog(u.cast(c.GtkWindow, self.window), "program-name", @as([*:0]const u8, "Coral"), "version", @as([*:0]const u8, "0.1.2"), "comments", @as([*:0]const u8, "A focused Zig and GTK4 text editor with offline spelling."), @as(?*anyopaque, null));
+    } else if (std.mem.eql(u8, name, "quit")) self.quit() else if (std.mem.eql(u8, name, "about")) c.gtk_show_about_dialog(u.cast(c.GtkWindow, self.window), "program-name", @as([*:0]const u8, "Coral"), "version", @as([*:0]const u8, "1.1.0"), "comments", @as([*:0]const u8, "A focused Zig and GTK4 text editor with offline spelling."), @as(?*anyopaque, null));
 }
 fn onKey(_: ?*c.GtkEventControllerKey, key: c_uint, _: c_uint, state: c.GdkModifierType, data: ?*anyopaque) callconv(.c) c_int {
     const self = u.cast(App, data.?);

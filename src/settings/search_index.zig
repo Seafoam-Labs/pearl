@@ -47,7 +47,7 @@ fn sectionTitle(section: []const u8) [:0]const u8 {
 pub fn collectAqueous(alloc: std.mem.Allocator, snapshot: m.Value, needle_lower: []const u8, out: *std.ArrayList(Hit)) !void {
     for (m.list(m.get(snapshot, "fields"))) |field| {
         const id = m.str(m.get(field, "id"));
-        const label = i18n.aqueousField(id, .label, m.str(m.get(field, "label")));
+        const label = map.fieldLabel(id, m.str(m.get(field, "label")));
         const description = i18n.aqueousField(id, .description, m.str(m.get(field, "description")));
         if (!matches(needle_lower, id, label, description, "")) continue;
         const spec = map.spec(map.group(field));
@@ -77,7 +77,7 @@ pub const PearlEntry = struct {
 /// bar_view control id, "launchers", or "raw"); reveal falls back to the page
 /// heading when a control cannot be resolved.
 pub const pearl_manifest = [_]PearlEntry{
-    .{ .id = "bar.presets", .label = "Layout presets", .description = "Start from a shipped bar and dock layout", .route = .bar, .breadcrumb = "Bar & dock › Layout presets", .keywords = "preset presets layout macos windows taskbar menu bar dock" },
+    .{ .id = "bar.presets", .label = "Layout presets", .description = "Start from a shipped bar and dock layout", .route = .bar, .breadcrumb = "Bar & dock › Layout presets", .keywords = "preset presets layout cupertino redmond taskbar menu bar dock" },
     .{ .id = "bar.widget.launcher", .label = "Launcher", .description = "Open your applications", .route = .bar, .breadcrumb = "Bar & dock › Widgets", .keywords = "launcher applications start menu app button" },
     .{ .id = "bar.icon.expand", .label = "Launcher icon", .description = "Change the launcher button icon", .route = .bar, .breadcrumb = "Bar & dock › Launcher", .keywords = "launcher icon image picture" },
     .{ .id = "launchers", .label = "Application launchers", .description = "Remove remembered launcher choices", .route = .bar, .breadcrumb = "Bar & dock › Application launchers", .keywords = "launcher remembered default applications choices" },
@@ -100,6 +100,12 @@ pub const pearl_manifest = [_]PearlEntry{
     .{ .id = "defaults.editor", .label = "Text editor", .description = "Opens plain-text documents", .route = .defaults, .breadcrumb = "Default applications", .keywords = "text editor plain documents zed gedit default" },
     .{ .id = "defaults.music", .label = "Music player", .description = "Plays audio files", .route = .defaults, .breadcrumb = "Default applications", .keywords = "music audio player songs default" },
     .{ .id = "defaults.video", .label = "Video player", .description = "Plays video files", .route = .defaults, .breadcrumb = "Default applications", .keywords = "video player movies mpv vlc default" },
+    .{ .id = "users.name", .label = "Full name", .description = "Shown on the lock screen and in the greeter", .route = .users, .breadcrumb = "Users › Your account", .keywords = "name real full profile account" },
+    .{ .id = "users.avatar", .label = "Profile picture", .description = "Used by the greeter, lock screen and system dialogs", .route = .users, .breadcrumb = "Users › Your account", .keywords = "avatar icon picture image photo profile" },
+    .{ .id = "users.password", .label = "Password", .description = "Change your own password through the session", .route = .users, .breadcrumb = "Users › Your account", .keywords = "password change secret pam credentials" },
+    .{ .id = "users.add", .label = "Add user", .description = "Create a new local account", .route = .users, .breadcrumb = "Users › Other users", .keywords = "add create account new user person" },
+    .{ .id = "users.remove", .label = "Remove user", .description = "Remove an account and choose whether to keep its files", .route = .users, .breadcrumb = "Users › Other users", .keywords = "remove delete account user files" },
+    .{ .id = "users.type", .label = "Account type", .description = "Standard or administrator", .route = .users, .breadcrumb = "Users › Other users", .keywords = "administrator admin standard type privilege account" },
 };
 
 /// Append every Pearl manifest entry matching the needle. Labels and

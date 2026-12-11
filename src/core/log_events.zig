@@ -12,6 +12,7 @@ pub const Event = struct {
 };
 
 pub const events: []const Event = &.{
+    .{ .name = "accounts-daemon-enable", .scopes = &.{.services} },
     .{ .name = "activity-auth-conversation-started", .scopes = &.{.services} },
     .{ .name = "activity-auth-presented", .scopes = &.{.services} },
     .{ .name = "app-index-ready", .scopes = &.{.desktop} },
@@ -21,6 +22,8 @@ pub const events: []const Event = &.{
     .{ .name = "application-launch", .scopes = &.{.desktop} },
     .{ .name = "aqueous-availability", .scopes = &.{.pearl} },
     .{ .name = "aqueous-disconnected", .scopes = &.{.pearl} },
+    .{ .name = "aqueous-outputs-refresh", .scopes = &.{.ui} },
+    .{ .name = "aqueous-outputs-refresh-failed", .scopes = &.{.ui} },
     .{ .name = "assistant-answer-failed", .scopes = &.{.ui} },
     .{ .name = "autostart-add-failed", .scopes = &.{.settings} },
     .{ .name = "autostart-launch-failed", .scopes = &.{.services} },
@@ -197,6 +200,7 @@ pub const events: []const Event = &.{
     .{ .name = "transfer-notification-detached", .scopes = &.{.platform} },
     .{ .name = "tray-choices", .scopes = &.{.desktop} },
     .{ .name = "tray-failed", .scopes = &.{.services} },
+    .{ .name = "users-view-failed", .scopes = &.{.settings} },
     .{ .name = "wallpaper-applications-applied", .scopes = &.{.config} },
     .{ .name = "wallpaper-changed", .scopes = &.{.config} },
     .{ .name = "wallpaper-crop-open-failed", .scopes = &.{.ui} },
@@ -244,7 +248,7 @@ fn declaresScope(event: Event, scopes: std.EnumSet(logging.Scope)) bool {
 
 /// Coral, Dome and Phyto ship in the same source tree and their lines reach the
 /// same journal stream as the shell's, so their names are declared here too.
-const roots = [_][]const u8{ "src", "subprojects/coral/src", "subprojects/dome/src", "subprojects/phyto/src" };
+const roots = [_][]const u8{ "src", "../libpearl/src", "subprojects/coral/src", "subprojects/dome/src", "subprojects/phyto/src" };
 
 /// Test binaries may be invoked from any working directory (zig cache, IDE
 /// runners). Prefer a source checkout cwd, then walk up from the executable.

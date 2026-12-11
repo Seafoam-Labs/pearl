@@ -229,7 +229,7 @@ pub fn portal_settings_property(p: [*c]Portal, name: [*c]const u8, @"error": [*c
 pub fn portal_settings_init(p: [*c]Portal) callconv(.c) void {
     active = p;
     p.*.settings = ffi.g_hash_table_new_full(ffi.g_str_hash, ffi.g_str_equal, ffi.g_free, @ptrCast(@alignCast(@constCast(&ffi.g_variant_unref))));
-    portal_appearance(1, @as(f64, 208.0) / @as(f64, 255.0), @as(f64, 188.0) / @as(f64, 255.0), @floatFromInt(1), 0, "Sans 14", "");
+    portal_appearance(1, @as(f64, 208.0) / @as(f64, 255.0), @as(f64, 188.0) / @as(f64, 255.0), @floatFromInt(1), 0, "Sans 14px", "");
     interface_init(p);
     read_policy(p, 1);
     const file: ?*ffi.GFile = ffi.g_file_new_for_path(identity.policy_path);

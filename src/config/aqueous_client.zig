@@ -28,6 +28,26 @@ const Document = struct {
     }
 };
 pub const Operation = enum { refresh, validate, apply };
+/// Keeps the cached snapshot current across output hotplug and external mode
+/// changes. Pure decision state, mirroring border_theme.Sync: the shell feeds
+/// it the compositor's output signature and the client's idle state, and starts
+/// a refresh when next() returns true. A failed start re-arms pending so the
+/// next sync retries; an unloaded snapshot stays on-demand. Changes observed
+/// while a job runs are that job's own preview/apply traffic, reconciled by its
+/// completion, so they advance the signature without arming a refresh.
+pub const OutputsSync = struct {
+    signature: u64 = 0,
+    pending: bool = false,
+    pub fn next(self: *OutputsSync, signature: u64, loaded: bool, idle: bool) bool {
+        if (signature != self.signature) {
+            self.signature = signature;
+            if (idle) self.pending = loaded;
+        }
+        if (!self.pending or !idle) return false;
+        self.pending = false;
+        return true;
+    }
+};
 const Job = struct {
     owner: *Client,
     instance: @import("aqueous_instance.zig").Context = undefined,
@@ -609,7 +629,7 @@ pub const Client = struct {
         try req.object.put(alloc, "protected_apply", .{ .bool = true });
         try req.object.put(alloc, "candidate_digest", .{ .string = impact.digest });
         const encoded = try std.json.Stringify.valueAlloc(alloc, req, .{});
-        try @import("io.zig").mkdir(j.owner.backups.?);
+        try @import("pearl-themes").io.mkdir(j.owner.backups.?);
         // Durable before launching: a timeout/crash can only lead to a receipt query.
         const id = try store.begin(j.owner.helper.?, try contract.text(version, "version", 64), encoded, impact);
         j.operation_id = id;
@@ -793,4 +813,23 @@ test "first GTK field edit creates a JSON changes array and retains its base" {
     try std.testing.expectEqual(@as(usize, 1), model.list(model.get(v, "changes")).len);
     try std.testing.expectEqual(@as(i64, 3), model.get(model.list(model.get(v, "changes"))[0], "value").integer);
     try std.testing.expectEqualStrings("123456789abcdef0", model.str(model.get(v, "expected_generation")));
+}
+
+test "output sync refreshes once per idle change and ignores a job's own traffic" {
+    var sync: OutputsSync = .{};
+    // An unloaded snapshot stays on-demand; the first signature is only recorded.
+    try std.testing.expect(!sync.next(10, false, true));
+    try std.testing.expect(!sync.next(10, true, true));
+    // A preview moves and restores outputs while busy: those changes advance the
+    // signature but must not arm a refresh that would clobber the job's outcome.
+    try std.testing.expect(!sync.next(20, true, false));
+    try std.testing.expect(!sync.next(10, true, false));
+    try std.testing.expect(!sync.next(10, true, true));
+    // An idle hotplug arms exactly one refresh.
+    try std.testing.expect(sync.next(30, true, true));
+    try std.testing.expect(!sync.next(30, true, true));
+    // A failed start re-arms pending without a new signature change.
+    sync.pending = true;
+    try std.testing.expect(sync.next(30, true, true));
+    try std.testing.expect(!sync.next(30, true, true));
 }

@@ -38,8 +38,7 @@ pub fn apply(window: *gtk.Window) void {
         u.setData(display, "pearl-file-style", @ptrFromInt(1));
         gtk.StyleContext.addProviderForDisplay(display, cast(gtk.StyleProvider, fallback.?), gtk.STYLE_PROVIDER_PRIORITY_APPLICATION - 1);
     }
-    widget.addCssClass("pearl-root");
-    if (!native_style) widget.addCssClass("pearl-dark");
+    @import("libpearl").scope(widget, if (!native_style) &.{"pearl-dark"} else &.{});
     if (u.data(anyopaque, window, "pearl-file-styled") == null) {
         u.setData(window, "pearl-file-styled", @ptrFromInt(1));
         u.connect(window, "notify::transient-for", &parentChanged, null);

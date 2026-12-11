@@ -3,7 +3,7 @@ const std = @import("std");
 const gtk = @import("gtk4");
 const glib = @import("glib2");
 const object = @import("gobject2");
-const w = @import("widgets.zig");
+const w = @import("libpearl").widgets;
 pub const model = @import("../../services/network_presentation.zig");
 const Text = @import("../../services/policy.zig").Text;
 const tr = @import("../../desktop/text.zig").tr;
@@ -119,7 +119,7 @@ pub const View = struct {
         feedback.append(feedback_actions.as(gtk.Widget));
         root.append(feedback.as(gtk.Widget));
         const nearby_header = w.column(6);
-        const refresh = w.wrappingButton(@import("i18n").dtr("pearl", "Refresh"));
+        const refresh = w.iconButton("pearl-view-refresh-symbolic", @import("i18n").dtr("pearl", "Refresh"));
         focus.tag(refresh.as(gtk.Widget), "network-refresh", .{});
         const nearby_title = heading(@import("i18n").dtr("pearl", "Nearby networks"));
         if (!compact) {
@@ -387,9 +387,9 @@ pub const View = struct {
             break;
         };
         const waiting = glib.getMonotonicTime() < self.cooldown;
-        self.refresh.setLabel(if (self.scanning) @import("i18n").dtr("pearl", "Refreshing…") else @import("i18n").dtr("pearl", "Refresh"));
+        w.name(self.refresh.as(gtk.Widget), if (self.scanning) @import("i18n").dtr("pearl", "Refreshing…") else @import("i18n").dtr("pearl", "Refresh"));
         self.refresh.as(gtk.Widget).setSensitive(@intFromBool(ready and self.powered and !self.scanning and !self.pending and !waiting));
-        self.refresh.as(gtk.Widget).setTooltipText(if (waiting) @import("i18n").dtr("pearl", "Please wait before refreshing again.") else null);
+        self.refresh.as(gtk.Widget).setTooltipText(if (waiting) @import("i18n").dtr("pearl", "Please wait before refreshing again.") else if (self.scanning) @import("i18n").dtr("pearl", "Refreshing…") else @import("i18n").dtr("pearl", "Refresh"));
     }
     fn tick(data: ?*anyopaque) callconv(.c) c_int {
         const self: *View = @ptrCast(@alignCast(data.?));

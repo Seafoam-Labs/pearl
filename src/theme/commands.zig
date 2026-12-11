@@ -2,11 +2,11 @@
 const std = @import("std");
 pub const request_limit = 192 * 1024;
 const gio = @import("gio2");
-const model = @import("package_model.zig");
-const repository = @import("repository.zig");
-const install = @import("install.zig");
-const io = @import("../config/io.zig");
-const diagnostics = @import("../diagnostics/safe_text.zig");
+const model = @import("libpearl").package_model;
+const repository = @import("pearl-themes").repository;
+const install = @import("pearl-themes").install;
+const io = @import("pearl-themes").io;
+const diagnostics = @import("libpearl").safe_text;
 const log = std.log.scoped(.theme);
 extern fn mkdtemp([*:0]u8) ?[*:0]u8;
 pub const Request = struct {
@@ -25,7 +25,7 @@ pub const Request = struct {
     wallpaper: @import("../config/preferences.zig").Wallpaper = .{},
     contents: []const u8 = "",
     expected: []const u8 = "",
-    publication: ?@import("palette_model.zig").Publication = null,
+    publication: ?@import("libpearl").palette_model.Publication = null,
     metadata_path: []const u8 = "",
 };
 pub const Entry = struct {
@@ -42,13 +42,13 @@ pub const Entry = struct {
     path: []const u8 = "",
     fallback: []const u8 = "",
 };
-pub fn run(a: std.mem.Allocator, request: Request, cancel: *gio.Cancellable, report: ?*@import("progress.zig").Progress) ![]const u8 {
+pub fn run(a: std.mem.Allocator, request: Request, cancel: *gio.Cancellable, report: ?*@import("libpearl").progress.Progress) ![]const u8 {
     return runWithAssets(a, request, cancel, report, null);
 }
-pub fn runWithAssets(a: std.mem.Allocator, request: Request, cancel: *gio.Cancellable, report: ?*@import("progress.zig").Progress, blobs: ?*[]const @import("assets.zig").Blob) ![]const u8 {
+pub fn runWithAssets(a: std.mem.Allocator, request: Request, cancel: *gio.Cancellable, report: ?*@import("libpearl").progress.Progress, blobs: ?*[]const @import("pearl-themes").assets.Blob) ![]const u8 {
     return runWithAssetsGuarded(a, request, cancel, report, blobs, .{});
 }
-pub fn runWithAssetsGuarded(a: std.mem.Allocator, request: Request, cancel: *gio.Cancellable, report: ?*@import("progress.zig").Progress, blobs: ?*[]const @import("assets.zig").Blob, guard: @import("publication.zig").Guard) ![]const u8 {
+pub fn runWithAssetsGuarded(a: std.mem.Allocator, request: Request, cancel: *gio.Cancellable, report: ?*@import("libpearl").progress.Progress, blobs: ?*[]const @import("pearl-themes").assets.Blob, guard: @import("pearl-themes").publication.Guard) ![]const u8 {
     return runGuarded(a, request, cancel, report, blobs, guard) catch |err| {
         // Cancellation is a normal outcome of navigation and shutdown.
         if (err != error.Cancelled) log.err("event=theme-command-failed action={s} target={f} error={s}", .{ @tagName(request.action), diagnostics.safe(targetOf(request)), @errorName(err) });
@@ -62,7 +62,7 @@ fn targetOf(request: Request) []const u8 {
     if (request.url.len > 0) return request.url;
     return request.path;
 }
-fn runGuarded(a: std.mem.Allocator, request: Request, cancel: *gio.Cancellable, report: ?*@import("progress.zig").Progress, blobs: ?*[]const @import("assets.zig").Blob, guard: @import("publication.zig").Guard) ![]const u8 {
+fn runGuarded(a: std.mem.Allocator, request: Request, cancel: *gio.Cancellable, report: ?*@import("libpearl").progress.Progress, blobs: ?*[]const @import("pearl-themes").assets.Blob, guard: @import("pearl-themes").publication.Guard) ![]const u8 {
     if (cancel.isCancelled() != 0) return error.Cancelled;
     switch (request.action) {
         .palette_init, .palette_read, .palette_validate, .palette_preview, .palette_write, .palette_import, .palette_export => return @import("palette_commands.zig").run(a, request, cancel),
@@ -70,7 +70,7 @@ fn runGuarded(a: std.mem.Allocator, request: Request, cancel: *gio.Cancellable, 
             const glib = @import("glib2");
             const config = std.mem.span(glib.getUserConfigDir());
             const root = try std.fmt.allocPrint(a, "{s}/pearl", .{config});
-            const snapshot = try @import("application_profiles.zig").load(a, root, request.sha256);
+            const snapshot = try @import("pearl-themes").application_profiles.load(a, root, request.sha256);
             if (request.action == .application_refresh) {
                 if (!std.mem.eql(u8, request.id, "pywalfox")) return error.UnsupportedApplicationRefresh;
                 var selected = false;
@@ -81,16 +81,16 @@ fn runGuarded(a: std.mem.Allocator, request: Request, cancel: *gio.Cancellable, 
                 if (@import("glib2").findProgramInPath("pywalfox")) |path| @import("glib2").free(path) else return error.ApplicationHelperUnavailable;
                 try guard.begin(cancel);
                 defer guard.end();
-                _ = try @import("generator.zig").run(a, &.{ "pywalfox", "update" }, cancel);
+                _ = try @import("pearl-themes").generator.run(a, &.{ "pywalfox", "update" }, cancel);
                 return "{\"application_action\":true,\"refreshed\":\"pywalfox\"}";
             }
-            if (request.action == .application_review) return std.json.Stringify.valueAlloc(a, .{ .application_review = try @import("application_profiles.zig").reviewStarship(a, config, snapshot, cancel) }, .{});
+            if (request.action == .application_review) return std.json.Stringify.valueAlloc(a, .{ .application_review = try @import("pearl-themes").application_profiles.reviewStarship(a, config, snapshot, cancel) }, .{});
             if (request.action == .application_install) {
-                try @import("application_profiles.zig").installStarshipGuarded(a, config, snapshot, request.id, cancel, guard);
+                try @import("pearl-themes").application_profiles.installStarshipGuarded(a, config, snapshot, request.id, cancel, guard);
                 return "{\"application_action\":true}";
             }
-            var context: @import("generator.zig").Context = .{};
-            const application_status = try @import("application_profiles.zig").reconcileGuarded(a, config, true, snapshot, cancel, &context, guard);
+            var context: @import("pearl-themes").generator.Context = .{};
+            const application_status = try @import("pearl-themes").application_profiles.reconcileGuarded(a, config, true, snapshot, cancel, &context, guard);
             var successful = true;
             for (application_status.targets) |target| switch (target.state) {
                 .failed, .conflict, .unavailable, .unsupported => successful = false,
@@ -101,29 +101,29 @@ fn runGuarded(a: std.mem.Allocator, request: Request, cancel: *gio.Cancellable, 
                 const file = try io.read(a, try std.fmt.allocPrintSentinel(a, "{s}/preferences.json", .{root}, 0), preferences.max_bytes, cancel);
                 if (!file.missing) {
                     const p = try preferences.parseRecovering(a, file.bytes);
-                    if (p.matugen.enabled and std.mem.eql(u8, snapshot.selection_key, try @import("theme_provider.zig").selectionKey(a, p))) {
+                    if (p.matugen.enabled and std.mem.eql(u8, snapshot.selection_key, try @import("pearl-themes").theme_provider.selectionKey(a, .{ .theme = p.theme, .matugen = p.matugen }))) {
                         try guard.begin(cancel);
                         defer guard.end();
-                        try @import("application_profiles.zig").saveRuntime(a, root, p, snapshot);
+                        try @import("pearl-themes").application_profiles.saveRuntime(a, root, .{ .theme = p.theme, .matugen = p.matugen, .wallpaper_path = p.wallpaper.path }, snapshot);
                     }
                 }
             }
             return std.json.Stringify.valueAlloc(a, .{ .application_status = application_status }, .{});
         },
         .profiles_catalog => {
-            const choices = try @import("theme_provider.zig").catalog(a, try @import("catalog.zig").scan(a));
+            const choices = try @import("pearl-themes").theme_provider.catalog(a, try @import("pearl-themes").catalog.scan(a));
             if (request.revision.len > 0 and !std.mem.eql(u8, request.revision, &choices.revision)) return error.ProfileCatalogChanged;
             if (request.offset > choices.entries.len) return error.InvalidCatalogOffset;
             const end = @min(choices.entries.len, @as(usize, request.offset) + 16);
-            const Brief = struct { descriptor: struct { id: []const u8, name: []const u8, application: @import("matugen_profiles.zig").Application }, origin: []const u8 };
+            const Brief = struct { descriptor: struct { id: []const u8, name: []const u8, application: @import("pearl-themes").matugen_profiles.Application }, origin: []const u8 };
             const brief = try a.alloc(Brief, end - request.offset);
             for (choices.entries[request.offset..end], brief) |entry, *out| out.* = .{ .descriptor = .{ .id = entry.descriptor.id, .name = entry.descriptor.name, .application = entry.descriptor.application }, .origin = entry.origin };
             return std.json.Stringify.valueAlloc(a, .{ .profile_catalog = true, .revision = choices.revision[0..], .entries = brief, .next_offset = if (end < choices.entries.len) @as(?usize, end) else null }, .{});
         },
-        .publish_build => return @import("publishing.zig").build(a, try a.dupeSentinel(u8, request.path, 0), try a.dupeSentinel(u8, request.output, 0), cancel),
-        .verify_profiles => return @import("application_profiles.zig").verifyPackage(a, try a.dupeSentinel(u8, request.path, 0), request.output, cancel),
+        .publish_build => return @import("pearl-themes").publishing.build(a, try a.dupeSentinel(u8, request.path, 0), try a.dupeSentinel(u8, request.output, 0), cancel),
+        .verify_profiles => return @import("pearl-themes").application_profiles.verifyPackage(a, try a.dupeSentinel(u8, request.path, 0), request.output, cancel),
         .validate => {
-            const package = try @import("package.zig").load(a, try a.dupeSentinel(u8, request.path, 0));
+            const package = try @import("pearl-themes").package.load(a, try a.dupeSentinel(u8, request.path, 0));
             return std.json.Stringify.valueAlloc(a, package.manifest, .{});
         },
         .validate_index => {
@@ -134,14 +134,14 @@ fn runGuarded(a: std.mem.Allocator, request: Request, cancel: *gio.Cancellable, 
         },
         .pack => {
             if (request.output.len == 0) return error.ThemeArchiveOutputRequired;
-            const package = try @import("package.zig").load(a, try a.dupeSentinel(u8, request.path, 0));
-            const bytes = try @import("archive_writer.zig").pack(a, package);
+            const package = try @import("pearl-themes").package.load(a, try a.dupeSentinel(u8, request.path, 0));
+            const bytes = try @import("pearl-themes").archive_writer.pack(a, package.files);
             if (cancel.isCancelled() != 0) return error.Cancelled;
             try io.atomic(try a.dupeSentinel(u8, request.output, 0), bytes, true);
             return std.json.Stringify.valueAlloc(a, .{ .manifest = package.manifest, .sha256 = model.hash(bytes)[0..], .size = bytes.len }, .{});
         },
         .catalog => {
-            const catalog = try @import("catalog.zig").scan(a);
+            const catalog = try @import("pearl-themes").catalog.scan(a);
             if (request.revision.len > 0 and !std.mem.eql(u8, request.revision, &catalog.revision)) return error.ThemeCatalogChanged;
             if (request.offset > catalog.entries.len) return error.InvalidCatalogOffset;
             var entries: std.ArrayList(Entry) = .empty;
@@ -163,7 +163,7 @@ fn runGuarded(a: std.mem.Allocator, request: Request, cancel: *gio.Cancellable, 
             const theme = request.theme orelse return error.ThemeSelectionRequired;
             const preferences: @import("../config/preferences.zig").Preferences = .{ .theme = theme, .wallpaper = request.wallpaper };
             try preferences.validate();
-            var resolved = try @import("resolve.zig").resolve(a, theme, try @import("catalog.zig").scan(a), true);
+            var resolved = try @import("pearl-themes").resolve.resolve(a, theme, try @import("pearl-themes").catalog.scan(a), true);
             if (request.action == .preview_render and resolved.palette == null) {
                 if (theme.mode == .gtk) return error.NativeGtkPreviewUnsupported;
                 if (theme.mode == .dynamic) {
@@ -181,8 +181,8 @@ fn runGuarded(a: std.mem.Allocator, request: Request, cancel: *gio.Cancellable, 
                         image = file.bytes;
                     }
                     var hit = false;
-                    resolved.palette = try @import("generator.zig").palette(a, preferences, image, temporary, cancel, &hit);
-                } else resolved.palette = if (theme.variant == .dark) @import("theme.zig").dark else @import("theme.zig").light;
+                    resolved.palette = try @import("pearl-themes").generator.palette(a, preferences.theme, image, temporary, cancel, &hit);
+                } else resolved.palette = if (theme.variant == .dark) @import("libpearl").theme.dark else @import("libpearl").theme.light;
             }
             if (blobs) |sink| sink.* = resolved.blobs;
             return std.json.Stringify.valueAlloc(a, resolved, .{});
@@ -242,7 +242,7 @@ fn runGuarded(a: std.mem.Allocator, request: Request, cancel: *gio.Cancellable, 
             if (!release.requires.supported()) return error.UnsupportedThemeApi;
             if (report) |p| p.set(.downloading);
             const package = if (release.github != null)
-                try @import("github.zig").load(a, release, cancel, report)
+                try @import("pearl-themes").github.load(a, release, cancel, report)
             else blk: {
                 const bytes = try repository.download(a, release.url, model.max_bytes, cancel, report);
                 if (bytes.len != release.size or !std.mem.eql(u8, &model.hash(bytes), release.sha256)) return error.ThemeDownloadDigestMismatch;

@@ -253,6 +253,51 @@ test "atomic migration and output removal preserve workspace identities" {
     try t.expectEqualStrings("1", m.activeWorkspace("1").?.id);
 }
 
+test "output signature tracks hotplug facts and ignores workspace-only deltas" {
+    var m = try model();
+    defer m.deinit();
+    try install(&m, f.desktop);
+    const base = m.outputsSignature();
+    try t.expect(base != 0);
+    // Workspace focus changes never alter the observation fingerprint.
+    try install(&m, f.delta);
+    try t.expectEqual(base, m.outputsSignature());
+
+    var removed = try model();
+    defer removed.deinit();
+    try install(&removed, f.desktop);
+    try install(&removed, f.output_removal);
+    try t.expect(removed.outputsSignature() != base);
+
+    // Insertion order must not matter: the fingerprint is a commutative sum.
+    var reordered = try model();
+    defer reordered.deinit();
+    var d = try decode(f.desktop, null);
+    defer d.deinit();
+    var batch = d.message.event.batch;
+    const ups = try a.dupe(e.Entity, batch.upsert);
+    defer a.free(ups);
+    std.mem.reverse(e.Entity, ups);
+    batch.upsert = ups;
+    try reordered.apply(batch);
+    try t.expectEqual(base, reordered.outputsSignature());
+
+    // A live scale change is an observation fact and must change the fingerprint.
+    var scaled = try model();
+    defer scaled.deinit();
+    var sd = try decode(f.desktop, null);
+    defer sd.deinit();
+    var sb = sd.message.event.batch;
+    const sups = try a.dupe(e.Entity, sb.upsert);
+    defer a.free(sups);
+    for (sups) |*entity| if (entity.* == .output) {
+        entity.output.scale = 2;
+    };
+    sb.upsert = sups;
+    try scaled.apply(sb);
+    try t.expect(scaled.outputsSignature() != base);
+}
+
 test "rejected candidate never changes live values or borrowed pointers" {
     var m = try model();
     defer m.deinit();

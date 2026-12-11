@@ -7,27 +7,27 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/greeter/screen.zig:1159
+#: src/greeter/screen.zig:1160
 msgid "Account"
 msgstr ""
 
-#: src/greeter/screen.zig:1212
+#: src/greeter/screen.zig:1213
 msgid "Available when requested"
 msgstr ""
 
-#: src/greeter/screen.zig:1286
+#: src/greeter/screen.zig:1287
 msgid "Cancel"
 msgstr ""
 
-#: src/greeter/screen.zig:1234
+#: src/greeter/screen.zig:1235
 msgid "Cancel authentication"
 msgstr ""
 
-#: src/greeter/screen.zig:1216
+#: src/greeter/screen.zig:1217
 msgid "Caps Lock is on"
 msgstr ""
 
-#: src/greeter/screen.zig:1284
+#: src/greeter/screen.zig:1285
 msgid "Confirm"
 msgstr ""
 
@@ -35,27 +35,27 @@ msgstr ""
 msgid "Continue"
 msgstr ""
 
-#: src/greeter/screen.zig:1183
+#: src/greeter/screen.zig:1184
 msgid "Desktop session"
 msgstr ""
 
-#: src/greeter/screen.zig:1225
+#: src/greeter/screen.zig:1226
 msgid "Fingerprint login is available when configured"
 msgstr ""
 
-#: src/greeter/screen.zig:1258 src/greeter/screen.zig:1259
+#: src/greeter/screen.zig:1259 src/greeter/screen.zig:1260
 msgid "High contrast"
 msgstr ""
 
-#: src/greeter/screen.zig:1252 src/greeter/screen.zig:1253
+#: src/greeter/screen.zig:1253 src/greeter/screen.zig:1254
 msgid "Larger text"
 msgstr ""
 
-#: src/greeter/screen.zig:1220
+#: src/greeter/screen.zig:1221
 msgid "Loading installed desktops…"
 msgstr ""
 
-#: src/greeter/screen.zig:1155
+#: src/greeter/screen.zig:1156
 msgid "Other user"
 msgstr ""
 
@@ -63,7 +63,7 @@ msgstr ""
 msgid "Other user…"
 msgstr ""
 
-#: src/greeter/screen.zig:258 src/greeter/screen.zig:259 src/greeter/screen.zig:263 src/greeter/screen.zig:1205
+#: src/greeter/screen.zig:258 src/greeter/screen.zig:259 src/greeter/screen.zig:263 src/greeter/screen.zig:1206
 msgid "Password"
 msgstr ""
 
@@ -71,7 +71,7 @@ msgstr ""
 msgid "Pearl · Sign in"
 msgstr ""
 
-#: src/greeter/screen.zig:1273
+#: src/greeter/screen.zig:1274
 msgid "Power off"
 msgstr ""
 
@@ -79,7 +79,7 @@ msgstr ""
 msgid "Power off?"
 msgstr ""
 
-#: src/greeter/screen.zig:1185
+#: src/greeter/screen.zig:1186
 msgid "Refresh desktops"
 msgstr ""
 
@@ -87,19 +87,19 @@ msgstr ""
 msgid "Response"
 msgstr ""
 
-#: src/greeter/screen.zig:1272
+#: src/greeter/screen.zig:1273
 msgid "Restart"
 msgstr ""
 
-#: src/greeter/screen.zig:277 src/greeter/screen.zig:1279
+#: src/greeter/screen.zig:277 src/greeter/screen.zig:1280
 msgid "Restart?"
 msgstr ""
 
-#: src/greeter/screen.zig:1264 src/greeter/screen.zig:1265
+#: src/greeter/screen.zig:1265 src/greeter/screen.zig:1266
 msgid "Screen reader"
 msgstr ""
 
-#: src/greeter/screen.zig:264 src/greeter/screen.zig:1231
+#: src/greeter/screen.zig:264 src/greeter/screen.zig:1232
 msgid "Sign in"
 msgstr ""
 
@@ -107,6 +107,6 @@ msgstr ""
 msgid "Signing in…"
 msgstr ""
 
-#: src/greeter/screen.zig:1194 src/greeter/screen.zig:1195 src/greeter/screen.zig:1198
+#: src/greeter/screen.zig:1195 src/greeter/screen.zig:1196 src/greeter/screen.zig:1199
 msgid "Username"
 msgstr ""

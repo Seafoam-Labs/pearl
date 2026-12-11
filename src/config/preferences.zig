@@ -141,36 +141,9 @@ test "per-screen wallpaper save keeps the left edge and widgets and heals a mate
     try std.testing.expectEqual(false, kept.dock.?.enabled);
     try std.testing.expectEqualStrings("/p/one.png", kept.wallpaper.?.path);
 }
-pub const Theme = struct {
-    mode: enum { static, dynamic, gtk, package } = .static,
-    package_id: []const u8 = "",
-    palette_id: []const u8 = "",
-    style_id: []const u8 = "",
-    catalog_revision: []const u8 = "",
-    snapshot_digest: []const u8 = "",
-    variant: enum { dark, light } = .dark,
-    seed: []const u8 = "#6750a4",
-    source: enum { seed, wallpaper } = .seed,
-    scheme: Scheme = .tonal_spot,
-    // Empty follows GTK settings, including GTK_THEME and user gtk.css.
-    gtk_name: []const u8 = "",
-    sync_borders: bool = false,
-};
-pub const Scheme = enum { content, expressive, fidelity, fruit_salad, monochrome, neutral, rainbow, tonal_spot, vibrant, smart };
-pub fn matugenScheme(s: Scheme) [:0]const u8 {
-    return switch (s) {
-        .content => "scheme-content",
-        .expressive => "scheme-expressive",
-        .fidelity => "scheme-fidelity",
-        .fruit_salad => "scheme-fruit-salad",
-        .monochrome => "scheme-monochrome",
-        .neutral => "scheme-neutral",
-        .rainbow => "scheme-rainbow",
-        .tonal_spot => "scheme-tonal-spot",
-        .vibrant => "scheme-vibrant",
-        .smart => "scheme-smart",
-    };
-}
+pub const Theme = @import("libpearl").selection.Theme;
+pub const Scheme = @import("libpearl").selection.Scheme;
+pub const matugenScheme = @import("libpearl").selection.matugenScheme;
 pub const Wallpaper = struct {
     mode: enum { gradient, solid, cover, contain } = .gradient,
     path: []const u8 = "",
@@ -215,12 +188,12 @@ pub const Preferences = struct {
     plugins: @import("../plugins/model.zig").Preferences = .{},
     idle: @import("../services/idle_policy.zig").Config = .{},
     theme: Theme = .{},
-    qt: @import("../theme/qt.zig").Config = .{},
-    matugen: @import("../theme/matugen_profiles.zig").Config = .{},
+    qt: @import("pearl-themes").qt.Config = .{},
+    matugen: @import("pearl-themes").matugen_profiles.Config = .{},
     wallpaper: Wallpaper = .{},
     font: []const u8 = "",
     font_size: u8 = 14,
-    density: enum { normal, compact } = .normal,
+    density: @import("libpearl").selection.Density = .normal,
     reduced_motion: bool = false,
     bar: Bar = .{},
     dock: Dock = .{},
@@ -237,6 +210,11 @@ pub const Preferences = struct {
     /// bar overrides so a display override never re-enables a hidden bar, and
     /// the shell always keeps the bar on one output even if all are listed.
     bar_hidden_outputs: []const []const u8 = &.{},
+    /// Pulse device names whose Sound rows stay hidden. Presentation-only: the
+    /// server keeps routing to them, and Settings lists them under Hidden
+    /// devices so they can be shown again. Keyed by name, not index, so the
+    /// list survives reconnects, hotplug and restarts.
+    sound_hidden_devices: []const []const u8 = &.{},
     popup: struct { dismiss_outside: bool = true, placement: enum { anchored, centered } = .anchored, max_width: u16 = 720, max_height: u16 = 800 } = .{},
     // Only explicitly listed files in Pearl's export directory are managed.
     exports: []const Export = &.{},
@@ -278,6 +256,10 @@ pub const Preferences = struct {
         for (self.bar_hidden_outputs) |hidden| if (std.mem.eql(u8, hidden, connector)) return true;
         return false;
     }
+    pub fn soundHidden(self: Preferences, name: []const u8) bool {
+        for (self.sound_hidden_devices) |hidden| if (std.mem.eql(u8, hidden, name)) return true;
+        return false;
+    }
     pub fn validate(self: Preferences) !void {
         if (self.language.len > 0 and !@import("i18n").locale.valid(self.language)) return error.InvalidLanguage;
         try self.assistant.validate();
@@ -300,9 +282,9 @@ pub const Preferences = struct {
         if (self.version != 1) return error.UnsupportedVersion;
         try safeText(self.font, 96);
         try safeText(self.theme.gtk_name, 96);
-        for ([_][]const u8{ self.theme.package_id, self.theme.palette_id, self.theme.style_id }) |id| if (id.len > 0) try @import("../theme/package_model.zig").identifier(id);
-        if (self.theme.catalog_revision.len > 0) try @import("../theme/package_model.zig").digest(self.theme.catalog_revision);
-        if (self.theme.snapshot_digest.len > 0) try @import("../theme/package_model.zig").digest(self.theme.snapshot_digest);
+        for ([_][]const u8{ self.theme.package_id, self.theme.palette_id, self.theme.style_id }) |id| if (id.len > 0) try @import("libpearl").package_model.identifier(id);
+        if (self.theme.catalog_revision.len > 0) try @import("libpearl").package_model.digest(self.theme.catalog_revision);
+        if (self.theme.snapshot_digest.len > 0) try @import("libpearl").package_model.digest(self.theme.snapshot_digest);
         if (self.theme.mode == .package and self.theme.package_id.len == 0 and self.theme.palette_id.len == 0) return error.ThemeSelectionRequired;
         for (self.font) |ch| if (ch == '"' or ch == '\\' or ch == ';' or ch == '{' or ch == '}') return error.InvalidFont;
         for (self.theme.gtk_name) |ch| if (ch == '/' or ch == '\\' or ch == ':') return error.InvalidThemeName;
@@ -333,6 +315,12 @@ pub const Preferences = struct {
             try safeText(connector, 128);
             if (connector.len == 0) return error.InvalidConnector;
             for (self.bar_hidden_outputs[0..i]) |previous| if (std.mem.eql(u8, previous, connector)) return error.DuplicateOutput;
+        }
+        if (self.sound_hidden_devices.len > 64) return error.TooManyHiddenDevices;
+        for (self.sound_hidden_devices, 0..) |name, i| {
+            try safeText(name, 256);
+            if (name.len == 0) return error.InvalidDeviceName;
+            for (self.sound_hidden_devices[0..i]) |previous| if (std.mem.eql(u8, previous, name)) return error.DuplicateDevice;
         }
         if (self.popup.max_width < 320 or self.popup.max_width > 1280 or self.popup.max_height < 320 or self.popup.max_height > 1600) return error.InvalidPopupSize;
         if (self.exports.len > 8) return error.TooManyExports;
@@ -412,7 +400,7 @@ test "first installation manages GTK and preserves existing application preferen
     const encoded = try std.json.Stringify.valueAlloc(a, fresh, .{});
     const saved = try parse(a, encoded);
     try std.testing.expect(saved.matugen.enabled);
-    try std.testing.expectEqualDeep(@import("../theme/matugen_profiles.zig").Selection{ .mode = .profile, .profile_id = "pearl.material.gtk" }, saved.matugen.applications.map.get("gtk").?);
+    try std.testing.expectEqualDeep(@import("pearl-themes").matugen_profiles.Selection{ .mode = .profile, .profile_id = "pearl.material.gtk" }, saved.matugen.applications.map.get("gtk").?);
     for ([_][]const u8{ "{}", "{\"version\":0}", "{\"matugen\":{\"enabled\":false}}" }) |document| {
         try std.testing.expect(!(try parse(a, document)).matugen.enabled);
     }
@@ -718,6 +706,20 @@ test "hidden bar outputs default empty, roundtrip and reject unsafe lists" {
     try std.testing.expectError(error.DuplicateOutput, parse(a, "{\"bar_hidden_outputs\":[\"DP-1\",\"DP-1\"]}"));
     try std.testing.expectError(error.InvalidConnector, parse(a, "{\"bar_hidden_outputs\":[\"\"]}"));
     try std.testing.expectError(error.InvalidText, parse(a, "{\"bar_hidden_outputs\":[\"DP\\u00001\"]}"));
+}
+
+test "hidden sound devices default empty, roundtrip and reject unsafe lists" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    try std.testing.expectEqual(@as(usize, 0), (try parse(a, "{}")).sound_hidden_devices.len);
+    const saved = try parse(a, "{\"sound_hidden_devices\":[\"alsa_output.pci-0000_01_00.1.hdmi-stereo\",\"test_output_b\"]}");
+    try std.testing.expect(saved.soundHidden("test_output_b") and saved.soundHidden("alsa_output.pci-0000_01_00.1.hdmi-stereo") and !saved.soundHidden("test_output_a"));
+    const roundtrip = try parse(a, try std.json.Stringify.valueAlloc(a, saved, .{}));
+    try std.testing.expectEqualDeep(saved.sound_hidden_devices, roundtrip.sound_hidden_devices);
+    try std.testing.expectError(error.DuplicateDevice, parse(a, "{\"sound_hidden_devices\":[\"one\",\"one\"]}"));
+    try std.testing.expectError(error.InvalidDeviceName, parse(a, "{\"sound_hidden_devices\":[\"\"]}"));
+    try std.testing.expectError(error.InvalidText, parse(a, "{\"sound_hidden_devices\":[\"a\\u0000b\"]}"));
 }
 
 test "application launcher preferences default empty and roundtrip distinct IDs" {

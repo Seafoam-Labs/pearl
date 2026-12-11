@@ -1,8 +1,8 @@
 //! Frontend image assembly. Requests bind to one committed appearance or preview
 //! revision; no package filesystem access and only one chunk in flight.
 const std = @import("std");
-const assets = @import("../theme/assets.zig");
-const model = @import("../theme/package_model.zig");
+const assets = @import("pearl-themes").assets;
+const model = @import("libpearl").package_model;
 pub const Transfer = struct {
     arena: std.heap.ArenaAllocator,
     images: []const assets.Image,

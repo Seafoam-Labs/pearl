@@ -1,0 +1,53 @@
+name: Translations
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  refresh:
+    name: Refresh catalog templates
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+
+      - name: Check out libpearl sibling for the i18n path dependency
+        run: git clone --depth 1 https://github.com/Seafoam-Labs/libpearl.git "$GITHUB_WORKSPACE/../libpearl"
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends libglib2.0-dev pkg-config
+
+      # Reads minimum_zig_version from build.zig.zon and caches Zig builds.
+      - name: Set up Zig
+        uses: mlugg/setup-zig@v2
+
+      - name: Verify pinned Zig version
+        run: test "$(zig version)" = "$(cat .zigversion)"
+
+      - name: Regenerate templates
+        run: zig build --build-file translations/build.zig extract
+
+      # Extraction is deterministic, so the bot push retrigger finds no diff and stops.
+      - name: Commit refreshed templates
+        run: |
+          if git diff --quiet -- translations src/i18n/aqueous_fields.zig; then
+            echo "Templates already current."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- translations/*.pot src/i18n/aqueous_fields.zig
+          git commit -m "translations: refresh catalog templates"
+          git push origin HEAD:main

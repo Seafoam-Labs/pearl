@@ -1,18 +1,22 @@
 /* Layout shared by Material and native GTK mode. Semantic colors live in
  * theme.css and are resolved from Pearl's committed palette at runtime. */
-.phyto-root headerbar { min-height: 48px; padding: 0 16px; }
+.phyto-root headerbar { min-height: 40px; padding: 0 16px; }
+.phyto-root headerbar windowcontrols button { min-width: 28px; min-height: 28px; padding: 0; }
 .phyto-root .brand { font-weight: 600; }
 .phyto-root button { border-radius: 12px; padding: 6px 12px; min-height: 30px; box-shadow: none; }
 .phyto-root button:focus-visible, .phyto-root entry:focus-within { outline: 2px solid currentColor; outline-offset: -2px; }
 .phyto-root .icon-button { min-width: 30px; min-height: 30px; padding: 7px; }
-.phyto-root .toolbar { padding: 8px 16px; min-height: 48px; }
-.phyto-root .breadcrumb { padding: 8px 12px; }
+.phyto-root .toolbar { padding: 6px 16px; }
+.phyto-root .toolbar > menubutton { min-width: 0; min-height: 0; padding: 0; }
+.phyto-root .toolbar > button, .phyto-root .toolbar > menubutton > button,
+.phyto-root .segmented button { min-width: 28px; min-height: 28px; padding: 4px 8px; }
+.phyto-root .breadcrumb, .phyto-root .toolbar > stack > entry { min-height: 28px; padding: 4px 12px; }
 .phyto-root .segmented { border-radius: 12px; padding: 2px; }
-.phyto-root .segmented button { border-radius: 9px; min-width: 26px; padding: 6px; }
+.phyto-root .segmented button { border-radius: 9px; }
 .phyto-root .places { padding: 12px; }
 .phyto-root .place { min-height: 32px; padding: 6px 12px; }
 .phyto-root .section-label { font-size: 10px; font-weight: 600; letter-spacing: 1.4px; margin: 16px 12px 8px; }
-.phyto-root .content { margin: 8px 16px 8px; }
+.phyto-root .content { margin: 0 16px 8px; }
 .phyto-root .pane { border-radius: 12px; }
 /* Invisible resize gap: the wide-handle grip read as a stray UI artifact, but
  * the 12px separator stays a comfortable drag target. */
@@ -45,20 +49,24 @@
 /* section-label carries a sidebar indent; inside a dialog align it with the body. */
 .phyto-root .dialog-body > .section-label { margin: 12px 0 8px; }
 .phyto-root .permission-card { padding: 12px 14px; border-radius: 12px; background: alpha(currentColor, 0.03); }
+.phyto-root.compact headerbar { min-height: 32px; }
+.phyto-root.compact headerbar windowcontrols button { min-width: 24px; min-height: 24px; }
+.phyto-root.compact .toolbar { padding: 3px 16px; }
+.phyto-root.compact .toolbar > button, .phyto-root.compact .toolbar > menubutton > button,
+.phyto-root.compact .segmented button, .phyto-root.compact .tabs > button { min-width: 24px; min-height: 24px; padding: 3px 6px; }
+.phyto-root.compact .breadcrumb, .phyto-root.compact .toolbar > stack > entry { min-height: 24px; padding: 3px 12px; }
+.phyto-root.compact .tabs { padding-top: 2px; }
 .phyto-root.compact columnview row { min-height: 36px; }
 .phyto-root.compact .file-name { padding: 4px 0; }
 .phyto-root.compact .file-card { min-height: 84px; padding: 8px 4px; }
-.phyto-root.narrow .toolbar { padding: 8px; }
-.phyto-root.narrow .content { margin: 4px 8px 8px; }
+.phyto-root.narrow .toolbar { padding: 6px 8px; }
+.phyto-root.narrow .content { margin: 0 8px 8px; }
+.phyto-root.compact.narrow .toolbar { padding: 3px 8px; }
 .phyto-root.narrow .status { padding: 4px 12px 12px; }
 
 .phyto-root.native .sidebar, .phyto-root.native .details { background: alpha(currentColor, 0.03); }
 
 /* Native GMenu/GActions provide focus, scrolling and submenu navigation. */
-.phyto-root popover.context-menu > contents { padding: 6px; border-radius: 12px; }
-.phyto-root popover.context-menu modelbutton { min-height: 28px; padding: 8px 12px; border-radius: 6px; }
-.phyto-root.compact popover.context-menu modelbutton { min-height: 20px; }
-.phyto-root popover.context-menu separator { margin: 6px 8px; }
 .phyto-root popover.context-menu modelbutton:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 /* Preview geometry is independent of image dimensions. */
 .phyto-root .preview-slot { border-radius: 8px; }

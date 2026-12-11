@@ -1,6 +1,6 @@
 //! Shared presentation for domain-owned rule editors. No matching or storage policy.
 const gtk = @import("gtk4");
-const w = @import("../ui/components/widgets.zig");
+const w = @import("libpearl").widgets;
 pub const Control = struct { id: []const u8, widget: *gtk.Widget };
 pub const Shell = struct { dialog: *gtk.Dialog, scroll: *gtk.ScrolledWindow, body: *gtk.Box };
 pub fn style(dialog: *gtk.Dialog, parent: *gtk.Window) void {

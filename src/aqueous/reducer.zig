@@ -6,7 +6,7 @@ const codec = @import("codec.zig");
 const Allocator = std.mem.Allocator;
 const Context = struct {
     pub fn hash(_: Context, key: e.Key) u64 {
-        var h = std.hash.Wyhash.init(@intFromEnum(key.kind));
+        var h = std.hash.Wyhash.init(@backingInt(key.kind));
         h.update(key.id);
         return h.final();
     }
@@ -112,6 +112,26 @@ pub const Model = struct {
         var it = self.entities.valueIterator();
         while (it.next()) |entity| if (entity.* == .output and std.mem.eql(u8, entity.output.name, name)) return &entity.output;
         return null;
+    }
+    /// Order-independent fingerprint of the output facts the config observation
+    /// reports. Workspace focus and shell reservations are excluded: they never
+    /// change display_observation, so they must not trigger a snapshot refresh.
+    pub fn outputsSignature(self: *const Model) u64 {
+        var sum: u64 = 0;
+        var it = self.entities.valueIterator();
+        while (it.next()) |entity| {
+            if (entity.* != .output) continue;
+            const o = entity.output;
+            var h = std.hash.Wyhash.init(0);
+            h.update(o.id);
+            h.update(o.name);
+            h.update(std.mem.asBytes(&o.bounds));
+            h.update(std.mem.asBytes(&o.scale));
+            h.update(o.transform);
+            h.update(&.{ @intFromBool(o.enabled), @intFromBool(o.powered) });
+            sum +%= h.final();
+        }
+        return sum;
     }
     pub fn activeWorkspace(self: *const Model, output: []const u8) ?*const e.Workspace {
         const o = self.get(.output, output) orelse return null;

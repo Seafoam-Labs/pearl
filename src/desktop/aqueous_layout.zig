@@ -6,7 +6,7 @@ const object = @import("gobject2");
 const cairo = @import("cairo1");
 const m = @import("../config/aqueous_model.zig");
 pub const map = @import("../config/aqueous_presentation.zig");
-const w = @import("../ui/components/widgets.zig");
+const w = @import("libpearl").widgets;
 pub const Action = enum { refresh, validate, rebase, appearance };
 pub const Control = struct { id: []const u8, widget: *gtk.Widget };
 pub const Section = struct {
@@ -125,7 +125,7 @@ pub fn For(comptime View: type) type {
                 for (data.order[start..count]) |i| {
                     const name = m.str(options[i]);
                     const button = gtk.ToggleButton.new();
-                    const caption = view.readable(@import("i18n").aqueousOption(field_id, name));
+                    const caption = view.readable(map.optionLabel(field_id, name));
                     diagram.option(name, caption, button.as(gtk.Button));
                     // Flat keeps the card control fill off the option.
                     button.as(gtk.Widget).addCssClass("flat");

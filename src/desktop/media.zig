@@ -1,7 +1,7 @@
 const std = @import("std");
 const gtk = @import("gtk4");
 const glib = @import("glib2");
-const w = @import("../ui/components/widgets.zig");
+const w = @import("libpearl").widgets;
 const m = @import("../services/mpris.zig");
 const tr = @import("text.zig").tr;
 const log = std.log.scoped(.desktop);
@@ -43,8 +43,11 @@ pub const View = struct {
         card.append(artist.as(gtk.Widget));
         const progress = gtk.Scale.newWithRange(.horizontal, 0, 100, 1);
         progress.setDrawValue(0);
+        progress.as(gtk.Widget).setHexpand(1);
         w.name(progress.as(gtk.Widget), @import("i18n").dtr("pearl", "Playback position"));
-        card.append(progress.as(gtk.Widget));
+        const position = w.row(8);
+        position.append(progress.as(gtk.Widget));
+        card.append(position.as(gtk.Widget));
         const state = w.label("", "pearl-secondary");
         card.append(state.as(gtk.Widget));
         self.* = .{ .service = media, .title = title, .artist = artist, .state = state, .progress = progress, .image = image };
@@ -61,13 +64,18 @@ pub const View = struct {
         const controls = w.row(8);
         controls.as(gtk.Widget).setHalign(.center);
         card.append(controls.as(gtk.Widget));
-        for (&self.buttons, [_]m.Action{ .previous, .play_pause, .next, .stop, .seek }, [_][:0]const u8{ "Previous", "Play", "Next", "Stop", "Seek" }) |*b, action, label| {
-            const button = gtk.Button.newWithLabel(if (action == .previous) @import("i18n").dtr("pearl", "‹") else if (action == .next) @import("i18n").dtr("pearl", "›") else label);
-            w.name(button.as(gtk.Widget), label);
-            button.as(gtk.Widget).setTooltipText(label);
+        for (&self.buttons, [_]m.Action{ .previous, .play_pause, .next, .stop, .seek }) |*b, action| {
+            const button = switch (action) {
+                .previous => w.iconButton("pearl-media-skip-backward-symbolic", @import("i18n").dtr("pearl", "Previous")),
+                .play_pause => w.iconButton("pearl-media-playback-start-symbolic", @import("i18n").dtr("pearl", "Play")),
+                .next => w.iconButton("pearl-media-skip-forward-symbolic", @import("i18n").dtr("pearl", "Next")),
+                .stop => w.iconButton("pearl-media-playback-stop-symbolic", @import("i18n").dtr("pearl", "Stop")),
+                else => gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Seek")),
+            };
+            if (action == .play_pause) button.as(gtk.Widget).addCssClass("pearl-media-primary");
             b.* = .{ .view = self, .action = action, .widget = button };
             _ = gtk.Button.signals.clicked.connect(button, *Button, clicked, b, .{});
-            controls.append(button.as(gtk.Widget));
+            if (action == .seek) position.append(button.as(gtk.Widget)) else controls.append(button.as(gtk.Widget));
         }
         _ = gtk.Range.signals.value_changed.connect(progress.as(gtk.Range), *View, positionChanged, self, .{});
         host.append(card.as(gtk.Widget));
@@ -132,8 +140,11 @@ pub const View = struct {
             } else false;
             button.widget.as(gtk.Widget).setSensitive(@intFromBool(allowed));
             if (button.action == .play_pause) {
-                button.widget.setLabel(if (playing) @import("i18n").dtr("pearl", "Pause") else @import("i18n").dtr("pearl", "Play"));
-                w.name(button.widget.as(gtk.Widget), if (playing) @import("i18n").dtr("pearl", "Pause") else @import("i18n").dtr("pearl", "Play"));
+                const name = if (playing) @import("i18n").dtr("pearl", "Pause") else @import("i18n").dtr("pearl", "Play");
+                const image = @import("gobject2").ext.cast(gtk.Image, button.widget.getChild().?).?;
+                image.setFromIconName(if (playing) "pearl-media-playback-pause-symbolic" else "pearl-media-playback-start-symbolic");
+                button.widget.as(gtk.Widget).setTooltipText(name);
+                w.name(button.widget.as(gtk.Widget), name);
             }
         }
         self.progress.as(gtk.Widget).setSensitive(@intFromBool(if (p) |player| player.control and player.seek and player.length > 0 and !player.busy else false));

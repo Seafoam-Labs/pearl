@@ -18,7 +18,7 @@ const policy = @import("../desktop/policy.zig");
 const model = @import("bar_model.zig");
 const protocol = @import("editor_protocol.zig");
 const Editor = @import("editor.zig").Editor;
-const w = @import("../ui/components/widgets.zig");
+const w = @import("libpearl").widgets;
 const a = std.heap.c_allocator;
 const Group = model.Group;
 const Icon = @import("../ui/components/launcher_icon.zig");
@@ -257,7 +257,7 @@ pub const View = struct {
         const alloc = if (menu) self.menu_arena.allocator() else self.arena.allocator();
         const binding = try alloc.create(Binding);
         binding.* = .{ .view = self, .id = try alloc.dupe(u8, id), .intent = intent };
-        const result = if (intent == .actions) gtk.Button.newWithLabel(label) else w.wrappingButton(label);
+        const result = if (intent == .actions) w.iconButton("pearl-view-more-symbolic", label) else w.wrappingButton(label);
         parent.append(result.as(gtk.Widget));
         _ = gtk.Button.signals.clicked.connect(result, *Binding, clicked, binding, .{});
         const controls = if (menu) &self.menu_controls else &self.controls;

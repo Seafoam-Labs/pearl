@@ -30,6 +30,7 @@ pub const Live = struct {
     layout_rows: ?*const fn (*anyopaque, std.mem.Allocator) anyerror![]const ui.Row = null,
     launcher_icon_retry: ?*const fn (*anyopaque, @import("../desktop/launcher_icon_policy.zig").Config) anyerror!void = null,
     layout_action: ?*const fn (*anyopaque, ui.Layout) anyerror!void = null,
+    password: ?*@import("../services/password.zig").Service = null,
     pub fn release(self: *Live, scope: *Scope) void {
         const previous = scope.*;
         scope.* = .{};
@@ -342,24 +343,43 @@ pub const Live = struct {
             },
             .bluetooth => {
                 const b = self.bluetooth;
-                summary = b.err orelse b.peer.err orelse if (b.peer.owner.len == 0) "Bluetooth service unavailable" else if (b.pending) "Waiting for device…" else "Bluetooth devices";
+                summary = b.err orelse b.peer.err orelse if (b.peer.owner.len == 0) "Bluetooth service unavailable" else "Bluetooth devices";
                 pending = b.pending or b.discovery_waiting;
                 truncated = b.truncated;
-                try rows.append(alloc, .{ .id = "bluetooth", .title = "Discovery", .detail = "Discovery starts only when requested and stops after 30 seconds.", .controls = try alloc.dupe(ui.Control, &.{
-                    try ui.button(alloc, "stop", "Stop discovery", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = "", .action = "stop_discovery" }, scope.bluetooth != null and b.discovery_owner == scope.bluetooth),
-                    try ui.button(alloc, "cancel", "Cancel request", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = "", .action = "cancel" }, scope.bluetooth != null and b.operation_owner == scope.bluetooth and b.pending),
+                const searching = scope.bluetooth != null and b.discovery_owner == scope.bluetooth;
+                // Kept for protocol clients; the device row offers Cancel instead.
+                try rows.append(alloc, .{ .id = "bluetooth", .title = "Bluetooth requests", .hidden = true, .controls = try alloc.dupe(ui.Control, &.{
+                    try ui.button(alloc, "stop", "Stop searching", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = "", .action = "stop_discovery" }, searching),
+                    try ui.button(alloc, "cancel", "Cancel", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = "", .action = "cancel" }, scope.bluetooth != null and b.operation_owner == scope.bluetooth and b.pending),
                 }) });
-                for (b.adapters[0..b.adapter_count]) |*adapter| try rows.append(alloc, .{ .id = adapter.path.slice(), .title = adapter.label.slice(), .detail = if (adapter.powered) "On" else "Off", .controls = try alloc.dupe(ui.Control, &.{
-                    try ui.button(alloc, "power", if (adapter.powered) "Turn off" else "Turn on", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = adapter.path.slice(), .action = if (adapter.powered) "power_off" else "power_on" }, !b.pending),
-                    try ui.button(alloc, "discover", "Discover", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = adapter.path.slice(), .action = "discover" }, adapter.powered and b.discovery_path.len == 0),
-                }) });
-                for (b.devices[0..b.device_count]) |*device| {
-                    const powered = if (b.findAdapter(device.adapter.slice())) |adapter| adapter.powered else false;
-                    try rows.append(alloc, .{ .id = device.path.slice(), .title = device.label.slice(), .detail = try std.fmt.allocPrint(alloc, "{s} · {s}{s}", .{ device.address.slice(), if (device.connected) "Connected" else if (device.paired) "Paired" else "Not paired", if (device.trusted) " · Trusted" else "" }), .controls = try alloc.dupe(ui.Control, &.{
-                        try ui.button(alloc, "connect", if (device.connected) "Disconnect" else if (device.paired) "Connect" else "Pair", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = device.path.slice(), .action = if (device.connected) "disconnect" else if (device.paired) "connect" else "pair" }, powered and !device.blocked and !b.pending),
-                        try ui.button(alloc, "trust", if (device.trusted) "Remove trust" else "Trust", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = device.path.slice(), .action = if (device.trusted) "untrust" else "trust" }, powered and device.paired and !device.blocked and !b.pending),
-                    }) });
+                for (b.adapters[0..b.adapter_count]) |*adapter| {
+                    var power = try ui.button(alloc, "power", if (adapter.powered) "Turn off" else "Turn on", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = adapter.path.slice(), .action = if (adapter.powered) "power_off" else "power_on" }, !b.pending);
+                    power.kind = .toggle;
+                    power.value = if (b.poweredView(adapter)) 1 else 0;
+                    const here = searching and std.mem.eql(u8, b.discovery_path.slice(), adapter.path.slice());
+                    var stop = try ui.button(alloc, "stop", "Stop searching", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = "", .action = "stop_discovery" }, here);
+                    stop.hidden = !here;
+                    var discover = try ui.button(alloc, "discover", "Search for devices", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = adapter.path.slice(), .action = "discover" }, adapter.powered and b.discovery_path.len == 0);
+                    discover.hidden = searching or !adapter.powered;
+                    try rows.append(alloc, .{ .id = adapter.path.slice(), .icon = "pearl-bluetooth-active-symbolic", .title = if (b.adapter_count > 1) adapter.label.slice() else "Bluetooth", .detail = try std.fmt.allocPrint(alloc, "{s} · {s}", .{ if (!adapter.powered) "Off" else if (adapter.discovering) "On, searching for devices…" else "On", adapter.label.slice() }), .controls = try alloc.dupe(ui.Control, &.{ discover, stop, power }) });
                 }
+                for ([_]bool{ true, false }) |paired| for (b.devices[0..b.device_count]) |*device| {
+                    if (device.paired != paired) continue;
+                    const powered = if (b.findAdapter(device.adapter.slice())) |adapter| adapter.powered else false;
+                    const state: []const u8 = if (device.connected) "Connected" else if (device.paired) "Not connected" else "Ready to pair";
+                    const detail = if (device.battery) |level| try std.fmt.allocPrint(alloc, "{s} · {d}% battery", .{ state, level }) else state;
+                    var trust = try ui.button(alloc, "trust", "More", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = device.path.slice(), .action = if (device.trusted) "untrust" else "trust" }, powered and device.paired and !device.blocked and !b.pending);
+                    trust.kind = .menu;
+                    trust.choices = try alloc.dupe(ui.Choice, &.{.{ .label = if (device.trusted) "Stop trusting" else "Trust this device", .value = trust.params }});
+                    trust.hidden = !device.paired;
+                    try rows.append(alloc, .{ .id = device.path.slice(), .icon = @import("../services/bluetooth.zig").iconName(device.icon.slice()), .section = if (paired) "My devices" else "Other devices", .title = device.label.slice(), .detail = detail, .controls = try alloc.dupe(ui.Control, &.{
+                        if (b.pending and scope.bluetooth != null and b.operation_owner == scope.bluetooth and std.mem.eql(u8, b.target.slice(), device.path.slice()))
+                            try ui.button(alloc, "cancel", "Cancel", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = "", .action = "cancel" }, !b.cancelling)
+                        else
+                            try ui.button(alloc, "connect", if (device.connected) "Disconnect" else if (device.paired) "Connect" else "Pair", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = device.path.slice(), .action = if (device.connected) "disconnect" else if (device.paired) "connect" else "pair" }, powered and !device.blocked and !b.pending),
+                        trust,
+                    }) });
+                };
                 if (scope.bluetooth) |owner| if (b.ownsPrompt(owner) and b.prompt_kind != .none) {
                     prompt = .{ .service = .bluetooth, .serial = p.num(b.prompt_serial), .kind = @tagName(b.prompt_kind), .title = b.title.slice(), .challenge = b.prompt_text.slice(), .secret = b.prompt_kind == .pin or b.prompt_kind == .passkey, .editable = b.prompt_kind != .display };
                 };
@@ -369,40 +389,71 @@ pub const Live = struct {
                 summary = sound.err orelse if (sound.ready) "Sound devices and application streams" else "Audio service unavailable";
                 pending = self.busy(.audio);
                 truncated = sound.truncated;
-                const devices = try alloc.alloc(ui.SoundDevice, sound.count);
-                for (sound.devices[0..sound.count], devices) |*device, *item| {
-                    const current = if (device.key.kind == .sink or device.key.kind == .source) sound.default(device.key.kind) else null;
-                    item.* = .{ .kind = device.key.kind, .index = device.key.index, .label = device.label.slice(), .volume = device.volume, .muted = device.mute, .writable = device.writable, .is_default = if (current) |d| d.key.index == device.key.index else false, .target = device.target };
-                }
-                sound_snapshot = .{ .generation = try std.fmt.allocPrint(alloc, "{d}", .{sound.generation}), .ready = sound.ready, .pending = pending, .truncated = truncated, .error_message = sound.err orelse "", .devices = devices };
+                const hide = if (self.preferences) |svc| svc.prefs() else @import("../config/preferences.zig").Preferences{};
+                const revision = try std.fmt.allocPrint(alloc, "{d}", .{if (self.preferences) |svc| svc.revision else 0});
+                const saving = if (self.preferences) |svc| svc.job != null or svc.pending_reload else false;
+                var device_list: std.ArrayList(ui.SoundDevice) = .empty;
                 for (sound.devices[0..sound.count]) |*device| {
+                    const current = if (device.key.kind == .sink or device.key.kind == .source) sound.default(device.key.kind) else null;
+                    const is_default = if (current) |d| d.key.index == device.key.index else false;
+                    // Hidden devices leave the enabled list, except the current default,
+                    // which stays visible so the page never claims "no default".
+                    if (hide.soundHidden(device.name.slice()) and !is_default) continue;
+                    try device_list.append(alloc, .{ .kind = device.key.kind, .index = device.key.index, .name = device.name.slice(), .label = device.label.slice(), .volume = device.volume, .muted = device.mute, .writable = device.writable, .is_default = is_default, .target = device.target, .monitor = device.key.kind == .source and std.mem.endsWith(u8, device.name.slice(), ".monitor") });
+                }
+                const devices = device_list.items;
+                var hidden_list: std.ArrayList(ui.SoundHidden) = .empty;
+                for (hide.sound_hidden_devices) |name| {
+                    var label: []const u8 = name;
+                    var kind: ?@import("../services/policy.zig").Kind = null;
+                    var present = false;
+                    var is_default = false;
+                    for (sound.devices[0..sound.count]) |*device| {
+                        if (!std.mem.eql(u8, device.name.slice(), name)) continue;
+                        present = true;
+                        label = device.label.slice();
+                        kind = device.key.kind;
+                        const current = if (device.key.kind == .sink or device.key.kind == .source) sound.default(device.key.kind) else null;
+                        is_default = current != null and current.?.key.index == device.key.index;
+                        break;
+                    }
+                    if (present and is_default) continue;
+                    try hidden_list.append(alloc, .{ .name = name, .label = label, .kind = kind, .present = present });
+                }
+                sound_snapshot = .{ .generation = try std.fmt.allocPrint(alloc, "{d}", .{sound.generation}), .ready = sound.ready, .pending = pending, .truncated = truncated, .error_message = sound.err orelse "", .devices = devices, .revision = revision, .saving = saving, .hidden = hidden_list.items };
+                for (devices) |device| {
                     var controls: std.ArrayList(ui.Control) = .empty;
-                    var volume = try ui.button(alloc, "volume", "Volume", .@"audio.set", .{ .generation = p.num(device.key.generation), .kind = device.key.kind, .device = device.key.index }, device.writable and sound.ready);
+                    var volume = try ui.button(alloc, "volume", "Volume", .@"audio.set", .{ .generation = p.num(sound.generation), .kind = device.kind, .device = device.index }, device.writable and sound.ready);
                     volume.kind = .number;
                     volume.field = "volume";
                     volume.value = @floatFromInt(device.volume);
                     volume.max = 100;
                     try controls.append(alloc, volume);
-                    try controls.append(alloc, try ui.button(alloc, "mute", if (device.mute) "Unmute" else "Mute", .@"audio.set", .{ .generation = p.num(device.key.generation), .kind = device.key.kind, .device = device.key.index, .mute = !device.mute }, device.writable and sound.ready));
-                    if (device.key.kind == .sink or device.key.kind == .source) {
-                        const current = sound.default(device.key.kind);
-                        try controls.append(alloc, try ui.button(alloc, "default", "Use by default", .@"audio.set", .{ .generation = p.num(device.key.generation), .kind = device.key.kind, .device = device.key.index, .make_default = true }, current == null or current.?.key.index != device.key.index));
+                    try controls.append(alloc, try ui.button(alloc, "mute", if (device.muted) "Unmute" else "Mute", .@"audio.set", .{ .generation = p.num(sound.generation), .kind = device.kind, .device = device.index, .mute = !device.muted }, device.writable and sound.ready));
+                    if (device.kind == .sink or device.kind == .source) {
+                        try controls.append(alloc, try ui.button(alloc, "default", "Use by default", .@"audio.set", .{ .generation = p.num(sound.generation), .kind = device.kind, .device = device.index, .make_default = true }, !device.is_default));
+                        if (!device.is_default) try controls.append(alloc, try ui.button(alloc, "hide", "Hide", .@"sound.hide", .{ .revision = revision, .name = device.name, .hidden = true }, sound.ready and !saving));
                     } else {
                         var choices: std.ArrayList(ui.Choice) = .empty;
-                        for (sound.devices[0..sound.count]) |*target| if ((device.key.kind == .playback and target.key.kind == .sink) or (device.key.kind == .recording and target.key.kind == .source)) try choices.append(alloc, .{ .label = try shortLabel(alloc, target.label.slice(), target.key.index), .value = try std.fmt.allocPrint(alloc, "{d}", .{target.key.index}) });
-                        var target = try ui.button(alloc, "target", "Device", .@"audio.set", .{ .generation = p.num(device.key.generation), .kind = device.key.kind, .device = device.key.index }, choices.items.len > 0);
+                        for (devices) |target| if ((device.kind == .playback and target.kind == .sink) or (device.kind == .recording and target.kind == .source)) try choices.append(alloc, .{ .label = try shortLabel(alloc, target.label, target.index), .value = try std.fmt.allocPrint(alloc, "{d}", .{target.index}) });
+                        var target = try ui.button(alloc, "target", "Device", .@"audio.set", .{ .generation = p.num(sound.generation), .kind = device.kind, .device = device.index }, choices.items.len > 0);
                         target.kind = .choice;
                         target.field = "target";
                         target.choices = choices.items;
                         target.value = @floatFromInt(device.target);
                         try controls.append(alloc, target);
                     }
-                    try rows.append(alloc, .{ .id = try std.fmt.allocPrint(alloc, "{s}:{d}", .{ @tagName(device.key.kind), device.key.index }), .title = device.label.slice(), .detail = switch (device.key.kind) {
+                    try rows.append(alloc, .{ .id = try std.fmt.allocPrint(alloc, "{s}:{d}", .{ @tagName(device.kind), device.index }), .title = device.label, .detail = switch (device.kind) {
                         .sink => "Audio output",
                         .source => "Audio input",
                         .playback => "Application playback",
                         .recording => "Application recording",
                     }, .controls = controls.items });
+                }
+                for (hidden_list.items) |hidden| {
+                    var controls: std.ArrayList(ui.Control) = .empty;
+                    try controls.append(alloc, try ui.button(alloc, "show", "Show", .@"sound.hide", .{ .revision = revision, .name = hidden.name, .hidden = false }, !saving));
+                    try rows.append(alloc, .{ .id = try std.fmt.allocPrint(alloc, "hidden:{s}", .{hidden.name}), .title = hidden.label, .detail = if (!hidden.present) "Not connected" else if (hidden.kind == .source) "Audio input" else "Audio output", .controls = controls.items, .section = "Hidden devices" });
                 }
             },
             .power => {
@@ -494,7 +545,14 @@ pub const Live = struct {
         if (route == .overview) {
             for (&self.session.media.players) |*player| if (player.name.len > 0) {
                 var controls: std.ArrayList(ui.Control) = .empty;
-                for ([_][]const u8{ "select", "play_pause", "play", "pause", "stop", "next", "previous" }, [_][]const u8{ "Use this player", "Play / pause", "Play", "Pause", "Stop", "Next", "Previous" }) |action, label| try controls.append(alloc, try ui.button(alloc, action, label, .@"media.action", .{ .generation = p.num(player.generation), .action = action }, player.ready and !player.busy and (if (std.mem.eql(u8, action, "select")) true else player.control and (if (std.mem.eql(u8, action, "play")) player.play else if (std.mem.eql(u8, action, "pause")) player.pause else if (std.mem.eql(u8, action, "next")) player.next else if (std.mem.eql(u8, action, "previous")) player.previous else if (std.mem.eql(u8, action, "play_pause")) (if (std.mem.eql(u8, player.playback.slice(), "Playing")) player.pause else player.play) else true))));
+                // Kept for protocol clients; the toggle replaces them on screen.
+                const playing = std.mem.eql(u8, player.playback.slice(), "Playing");
+                for ([_][]const u8{ "select", "previous", "play_pause", "next", "stop", "play", "pause" }, [_][]const u8{ "Use this player", "Previous", if (playing) "Pause" else "Play", "Next", "Stop", "Play", "Pause" }, [_][]const u8{ "", "pearl-media-skip-backward-symbolic", if (playing) "pearl-media-playback-pause-symbolic" else "pearl-media-playback-start-symbolic", "pearl-media-skip-forward-symbolic", "pearl-media-playback-stop-symbolic", "", "" }) |action, label, icon| {
+                    var control = try ui.button(alloc, action, label, .@"media.action", .{ .generation = p.num(player.generation), .action = action }, player.ready and !player.busy and (if (std.mem.eql(u8, action, "select")) true else player.control and (if (std.mem.eql(u8, action, "play")) player.play else if (std.mem.eql(u8, action, "pause")) player.pause else if (std.mem.eql(u8, action, "next")) player.next else if (std.mem.eql(u8, action, "previous")) player.previous else if (std.mem.eql(u8, action, "play_pause")) (if (std.mem.eql(u8, player.playback.slice(), "Playing")) player.pause else player.play) else true)));
+                    control.icon = icon;
+                    control.hidden = std.mem.eql(u8, action, "play") or std.mem.eql(u8, action, "pause");
+                    try controls.append(alloc, control);
+                }
                 var seek = try ui.button(alloc, "seek", "Position (seconds)", .@"media.action", .{ .generation = p.num(player.generation), .action = "seek" }, player.seek and !player.busy);
                 seek.kind = .number;
                 seek.field = "position";

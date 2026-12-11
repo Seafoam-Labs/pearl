@@ -17,6 +17,9 @@ pub const Entry = struct {
     detail: [:0]const u8,
     folded: [:0]const u8,
     keywords: [:0]const u8,
+    /// NoDisplay entries stay matchable for running windows but never appear
+    /// in launcher lists.
+    hidden: bool = false,
 };
 pub const Catalog = struct {
     refs: std.atomic.Value(usize) = .init(1),
@@ -33,7 +36,7 @@ pub const Catalog = struct {
         self.arena.deinit();
         a.destroy(self);
     }
-    fn add(self: *Catalog, info: *gio.AppInfo, action: ?[*:0]const u8, name: [*:0]const u8) !void {
+    fn add(self: *Catalog, info: *gio.AppInfo, action: ?[*:0]const u8, name: [*:0]const u8, hidden: bool) !void {
         const alloc = self.arena.allocator();
         const id = info.getId() orelse return;
         const title = (if (action == null) @import("application_metadata.zig").text(std.mem.span(id), .name, std.mem.span(name)) else null) orelse std.mem.span(name);
@@ -55,7 +58,7 @@ pub const Catalog = struct {
                 try keywords.appendSlice(alloc, std.mem.span(word));
             }
         }
-        const entry: Entry = .{ .info = info, .key = try std.fmt.allocPrintSentinel(alloc, "{d}:{s}{s}", .{ std.mem.span(id).len, std.mem.span(id), if (action) |v| std.mem.span(v) else "" }, 0), .id = try alloc.dupeSentinel(u8, std.mem.span(id), 0), .action = if (action) |v| try alloc.dupeSentinel(u8, std.mem.span(v), 0) else null, .name = try alloc.dupeSentinel(u8, title, 0), .detail = try alloc.dupeSentinel(u8, description, 0), .folded = try fold(alloc, title), .keywords = try fold(alloc, keywords.items) };
+        const entry: Entry = .{ .info = info, .key = try std.fmt.allocPrintSentinel(alloc, "{d}:{s}{s}", .{ std.mem.span(id).len, std.mem.span(id), if (action) |v| std.mem.span(v) else "" }, 0), .id = try alloc.dupeSentinel(u8, std.mem.span(id), 0), .action = if (action) |v| try alloc.dupeSentinel(u8, std.mem.span(v), 0) else null, .name = try alloc.dupeSentinel(u8, title, 0), .detail = try alloc.dupeSentinel(u8, description, 0), .folded = try fold(alloc, title), .keywords = try fold(alloc, keywords.items), .hidden = hidden };
         try self.entries.append(alloc, entry);
         _ = info.as(object.Object).ref();
     }
@@ -162,9 +165,13 @@ pub const Index = struct {
                 break;
             }
             const info: *gio.AppInfo = @ptrCast(@alignCast(node.f_data.?));
-            if (info.shouldShow() == 0) continue;
             const desktop = object.ext.cast(unix.DesktopAppInfo, info) orelse continue;
-            try result.add(info, null, info.getDisplayName());
+            // NoDisplay entries (Electron installers like Fluxer generate them and
+            // report their ID as the window app_id) stay matchable so running
+            // windows resolve a dock icon; Hidden=true entries are gone for good.
+            const hidden = info.shouldShow() == 0;
+            if (hidden and (desktop.getNodisplay() == 0 or desktop.getIsHidden() != 0)) continue;
+            try result.add(info, null, info.getDisplayName(), hidden);
             const actions: [*:null]const ?[*:0]const u8 = @ptrCast(desktop.listActions());
             var i: usize = 0;
             while (actions[i]) |action| : (i += 1) {
@@ -174,7 +181,7 @@ pub const Index = struct {
                 }
                 const name = desktop.getActionName(action);
                 defer glib.free(name);
-                try result.add(info, action, name);
+                try result.add(info, action, name, hidden);
             }
         }
         return result;

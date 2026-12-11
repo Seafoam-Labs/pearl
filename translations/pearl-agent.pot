@@ -7,19 +7,19 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/agent/application.zig:360
+#: src/agent/application.zig:359
 msgid "Answers on device · Web search online · Session only"
 msgstr ""
 
-#: src/agent/application.zig:342
+#: src/agent/application.zig:341
 msgid "Ask a follow-up; Enter sends, Shift+Enter adds a line"
 msgstr ""
 
-#: src/agent/application.zig:291 src/agent/application.zig:663
+#: src/agent/application.zig:290 src/agent/application.zig:662
 msgid "Ask a question to start a conversation."
 msgstr ""
 
-#: src/agent/application.zig:750
+#: src/agent/application.zig:749
 msgid "Checking runtime and preparing local model…"
 msgstr ""
 
@@ -27,35 +27,35 @@ msgstr ""
 msgid "Conversation history cleared."
 msgstr ""
 
-#: src/agent/application.zig:713
+#: src/agent/application.zig:712
 msgid "Custom model · On device"
 msgstr ""
 
-#: src/agent/application.zig:751
+#: src/agent/application.zig:750
 msgid "GPU unavailable. Continuing on CPU…"
 msgstr ""
 
-#: src/agent/application.zig:276
+#: src/agent/application.zig:275
 msgid "History"
 msgstr ""
 
-#: src/agent/application.zig:271
+#: src/agent/application.zig:270
 msgid "LFM3-1.7B · On device"
 msgstr ""
 
-#: src/agent/application.zig:715
+#: src/agent/application.zig:714
 msgid "Local inference…"
 msgstr ""
 
-#: src/agent/application.zig:294 src/agent/application.zig:299
+#: src/agent/application.zig:293 src/agent/application.zig:298
 msgid "Model unloaded"
 msgstr ""
 
-#: src/agent/application.zig:729
+#: src/agent/application.zig:728
 msgid "Model unloaded; the conversation remains available."
 msgstr ""
 
-#: src/agent/application.zig:278
+#: src/agent/application.zig:277
 msgid "New"
 msgstr ""
 
@@ -63,47 +63,47 @@ msgstr ""
 msgid "Open Pearl Assistant from the Super+Space launcher."
 msgstr ""
 
-#: src/agent/application.zig:260 src/agent/application.zig:270
+#: src/agent/application.zig:260 src/agent/application.zig:269
 msgid "Pearl Assistant"
 msgstr ""
 
-#: src/agent/application.zig:749
+#: src/agent/application.zig:748
 msgid "Preparing local model…"
 msgstr ""
 
-#: src/agent/application.zig:755
+#: src/agent/application.zig:754
 msgid "Preparing the answer…"
 msgstr ""
 
-#: src/agent/application.zig:754
+#: src/agent/application.zig:753
 msgid "Reading a source page…"
 msgstr ""
 
-#: src/agent/application.zig:716
+#: src/agent/application.zig:715
 msgid "Runtime and device details update when the current operation completes."
 msgstr ""
 
-#: src/agent/application.zig:753
+#: src/agent/application.zig:752
 msgid "Searching configured engines…"
 msgstr ""
 
-#: src/agent/application.zig:354
+#: src/agent/application.zig:353
 msgid "Send"
 msgstr ""
 
-#: src/agent/application.zig:350
+#: src/agent/application.zig:349
 msgid "Settings"
 msgstr ""
 
-#: src/agent/application.zig:352
+#: src/agent/application.zig:351
 msgid "Stop"
 msgstr ""
 
-#: src/agent/application.zig:418
+#: src/agent/application.zig:417
 msgid "Stop the current answer before starting a new chat."
 msgstr ""
 
-#: src/agent/application.zig:407
+#: src/agent/application.zig:406
 msgid "Stopped. Your question is preserved; Send retries it."
 msgstr ""
 
@@ -111,14 +111,14 @@ msgstr ""
 msgid "Stopping…"
 msgstr ""
 
-#: src/agent/application.zig:307
+#: src/agent/application.zig:306
 msgid "Use CPU once"
 msgstr ""
 
-#: src/agent/application.zig:752
+#: src/agent/application.zig:751
 msgid "Working on your question…"
 msgstr ""
 
-#: src/agent/application.zig:763
+#: src/agent/application.zig:762
 msgid "Writing a draft…"
 msgstr ""

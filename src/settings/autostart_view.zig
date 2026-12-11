@@ -7,7 +7,7 @@ const gio = @import("gio2");
 const glib = @import("glib2");
 const object = @import("gobject2");
 const unix = @import("giounix2");
-const w = @import("../ui/components/widgets.zig");
+const w = @import("libpearl").widgets;
 const builder = @import("rule_builder.zig");
 const policy = @import("../services/autostart_policy.zig");
 const Service = @import("../services/autostart.zig").Service;
@@ -147,7 +147,7 @@ pub const View = struct {
             const connection = try self.connections.addOne(a);
             connection.* = .{ .obj = toggle.as(gtk.Widget).as(object.Object), .id = object.Object.signals.notify.connect(toggle.as(gtk.Widget).as(object.Object), *Binding, toggled, binding, .{ .detail = "active" }) };
             row.append(toggle.as(gtk.Widget));
-            const remove = w.wrappingButton(@import("i18n").dtr("pearl", "Remove"));
+            const remove = w.iconButton("pearl-user-trash-symbolic", @import("i18n").dtr("pearl", "Remove"));
             remove.as(gtk.Widget).setValign(.center);
             w.name(remove.as(gtk.Widget), try alloc.dupeSentinel(u8, try std.fmt.allocPrint(alloc, "Remove {s} from startup applications", .{entry.name}), 0));
             const remove_connection = try self.connections.addOne(a);

@@ -13,7 +13,7 @@ const RuntimeModule = @import("runtime.zig");
 const Runtime = RuntimeModule.Runtime;
 const files_mod = @import("files.zig");
 const confirmation = @import("confirmation.zig");
-const w = @import("../ui/components/widgets.zig");
+const w = @import("libpearl").widgets;
 const a = std.heap.c_allocator;
 const Conversation = struct {
     arena: std.heap.ArenaAllocator = .init(a),
@@ -258,11 +258,10 @@ const App = struct {
         const win = gtk.ApplicationWindow.new(self.app).as(gtk.Window);
         self.window = win;
         win.setTitle(@import("i18n").dtr("pearl-agent", "Pearl Assistant"));
-        win.as(gtk.Widget).addCssClass("pearl-root");
-        win.as(gtk.Widget).addCssClass("pearl-agent");
+        @import("libpearl").scope(win.as(gtk.Widget), &.{"pearl-agent"});
         self.css = gtk.CssProvider.new();
         gtk.StyleContext.addProviderForDisplay(win.as(gtk.Widget).getDisplay(), self.css.?.as(gtk.StyleProvider), gtk.STYLE_PROVIDER_PRIORITY_APPLICATION);
-        self.style(@import("../theme/theme.zig").dark) catch {};
+        self.style(@import("libpearl").theme.dark) catch {};
         win.setDefaultSize(440, 560);
         win.as(gtk.Widget).setSizeRequest(320, 400);
         const header = gtk.HeaderBar.new();
@@ -377,8 +376,8 @@ const App = struct {
     fn preedit(_: *gtk.TextView, text: [*:0]const u8, self: *App) callconv(.c) void {
         self.composing = text[0] != 0;
     }
-    fn style(self: *App, palette: @import("../theme/theme.zig").Palette) !void {
-        const sheet = try @import("../theme/theme.zig").scopedCss(a, @embedFile("agent_style"), "pearl-agent", palette);
+    fn style(self: *App, palette: @import("libpearl").theme.Palette) !void {
+        const sheet = try @import("libpearl").theme.scopedCss(a, @embedFile("agent_style"), "pearl-agent", palette);
         defer a.free(sheet);
         self.css.?.loadFromString(sheet);
     }

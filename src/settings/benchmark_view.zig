@@ -4,7 +4,7 @@ const gtk = @import("gtk4");
 const gio = @import("gio2");
 const glib = @import("glib2");
 const object = @import("gobject2");
-const w = @import("../ui/components/widgets.zig");
+const w = @import("libpearl").widgets;
 const layout = @import("assistant_layout.zig");
 const benchmark = @import("../agent/benchmark.zig");
 const registry = @import("../agent/model_registry.zig");
@@ -499,7 +499,7 @@ pub const View = struct {
             return;
         };
         defer glib.free(filename);
-        @import("../config/io.zig").atomic(std.mem.span(filename), self.exported.?, false) catch |err| {
+        @import("pearl-themes").io.atomic(std.mem.span(filename), self.exported.?, false) catch |err| {
             self.fail(err);
             return;
         };

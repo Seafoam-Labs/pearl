@@ -1,17 +1,17 @@
-# Build the v0.6.0 source archive. scripts/release-source.py can also generate
+# Build the v1.1.0 source archive. scripts/release-source.py can also generate
 # a checksum-locked recipe for a local source archive.
 pkgname=pearl
-pkgver=0.6.0
+pkgver=1.1.0
 pkgrel=1
 # Preserve upgrade ordering from packages previously numbered 1.0.0rc2.
 epoch=1
 pkgdesc='GTK desktop shell exclusively for Aqueous (release candidate)'
 arch=('x86_64')
 url='https://github.com/Seafoam-Labs/pearl'
-license=('LicenseRef-Pearl-Unlicensed')
+license=('GPL-3.0-only')
 # Capability required by the session dispatcher; bundled, not a separate package.
 provides=('pearl-capture-picker=1')
-depends=('xdg-desktop-portal' 'libcups' 'xdg-utils' 'glycin' 'matugen>=4.2.0' 'curl' 'libarchive' 'libpng' 'libxml2' 'libsecret' 'gtksourceview5' 'enchant' 'hunspell'
+depends=('libpearl>=0.1.1' 'xdg-desktop-portal' 'libcups' 'xdg-utils' 'glycin' 'matugen>=4.2.0' 'curl' 'libarchive' 'libpng' 'libxml2' 'libsecret' 'gtksourceview5' 'enchant' 'hunspell'
          'gtk4>=1:4.22.5' 'glib2>=2.88.3' 'gtk4-layer-shell>=1.3.0'
          'libpulse>=17.0' 'pam>=1.7.2' 'polkit>=127' 'glibc>=2.44'
          'wayland>=1.26.0' 'pango>=1:1.58.2' 'gdk-pixbuf2>=2.44.7'
@@ -22,7 +22,7 @@ depends=('xdg-desktop-portal' 'libcups' 'xdg-utils' 'glycin' 'matugen>=4.2.0' 'c
 # See docs/AQUEOUS_PLUGIN_ACTIVITY.md; the general version floor is unchanged.
 # Runtime handshake/native registry enforce the pinned capability contract; see RELEASE.md.
 makedepends=('git' 'zig=0.17.1' 'pkgconf' 'gcc' 'qt5-base' 'qt6-base' 'python>=3.14'
-             'rust' 'rust-wasm' 'librsvg')
+             'rust' 'rust-wasm' 'librsvg' 'libpearl>=0.1.1')
 optdepends=('ddcutil: brightness control for compatible external monitors'
             'pearl-lang-de: German interface translations (partial coverage)' 'pearl-assistant-runtime: optional private mistral.rs runtime; system mistralrs or custom executable also supported'
             'mistralrs: system runtime for launcher assistant setup'
@@ -60,6 +60,9 @@ sha256sums=('SKIP'
             '3e9b374b4c7715b771b69bf0d65a337990ed4546ec5e97e01c0ff587dfc52160')
 
 prepare() {
+    # libpearl is a packaged build dependency (installed by Shelly); the path
+    # dependencies resolve against its installed source tree, not a bundle.
+    ln -sfn "${LIBPEARL_PREFIX:-/usr/share/zig/libpearl}" "$srcdir/libpearl"
     cd "$srcdir/pearl-$pkgver"
     # Fetch the complete lockfile: target-filtered fetches can omit crates
     # (such as libc) that the subsequent offline build still needs to resolve.
@@ -73,28 +76,28 @@ build() {
     python3 plugins/build-examples.py --fixtures \
         --wit-bindgen "$srcdir/wit-bindgen-$_wit_bindgen-x86_64-linux/wit-bindgen" \
         --wasm-tools "$srcdir/wasm-tools-$_wasm_tools-x86_64-linux/wasm-tools"
-    zig build -Dversion="$pkgver" -Dqt-themes=true -Doptimize=safe -Drelease=true -Dcpu=baseline \
+    zig build -Dsystem-core=true -Dversion="$pkgver" -Dqt-themes=true -Doptimize=safe -Drelease=true -Dcpu=baseline \
         -Dwasm-plugins=true -Dwasmtime-prefix="$srcdir/wasmtime-v$_wasmtime-x86_64-linux-c-api"
     cd subprojects/phyto
-    zig build -Doptimize=safe -Dcpu=baseline
+    zig build -Dsystem-core=true -Doptimize=safe -Dcpu=baseline
     cd ../dome
-    zig build -Doptimize=safe -Dcpu=baseline
+    zig build -Dsystem-core=true -Doptimize=safe -Dcpu=baseline
     cd ../coral
-    zig build -Doptimize=safe -Dcpu=baseline
+    zig build -Dsystem-core=true -Doptimize=safe -Dcpu=baseline
 }
 
 check() {
     cd "$srcdir/pearl-$pkgver"
     export ZIG_GLOBAL_CACHE_DIR="${ZIG_GLOBAL_CACHE_DIR:-$srcdir/zig-cache}"
-    zig build test test-adapter-unit test-bindings test-release-tools test-plugin-host \
+    zig build test -Dsystem-core=true test-adapter-unit test-bindings test-release-tools test-plugin-host \
         -Doptimize=safe -Dcpu=baseline \
         -Dwasm-plugins=true -Dwasmtime-prefix="$srcdir/wasmtime-v$_wasmtime-x86_64-linux-c-api"
     cd subprojects/phyto
-    zig build test -Doptimize=safe -Dcpu=baseline
+    zig build test -Dsystem-core=true -Doptimize=safe -Dcpu=baseline
     cd ../dome
-    zig build test -Doptimize=safe -Dcpu=baseline
+    zig build test -Dsystem-core=true -Doptimize=safe -Dcpu=baseline
     cd ../coral
-    zig build test -Doptimize=safe -Dcpu=baseline
+    zig build test -Dsystem-core=true -Doptimize=safe -Dcpu=baseline
 }
 
 package() {

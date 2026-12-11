@@ -108,10 +108,14 @@ protected confirmation, continue through the existing protected workflow.
 For v1, moving a saved rule is an isolated transaction: enable move only when
 there are no pending Aqueous mutations. After staging one move, disable further
 moves and other rule edits until Apply or Discard; explain why inline. Other
-Aqueous pages must also respect the existing mutation guard. Preserve the
-underlying helper contract instead of promising arbitrary drag reorder. Future
-batched reorder needs generation-aware projection and an extended mutation
-contract, including mixed add/delete/move cases.
+Aqueous pages must also respect the existing mutation guard. The isolated move
+now also accepts an absolute target (`index`, final zero-based saved position)
+when the helper advertises `window_rule_move_index_v1`; the Rules page offers
+in-process drag handles that stage one such move per gesture, so any distance
+costs one review and apply. See
+[WINDOW_RULES_DRAG_DROP_PLAN.md](WINDOW_RULES_DRAG_DROP_PLAN.md). Fully batched
+reorder (several moves or mixed add/delete/move in one draft) still needs an
+extended mutation contract.
 
 ## Conditions, effects and preservation
 

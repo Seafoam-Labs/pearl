@@ -1,9 +1,9 @@
 //! Process-lifetime language packs. No locale mutation or reload during authentication.
 const std = @import("std");
 const options = @import("i18n_options");
-pub const locale = @import("locale.zig");
-pub const format = @import("format.zig");
-pub const Catalog = @import("catalog.zig").Catalog;
+pub const locale = @import("libpearl-i18n").locale;
+pub const format = @import("libpearl-i18n").format;
+pub const Catalog = @import("libpearl-i18n").catalog.Catalog;
 const a = std.heap.c_allocator;
 pub const domains = [_][]const u8{ "pearl", "pearl-greeter", "pearl-lock", "pearl-files", "pearl-agent", "phyto", "dome", "coral" };
 pub const Domain = struct { name: []const u8, contract: u32 = 1, translated: u32 = 0, total: u32 = 0 };
@@ -125,7 +125,7 @@ fn initSelected(system: bool, inherited: []const u8, configured: ?[]const u8) vo
             if (domain.contract != 1 or count == catalogs.len) continue;
             var path: [4096]u8 = undefined;
             const filename = std.mem.printSentinel(&path, "{s}/share/locale/{s}/LC_MESSAGES/{s}.mo", .{ options.prefix, language, domain.name }, 0) catch continue;
-            const bytes = read(filename, @import("catalog.zig").max_bytes) catch continue;
+            const bytes = read(filename, @import("libpearl-i18n").catalog.max_bytes) catch continue;
             const catalog = Catalog.parse(bytes) catch {
                 a.free(bytes);
                 continue;
@@ -277,7 +277,7 @@ pub fn installed(allocator: std.mem.Allocator) ![]Pack {
             if (d.contract != 1) continue;
             var path: [4096]u8 = undefined;
             const filename_z = std.mem.printSentinel(&path, "{s}/share/locale/{s}/LC_MESSAGES/{s}.mo", .{ options.prefix, name, d.name }, 0) catch continue;
-            const bytes = read(filename_z, @import("catalog.zig").max_bytes) catch continue;
+            const bytes = read(filename_z, @import("libpearl-i18n").catalog.max_bytes) catch continue;
             defer a.free(bytes);
             _ = Catalog.parse(bytes) catch continue;
             compatible_domain = true;

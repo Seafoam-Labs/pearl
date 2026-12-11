@@ -30,6 +30,9 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Check out libpearl sibling for path dependencies
+        run: git clone --depth 1 https://github.com/Seafoam-Labs/libpearl.git "$GITHUB_WORKSPACE/../libpearl"
+
       # Tag pushes build the non-git release; zig build reads PEARL_VERSION.
       - name: Use tag version
         if: startsWith(github.ref, 'refs/tags/v')
@@ -38,7 +41,12 @@ jobs:
       - name: Install test dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends libglib2.0-dev pkg-config python3 tzdata
+          # Fast tests translate libpearl's C bindings (png/archive/curl) and link
+          # its facade against GTK4 even for the no-GTK test targets; noble's
+          # GTK 4.14/glib 2.80 cover every symbol libpearl references (<= 4.12/2.72).
+          sudo apt-get install --yes --no-install-recommends \
+            libglib2.0-dev libgtk-4-dev libpng-dev libarchive-dev libcurl4-openssl-dev \
+            pkg-config python3 tzdata
 
       # Reads minimum_zig_version from build.zig.zon and caches Zig builds.
       - name: Set up Zig
@@ -55,6 +63,16 @@ jobs:
 
       - name: Run fast tests
         run: python3 scripts/test.py run --group fast --output .cache/ci-results
+
+      - name: Install libpearl core to a private prefix
+        run: |
+          cd "$GITHUB_WORKSPACE/../libpearl"
+          zig build install --prefix "$GITHUB_WORKSPACE/.ci-prefix" -Doptimize=safe
+
+      - name: Unit tests against the installed core
+        env:
+          LD_LIBRARY_PATH: ${{ github.workspace }}/.ci-prefix/lib
+        run: zig build test -Dsystem-core=true -Doptimize=safe --search-prefix "$GITHUB_WORKSPACE/.ci-prefix"
 
       - name: Upload test evidence
         if: always()

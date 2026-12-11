@@ -12,7 +12,7 @@ def main():
         full=json.loads(subprocess.check_output(['matugen','--config',str(config),'--dry-run','--json','hex','--mode','dark','color','hex','#6750a4']))
     fields=['surface','low','container','high','text','secondary','primary','on_primary','primary_container','on_container','outline','error_color','error_container']
     roles=['surface','surface_container_low','surface_container','surface_container_high','on_surface','on_surface_variant','primary','on_primary','primary_container','on_primary_container','outline','error','error_container']
-    shell=(ROOT/'src/theme/theme.zig').read_text()
+    shell=(ROOT.parent/'libpearl/src/theme/theme.zig').read_text()
     for variant in ['dark','light']:
         block=shell.split('pub const '+variant+': Palette = .{')[1].split('};')[0]
         for field,role in zip(fields,roles):full['colors'][role][variant]['color']=re.search(r'\.'+field+r' = "(#[0-9a-f]+)"',block)[1]
@@ -20,5 +20,5 @@ def main():
     for section in ['colors','base16']:
         for value in full[section].values():value['default']=value['dark'].copy()
     fixed={k:full[k] for k in ['colors','base16','palettes']};fixed.update(schema_version=1,renderer='matugen-4')
-    (ROOT/'src/theme/material/palette.json').write_text(json.dumps(fixed,indent=2)+'\n')
+    (ROOT.parent/'libpearl/themes/src/material/palette.json').write_text(json.dumps(fixed,indent=2)+'\n')
 if __name__=='__main__':main()

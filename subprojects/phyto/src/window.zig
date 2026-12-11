@@ -1573,7 +1573,7 @@ pub const Window = struct {
         const body = dialog.getContentArea();
         body.as(gtk.Widget).addCssClass("dialog-body");
         body.append(u.label(info.getName(), "state-title").as(gtk.Widget));
-        const caption = u.label(@import("i18n").dtr("phyto", "This is an archive. Extract its contents into the folder that contains it?"), null);
+        const caption = u.label(@import("i18n").dtr("phyto", "This is an archive. Extract its contents into a new folder named after it?"), null);
         caption.setWrap(1);
         caption.setWrapMode(.word_char);
         caption.setMaxWidthChars(50);

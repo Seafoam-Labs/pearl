@@ -175,6 +175,36 @@ pub const Backend = struct {
                 reserved.entry.job = self.service.jobs;
                 return self.receipt(alloc, reserved.entry.*);
             },
+            .@"sound.hide" => {
+                const v = try p.fields(@import("live_protocol.zig").SoundHide, alloc, params);
+                try self.allowed(self.context);
+                if (try p.number(v.view) != peer.view or peer.target == null or peer.target.?.page != .sound) return error.StaleView;
+                const revision = try p.number(v.revision);
+                const live = if (self.live) |*live| live else return error.Unavailable;
+                if (v.name.len == 0 or v.name.len > 256) return error.InvalidRequest;
+                if (v.hidden) {
+                    // Only a present, non-default sink/source can be hidden; hiding
+                    // changes no server state, so the default must stay visible.
+                    var found = false;
+                    for (live.audio.devices[0..live.audio.count]) |*device| {
+                        if ((device.key.kind != .sink and device.key.kind != .source) or !std.mem.eql(u8, device.name.slice(), v.name)) continue;
+                        const current = live.audio.default(device.key.kind);
+                        if (current != null and current.?.key.index == device.key.index) return error.InvalidRequest;
+                        found = true;
+                        break;
+                    }
+                    if (!found) return error.Unavailable;
+                }
+                const canonical = try std.json.Stringify.valueAlloc(alloc, .{ .op = request.op, .params = v }, .{});
+                const reserved = try self.reserve(v.operation, p.digest(canonical));
+                if (!reserved.fresh) return self.receipt(alloc, reserved.entry.*);
+                self.service.applySoundHide(revision, v.name, v.hidden) catch |err| {
+                    self.complete(reserved.entry, err);
+                    return self.receipt(alloc, reserved.entry.*);
+                };
+                reserved.entry.job = self.service.jobs;
+                return self.receipt(alloc, reserved.entry.*);
+            },
             .@"notifications.test" => {
                 const f = @import("../services/notification_filter_policy.zig");
                 const v = try p.fields(struct { view: []const u8, draft_revision: []const u8, revision: []const u8, sample_serial: []const u8, sample: f.Sample }, alloc, params);
@@ -199,7 +229,7 @@ pub const Backend = struct {
                 const v = try p.fields(struct { preview: bool, revision: []const u8, digest: []const u8, offset: u32 }, alloc, params);
                 try self.allowed(self.context);
                 const revision = try p.number(v.revision);
-                try @import("../theme/package_model.zig").digest(v.digest);
+                try @import("libpearl").package_model.digest(v.digest);
                 const blobs = if (v.preview) blk: {
                     if (revision != self.service.theme_jobs.serial or self.service.theme_jobs.job != null) return error.StaleThemeAsset;
                     break :blk self.service.theme_jobs.blobs;
@@ -220,7 +250,7 @@ pub const Backend = struct {
             .@"theme.start" => {
                 const v = try p.fields(struct { request: []const u8 }, alloc, params);
                 try self.allowed(self.context);
-                var command = try @import("../theme/package_model.zig").parse(@import("../theme/commands.zig").Request, alloc, v.request, @import("../theme/commands.zig").request_limit);
+                var command = try @import("libpearl").package_model.parse(@import("../theme/commands.zig").Request, alloc, v.request, @import("../theme/commands.zig").request_limit);
                 self.service.theme_jobs.publication_guard = .{};
                 if (command.action == .application_review or command.action == .application_install or command.action == .application_retry or command.action == .application_refresh) {
                     if (self.service.job != null or self.service.pending_reload) return error.Busy;
@@ -229,7 +259,7 @@ pub const Backend = struct {
                     if (!preferences.matugen.enabled) return error.ApplicationManagementDisabled;
                     if (command.action == .application_refresh) {
                         if (!std.mem.eql(u8, command.id, "pywalfox")) return error.UnsupportedApplicationRefresh;
-                        const target = self.service.application_status.targets[@backingInt(@import("../theme/matugen_profiles.zig").Application.pywalfox)];
+                        const target = self.service.application_status.targets[@backingInt(@import("pearl-themes").matugen_profiles.Application.pywalfox)];
                         if ((target.state != .activation_required and target.state != .applied) or target.applied_generation != self.service.application_status.desired_generation) return error.ApplicationColorsNotApplied;
                     }
                     command.sha256 = (self.service.live orelse return error.Unavailable).application_digest;
@@ -309,6 +339,15 @@ pub const Backend = struct {
                 const offset = try p.number(v.offset);
                 if (offset > 128) return error.InvalidOffset;
                 return std.json.Stringify.valueAlloc(alloc, try live.page(alloc, &peer.scope, peer.target.?.page, self.revision, @intCast(offset)), .{});
+            },
+            .@"users.password" => {
+                const v = try p.fields(struct { action: []const u8 }, alloc, params);
+                try self.allowed(self.context);
+                const live = self.live orelse return error.Unsupported;
+                const service = live.password orelse return error.Unsupported;
+                if (std.mem.eql(u8, v.action, "start")) try service.start();
+                if (std.mem.eql(u8, v.action, "cancel")) service.cancel();
+                return std.json.Stringify.valueAlloc(alloc, service.statusSnapshot(), .{});
             },
             .@"launcher-icon.retry", .@"night-light.action", .@"plugin.refresh", .@"plugin.action", .@"audio.set", .@"brightness.set", .@"profile.set", .@"network.action", .@"network.editor", .@"bluetooth.action", .@"prompt.answer", .@"notifications.action", .@"lifecycle.action", .@"power.action", .@"media.action", .@"layout.get", .@"layout.set" => return self.liveMutate(peer, request, alloc),
             .@"document.get" => {

@@ -15,7 +15,7 @@ const trusted = @import("trusted.zig");
 const Client = @import("client.zig").Client;
 const Power = @import("power.zig").Power;
 const presentation = @import("../ui/auth/prompt_view.zig");
-const w = @import("../ui/components/widgets.zig");
+const w = @import("libpearl").widgets;
 const options = @import("build_options");
 const output_identity = @import("output_identity.zig");
 const OutputWatch = @import("output_watch.zig").Watch;
@@ -1012,11 +1012,11 @@ const Screen = struct {
         self.tick_source = glib.timeoutAddSeconds(if (now) |n| @intCast(60 - n.getSecond()) else 60, tick, self);
     }
 };
-const PaletteCss = struct { css: [:0]u8, dark: @import("../theme/theme.zig").Palette, light: @import("../theme/theme.zig").Palette };
+const PaletteCss = struct { css: [:0]u8, dark: @import("libpearl").theme.Palette, light: @import("libpearl").theme.Palette };
 /// Palette published by the privileged appearance sync next to greeter.json.
 /// Absent, stale or low-contrast input keeps the stock Material palettes.
 fn paletteCss(alloc: std.mem.Allocator) ?PaletteCss {
-    const theme_mod = @import("../theme/theme.zig");
+    const theme_mod = @import("libpearl").theme;
     const dir = std.fs.path.dirname(cfg.path()) orelse return null;
     const path = std.fmt.allocPrintSentinel(alloc, "{s}/greeter-assets/palette.json", .{dir}, 0) catch return null;
     defer alloc.free(path);
@@ -1059,13 +1059,14 @@ pub fn run() !void {
     defer bytes.unref();
     const resource = gio.Resource.newFromData(bytes, null) orelse return error.Resources;
     gio.resourcesRegister(resource);
-    gtk.IconTheme.getForDisplay(display).addResourcePath("/org/aqueous/Pearl/icons");
+    @import("libpearl").init();
+    gtk.IconTheme.getForDisplay(display).addResourcePath("/org/libpearl/icons");
     if (layer.isSupported() == 0) return error.LayerShellRequired;
     if (config.reduced_motion) if (gtk.Settings.getDefault()) |settings| {
         settings.as(object.Object).set("gtk-enable-animations", @as(c_int, 0), "gtk-cursor-blink", @as(c_int, 0), @as(?[*:0]const u8, null));
     };
     const provider = gtk.CssProvider.new();
-    const theme_mod = @import("../theme/theme.zig");
+    const theme_mod = @import("libpearl").theme;
     var palettes: struct { dark: theme_mod.Palette, light: theme_mod.Palette } = .{ .dark = theme_mod.dark, .light = theme_mod.light };
     if (config.theme != .gtk) {
         const custom = paletteCss(a);

@@ -11,10 +11,10 @@ pub const Manager = struct {
     serial: u64 = 0,
     stopped: bool = false,
     assets_arena: std.heap.ArenaAllocator = .init(a),
-    blobs: []const @import("assets.zig").Blob = &.{},
+    blobs: []const @import("pearl-themes").assets.Blob = &.{},
     last_action: @FieldType(@import("commands.zig").Request, "action") = .catalog,
     application_revision: u64 = 0,
-    publication_guard: @import("publication.zig").Guard = .{},
+    publication_guard: @import("pearl-themes").publication.Guard = .{},
     finished: ?*const fn (*anyopaque) void = null,
     context: ?*anyopaque = null,
     pub fn stop(self: *Manager) void {
@@ -33,7 +33,7 @@ pub const Manager = struct {
         job.* = .{ .manager = self, .app = app, .arena = .init(a), .cancel = gio.Cancellable.new(), .request = undefined };
         errdefer job.destroy();
         job.publication_guard = self.publication_guard;
-        job.request = try @import("package_model.zig").parse(@import("commands.zig").Request, job.arena.allocator(), text, @import("commands.zig").request_limit);
+        job.request = try @import("libpearl").package_model.parse(@import("commands.zig").Request, job.arena.allocator(), text, @import("commands.zig").request_limit);
         self.last_action = job.request.action;
         self.application_revision = std.fmt.parseInt(u64, job.request.revision, 10) catch 0;
         self.error_code = null;
@@ -64,11 +64,11 @@ const Job = struct {
     arena: std.heap.ArenaAllocator,
     cancel: *gio.Cancellable,
     request: @import("commands.zig").Request,
-    publication_guard: @import("publication.zig").Guard = .{},
+    publication_guard: @import("pearl-themes").publication.Guard = .{},
     result: ?[]const u8 = null,
     failure: ?anyerror = null,
-    blobs: []const @import("assets.zig").Blob = &.{},
-    progress: @import("progress.zig").Progress = .{},
+    blobs: []const @import("pearl-themes").assets.Blob = &.{},
+    progress: @import("libpearl").progress.Progress = .{},
     deadline: c_uint = 0,
     fn destroy(self: *Job) void {
         if (self.deadline != 0) _ = glib.Source.remove(self.deadline);
@@ -113,8 +113,8 @@ fn done(_: ?*object.Object, _: *gio.AsyncResult, data: ?*anyopaque) callconv(.c)
     job.app.release();
     job.destroy();
 }
-fn cloneBlobs(alloc: std.mem.Allocator, blobs: []const @import("assets.zig").Blob) ![]const @import("assets.zig").Blob {
-    const copy = try alloc.alloc(@import("assets.zig").Blob, blobs.len);
+fn cloneBlobs(alloc: std.mem.Allocator, blobs: []const @import("pearl-themes").assets.Blob) ![]const @import("pearl-themes").assets.Blob {
+    const copy = try alloc.alloc(@import("pearl-themes").assets.Blob, blobs.len);
     for (blobs, copy) |source, *destination| destination.* = .{ .digest = try alloc.dupe(u8, source.digest), .bytes = try alloc.dupe(u8, source.bytes) };
     return copy;
 }

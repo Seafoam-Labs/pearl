@@ -1,8 +1,8 @@
 //! Validate compiled catalogs and emit package metadata. No GTK dependency.
 const std = @import("std");
-const Catalog = @import("i18n/catalog.zig").Catalog;
-const format = @import("i18n/format.zig");
-const locale = @import("i18n/locale.zig");
+const Catalog = @import("libpearl-i18n").catalog.Catalog;
+const format = @import("libpearl-i18n").format;
+const locale = @import("libpearl-i18n").locale;
 const Domain = struct { name: []const u8, contract: u32 = 1, translated: usize, total: usize };
 pub fn main(init: std.process.Init) !void {
     const a = init.arena.allocator();
