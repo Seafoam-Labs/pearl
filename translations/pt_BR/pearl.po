@@ -36,7 +36,7 @@ msgstr " · Aplicando..."
 
 #: src/settings/users_view.zig:404
 msgid " · Disabled"
-msgstr ""
+msgstr " · Desabilitado"
 
 #: src/desktop/running_apps.zig:339 src/desktop/running_apps.zig:354
 msgid " · Focused"
@@ -44,7 +44,7 @@ msgstr " · Em foco"
 
 #: src/settings/users_view.zig:403
 msgid " · Logged in"
-msgstr ""
+msgstr " · Sessão iniciada"
 
 #: src/desktop/running_apps.zig:339 src/desktop/running_apps.zig:354
 msgid " · Minimized"
@@ -247,102 +247,104 @@ msgstr "Cerca de {0} h e {1} min até carga completa"
 
 #: src/config/aqueous_presentation.zig:73
 msgid "Acceleration, handedness and XKB options"
-msgstr ""
+msgstr "Aceleração, mão preferida e opções XKB"
 
 #: src/settings/palette_editor.zig:87 src/theme/palette_preview.zig:74
 msgid "Accent button"
-msgstr ""
+msgstr "Cor de destaque do botão"
 
 #: src/settings/plugins_view.zig:438
 msgid "Accept clicks (off: click through)"
-msgstr ""
+msgstr "Aceitar cliques (desligado: cliques atravessam)"
 
 #: src/settings/users_view.zig:741 src/settings/users_view.zig:747
 msgid "Account disabled"
-msgstr ""
+msgstr "Conta desabilitada"
 
 #: src/settings/users_view.zig:309
 msgid "Account service is off"
-msgstr ""
+msgstr "Serviço de contas está desativado"
 
 #: src/settings/users_view.zig:298
 #, fuzzy
 msgid "Account service unavailable"
-msgstr " · Ativação indisponível"
+msgstr " · Serviço de contas indisponível"
 
 #: src/settings/users_view.zig:731 src/settings/users_view.zig:857
 msgid "Account type"
-msgstr ""
+msgstr "Tipo de conta"
 
 #: src/settings/users_view.zig:289
 msgid "Accounts are unavailable on this computer."
-msgstr ""
+msgstr "Contas estão indisponíveis neste computador."
 
 #: src/settings/users_view.zig:388
 msgid ""
 "Accounts on this computer. Managing them requires administrator "
 "authorization."
 msgstr ""
+"Contas neste computador. O gerenciamento de contas requer privilégios "
+"de administrador."
 
 #: src/config/aqueous_presentation.zig:80
 msgid "Action commands"
-msgstr ""
+msgstr "Comandos de ação"
 
 #: src/desktop/clipboard_capture.zig:258
 msgid "Action unavailable or failed. Try again."
-msgstr ""
+msgstr "Ação indisponível ou em falha. Tente novamente."
 
 #: src/desktop/dock.zig:1123 src/desktop/dock.zig:1144
 msgid "Action unavailable; the application or window may have changed."
-msgstr ""
+msgstr "Ação indisponível. A aplicação ou janela pode ter mudado."
 
 #: src/settings/profiles_view.zig:120
 msgid "Actions & recovery"
-msgstr ""
+msgstr "Ações e recuperação"
 
 #: src/settings/editor.zig:871 src/settings/editor.zig:880
 msgid "Active"
-msgstr ""
+msgstr "Ativo"
 
 #: src/settings/editor.zig:872
 msgid "Active on some displays"
-msgstr ""
+msgstr "Ativo em algumas telas"
 
 #: src/desktop/aqueous_display_setup.zig:192
 msgid "Active."
-msgstr ""
+msgstr "Ativo."
 
 #: src/desktop/emoji.zig:53
 msgid "Activities"
-msgstr ""
+msgstr "Atividades"
 
 #: src/ui/components/network.zig:497
 msgid "Adapter unavailable"
-msgstr ""
+msgstr "Adaptador indisponível"
 
 #: src/desktop/connectivity.zig:95
 msgid "Adapters, nearby and saved networks"
-msgstr ""
+msgstr "Adaptadores, disposítivos próximos e redes salvas"
 
 #: src/desktop/aqueous_display_setup.zig:470
 msgid "Adaptive sync (VRR)"
-msgstr ""
+msgstr "Sincronização adaptativa (VRR)"
 
 #: src/desktop/aqueous_display_setup.zig:192
 msgid "Adaptive sync could not be enabled on this display."
-msgstr ""
+msgstr "A sincronização adaptativa não pode ser habilitada para esta tela."
 
 #: src/desktop/aqueous_display_setup.zig:192
 msgid "Adaptive sync is unavailable while mirroring."
-msgstr ""
+msgstr "A sincronização adaptativa não está disponível durante o espelhamento de tela."
 
 #: src/desktop/aqueous_display_setup.zig:192
 msgid "Adaptive sync preview is not available for this display."
-msgstr ""
+msgstr "Previsualização de sincronização adaptativa indisponível para esta tela."
 
 #: src/settings/autostart_view.zig:250
 msgid "Add a startup application"
-msgstr ""
+msgstr "Adicionar um aplicativo de inicialização"
 
 #: src/settings/bar_view.zig:346
 msgid ""
