@@ -248,6 +248,8 @@ pub fn build(b: *std.Build) void {
     scanner.generate("aqueous_output_warming_manager_v1", 1);
     scanner.addCustomProtocol(b.path("bindings/protocols/aqueous-input-activity-v1.xml"));
     scanner.generate("aqueous_input_activity_manager_v1", 1);
+    scanner.addCustomProtocol(b.path("bindings/protocols/aqueous-pinboard-v1.xml"));
+    scanner.generate("aqueous_pinboard_manager_v1", 1);
     scanner.addCustomProtocol(b.path("bindings/protocols/wlr-output-management-unstable-v1.xml"));
     scanner.generate("zwlr_output_manager_v1", 4);
     scanner.addCustomProtocol(b.path("bindings/protocols/ext-idle-notify-v1.xml"));

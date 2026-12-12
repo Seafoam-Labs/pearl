@@ -62,6 +62,7 @@ widget's own options are edited in **Pearl Settings → Bar & dock**.
 | `running_apps` | Running applications | `bar.running_apps_per_window` (form row) |
 | `window_switcher` | Cycle windows | — |
 | `overview` | Overview | — |
+| `pinboard` | Pinboard | — |
 | `control` | Control center | — |
 | `audio` | Sound | — |
 | `battery` | Battery | — |

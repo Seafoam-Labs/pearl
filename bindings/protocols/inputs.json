@@ -19,7 +19,8 @@
     "ext_foreign_toplevel_image_capture_source_manager_v1": 1,
     "aqueous_capture_color_manager_v1": 1,
     "ext_foreign_toplevel_list_v1": 1,
-    "aqueous_input_activity_manager_v1": 1
+    "aqueous_input_activity_manager_v1": 1,
+    "aqueous_pinboard_manager_v1": 1
   },
   "inputs": {
     "wayland.xml": {
@@ -82,10 +83,14 @@
       "source": "Aqueous 88587243059d58d72dd0fe2146d0ebdb64f26474: compositor/protocol/aqueous-input-activity-v1.xml",
       "sha256": "a564fe42e852247fb7c7c2acb06702b0d35aad0444076beb30b09eded01f0cc4"
     },
+    "aqueous-pinboard-v1.xml": {
+      "source": "Aqueous 71863329e14a0971ead8f2491bc524453452a42b: compositor/protocol/aqueous-pinboard-v1.xml",
+      "sha256": "f7f4602e750eb170ed47e33fc3bd6d3e703b12482718093d5b81fd40da3404f0"
+    },
     "wlr-gamma-control-unstable-v1.xml": {
       "source": "wlroots 0.20.2: protocol/wlr-gamma-control-unstable-v1.xml (private contract probe only; not generated into production Zig bindings)",
       "sha256": "4065cbc291a80348b7ef311168fbfb5cf245efe977a6dc32211291ef1a9529a1"
     }
   },
-  "generated_sha256": "bd0c2b5af114c3ce12e69a94b446c14b09a2d5a6da2c35989465289677463495"
+  "generated_sha256": "7ba83a19e2ff6a32b139463738cb97cb3d7f708b7d2ac1e426251b74ac8f0d6e"
 }

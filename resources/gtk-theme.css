@@ -16,6 +16,7 @@
 .pearl-root.pearl-gtk .pearl-progress-indeterminate progress { animation: pearl-progress-indeterminate 1s ease-in-out infinite alternate; }
 .pearl-root.pearl-gtk .pearl-bar-panel { padding: 0 6px; }
 .pearl-root.pearl-gtk .pearl-bar-panel button { padding: 2px 8px; min-height: 24px; }
+.pearl-root.pearl-gtk .pearl-bar-panel button.pearl-pinboard-shown { background: alpha(@theme_selected_bg_color, 0.25); }
 .pearl-root.pearl-gtk .pearl-card { padding: 16px; border-radius: 16px; }
 .pearl-root.pearl-gtk.pearl-compact .pearl-card { padding: 12px; }
 .pearl-root.pearl-gtk .pearl-launcher-row { padding: 10px 12px; min-height: 38px; }

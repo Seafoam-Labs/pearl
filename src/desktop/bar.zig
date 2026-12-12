@@ -20,8 +20,9 @@ const default_radius: u8 = 14;
 const clocks = @import("clock_policy.zig");
 const Clock = @import("clock_view.zig").View;
 const Running = @import("running_apps.zig");
+const pinboard_policy = @import("pinboard_policy.zig");
 pub const Pane = enum { launcher_picker, running_apps, clipboard_capture, emoji, aqueous_settings, settings, launcher, calendar, control, notifications, media, tray, wallpapers, resources, scheduling, weather };
-pub const Event = union(enum) { running_apps: Running.Event, pane: Pane, settings: @import("settings_navigation.zig").Route, workspace: []const u8, keyboard, overview, window_switcher, toggle_theme };
+pub const Event = union(enum) { running_apps: Running.Event, pane: Pane, settings: @import("settings_navigation.zig").Route, workspace: []const u8, keyboard, overview, pinboard_toggle, window_switcher, toggle_theme };
 const Button = struct { owner: *Bar, event: Event, id: ?[]u8 = null };
 /// Manager wiring the optional `dock` widget needs to behave like the
 /// standalone dock: preferences, task matching, and the launcher picker.
@@ -31,6 +32,7 @@ pub const DockDeps = struct {
     context: *anyopaque,
     changed: *const fn (*anyopaque) void,
     choose_launcher: *const fn (*anyopaque, []const u8, @import("launcher_picker.zig").Request) anyerror!void,
+    pinboard: ?*@import("../platform/wayland/pinboard.zig").Broker = null,
 };
 pub const Bar = struct {
     background_opacity: @import("bar_opacity.zig").Config = .{},
@@ -87,6 +89,8 @@ pub const Bar = struct {
     theme_icon: ?*gtk.Image = null,
     theme_dark: bool = true,
     client: *Client,
+    /// Pinboard protocol broker; null when the compositor does not advertise it.
+    pinboard: ?*@import("../platform/wayland/pinboard.zig").Broker = null,
     output: []const u8,
     context: *anyopaque,
     action: *const fn (*anyopaque, Event) void,
@@ -396,6 +400,7 @@ pub const Bar = struct {
                         if (self.dock_deps) |deps| {
                             const dock = try @import("dock.zig").Dock.createEmbedded(host, self.client, self.app_index, deps.tasks, deps.preferences, self.output, deps.context, deps.changed);
                             dock.choose_launcher = deps.choose_launcher;
+                            dock.pinboard = deps.pinboard;
                             self.dock_widget = dock;
                         }
                         break :blk host.as(gtk.Widget);
@@ -455,6 +460,7 @@ pub const Bar = struct {
                     },
                     .window_switcher => (try self.makeButton(.window_switcher, "pearl-window-switcher-symbolic", @import("i18n").dtr("pearl", "Cycle windows"), false)).as(gtk.Widget),
                     .overview => (try self.makeButton(.overview, "pearl-view-grid-symbolic", @import("i18n").dtr("pearl", "Overview"), false)).as(gtk.Widget),
+                    .pinboard => (try self.makeButton(.pinboard_toggle, "pearl-window-symbolic", @import("i18n").dtr("pearl", "Pinboard"), false)).as(gtk.Widget),
                     .clipboard => (try self.makeButton(.{ .pane = .clipboard_capture }, "pearl-edit-copy-symbolic", @import("i18n").dtr("pearl", "Clipboard & capture"), false)).as(gtk.Widget),
                     .emoji => (try self.makeButton(.{ .pane = .emoji }, "pearl-face-smile-symbolic", @import("i18n").dtr("pearl", "Emoji"), false)).as(gtk.Widget),
                     .wallpaper => (try self.makeButton(.{ .pane = .wallpapers }, "pearl-image-symbolic", @import("i18n").dtr("pearl", "Wallpaper"), false)).as(gtk.Widget),
@@ -671,6 +677,21 @@ pub const Bar = struct {
             widget.setSensitive(@intFromBool(supported and (if (all) n > 0 else n > 1)));
             var buffer: [160]u8 = undefined;
             const title = if (!supported) @import("i18n").dtr("pearl", "Cycle windows requires updated Aqueous") else if (all) (if (n == 0) @import("i18n").dtr("pearl", "No open windows") else std.mem.printSentinel(&buffer, "{s} · {d}", .{ @import("i18n").dtr("pearl", "Cycle windows across all workspaces and displays"), n }, 0) catch "Cycle windows") else if (n == 0) @import("i18n").dtr("pearl", "No open windows on this workspace") else if (n == 1) @import("i18n").dtr("pearl", "Only window on this workspace") else std.mem.printSentinel(&buffer, "{s} · {d}", .{ @import("i18n").dtr("pearl", "Cycle windows on this workspace"), n }, 0) catch "Cycle windows";
+            widget.setTooltipText(title);
+            w.name(widget, title);
+        }
+        if (self.widgets[@backingInt(policy.Item.pinboard)]) |widget| {
+            const broker = self.pinboard;
+            const state = pinboard_policy.button(broker != null and broker.?.ready(), broker != null and broker.?.pinnedId() != null, if (broker) |b| b.shownState() else null);
+            widget.setVisible(@intFromBool(state.visible));
+            widget.setSensitive(@intFromBool(state.sensitive));
+            if (state.active) widget.addCssClass("pearl-pinboard-shown") else widget.removeCssClass("pearl-pinboard-shown");
+            const title = switch (state.tooltip) {
+                .unavailable, .pending => @import("i18n").dtr("pearl", "Pinboard"),
+                .empty => @import("i18n").dtr("pearl", "Pinboard · no window pinned"),
+                .show => @import("i18n").dtr("pearl", "Show pinboard"),
+                .hide => @import("i18n").dtr("pearl", "Hide pinboard"),
+            };
             widget.setTooltipText(title);
             w.name(widget, title);
         }

@@ -204,6 +204,7 @@ pub const Manager = struct {
     capture_feedback: bool = false,
     services_started: bool = false,
     activity: ?*@import("../../platform/wayland/input_activity.zig").Broker = null,
+    pinboard: ?*@import("../../platform/wayland/pinboard.zig").Broker = null,
     plugins: ?*@import("../../plugins/manager.zig").Manager = null,
     settings_observer_context: ?*anyopaque = null,
     settings_observer: ?*const fn (*anyopaque) void = null,
@@ -266,6 +267,11 @@ pub const Manager = struct {
             broker.context = self;
             broker.changed = activityChanged;
             broker.activity = activityEvent;
+        }
+        self.pinboard = @import("../../platform/wayland/pinboard.zig").Broker.create(self.display) catch null;
+        if (self.pinboard) |broker| {
+            broker.context = self;
+            broker.changed = pinboardChanged;
         }
         self.effects.context = self;
         self.effects.changed = nativeChanged;
@@ -402,6 +408,8 @@ pub const Manager = struct {
         self.outputs.deinit(a);
         if (self.activity) |broker| broker.destroy();
         self.activity = null;
+        if (self.pinboard) |broker| broker.destroy();
+        self.pinboard = null;
         if (self.decorations) |*decorations| decorations.deinit();
         self.decorations = null;
         self.effects.deinit();
@@ -816,6 +824,11 @@ pub const Manager = struct {
         self.syncClipboardPrivacy();
         if (self.plugins) |plugins| if (self.activity) |broker| plugins.setActivity(broker.state());
         if (self.settings_observer) |notify| notify(self.settings_observer_context.?);
+        self.schedule();
+    }
+    fn pinboardChanged(context: *anyopaque) void {
+        const self: *Manager = @ptrCast(@alignCast(context));
+        if (!self.running) return;
         self.schedule();
     }
     fn activityEvent(context: *anyopaque, mask: u32, epoch: u64) void {
@@ -1477,6 +1490,7 @@ pub const Manager = struct {
                 o.bar_content_hash = try self.barContentHash(bar_pref);
                 o.dock = try @import("../../desktop/dock.zig").Dock.create(self.app, o.monitor, &self.effects, self.client, &self.index, &self.tasks, &self.preferences, o.id, self, appsChanged);
                 o.dock.?.choose_launcher = chooseLauncher;
+                o.dock.?.pinboard = self.pinboard;
                 errdefer o.dock.?.destroy();
                 try self.outputs.append(a, o);
                 output = o;
@@ -1754,7 +1768,8 @@ pub const Manager = struct {
                 if (bar_pref.attached) panel_widget.addCssClass("pearl-bar-attached");
                 panelMargins(panel_widget, output.reservations.bar_edge, bar_pref.attached);
                 s.bar = try Bar.Bar.create(panel, self.client, output.id, .{ .bounds = &output.bounds, .edge = &s.edge }, s, barAction, &self.audio, &self.power, &self.network, &self.bluetooth, &self.session_services, self.plugins, &self.tasks.snapshot, &self.index, &self.scheduling, &self.weather);
-                s.bar.?.setDockDeps(.{ .preferences = &self.preferences, .tasks = &self.tasks, .context = self, .changed = appsChanged, .choose_launcher = chooseLauncher });
+                s.bar.?.pinboard = self.pinboard;
+                s.bar.?.setDockDeps(.{ .preferences = &self.preferences, .tasks = &self.tasks, .context = self, .changed = appsChanged, .choose_launcher = chooseLauncher, .pinboard = self.pinboard });
                 s.bar.?.setThemeVariant(self.preferences.prefs().theme.variant == .dark);
                 window.setChild(panel_widget);
                 s.edge = output.reservations.bar_edge;
@@ -3061,6 +3076,10 @@ fn barAction(context: *anyopaque, event: Bar.Event) void {
         .overview => {
             self.enqueueAction(.{ .overview_toggle = .{ .output = s.output.id } });
             self.hidePopup();
+        },
+        .pinboard_toggle => {
+            // Wayland protocol, not IPC: the seat object owns visibility.
+            if (self.pinboard) |broker| broker.toggle();
         },
         .toggle_theme => {
             // Same lever the Settings "Color variant" dropdown edits: flip the

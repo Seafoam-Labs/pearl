@@ -13,6 +13,8 @@ const e = @import("../aqueous/entities.zig");
 const Client = @import("../aqueous/client.zig").Client;
 const Preferences = @import("../config/service.zig").Service;
 const p = @import("dock_policy.zig");
+const pinboard_policy = @import("pinboard_policy.zig");
+const Pinboard = @import("../platform/wayland/pinboard.zig");
 const placement = @import("../ui/surfaces/policy.zig");
 const w = @import("libpearl").widgets;
 const log = std.log.scoped(.desktop);
@@ -22,7 +24,7 @@ const fade_step_ms: c_uint = 16;
 const identity = @import("app_identity.zig");
 const TaskApps = @import("task_apps.zig");
 const Picker = @import("launcher_picker.zig");
-const Action = enum { activate, launch, pin, unpin, minimize, maximize, close, choose_launcher };
+const Action = enum { activate, launch, pin, unpin, minimize, maximize, close, choose_launcher, pinboard_pin, pinboard_unpin };
 const Callback = struct { dock: *Dock, action: Action, id: [:0]const u8, value: bool = false, desktop_action: ?[:0]const u8 = null, resolution_hash: u64 = 0, window_id: ?[:0]const u8 = null, desktop_id: ?[:0]const u8 = null, picker: ?Picker.Request = null };
 const Group = struct { key: []const u8, desktop: ?[]const u8, pinned: bool, windows: std.ArrayList(*const e.Window) = .empty, elsewhere: usize = 0 };
 /// A cold launch still opening: the slot id (owned by the c allocator), the
@@ -119,6 +121,9 @@ pub const Dock = struct {
     context: *anyopaque,
     changed: *const fn (*anyopaque) void,
     choose_launcher: ?*const fn (*anyopaque, []const u8, Picker.Request) anyerror!void = null,
+    /// Pinboard protocol broker, set by the surfaces manager; null when the
+    /// compositor does not advertise the global.
+    pinboard: ?*Pinboard.Broker = null,
     pub fn create(app: *gtk.Application, monitor: *gdk.Monitor, effects: *native.Effects, client: *Client, index: *Apps.Index, tasks: *TaskApps.Store, preferences: *Preferences, output: []const u8, context: *anyopaque, changed: *const fn (*anyopaque) void) !*Dock {
         const self = try a.create(Dock);
         errdefer a.destroy(self);
@@ -422,6 +427,8 @@ pub const Dock = struct {
             digest.update(try std.json.Stringify.valueAlloc(alloc, .{ group.key, group.desktop, group.pinned, group.elsewhere }, .{}));
             for (group.windows.items) |win| digest.update(try std.json.Stringify.valueAlloc(alloc, .{ win.id, win.title, win.focused, win.minimized, win.maximized, win.visible, win.can_activate, win.can_minimize, win.can_maximize }, .{}));
         }
+        // Pinboard state changes the per-window menu labels; force a rebuild.
+        if (self.pinboard) |broker| digest.update(try std.json.Stringify.valueAlloc(alloc, .{ broker.available(), broker.pinnedId() }, .{}));
         const hash = digest.final();
         // Keep menu callback storage alive until GTK closes it; reconcile next event/timer.
         if (self.hash == null or self.hash.? != hash) {
@@ -882,6 +889,10 @@ pub const Dock = struct {
                 items.append(activate.as(gtk.Widget));
                 if (win.can_minimize) items.append((try self.button(if (win.minimized) "Restore minimized window" else "Minimize", .minimize, win.id, !win.minimized, null, null, null)).as(gtk.Widget));
                 if (win.can_maximize) items.append((try self.button(if (win.maximized) "Unmaximize" else "Maximize", .maximize, win.id, !win.maximized, null, null, null)).as(gtk.Widget));
+                if (self.pinboard) |broker| if (broker.available()) {
+                    const pinned = pinboard_policy.isPinned(broker.pinnedId(), win.id);
+                    items.append((try self.button(if (pinned) @import("i18n").dtr("pearl", "Unpin from pinboard") else @import("i18n").dtr("pearl", "Pin to pinboard"), if (pinned) .pinboard_unpin else .pinboard_pin, win.id, false, null, null, null)).as(gtk.Widget));
+                };
                 items.append((try self.button("Close window", .close, win.id, false, null, null, null)).as(gtk.Widget));
             }
             self.panel.append(box.as(gtk.Widget));
@@ -1176,6 +1187,14 @@ pub const Dock = struct {
                     log.info("event=dock-activate-fallback reason={s} id={s} desktop={s}", .{ @errorName(err), cb.id, desktop });
                     try self.launchDesktop(desktop, null);
                 };
+            },
+            .pinboard_pin, .pinboard_unpin => {
+                const broker = self.pinboard orelse return error.Unavailable;
+                const win = self.client.model.get(.window, cb.id) orelse return error.StaleWindow;
+                if (!p.eligible(win.*, self.output)) return error.StaleWindow;
+                if (cb.action == .pinboard_pin) {
+                    if (!broker.pinAndSummon(cb.id)) return error.StaleWindow;
+                } else broker.unpin();
             },
             else => {
                 const win = self.client.model.get(.window, cb.id) orelse return error.StaleWindow;
