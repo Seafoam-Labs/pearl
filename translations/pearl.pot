@@ -198,7 +198,7 @@ msgstr ""
 msgid "Aa"
 msgstr ""
 
-#: src/settings/plugins_view.zig:114
+#: src/settings/plugins_view.zig:116
 msgid "Aa     +1"
 msgstr ""
 
@@ -230,7 +230,7 @@ msgstr ""
 msgid "Accent button"
 msgstr ""
 
-#: src/settings/plugins_view.zig:444
+#: src/settings/plugins_view.zig:450
 msgid "Accept clicks (off: click through)"
 msgstr ""
 
@@ -511,7 +511,7 @@ msgstr ""
 msgid "All matchers must match; first matching rule wins. Globs are anchored and case sensitive. Inherit removes a field; false and zero remain explicit. Save a move before other rule operations."
 msgstr ""
 
-#: src/settings/plugins_view.zig:155
+#: src/settings/plugins_view.zig:157
 msgid "All on this page"
 msgstr ""
 
@@ -531,15 +531,15 @@ msgstr ""
 msgid "Allow an explicit empty pattern (advanced)"
 msgstr ""
 
-#: src/settings/plugins_view.zig:427
+#: src/settings/plugins_view.zig:430
 msgid "Allow desktop overlay"
 msgstr ""
 
-#: src/settings/plugins_view.zig:444
+#: src/settings/plugins_view.zig:450
 msgid "Allow display refresh-rate information"
 msgstr ""
 
-#: src/settings/plugins_view.zig:444
+#: src/settings/plugins_view.zig:450
 msgid "Allow keyboard and mouse activity"
 msgstr ""
 
@@ -554,6 +554,10 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.scrolling.allow_overscroll.label"
 msgid "Allow overscroll"
+msgstr ""
+
+#: src/settings/plugins_view.zig:450
+msgid "Allow running declared processes"
 msgstr ""
 
 #: src/settings/assistant_tools_view.zig:49
@@ -762,7 +766,7 @@ msgstr ""
 msgid "Applying warmer colors…"
 msgstr ""
 
-#: src/settings/plugins_view.zig:602
+#: src/settings/plugins_view.zig:610
 msgid "Approval is for this exact package. Updated packages require a fresh review."
 msgstr ""
 
@@ -831,7 +835,7 @@ msgstr ""
 msgid "Assistant"
 msgstr ""
 
-#: src/settings/plugins_view.zig:122
+#: src/settings/plugins_view.zig:124
 msgid "At home in your bar. Or out on your desktop."
 msgstr ""
 
@@ -973,7 +977,7 @@ msgstr ""
 msgid "Balanced"
 msgstr ""
 
-#: src/desktop/settings.zig:109 src/settings/plugins_view.zig:425
+#: src/desktop/settings.zig:109 src/settings/plugins_view.zig:428
 msgid "Bar"
 msgstr ""
 
@@ -1686,7 +1690,7 @@ msgstr ""
 msgid "Close Pearl"
 msgstr ""
 
-#: src/settings/plugins_view.zig:447
+#: src/settings/plugins_view.zig:453
 msgid "Coarse activity only. No keys, text or pointer positions are exposed."
 msgstr ""
 
@@ -2473,7 +2477,7 @@ msgstr ""
 msgid "Desktop icons"
 msgstr ""
 
-#: src/settings/plugins_view.zig:425 src/settings/plugins_view.zig:627
+#: src/settings/plugins_view.zig:428 src/settings/plugins_view.zig:644
 msgid "Desktop overlay"
 msgstr ""
 
@@ -2564,7 +2568,7 @@ msgstr ""
 msgid "Discover runtime and GPU devices"
 msgstr ""
 
-#: src/settings/plugins_view.zig:136
+#: src/settings/plugins_view.zig:138
 msgid "Discovering plugins…"
 msgstr ""
 
@@ -2584,7 +2588,7 @@ msgstr ""
 msgid "Display"
 msgstr ""
 
-#: src/settings/plugins_view.zig:444
+#: src/settings/plugins_view.zig:450
 msgid "Display (empty: first output)"
 msgstr ""
 
@@ -2629,7 +2633,7 @@ msgstr ""
 msgid "Display policy"
 msgstr ""
 
-#: src/settings/plugins_view.zig:619
+#: src/settings/plugins_view.zig:628
 msgid "Display refresh-rate information"
 msgstr ""
 
@@ -2637,7 +2641,7 @@ msgstr ""
 msgid "Display settings changed elsewhere. Reload to keep editing."
 msgstr ""
 
-#: src/settings/plugins_view.zig:630
+#: src/settings/plugins_view.zig:647
 msgid "Display the plugin outside the bar. Choose its placement under Settings and placement."
 msgstr ""
 
@@ -2918,7 +2922,7 @@ msgstr ""
 msgid "Enable Night Light"
 msgstr ""
 
-#: src/settings/plugins_view.zig:125
+#: src/settings/plugins_view.zig:127
 msgid "Enable a widget, choose its place, and give it only the permissions it needs."
 msgstr ""
 
@@ -2975,7 +2979,7 @@ msgstr ""
 msgid "Enabled for fullscreen apps."
 msgstr ""
 
-#: src/settings/plugins_view.zig:155
+#: src/settings/plugins_view.zig:157
 msgid "Enabled in draft"
 msgstr ""
 
@@ -3161,7 +3165,7 @@ msgstr ""
 msgid "Filter name"
 msgstr ""
 
-#: src/settings/plugins_view.zig:156
+#: src/settings/plugins_view.zig:158
 msgid "Filter plugins on this page"
 msgstr ""
 
@@ -3173,11 +3177,11 @@ msgstr ""
 msgid "Filters paused. Rules remain saved and editable."
 msgstr ""
 
-#: src/settings/plugins_view.zig:153
+#: src/settings/plugins_view.zig:155
 msgid "Find a plugin on this page"
 msgstr ""
 
-#: src/settings/plugins_view.zig:151
+#: src/settings/plugins_view.zig:153
 msgid "Find a plugin on this page…"
 msgstr ""
 
@@ -3197,7 +3201,7 @@ msgstr ""
 msgid "Firefox"
 msgstr ""
 
-#: src/settings/plugins_view.zig:169
+#: src/settings/plugins_view.zig:171
 msgid "First page"
 msgstr ""
 
@@ -3545,7 +3549,7 @@ msgstr ""
 msgid "Hardware to compare"
 msgstr ""
 
-#: src/settings/plugins_view.zig:444
+#: src/settings/plugins_view.zig:450
 msgid "Height"
 msgstr ""
 
@@ -3571,7 +3575,7 @@ msgctxt "aqueous.layout.options.monocle.hide_others.description"
 msgid "Hide non-focused windows in monocle."
 msgstr ""
 
-#: src/settings/plugins_view.zig:444
+#: src/settings/plugins_view.zig:450
 msgid "Hide over fullscreen windows"
 msgstr ""
 
@@ -3596,7 +3600,7 @@ msgstr ""
 msgid "Horizontal (X)"
 msgstr ""
 
-#: src/settings/plugins_view.zig:444
+#: src/settings/plugins_view.zig:450
 msgid "Horizontal position"
 msgstr ""
 
@@ -3655,7 +3659,7 @@ msgstr ""
 msgid "Idle paused"
 msgstr ""
 
-#: src/settings/plugins_view.zig:128
+#: src/settings/plugins_view.zig:130
 msgid "Illustrative layout · Experimental plugins"
 msgstr ""
 
@@ -3775,7 +3779,7 @@ msgctxt "aqueous.desktop.font.style.description"
 msgid "Installed face within the selected family. Empty uses the toolkit's automatic match."
 msgstr ""
 
-#: src/settings/plugins_view.zig:135
+#: src/settings/plugins_view.zig:137
 msgid "Installed plugins"
 msgstr ""
 
@@ -3903,7 +3907,7 @@ msgstr ""
 msgid "Keyboard"
 msgstr ""
 
-#: src/settings/plugins_view.zig:611
+#: src/settings/plugins_view.zig:620
 msgid "Keyboard and mouse activity"
 msgstr ""
 
@@ -4225,7 +4229,7 @@ msgctxt "aqueous.actions.lock_screen.label"
 msgid "Lock command"
 msgstr ""
 
-#: src/settings/plugins_view.zig:444
+#: src/settings/plugins_view.zig:450
 msgid "Lock placement"
 msgstr ""
 
@@ -4658,7 +4662,7 @@ msgstr ""
 msgid "Nearby networks"
 msgstr ""
 
-#: src/settings/plugins_view.zig:155
+#: src/settings/plugins_view.zig:157
 msgid "Needs attention"
 msgstr ""
 
@@ -4727,7 +4731,7 @@ msgstr ""
 msgid "Next month"
 msgstr ""
 
-#: src/desktop/wallpapers.zig:86 src/settings/plugins_view.zig:171
+#: src/desktop/wallpapers.zig:86 src/settings/plugins_view.zig:173
 msgid "Next page"
 msgstr ""
 
@@ -4843,7 +4847,7 @@ msgstr ""
 msgid "No matching entries"
 msgstr ""
 
-#: src/settings/plugins_view.zig:216
+#: src/settings/plugins_view.zig:218
 msgid "No matching plugins on this page. Clear your search or choose another filter or page."
 msgstr ""
 
@@ -4875,7 +4879,7 @@ msgstr ""
 msgid "No places match that search."
 msgstr ""
 
-#: src/settings/plugins_view.zig:216
+#: src/settings/plugins_view.zig:218
 msgid "No plugins on this page. Install a complete package in a plugin folder, then refresh. Use First page to return to the start."
 msgstr ""
 
@@ -5194,7 +5198,7 @@ msgstr ""
 msgid "Optional local answers with your chosen search engines."
 msgstr ""
 
-#: src/settings/plugins_view.zig:606
+#: src/settings/plugins_view.zig:614
 msgid "Optional permissions"
 msgstr ""
 
@@ -5275,7 +5279,7 @@ msgstr ""
 msgid "PNG image"
 msgstr ""
 
-#: src/settings/plugins_view.zig:488
+#: src/settings/plugins_view.zig:496
 msgid "Package artwork"
 msgstr ""
 
@@ -5287,11 +5291,11 @@ msgstr ""
 msgid "Package manager unavailable. Devario requires /usr/bin/shelly; Arch requires /usr/bin/pacman and /usr/bin/sudo."
 msgstr ""
 
-#: src/settings/plugins_view.zig:311
+#: src/settings/plugins_view.zig:313
 msgid "Package missing. Preferences are retained; you can still disable it."
 msgstr ""
 
-#: src/settings/plugins_view.zig:311
+#: src/settings/plugins_view.zig:313
 msgid "Package unavailable. See diagnostics before trying again."
 msgstr ""
 
@@ -5615,7 +5619,7 @@ msgstr ""
 msgid "Place this display"
 msgstr ""
 
-#: src/settings/plugins_view.zig:426
+#: src/settings/plugins_view.zig:429
 msgid "Placement"
 msgstr ""
 
@@ -5623,7 +5627,7 @@ msgstr ""
 msgid "Placement preview · logical output geometry"
 msgstr ""
 
-#: src/settings/plugins_view.zig:449
+#: src/settings/plugins_view.zig:456
 msgid "Placement: Bar"
 msgstr ""
 
@@ -5986,7 +5990,7 @@ msgstr ""
 msgid "Read the current layout"
 msgstr ""
 
-#: src/settings/plugins_view.zig:622
+#: src/settings/plugins_view.zig:631
 msgid "Read the output refresh rate and adaptive-sync state. No window titles, application identity or input data are exposed."
 msgstr ""
 
@@ -6006,7 +6010,7 @@ msgstr ""
 msgid "Rebase draft"
 msgstr ""
 
-#: src/settings/plugins_view.zig:614
+#: src/settings/plugins_view.zig:623
 msgid "Receive coarse activity notifications. No typed text, key identities or pointer positions are exposed."
 msgstr ""
 
@@ -6070,7 +6074,7 @@ msgstr ""
 msgid "Refresh layout"
 msgstr ""
 
-#: src/settings/plugins_view.zig:139
+#: src/settings/plugins_view.zig:141
 msgid "Refresh plugins"
 msgstr ""
 
@@ -6078,7 +6082,7 @@ msgstr ""
 msgid "Refresh rate"
 msgstr ""
 
-#: src/settings/plugins_view.zig:448
+#: src/settings/plugins_view.zig:454
 msgid "Refresh rate and adaptive-sync state only. No window or application identity is exposed."
 msgstr ""
 
@@ -6200,7 +6204,7 @@ msgstr ""
 msgid "Replace reviewed values with saved Qt settings"
 msgstr ""
 
-#: src/settings/plugins_view.zig:493
+#: src/settings/plugins_view.zig:501
 msgid "Replacement PNGs in your artwork folder must be"
 msgstr ""
 
@@ -6402,7 +6406,7 @@ msgstr ""
 msgid "Review Starship installation"
 msgstr ""
 
-#: src/settings/plugins_view.zig:180
+#: src/settings/plugins_view.zig:182
 msgid "Review and approve packages before enabling them. Apply & save saves all Pearl preferences. Refresh, Retry and Preview act immediately using saved settings."
 msgstr ""
 
@@ -6418,11 +6422,11 @@ msgstr ""
 msgid "Review issue"
 msgstr ""
 
-#: src/settings/plugins_view.zig:504
+#: src/settings/plugins_view.zig:512
 msgid "Review package"
 msgstr ""
 
-#: src/settings/plugins_view.zig:311
+#: src/settings/plugins_view.zig:313
 msgid "Review permissions and approve this package before enabling it."
 msgstr ""
 
@@ -6490,6 +6494,10 @@ msgstr ""
 msgid "Rules: window rules"
 msgstr ""
 
+#: src/settings/plugins_view.zig:636
+msgid "Run declared processes"
+msgstr ""
+
 #: src/services/scheduling.zig:302
 #. Scheduler identity and a regional date/time, respectively.
 msgid "Running - {0}"
@@ -6506,6 +6514,10 @@ msgstr ""
 
 #: src/desktop/running_apps.zig:162
 msgid "Running applications ({0})"
+msgstr ""
+
+#: src/settings/plugins_view.zig:455
+msgid "Runs only the executables declared in this package, with fixed arguments. Review them under Package details."
 msgstr ""
 
 #: src/settings/assistant_view.zig:137
@@ -6556,7 +6568,7 @@ msgstr ""
 msgid "Sample pending state. You can keep browsing."
 msgstr ""
 
-#: src/ui/i18n.zig:43 src/settings/appearance_preview.zig:35 src/settings/plugins_view.zig:113
+#: src/ui/i18n.zig:43 src/settings/appearance_preview.zig:35 src/settings/plugins_view.zig:115
 msgid "Sample window"
 msgstr ""
 
@@ -6585,7 +6597,7 @@ msgstr ""
 msgid "Save rule"
 msgstr ""
 
-#: src/settings/plugins_view.zig:635
+#: src/settings/plugins_view.zig:652
 msgid "Save this review to the shared draft, then enable the plugin and Apply & save. Review does not enable a newly installed plugin."
 msgstr ""
 
@@ -6932,7 +6944,7 @@ msgstr ""
 msgid "Settings"
 msgstr ""
 
-#: src/settings/plugins_view.zig:686
+#: src/settings/plugins_view.zig:704
 msgid "Settings are updating. Wait for synchronization, then try again."
 msgstr ""
 
@@ -6940,7 +6952,7 @@ msgstr ""
 msgid "Settings changed elsewhere. Your changes are retained. Merge independent changes, or review Advanced to resolve a conflict."
 msgstr ""
 
-#: src/settings/plugins_view.zig:311
+#: src/settings/plugins_view.zig:313
 msgid "Settings changed. Review the package and reset incompatible settings."
 msgstr ""
 
@@ -7801,6 +7813,10 @@ msgstr ""
 msgid "Start minute"
 msgstr ""
 
+#: src/settings/plugins_view.zig:639
+msgid "Start, stop and poll only the executables declared in this package, with fixed host-owned arguments. A screen recorder can capture your screen."
+msgstr ""
+
 #: src/services/polkit.zig:295
 msgid "Starting authentication…"
 msgstr ""
@@ -8398,7 +8414,7 @@ msgstr ""
 msgid "This page needs a compatible Pearl session. Your settings will appear here when they are available."
 msgstr ""
 
-#: src/settings/plugins_view.zig:634
+#: src/settings/plugins_view.zig:651
 msgid "This plugin requests no optional permissions."
 msgstr ""
 
@@ -8884,7 +8900,7 @@ msgstr ""
 msgid "Vertical (Y)"
 msgstr ""
 
-#: src/settings/plugins_view.zig:444
+#: src/settings/plugins_view.zig:450
 msgid "Vertical position"
 msgstr ""
 
@@ -9076,7 +9092,7 @@ msgstr ""
 msgid "Widgets"
 msgstr ""
 
-#: src/settings/plugins_view.zig:444
+#: src/settings/plugins_view.zig:450
 msgid "Width"
 msgstr ""
 
@@ -10717,7 +10733,7 @@ msgstr ""
 msgid "▪"
 msgstr ""
 
-#: src/settings/plugins_view.zig:116
+#: src/settings/plugins_view.zig:118
 msgid "▪ ▪ ▪ ▪"
 msgstr ""
 
@@ -10725,10 +10741,10 @@ msgstr ""
 msgid "●"
 msgstr ""
 
-#: src/settings/plugins_view.zig:104
+#: src/settings/plugins_view.zig:106
 msgid "●  1  2"
 msgstr ""
 
-#: src/settings/plugins_view.zig:105
+#: src/settings/plugins_view.zig:107
 msgid "◷ 00:42"
 msgstr ""
