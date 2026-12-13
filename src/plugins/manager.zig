@@ -13,12 +13,23 @@ const Registry = @import("registry.zig").Registry;
 const Transport = @import("../aqueous/transport.zig").Transport;
 const activity_policy = @import("activity_policy.zig");
 const display_policy = @import("display_policy.zig");
+const process_supervisor = @import("process_supervisor.zig");
 const Broker = @import("../platform/wayland/input_activity.zig").Broker;
 const diagnostics = @import("libpearl").safe_text;
 const log = std.log.scoped(.plugins);
 const a = std.heap.c_allocator;
 const c = @import("pearl_libc");
 pub const Status = enum { disabled, starting, active, suspended, failed, unavailable };
+fn processError(err: anyerror) []const u8 {
+    return switch (err) {
+        error.LimitReached => "limit-reached",
+        error.SpawnFailed => "spawn-failed",
+        error.InvalidHandle => "invalid-handle",
+        error.UnknownPluginArg, error.InvalidPluginArg, error.InvalidPluginProcess => "invalid-arg",
+        error.MissingPluginArg => "missing-arg",
+        else => "spawn-failed",
+    };
+}
 pub const Slot = struct {
     owner: *Manager,
     entry: *@import("registry.zig").Entry,
@@ -48,6 +59,8 @@ pub const Slot = struct {
     display_granted: bool = false,
     display_requested: bool = false,
     display_state_sent: display_policy.HostState = .{},
+    process_granted: bool = false,
+    processes: ?*process_supervisor.Table = null,
     pending_activity: activity_policy.Pending = .{},
     state_sent: activity_policy.HostState = .{},
     callback_inflight: bool = false,
@@ -145,6 +158,11 @@ pub const Slot = struct {
         self.timer = 0;
         self.transport.close();
         self.clearView();
+        if (self.processes) |table| {
+            table.killAll();
+            table.release();
+            self.processes = null;
+        }
         if (self.process) |process| process.forceExit();
     }
     fn fail(self: *Slot, code: []const u8) void {
@@ -239,6 +257,18 @@ pub const Slot = struct {
             .frame => |bytes| {
                 var arena = std.heap.ArenaAllocator.init(a);
                 defer arena.deinit();
+                if (wire.isHostCall(arena.allocator(), bytes)) {
+                    const call = wire.parse(wire.HostCall, arena.allocator(), bytes) catch {
+                        self.fail("PluginProtocol");
+                        return;
+                    };
+                    if (!self.busy or call.generation != self.generation or call.sequence != self.sequence) {
+                        self.fail("PluginSequence");
+                        return;
+                    }
+                    self.serviceHostCall(arena.allocator(), call);
+                    return;
+                }
                 const reply = wire.parse(wire.Reply, arena.allocator(), bytes) catch {
                     self.fail("PluginProtocol");
                     return;
@@ -293,6 +323,43 @@ pub const Slot = struct {
             },
             else => {},
         }
+    }
+    /// Service a mid-callback process host call on the main context and reply.
+    fn serviceHostCall(self: *Slot, alloc: std.mem.Allocator, call: wire.HostCall) void {
+        var reply = wire.HostReply{ .generation = self.generation, .sequence = self.sequence, .call_seq = call.call_seq, .ok = false };
+        const table = self.processes;
+        if (!self.process_granted or table == null) {
+            reply.error_code = "permission-denied";
+        } else switch (call.op) {
+            .start => {
+                if (self.entry.package.manifest.findProcess(call.name)) |spec| {
+                    if (table.?.start(spec, call.args)) |handle| {
+                        reply.ok = true;
+                        reply.handle = handle;
+                    } else |err| reply.error_code = processError(err);
+                } else reply.error_code = "unknown-process";
+            },
+            .stop => {
+                if (table.?.stop(call.handle)) |_| reply.ok = true else |err| reply.error_code = processError(err);
+            },
+            .poll => {
+                if (table.?.poll(call.handle, alloc)) |status| {
+                    reply.ok = true;
+                    reply.status = status;
+                } else |err| reply.error_code = processError(err);
+            },
+        }
+        const bytes = std.json.Stringify.valueAlloc(a, reply, .{ .emit_null_optional_fields = false }) catch {
+            self.fail("PluginMemory");
+            return;
+        };
+        defer a.free(bytes);
+        const line = std.fmt.allocPrint(a, "{s}\n", .{bytes}) catch {
+            self.fail("PluginMemory");
+            return;
+        };
+        defer a.free(line);
+        self.transport.send(line) catch |err| self.fail(@errorName(err));
     }
     fn exited(source: ?*object.Object, result: *gio.AsyncResult, data: ?*anyopaque) callconv(.c) void {
         const self: *Slot = @ptrCast(@alignCast(data.?));
@@ -693,6 +760,7 @@ pub const Manager = struct {
             slot.config = bytes;
             slot.activity_granted = cfg.grants.input_activity and slot.entry.package.manifest.capabilities.input_activity;
             slot.display_granted = cfg.grants.display_info and slot.entry.package.manifest.capabilities.display_info;
+            slot.process_granted = cfg.grants.process_control and slot.entry.package.manifest.capabilities.process_control;
             if (changed_config) {
                 slot.error_code = null;
                 slot.stop(.disabled);
@@ -752,7 +820,7 @@ pub const Manager = struct {
     }
     pub fn report(self: *Manager, alloc: std.mem.Allocator, id: ?[]const u8, offset: usize) ![]const u8 {
         const TestActivity = struct { events: u64, painted_us: i64, scene: m.Scene };
-        const Info = struct { sources: []const m.PackageSource, source: []const u8, path: []const u8, shadowed: usize, test_activity: ?TestActivity = null, id: []const u8, name: []const u8, version: []const u8, digest: []const u8, capabilities: m.Grants, artwork: []const m.ArtworkChoice = &.{}, status: Status, error_code: ?[]const u8, generation: u64, nodes: usize, input_activity: activity_policy.Availability, activity_requested: bool, display_info: display_policy.Availability, display_requested: bool };
+        const Info = struct { sources: []const m.PackageSource, source: []const u8, path: []const u8, shadowed: usize, test_activity: ?TestActivity = null, id: []const u8, name: []const u8, version: []const u8, digest: []const u8, capabilities: m.Grants, artwork: []const m.ArtworkChoice = &.{}, status: Status, error_code: ?[]const u8, generation: u64, nodes: usize, input_activity: activity_policy.Availability, activity_requested: bool, display_info: display_policy.Availability, display_requested: bool, process_control: bool };
         var infos: std.ArrayList(Info) = .empty;
         const start = @min(offset, self.slots.items.len);
         const end = if (id != null) self.slots.items.len else @min(start + 4, self.slots.items.len);
@@ -760,7 +828,7 @@ pub const Manager = struct {
             if (id) |value| if (!std.mem.eql(u8, value, slot.id())) continue;
             const scene = if (slot.scene) |bytes| try std.json.parseFromSliceLeaky(m.Scene, alloc, bytes, .{}) else m.Scene{ .nodes = &.{} };
             const manifest = slot.entry.package.manifest;
-            try infos.append(alloc, .{ .sources = try self.sources(alloc, slot.id()), .source = if (slot.entry.root == 0) "user" else "system", .path = slot.entry.path, .shadowed = slot.shadowed, .test_activity = if (@import("build_options").test_hooks) .{ .events = slot.test_activity_events, .painted_us = slot.test_painted_us, .scene = scene } else null, .id = slot.id(), .name = manifest.name, .version = manifest.version, .digest = &slot.entry.package.digest, .capabilities = manifest.capabilities, .artwork = try self.artworkChoices(alloc, slot), .status = slot.status, .error_code = slot.error_code, .generation = slot.generation, .nodes = scene.nodes.len, .input_activity = slot.activityState().availability, .activity_requested = slot.activity_requested, .display_info = slot.displayHostState().availability, .display_requested = slot.display_requested });
+            try infos.append(alloc, .{ .sources = try self.sources(alloc, slot.id()), .source = if (slot.entry.root == 0) "user" else "system", .path = slot.entry.path, .shadowed = slot.shadowed, .test_activity = if (@import("build_options").test_hooks) .{ .events = slot.test_activity_events, .painted_us = slot.test_painted_us, .scene = scene } else null, .id = slot.id(), .name = manifest.name, .version = manifest.version, .digest = &slot.entry.package.digest, .capabilities = manifest.capabilities, .artwork = try self.artworkChoices(alloc, slot), .status = slot.status, .error_code = slot.error_code, .generation = slot.generation, .nodes = scene.nodes.len, .input_activity = slot.activityState().availability, .activity_requested = slot.activity_requested, .display_info = slot.displayHostState().availability, .display_requested = slot.display_requested, .process_control = slot.process_granted });
         }
         if (id != null and infos.items.len == 0) return error.UnknownPlugin;
         var issues: []const @import("registry.zig").Issue = if (self.registry) |registry| registry.issues.items[0..@min(4, registry.issues.items.len)] else &.{};
@@ -813,11 +881,22 @@ pub const Manager = struct {
         launcher.setenv("PEARL_PLUGIN_GENERATION", try std.fmt.allocPrintSentinel(alloc, "{d}", .{slot.generation}, 0), 1);
         launcher.setenv("PEARL_PLUGIN_ACTIVITY", if (cfg.grants.input_activity) "1" else "0", 1);
         launcher.setenv("PEARL_PLUGIN_DISPLAY", if (cfg.grants.display_info) "1" else "0", 1);
+        launcher.setenv("PEARL_PLUGIN_PROCESS", if (cfg.grants.process_control) "1" else "0", 1);
         const argv = [_:null]?[*:0]const u8{helper};
         const process = launcher.spawnv(@ptrCast(&argv), null) orelse return error.PluginSpawn;
         slot.process = process;
         slot.status = .starting;
         slot.error_code = null;
+        if (slot.processes) |t| {
+            t.killAll();
+            t.release();
+            slot.processes = null;
+        }
+        const videos = glib.getenv("XDG_VIDEOS_DIR");
+        const home = glib.getenv("HOME");
+        const recordings = if (videos) |v| try std.fmt.allocPrint(alloc, "{s}/Pearl/Recordings", .{std.mem.span(v)}) else if (home) |h| try std.fmt.allocPrint(alloc, "{s}/Videos/Pearl/Recordings", .{std.mem.span(h)}) else try alloc.dupe(u8, "/tmp/Pearl/Recordings");
+        std.fs.cwd().makePath(recordings) catch {};
+        slot.processes = try process_supervisor.Table.create(recordings);
         self.refs += 1;
         slot.retain();
         process.waitAsync(null, Slot.exited, slot);

@@ -102,6 +102,8 @@ test {
     _ = @import("plugins/activity_policy.zig");
     _ = @import("plugins/display_policy.zig");
     _ = @import("plugins/display_feed.zig");
+    _ = @import("plugins/process_policy.zig");
+    _ = @import("plugins/example_manifest_test.zig");
 }
 
 test {

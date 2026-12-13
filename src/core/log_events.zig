@@ -125,6 +125,7 @@ pub const events: []const Event = &.{
     .{ .name = "plugin-artwork-rejected", .scopes = &.{.plugins} },
     .{ .name = "plugin-callback-failed", .scopes = &.{.plugins} },
     .{ .name = "plugin-failed", .scopes = &.{.plugins} },
+    .{ .name = "plugin-process-exited", .scopes = &.{.plugins} },
     .{ .name = "popup-close-reason", .scopes = &.{.ui} },
     .{ .name = "popup-closed", .scopes = &.{.ui} },
     .{ .name = "popup-opened", .scopes = &.{.ui} },

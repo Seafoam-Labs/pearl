@@ -36,10 +36,25 @@ interface types {
         availability: display-availability,
         outputs: list<display-info>,
     }
+
+    /// Lifecycle state of a started process. `stopping` means a graceful stop was
+    /// requested and the host is waiting for the process to finalize.
+    enum process-state { running, stopping, exited, killed, failed }
+    /// Bounded, non-sensitive status. Output fields are ring-buffer tails, never
+    /// full logs; no environment, PID or executable path is exposed.
+    record process-status {
+        state: process-state,
+        exit-code: i32,
+        stdout: string,
+        stderr: string,
+    }
+    /// One guest-supplied argument for a declared process. The host validates it
+    /// against the manifest arg schema and substitutes it into a fixed argv.
+    record process-arg { key: string, value: string }
 }
 
 interface host {
-    use types.{scene, display-snapshot};
+    use types.{scene, display-snapshot, process-status, process-arg};
     publish: func(value: scene) -> result<_, string>;
     log: func(message: string);
     set-timer: func(milliseconds: u32) -> result<_, string>;
@@ -49,6 +64,18 @@ interface host {
     /// intent (committed after a successful callback) so the host keeps the
     /// snapshot fresh while this guest wants it. Synchronous and bounded.
     display-state: func() -> display-snapshot;
+    /// Launch a manifest-declared process by name with validated arguments.
+    /// Returns an instance-scoped handle. Requires the `process_control`
+    /// capability and a saved grant; the guest cannot choose an executable or
+    /// supply free-form argv. Errors: permission-denied, unknown-process,
+    /// limit-reached, spawn-failed, invalid-arg, missing-arg.
+    process-start: func(name: string, args: list<process-arg>) -> result<u32, string>;
+    /// Request a graceful stop (manifest stop signal), then a forced kill after
+    /// the manifest finalize timeout. Errors: permission-denied, invalid-handle.
+    process-stop: func(handle: u32) -> result<_, string>;
+    /// Nonblocking status plus bounded output tails for a started process.
+    /// Errors: permission-denied, invalid-handle.
+    process-poll: func(handle: u32) -> result<process-status, string>;
 }
 
 interface guest {

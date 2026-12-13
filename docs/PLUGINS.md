@@ -272,8 +272,12 @@ rescan. These commands use the existing session-scoped Pearl control endpoint.
   cannot address another folder. Artwork must match the declared image size and
   is decoded by the host; it is outside the snapshot fingerprint and never
   reaches a guest.
-- No WASI imports, network, arbitrary filesystem, environment, process launch,
-  raw devices, GTK pointers or system-service interfaces are exposed to guests.
+- No WASI imports, network, arbitrary filesystem, environment, raw devices, GTK
+  pointers or system-service interfaces are exposed to guests. Process launch is
+  available only through the gated `process_control` capability: a plugin may
+  start/stop/poll only manifest-declared executables with host-owned argv and
+  validated arguments, behind a saved user grant, with bounded output and
+  supervisor-owned lifecycle (see [process control](AQUEOUS_PLUGIN_PROCESS.md)).
   Snapshot fingerprints cover the manifest, component and every declared asset.
 - A trap, timeout, malformed reply or changed package fails that instance and
   clears its views. Other plugins and native controls continue. Retry is explicit;
