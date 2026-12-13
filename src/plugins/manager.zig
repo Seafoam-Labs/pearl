@@ -12,6 +12,7 @@ const artwork_policy = @import("artwork_policy.zig");
 const Registry = @import("registry.zig").Registry;
 const Transport = @import("../aqueous/transport.zig").Transport;
 const activity_policy = @import("activity_policy.zig");
+const display_policy = @import("display_policy.zig");
 const Broker = @import("../platform/wayland/input_activity.zig").Broker;
 const diagnostics = @import("libpearl").safe_text;
 const log = std.log.scoped(.plugins);
@@ -44,6 +45,9 @@ pub const Slot = struct {
     test_painted_us: i64 = 0,
     activity_granted: bool = false,
     activity_requested: bool = false,
+    display_granted: bool = false,
+    display_requested: bool = false,
+    display_state_sent: display_policy.HostState = .{},
     pending_activity: activity_policy.Pending = .{},
     state_sent: activity_policy.HostState = .{},
     callback_inflight: bool = false,
@@ -107,6 +111,15 @@ pub const Slot = struct {
         if (!self.activity_granted) state.availability = .@"permission-denied";
         return state;
     }
+    pub fn displayHostState(self: *const Slot) display_policy.HostState {
+        var state = self.owner.display_state;
+        if (!self.display_granted) state.availability = .@"permission-denied";
+        return state;
+    }
+    fn displayWire(self: *const Slot) wire.DisplayState {
+        const state = self.displayHostState();
+        return .{ .availability = state.availability, .epoch = state.epoch, .outputs = if (self.display_granted) self.owner.display_snapshot.slice() else &.{} };
+    }
 
     pub fn id(self: *const Slot) []const u8 {
         return self.entry.package.manifest.id;
@@ -119,6 +132,7 @@ pub const Slot = struct {
         self.status = status;
         self.busy = false;
         self.activity_requested = false;
+        self.display_requested = false;
         self.pending_activity.clear();
         self.timer_due = false;
         self.pending_click = null;
@@ -153,7 +167,8 @@ pub const Slot = struct {
     fn transmit(self: *Slot, event: ?m.Event) !void {
         self.sequence += 1;
         self.state_sent = self.activityState();
-        const bytes = try std.json.Stringify.valueAlloc(a, wire.Request{ .generation = self.generation, .sequence = self.sequence, .state = self.state_sent, .event = event }, .{});
+        self.display_state_sent = self.displayHostState();
+        const bytes = try std.json.Stringify.valueAlloc(a, wire.Request{ .generation = self.generation, .sequence = self.sequence, .state = self.state_sent, .display = self.displayWire(), .event = event }, .{});
         defer a.free(bytes);
         const line = try std.fmt.allocPrint(a, "{s}\n", .{bytes});
         defer a.free(line);
@@ -173,7 +188,7 @@ pub const Slot = struct {
     }
     fn flush(self: *Slot) void {
         if (self.busy or self.process == null or self.owner.locked or self.status != .active) return;
-        if (!std.meta.eql(self.state_sent, self.activityState())) {
+        if (!std.meta.eql(self.state_sent, self.activityState()) or !std.meta.eql(self.display_state_sent, self.displayHostState())) {
             self.transmit(null) catch |err| self.fail(@errorName(err));
             return;
         }
@@ -249,6 +264,7 @@ pub const Slot = struct {
                 if (@import("build_options").test_hooks and current and self.activity_inflight) self.test_activity_events += 1;
                 if (current) self.activity_requested = self.activity_granted and reply.activity_requested;
                 if (!self.activity_requested) self.pending_activity.clear();
+                if (current) self.display_requested = self.display_granted and reply.display_requested;
                 if (current) if (reply.scene) |scene| {
                     scene.validate(self.entry.package.manifest) catch {
                         self.fail("PluginViewInvalid");
@@ -321,6 +337,8 @@ pub const Manager = struct {
     retries: u8 = 0,
     broker: ?*Broker = null,
     activity_state: activity_policy.HostState = .{},
+    display_state: display_policy.HostState = .{},
+    display_snapshot: display_policy.Snapshot = .{},
     pub fn setActivity(self: *Manager, state: activity_policy.HostState) void {
         if (std.meta.eql(self.activity_state, state)) return;
         const suspended = self.activity_state.availability == .available and state.availability != .available;
@@ -350,6 +368,32 @@ pub const Manager = struct {
     }
     pub fn activityReason(self: *const Manager) []const u8 {
         return if (self.broker) |broker| broker.reason() else "Input activity protocol unavailable";
+    }
+    /// Shell pushes the current bounded display observation here. Availability
+    /// changes flush active slots so guests see grant/lock/unsupported transitions;
+    /// fact changes are picked up on the guest's next timer poll.
+    pub fn setDisplay(self: *Manager, state: display_policy.HostState, outputs: []const m.DisplayInfo) void {
+        self.display_state = state;
+        self.display_snapshot.set(state, outputs);
+        for (self.slots.items) |slot| {
+            if (slot.status == .active) slot.flush();
+        }
+        self.changed();
+    }
+    /// True while an active, granted guest wants display facts. The shell drives
+    /// its bounded observation-refresh cadence from this demand signal.
+    pub fn displayDemand(self: *const Manager) bool {
+        if (self.stopped or self.locked) return false;
+        for (self.slots.items) |slot| if (slot.status == .active and slot.display_granted and slot.display_requested) return true;
+        return false;
+    }
+    pub fn displayReason(self: *const Manager) []const u8 {
+        return switch (self.display_state.availability) {
+            .available => "Display observation available",
+            .@"permission-denied" => "Display grant missing",
+            .unsupported => "Display observation unavailable",
+            .suspended => "Display observation suspended",
+        };
     }
 
     pub fn create(app: *gio.Application, context: *anyopaque, notify: *const fn (*anyopaque) void) !*Manager {
@@ -648,6 +692,7 @@ pub const Manager = struct {
             if (slot.config) |v| a.free(v);
             slot.config = bytes;
             slot.activity_granted = cfg.grants.input_activity and slot.entry.package.manifest.capabilities.input_activity;
+            slot.display_granted = cfg.grants.display_info and slot.entry.package.manifest.capabilities.display_info;
             if (changed_config) {
                 slot.error_code = null;
                 slot.stop(.disabled);
@@ -707,7 +752,7 @@ pub const Manager = struct {
     }
     pub fn report(self: *Manager, alloc: std.mem.Allocator, id: ?[]const u8, offset: usize) ![]const u8 {
         const TestActivity = struct { events: u64, painted_us: i64, scene: m.Scene };
-        const Info = struct { sources: []const m.PackageSource, source: []const u8, path: []const u8, shadowed: usize, test_activity: ?TestActivity = null, id: []const u8, name: []const u8, version: []const u8, digest: []const u8, capabilities: m.Grants, artwork: []const m.ArtworkChoice = &.{}, status: Status, error_code: ?[]const u8, generation: u64, nodes: usize, input_activity: activity_policy.Availability, activity_requested: bool };
+        const Info = struct { sources: []const m.PackageSource, source: []const u8, path: []const u8, shadowed: usize, test_activity: ?TestActivity = null, id: []const u8, name: []const u8, version: []const u8, digest: []const u8, capabilities: m.Grants, artwork: []const m.ArtworkChoice = &.{}, status: Status, error_code: ?[]const u8, generation: u64, nodes: usize, input_activity: activity_policy.Availability, activity_requested: bool, display_info: display_policy.Availability, display_requested: bool };
         var infos: std.ArrayList(Info) = .empty;
         const start = @min(offset, self.slots.items.len);
         const end = if (id != null) self.slots.items.len else @min(start + 4, self.slots.items.len);
@@ -715,14 +760,14 @@ pub const Manager = struct {
             if (id) |value| if (!std.mem.eql(u8, value, slot.id())) continue;
             const scene = if (slot.scene) |bytes| try std.json.parseFromSliceLeaky(m.Scene, alloc, bytes, .{}) else m.Scene{ .nodes = &.{} };
             const manifest = slot.entry.package.manifest;
-            try infos.append(alloc, .{ .sources = try self.sources(alloc, slot.id()), .source = if (slot.entry.root == 0) "user" else "system", .path = slot.entry.path, .shadowed = slot.shadowed, .test_activity = if (@import("build_options").test_hooks) .{ .events = slot.test_activity_events, .painted_us = slot.test_painted_us, .scene = scene } else null, .id = slot.id(), .name = manifest.name, .version = manifest.version, .digest = &slot.entry.package.digest, .capabilities = manifest.capabilities, .artwork = try self.artworkChoices(alloc, slot), .status = slot.status, .error_code = slot.error_code, .generation = slot.generation, .nodes = scene.nodes.len, .input_activity = slot.activityState().availability, .activity_requested = slot.activity_requested });
+            try infos.append(alloc, .{ .sources = try self.sources(alloc, slot.id()), .source = if (slot.entry.root == 0) "user" else "system", .path = slot.entry.path, .shadowed = slot.shadowed, .test_activity = if (@import("build_options").test_hooks) .{ .events = slot.test_activity_events, .painted_us = slot.test_painted_us, .scene = scene } else null, .id = slot.id(), .name = manifest.name, .version = manifest.version, .digest = &slot.entry.package.digest, .capabilities = manifest.capabilities, .artwork = try self.artworkChoices(alloc, slot), .status = slot.status, .error_code = slot.error_code, .generation = slot.generation, .nodes = scene.nodes.len, .input_activity = slot.activityState().availability, .activity_requested = slot.activity_requested, .display_info = slot.displayHostState().availability, .display_requested = slot.display_requested });
         }
         if (id != null and infos.items.len == 0) return error.UnknownPlugin;
         var issues: []const @import("registry.zig").Issue = if (self.registry) |registry| registry.issues.items[0..@min(4, registry.issues.items.len)] else &.{};
         var count = infos.items.len;
         var details_truncated = false;
         while (true) {
-            const bytes = try std.json.Stringify.valueAlloc(alloc, .{ .version = 1, .loading = self.registry == null and self.discovery_error == null, .pending = self.scanning or self.refresh_source != 0, .requested = self.requested, .completed = self.completed, .discovery_revision = self.revision, .monitoring = if (self.discovery.degraded) "polling" else "watching", .watch_count = self.discovery.watches.items.len, .retained_bytes = Registry.retainedBytes(), .error_code = self.discovery_error, .rejected = if (self.registry) |registry| registry.rejected else 0, .issues = issues, .input_activity = self.activity_state.availability, .input_activity_reason = self.activityReason(), .details_truncated = details_truncated, .packages = infos.items[0..count], .next_offset = if (id == null and start + count < self.slots.items.len) start + count else @as(?usize, null) }, .{ .emit_null_optional_fields = false });
+            const bytes = try std.json.Stringify.valueAlloc(alloc, .{ .version = 1, .loading = self.registry == null and self.discovery_error == null, .pending = self.scanning or self.refresh_source != 0, .requested = self.requested, .completed = self.completed, .discovery_revision = self.revision, .monitoring = if (self.discovery.degraded) "polling" else "watching", .watch_count = self.discovery.watches.items.len, .retained_bytes = Registry.retainedBytes(), .error_code = self.discovery_error, .rejected = if (self.registry) |registry| registry.rejected else 0, .issues = issues, .input_activity = self.activity_state.availability, .input_activity_reason = self.activityReason(), .display_info = self.display_state.availability, .display_info_reason = self.displayReason(), .details_truncated = details_truncated, .packages = infos.items[0..count], .next_offset = if (id == null and start + count < self.slots.items.len) start + count else @as(?usize, null) }, .{ .emit_null_optional_fields = false });
             // Leave room for the CLI response envelope. Long installation paths
             // and conflicts must not make an otherwise valid list unreadable.
             if (bytes.len <= 7600) return bytes;
@@ -767,6 +812,7 @@ pub const Manager = struct {
         slot.sequence = 0;
         launcher.setenv("PEARL_PLUGIN_GENERATION", try std.fmt.allocPrintSentinel(alloc, "{d}", .{slot.generation}, 0), 1);
         launcher.setenv("PEARL_PLUGIN_ACTIVITY", if (cfg.grants.input_activity) "1" else "0", 1);
+        launcher.setenv("PEARL_PLUGIN_DISPLAY", if (cfg.grants.display_info) "1" else "0", 1);
         const argv = [_:null]?[*:0]const u8{helper};
         const process = launcher.spawnv(@ptrCast(&argv), null) orelse return error.PluginSpawn;
         slot.process = process;

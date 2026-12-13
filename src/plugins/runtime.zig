@@ -2,6 +2,7 @@
 const std = @import("std");
 const c = @import("wasmtime");
 const m = @import("model.zig");
+const display_policy = @import("display_policy.zig");
 const a = std.heap.c_allocator;
 const V = c.wasmtime_component_val_t;
 comptime {
@@ -67,6 +68,10 @@ pub const Runtime = struct {
     activity_state: @import("activity_policy.zig").HostState = .{},
     activity_requested: bool = false,
     next_activity: bool = false,
+    display_state: display_policy.HostState = .{},
+    display: display_policy.Snapshot = .{},
+    display_requested: bool = false,
+    next_display: bool = false,
     pub fn create(wasm: []const u8, manifest: m.Manifest, grants: m.Grants) !*Runtime {
         const self = try a.create(Runtime);
         errdefer a.destroy(self);
@@ -90,11 +95,22 @@ pub const Runtime = struct {
         {
             const root = c.wasmtime_component_linker_root(linker);
             defer c.wasmtime_component_linker_instance_delete(root);
-            var host: ?*c.wasmtime_component_linker_instance_t = null;
-            const name = "pearl:plugin/host@0.1.0";
-            try check(c.wasmtime_component_linker_instance_add_instance(root, name, name.len, &host));
-            defer c.wasmtime_component_linker_instance_delete(host);
-            for ([_][]const u8{ "publish", "log", "set-timer", "input-activity" }, [_]c.wasmtime_component_func_callback_t{ publish, log, timer, activity }) |name_, callback| try check(c.wasmtime_component_linker_instance_add_func(host, name_.ptr, name_.len, callback, self, null));
+            const names = [_][]const u8{ "publish", "log", "set-timer", "input-activity" };
+            const callbacks = [_]c.wasmtime_component_func_callback_t{ publish, log, timer, activity };
+            // Link both interface versions so existing 0.1.0 packages keep working
+            // while 0.2.0 packages may additionally import `display-state`.
+            const name1 = "pearl:plugin/host@0.1.0";
+            var host1: ?*c.wasmtime_component_linker_instance_t = null;
+            try check(c.wasmtime_component_linker_instance_add_instance(root, name1, name1.len, &host1));
+            defer c.wasmtime_component_linker_instance_delete(host1);
+            for (names, callbacks) |name_, callback| try check(c.wasmtime_component_linker_instance_add_func(host1, name_.ptr, name_.len, callback, self, null));
+            const name2 = "pearl:plugin/host@0.2.0";
+            var host2: ?*c.wasmtime_component_linker_instance_t = null;
+            try check(c.wasmtime_component_linker_instance_add_instance(root, name2, name2.len, &host2));
+            defer c.wasmtime_component_linker_instance_delete(host2);
+            for (names, callbacks) |name_, callback| try check(c.wasmtime_component_linker_instance_add_func(host2, name_.ptr, name_.len, callback, self, null));
+            const display_name = "display-state";
+            try check(c.wasmtime_component_linker_instance_add_func(host2, display_name.ptr, display_name.len, displayState, self, null));
         }
         var component: ?*c.wasmtime_component_t = null;
         try check(c.wasmtime_component_new(engine, wasm.ptr, wasm.len, &component));
@@ -103,7 +119,7 @@ pub const Runtime = struct {
         errdefer if (self.pending) |v| a.free(v);
         var instance: c.wasmtime_component_instance_t = undefined;
         try check(c.wasmtime_component_linker_instantiate(linker, c.wasmtime_store_context(store), component, &instance));
-        const parent = c.wasmtime_component_get_export_index(component, null, m.api.ptr, m.api.len) orelse return error.PluginExport;
+        const parent = c.wasmtime_component_get_export_index(component, null, manifest.interface.ptr, manifest.interface.len) orelse return error.PluginExport;
         defer c.wasmtime_component_export_index_delete(parent);
         const index = c.wasmtime_component_get_export_index(component, parent, "handle-event", 12) orelse return error.PluginExport;
         defer c.wasmtime_component_export_index_delete(index);
@@ -128,6 +144,7 @@ pub const Runtime = struct {
         self.next_timer = self.timer_ms;
         self.timer_changed = false;
         self.next_activity = self.activity_requested;
+        self.next_display = self.display_requested;
         var arg = eventValue(event);
         defer c.wasmtime_component_val_delete(&arg);
         var result = std.mem.zeroes(V);
@@ -138,6 +155,7 @@ pub const Runtime = struct {
         if (result.kind != c.WASMTIME_COMPONENT_RESULT or !result.of.result.is_ok or result.of.result.val != null) return error.PluginCallback;
         self.timer_ms = self.next_timer;
         self.activity_requested = self.next_activity;
+        self.display_requested = self.next_display;
         const pending = self.pending;
         self.pending = null;
         return pending;
@@ -200,6 +218,35 @@ pub const Runtime = struct {
         const allowed = self.grants.input_activity and self.manifest.capabilities.input_activity;
         self.next_activity = allowed and args[0].of.boolean;
         out[0] = string(if (allowed) @tagName(self.activity_state.availability) else "permission-denied", c.WASMTIME_COMPONENT_ENUM);
+        return null;
+    }
+    /// Gated display facts. Returns the bounded output snapshot (first entry is
+    /// the primary/first output) plus availability. Subscription intent is
+    /// committed only after a successful callback, mirroring `input-activity`.
+    fn displayState(data: ?*anyopaque, _: ?*c.wasmtime_context_t, _: ?*const c.wasmtime_component_func_type_t, _: [*c]V, argc: usize, out: [*c]V, outc: usize) callconv(.c) ?*c.wasmtime_error_t {
+        const self: *Runtime = @ptrCast(@alignCast(data.?));
+        if (!self.admit() or argc != 0 or outc != 1) return failure();
+        const allowed = self.grants.display_info and self.manifest.capabilities.display_info;
+        self.next_display = allowed;
+        const availability: display_policy.Availability = if (allowed) self.display_state.availability else .@"permission-denied";
+        const list = if (allowed) self.display.slice() else &.{};
+        var outputs = std.mem.zeroes(V);
+        outputs.kind = c.WASMTIME_COMPONENT_LIST;
+        c.wasmtime_component_vallist_new_uninit(&outputs.of.list, list.len);
+        for (list, 0..) |fact, i| {
+            outputs.of.list.data[i] = record(
+                &.{ "connector", "mode-mhz", "live-mhz", "vrr", "source", "age-ms" },
+                &.{
+                    string(fact.connector, c.WASMTIME_COMPONENT_STRING),
+                    .{ .kind = c.WASMTIME_COMPONENT_U32, .of = .{ .u32 = fact.mode_mhz } },
+                    .{ .kind = c.WASMTIME_COMPONENT_U32, .of = .{ .u32 = fact.live_mhz } },
+                    string(@tagName(fact.vrr), c.WASMTIME_COMPONENT_ENUM),
+                    string(@tagName(fact.source), c.WASMTIME_COMPONENT_ENUM),
+                    .{ .kind = c.WASMTIME_COMPONENT_U32, .of = .{ .u32 = fact.age_ms } },
+                },
+            );
+        }
+        out[0] = record(&.{ "availability", "outputs" }, &.{ string(@tagName(availability), c.WASMTIME_COMPONENT_ENUM), outputs });
         return null;
     }
 };

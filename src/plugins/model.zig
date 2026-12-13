@@ -1,6 +1,15 @@
 //! Bounded public plugin documents. No runtime, GTK or filesystem ownership.
 const std = @import("std");
 pub const api = "pearl:plugin/guest@0.1.0";
+/// Version 0.2.0 adds the gated `display-state` host import. Existing 0.1.0
+/// packages keep working: the host links both interface versions and selects the
+/// guest export from the manifest `interface` field.
+pub const api_v2 = "pearl:plugin/guest@0.2.0";
+pub const interfaces = [_][]const u8{ api, api_v2 };
+pub fn interfaceSupported(value: []const u8) bool {
+    for (interfaces) |known| if (std.mem.eql(u8, known, value)) return true;
+    return false;
+}
 pub const Limits = struct {
     pub const packages = 32;
     pub const enabled = 8;
@@ -11,9 +20,30 @@ pub const Limits = struct {
     pub const artwork = 8;
     pub const artwork_files = 16;
     pub const artwork_bytes = 2 * 1024 * 1024;
+    /// Bounded per-output display facts pushed to a display-granted guest.
+    pub const outputs = 16;
 };
 pub const PackageSource = struct { source: []const u8, path: []const u8, digest: []const u8 };
-pub const Grants = struct { input_activity: bool = false, overlay: bool = false };
+pub const Grants = struct { input_activity: bool = false, overlay: bool = false, display_info: bool = false };
+/// Adaptive-sync runtime state for one output, derived from Aqueous facts.
+pub const VrrState = enum { off, enabled, active, fullscreen_only, unsupported, @"error" };
+/// How the live refresh figure was obtained.
+pub const RefreshSource = enum { mode, present_refresh, present_delta };
+/// Bounded, non-sensitive display facts for one output. No window/application
+/// identity, input data or device serials. `live_mhz` is 0 when unavailable;
+/// `age_ms` lets a guest detect a stale/idle sample.
+pub const DisplayInfo = struct {
+    connector: []const u8 = "",
+    mode_mhz: u32 = 0,
+    live_mhz: u32 = 0,
+    vrr: VrrState = .off,
+    source: RefreshSource = .mode,
+    age_ms: u32 = 0,
+    pub fn validate(self: DisplayInfo) !void {
+        try text(self.connector, 128);
+        if (self.mode_mhz > 1_000_000 or self.live_mhz > 1_000_000 or self.age_ms > 86_400_000) return error.InvalidPluginDisplay;
+    }
+};
 pub const Setting = struct { key: []const u8, value: []const u8 };
 /// User replacement art for one declared asset. `file` is a bare PNG name inside
 /// Pearl's artwork folder, never a path, so a selection cannot escape it.
@@ -91,7 +121,7 @@ pub const Manifest = struct {
         try text(self.name, 96);
         try text(self.version, 32);
         if (self.name.len == 0 or self.version.len == 0) return error.InvalidPluginManifest;
-        if (!std.mem.eql(u8, self.interface, api)) return error.UnsupportedPluginInterface;
+        if (!interfaceSupported(self.interface)) return error.UnsupportedPluginInterface;
         if (!relative(self.component) or !std.mem.endsWith(u8, self.component, ".wasm")) return error.InvalidPluginPath;
         if (self.settings.len > 16 or self.assets.len > 32 or self.clips.len > 16) return error.PluginLimit;
         for (self.settings, 0..) |s, i| {
@@ -132,7 +162,7 @@ pub const Manifest = struct {
     pub fn config(self: Manifest, cfg: Config) !void {
         try cfg.validate();
         if (!std.mem.eql(u8, cfg.id, self.id)) return error.WrongPlugin;
-        if ((cfg.grants.overlay and !self.capabilities.overlay) or (cfg.grants.input_activity and !self.capabilities.input_activity)) return error.UndeclaredPluginCapability;
+        if ((cfg.grants.overlay and !self.capabilities.overlay) or (cfg.grants.input_activity and !self.capabilities.input_activity) or (cfg.grants.display_info and !self.capabilities.display_info)) return error.UndeclaredPluginCapability;
         if (cfg.placement.mode == .overlay and !cfg.grants.overlay) return error.PluginOverlayDenied;
         for (cfg.settings) |s| {
             var found = false;
@@ -211,9 +241,27 @@ test "plugin capabilities require approved content and matching declared grants"
     const t = std.testing;
     try t.expectError(error.PluginApprovalRequired, (Config{ .id = "cat", .enabled = true }).validate());
     try t.expectError(error.UndeclaredPluginCapability, (Manifest{ .id = "cat", .name = "Cat", .version = "1" }).config(.{ .id = "cat", .grants = .{ .overlay = true } }));
+    try t.expectError(error.UndeclaredPluginCapability, (Manifest{ .id = "cat", .name = "Cat", .version = "1" }).config(.{ .id = "cat", .grants = .{ .display_info = true } }));
     try t.expect(!relative("assets/../secret.png"));
     try t.expect(reference("plugin:example.cat/main"));
     try t.expect(!reference("plugin:example.cat/main/extra"));
+}
+test "display capability requires a declared manifest capability and a supported interface" {
+    const t = std.testing;
+    const manifest: Manifest = .{ .id = "refresh", .name = "Refresh", .version = "1", .interface = api_v2, .capabilities = .{ .display_info = true } };
+    try manifest.validate();
+    try manifest.config(.{ .id = "refresh", .grants = .{ .display_info = true } });
+    try t.expectError(error.UndeclaredPluginCapability, (Manifest{ .id = "refresh", .name = "Refresh", .version = "1", .interface = api_v2 }).config(.{ .id = "refresh", .grants = .{ .display_info = true } }));
+    try t.expectError(error.UnsupportedPluginInterface, (Manifest{ .id = "refresh", .name = "Refresh", .version = "1", .interface = "pearl:plugin/guest@9.9.9" }).validate());
+    try t.expect(interfaceSupported(api));
+    try t.expect(interfaceSupported(api_v2));
+    try t.expect(!interfaceSupported("pearl:plugin/guest@0.3.0"));
+}
+test "display facts are bounded and reject absurd rates" {
+    const t = std.testing;
+    try (DisplayInfo{ .connector = "DP-1", .mode_mhz = 144000, .live_mhz = 143700, .vrr = .active, .source = .present_delta, .age_ms = 120 }).validate();
+    try t.expectError(error.InvalidPluginDisplay, (DisplayInfo{ .connector = "DP-1", .live_mhz = 2_000_000 }).validate());
+    try t.expectError(error.InvalidPluginText, (DisplayInfo{ .connector = "bad\x00name" }).validate());
 }
 test "sprite rectangles and typed settings are bounded" {
     const m: Manifest = .{ .id = "cat", .name = "Cat", .version = "1", .assets = &.{.{ .id = "cat", .path = "cat.png", .license = "CC0", .width = 32, .height = 32 }}, .clips = &.{.{ .id = "tap", .frames = &.{.{ .asset = "cat", .x = 31, .width = 2, .height = 32 }} }} };

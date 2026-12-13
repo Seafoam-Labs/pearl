@@ -100,6 +100,8 @@ comptime {
 
 test {
     _ = @import("plugins/activity_policy.zig");
+    _ = @import("plugins/display_policy.zig");
+    _ = @import("plugins/display_feed.zig");
 }
 
 test {

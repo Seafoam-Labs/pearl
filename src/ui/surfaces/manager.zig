@@ -216,6 +216,8 @@ pub const Manager = struct {
     slideshow: @import("../../config/slideshow.zig").Engine = undefined,
     border_theme: @import("../../config/border_theme.zig").Sync = .{},
     outputs_sync: @import("../../config/aqueous_client.zig").OutputsSync = .{},
+    display_refresh_source: c_uint = 0,
+    display_signature: u64 = 0,
     identifiers: std.ArrayList(*Surface) = .empty,
     identify_timer: c_uint = 0,
     osd_view: ?Osd.View = null,
@@ -405,6 +407,8 @@ pub const Manager = struct {
         }
         if (self.osd_flush != 0) _ = glib.Source.remove(self.osd_flush);
         self.osd_flush = 0;
+        if (self.display_refresh_source != 0) _ = glib.Source.remove(self.display_refresh_source);
+        self.display_refresh_source = 0;
         self.outputs.deinit(a);
         if (self.activity) |broker| broker.destroy();
         self.activity = null;
@@ -548,6 +552,61 @@ pub const Manager = struct {
             log.debug("event=aqueous-outputs-refresh-failed error={s}", .{@errorName(err)});
             self.outputs_sync.pending = true;
         };
+    }
+    /// Feed bounded display facts to the plugin host and drive a demand-gated
+    /// observation refresh so a VRR tracker sees live rates without spamming the
+    /// settings snapshot when no guest wants display data.
+    fn syncPluginDisplay(self: *Manager) void {
+        const plugins = self.plugins orelse return;
+        const am = @import("../../config/aqueous_model.zig");
+        const feed = @import("../../plugins/display_feed.zig");
+        const dp = @import("../../plugins/display_policy.zig");
+        const pm = @import("../../plugins/model.zig");
+        var buf: [pm.Limits.outputs]pm.DisplayInfo = undefined;
+        const observation = am.get(self.aqueous_settings.value(), "display_observation");
+        const n = feed.fromObservation(observation, &buf);
+        const gate = self.lifecycle.gate;
+        const locked = gate.locked or gate.requesting or gate.preparing;
+        const availability: dp.Availability = if (locked) .suspended else if (n > 0) .available else .unsupported;
+        var h = std.hash.Wyhash.init(0);
+        h.update(std.mem.asBytes(&availability));
+        for (buf[0..n]) |o| {
+            h.update(o.connector);
+            h.update(std.mem.asBytes(&o.mode_mhz));
+            h.update(std.mem.asBytes(&o.live_mhz));
+            h.update(std.mem.asBytes(&o.vrr));
+            h.update(std.mem.asBytes(&o.source));
+            h.update(std.mem.asBytes(&o.age_ms));
+        }
+        const sig = h.final();
+        if (sig != self.display_signature or availability != plugins.display_state.availability) {
+            self.display_signature = sig;
+            plugins.setDisplay(.{ .availability = availability, .epoch = plugins.display_state.epoch }, buf[0..n]);
+        }
+        self.armDisplayRefresh(plugins.displayDemand());
+    }
+    fn armDisplayRefresh(self: *Manager, want: bool) void {
+        if (want and self.display_refresh_source == 0) {
+            self.display_refresh_source = glib.timeoutAdd(500, displayRefreshTick, self);
+        } else if (!want and self.display_refresh_source != 0) {
+            _ = glib.Source.remove(self.display_refresh_source);
+            self.display_refresh_source = 0;
+        }
+    }
+    fn displayRefreshTick(data: ?*anyopaque) callconv(.c) c_int {
+        const self: *Manager = @ptrCast(@alignCast(data.?));
+        const plugins = self.plugins orelse {
+            self.display_refresh_source = 0;
+            return 0;
+        };
+        if (!plugins.displayDemand()) {
+            self.display_refresh_source = 0;
+            return 0;
+        }
+        const c = &self.aqueous_settings;
+        const idle = c.job == null and c.reload_ticket == null and !c.recording and !c.unresolved;
+        if (idle and c.live != null) c.begin(.refresh) catch {};
+        return 1;
     }
     fn aqueousCanRecord(context: *anyopaque) bool {
         const self: *Manager = @ptrCast(@alignCast(context));
@@ -1404,6 +1463,7 @@ pub const Manager = struct {
         self.auth.setSession(self.lifecycle.session_id.slice(), self.lifecycle.gate.available and self.lifecycle.gate.active and !self.lifecycle.gate.locked and !self.lifecycle.gate.requesting and !self.lifecycle.gate.preparing);
         self.syncSettingsAccess();
         self.syncBorderTheme();
+        self.syncPluginDisplay();
         if (self.client.availability != .ready) {
             self.session_services.notifications.setLocked(true);
             self.clear();

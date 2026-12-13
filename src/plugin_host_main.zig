@@ -27,7 +27,7 @@ pub fn main() !void {
     defer package.destroy();
     if (!std.mem.eql(u8, &package.digest, try env("PEARL_PLUGIN_DIGEST"))) return error.PluginContentChanged;
     const generation = try std.fmt.parseInt(u64, try env("PEARL_PLUGIN_GENERATION"), 10);
-    const runtime = try Runtime.create(package.wasm, package.manifest, .{ .input_activity = std.mem.eql(u8, try env("PEARL_PLUGIN_ACTIVITY"), "1") });
+    const runtime = try Runtime.create(package.wasm, package.manifest, .{ .input_activity = std.mem.eql(u8, try env("PEARL_PLUGIN_ACTIVITY"), "1"), .display_info = std.mem.eql(u8, try env("PEARL_PLUGIN_DISPLAY"), "1") });
     defer runtime.destroy();
     var buffer: [m.Limits.frame]u8 = undefined;
     var used: usize = 0;
@@ -46,6 +46,9 @@ pub fn main() !void {
             if (request.generation != generation or request.sequence != sequence + 1) return error.PluginSequence;
             sequence = request.sequence;
             runtime.activity_state = request.state;
+            if (request.display.outputs.len > m.Limits.outputs) return error.PluginDisplayLimit;
+            runtime.display_state = .{ .availability = request.display.availability, .epoch = request.display.epoch };
+            runtime.display.set(runtime.display_state, request.display.outputs);
             var reply: wire.Reply = .{ .generation = generation, .sequence = sequence, .activity_epoch = request.state.epoch };
             var scene: ?[]u8 = null;
             if (request.event) |event| {
@@ -65,6 +68,7 @@ pub fn main() !void {
             reply.timer_ms = runtime.timer_ms;
             reply.timer_changed = request.event != null and runtime.timer_changed;
             reply.activity_requested = runtime.activity_requested;
+            reply.display_requested = runtime.display_requested;
             const bytes = try std.json.Stringify.valueAlloc(alloc, reply, .{ .emit_null_optional_fields = false });
             if (bytes.len + 1 > m.Limits.frame) return error.PluginFrameLimit;
             const line = try std.fmt.allocPrint(alloc, "{s}\n", .{bytes});
