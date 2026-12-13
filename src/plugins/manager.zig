@@ -894,8 +894,9 @@ pub const Manager = struct {
         }
         const videos = glib.getenv("XDG_VIDEOS_DIR");
         const home = glib.getenv("HOME");
-        const recordings = if (videos) |v| try std.fmt.allocPrint(alloc, "{s}/Pearl/Recordings", .{std.mem.span(v)}) else if (home) |h| try std.fmt.allocPrint(alloc, "{s}/Videos/Pearl/Recordings", .{std.mem.span(h)}) else try alloc.dupe(u8, "/tmp/Pearl/Recordings");
-        std.fs.cwd().makePath(recordings) catch {};
+        const recordings = if (videos) |v| try std.fmt.allocPrintSentinel(alloc, "{s}/Pearl/Recordings", .{std.mem.span(v)}, 0) else if (home) |h| try std.fmt.allocPrintSentinel(alloc, "{s}/Videos/Pearl/Recordings", .{std.mem.span(h)}, 0) else try alloc.dupeSentinel(u8, "/tmp/Pearl/Recordings", 0);
+        // Best-effort: recording writes fail gracefully if the directory cannot be created.
+        _ = glib.mkdirWithParents(recordings, 0o700);
         slot.processes = try process_supervisor.Table.create(recordings);
         self.refs += 1;
         slot.retain();
