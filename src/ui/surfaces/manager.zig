@@ -193,6 +193,7 @@ pub const Manager = struct {
     weather: @import("../../services/weather.zig").Service = .{},
     scheduling: @import("../../services/scheduling.zig").Service = undefined,
     power: @import("../../services/power.zig").Power = undefined,
+    accounts: @import("../../services/accounts.zig").Service = undefined,
     network: @import("../../services/network.zig").Network = undefined,
     bluetooth: @import("../../services/bluetooth.zig").Bluetooth = undefined,
     session_services: @import("../../services/session.zig").Session = undefined,
@@ -300,6 +301,7 @@ pub const Manager = struct {
         self.night_light = .{ .display = self.display, .context = self, .changed = nightLightChanged };
         self.scheduling = .{ .app = self.app.as(gio.Application), .context = self, .changed = schedulingChanged };
         self.power = .{ .app = self.app.as(gio.Application), .context = self, .changed = powerChanged };
+        self.accounts = .{ .app = self.app.as(gio.Application), .context = self, .changed = accountsChanged };
         if (@import("build_options").test_hooks) if (glib.getenv("PEARL_TEST_BACKLIGHT")) |root| self.power.backlight_root.set(std.mem.span(root));
         if (@import("build_options").test_hooks) if (glib.getenv("PEARL_TEST_DRM")) |root| self.power.drm_root.set(std.mem.span(root));
         self.network = .{ .app = self.app.as(gio.Application), .context = self, .changed = connectivityChanged };
@@ -326,6 +328,7 @@ pub const Manager = struct {
         self.password = .{ .app = self.app.as(gio.Application), .context = self, .changed = passwordChanged, .activity_broker = self.activity };
         try self.lifecycle.start();
         self.power.start();
+        self.accounts.start();
         self.scheduling.start();
         self.power.useSession(self.lifecycle.sessionObjectPath());
         self.network.start();
@@ -397,6 +400,7 @@ pub const Manager = struct {
             self.weather.stop();
             self.scheduling.stop();
             self.power.stop();
+            self.accounts.stop();
             self.network.stop();
             self.bluetooth.stop();
             self.clipboard.stop();
@@ -1079,6 +1083,10 @@ pub const Manager = struct {
         self.servicesChanged();
     }
     fn schedulingChanged(context: *anyopaque) void {
+        const self: *Manager = @ptrCast(@alignCast(context));
+        self.servicesChanged();
+    }
+    fn accountsChanged(context: *anyopaque) void {
         const self: *Manager = @ptrCast(@alignCast(context));
         self.servicesChanged();
     }
@@ -1908,7 +1916,7 @@ pub const Manager = struct {
                     .scheduling => s.scheduling = try @import("../../desktop/scheduling.zig").View.create(panel, &self.scheduling, s, editSchedulingProfiles),
                     .control => {
                         if (self.client.model.get(.output, output.id)) |entity| self.power.preferOutput(entity.name);
-                        s.control = try Panels.Control.create(panel, &self.layout.?, s, layoutAction, controlTask, settingsNavigate, self.settings_page.?, window, .{ .audio = &self.audio, .power = &self.power, .night_light = &self.night_light, .network = &self.network, .bluetooth = &self.bluetooth, .lifecycle = &self.lifecycle, .auth = &self.auth });
+                        s.control = try Panels.Control.create(panel, &self.layout.?, s, layoutAction, controlTask, settingsNavigate, self.settings_page.?, window, .{ .audio = &self.audio, .power = &self.power, .night_light = &self.night_light, .network = &self.network, .bluetooth = &self.bluetooth, .lifecycle = &self.lifecycle, .auth = &self.auth, .accounts = &self.accounts });
                     },
                 }
                 if (self.from_control) addBack(s, panel);
