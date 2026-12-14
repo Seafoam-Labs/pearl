@@ -13,11 +13,14 @@ const cairo = @import("cairo1");
 const w = @import("libpearl").widgets;
 const files = @import("file_chooser");
 const accounts = @import("../services/accounts.zig");
+const avatar_crop = @import("avatar_crop.zig");
+const crop_policy = @import("../config/crop_policy.zig");
 const Service = accounts.Service;
 const log = std.log.scoped(.settings);
 const a = std.heap.c_allocator;
 const Connection = struct { obj: *object.Object, id: c_ulong };
 const avatar_size = 512;
+const crop_source_size = 2048;
 const max_source_image = 64 * 1024 * 1024;
 const max_avatar_png = 4 * 1024 * 1024;
 
@@ -72,6 +75,8 @@ pub const View = struct {
     accept_button: ?*gtk.Button = null,
     row_buttons: std.ArrayList(RowButton) = .empty,
     picker: ?*gtk.Dialog = null,
+    crop: ?*avatar_crop.Window = null,
+    crop_user: [256:0]u8 = @splat(0),
     job: ?*Job = null,
 
     const DialogKind = enum { none, avatar, user, reset, add, remove };
@@ -82,6 +87,7 @@ pub const View = struct {
         cancel: *gio.Cancellable,
         source: [:0]u8,
         username: [256:0]u8,
+        rect: ?avatar_crop.Rect = null,
         result: ?[:0]u8 = null,
         err: bool = false,
         fn destroy(self: *Job) void {
@@ -104,17 +110,26 @@ pub const View = struct {
             defer storage.unref();
             const stream = gio.MemoryInputStream.newFromBytes(storage);
             defer stream.unref();
-            const image = pixbuf.Pixbuf.newFromStreamAtScale(stream.as(gio.InputStream), avatar_size, avatar_size, 1, self.cancel, null) orelse return error.InvalidImage;
+            // Decode bounded but larger than the avatar so a zoomed-in crop
+            // still has pixels to spare when scaled down to avatar_size.
+            const image = pixbuf.Pixbuf.newFromStreamAtScale(stream.as(gio.InputStream), crop_source_size, crop_source_size, 1, self.cancel, null) orelse return error.InvalidImage;
             defer image.unref();
-            // Center-crop to a square before re-encoding.
             const width = image.getWidth();
             const height = image.getHeight();
-            const side = @min(width, height);
-            const square = if (width == height) image.ref() else pixbuf.Pixbuf.newSubpixbuf(image, @divTrunc(width - side, 2), @divTrunc(height - side, 2), side, side);
+            const square = if (self.rect) |placed| blk: {
+                const region = crop_policy.pixels(.{ .x = placed.x, .y = placed.y, .width = placed.width, .height = placed.height }, width, height) orelse break :blk image.ref();
+                break :blk pixbuf.Pixbuf.newSubpixbuf(image, region.x, region.y, region.width, region.height);
+            } else blk: {
+                // No placement: center-crop to a square before re-encoding.
+                const side = @min(width, height);
+                break :blk if (width == height) image.ref() else pixbuf.Pixbuf.newSubpixbuf(image, @divTrunc(width - side, 2), @divTrunc(height - side, 2), side, side);
+            };
             defer square.unref();
+            const final = if (square.getWidth() == avatar_size and square.getHeight() == avatar_size) square.ref() else (pixbuf.Pixbuf.scaleSimple(square, avatar_size, avatar_size, .bilinear) orelse return error.InvalidImage);
+            defer final.unref();
             var png: [*]u8 = undefined;
             var png_len: usize = 0;
-            if (square.saveToBufferv(&png, &png_len, "png", null, null, null) == 0) return error.InvalidImage;
+            if (final.saveToBufferv(&png, &png_len, "png", null, null, null) == 0) return error.InvalidImage;
             defer glib.free(png);
             if (png_len > max_avatar_png) return error.ResultTooLarge;
             const path = try avatarPath(alloc);
@@ -194,6 +209,7 @@ pub const View = struct {
     pub fn destroy(self: *View) void {
         if (self.job) |job| job.owner = null;
         self.closePicker();
+        self.closeCrop();
         self.closeDialog();
         self.disconnect();
         self.connections.deinit(a);
@@ -223,6 +239,7 @@ pub const View = struct {
     /// blocked by a dialog the user can no longer see.
     pub fn dismiss(self: *View) void {
         self.closePicker();
+        self.closeCrop();
         self.closeDialog();
     }
 
@@ -672,7 +689,7 @@ pub const View = struct {
     }
 
     fn chooseImageClicked(_: *gtk.Button, self: *View) callconv(.c) void {
-        if (self.job != null or self.picker != null) return;
+        if (self.job != null or self.picker != null or self.crop != null) return;
         const parent = self.parentWindow() orelse return;
         const picker = files.create(@import("i18n").dtr("pearl", "Profile picture"), .open);
         files.setStateKey(picker, "first-party/users-avatar");
@@ -701,15 +718,60 @@ pub const View = struct {
     }
 
     fn imagePicked(dialog: *gtk.Dialog, response: c_int, self: *View) callconv(.c) void {
-        defer self.closePicker();
-        if (response != @backingInt(gtk.ResponseType.accept)) return;
-        const file = files.getFile(dialog) orelse return;
-        defer file.unref();
-        const path = file.getPath() orelse return;
-        defer glib.free(path);
+        if (response != @backingInt(gtk.ResponseType.accept)) {
+            self.closePicker();
+            return;
+        }
+        const picked: ?[:0]u8 = blk: {
+            const file = files.getFile(dialog) orelse break :blk null;
+            defer file.unref();
+            const path = file.getPath() orelse break :blk null;
+            defer glib.free(path);
+            break :blk a.dupeSentinel(u8, std.mem.span(path), 0) catch null;
+        };
+        // Retire the chooser and the avatar dialog before presenting the crop
+        // editor: destroying an older transient afterwards can raise it back
+        // over the new window, and the avatar dialog has served its purpose
+        // once an image is chosen (the color swatches close it too).
+        self.closePicker();
+        const path = picked orelse return;
+        defer a.free(path);
+        if (self.job != null or self.crop != null) return;
+        const parent = self.parentWindow() orelse return;
+        // Freeze the account now: another dialog opened while the crop editor
+        // is up would overwrite dialog_user before the job reads it.
+        self.crop_user = self.dialog_user;
+        self.closeDialog();
+        self.crop = avatar_crop.Window.open(parent, path, .{
+            .context = self,
+            .applied = cropApplied,
+            .closed = cropClosed,
+        }) catch {
+            self.status.setText(@import("i18n").dtr("pearl", "The image could not be used as a profile picture."));
+            return;
+        };
+    }
+
+    fn cropApplied(context: *anyopaque, path: [:0]const u8, rect: avatar_crop.Rect) void {
+        const self: *View = @ptrCast(@alignCast(context));
+        self.startImageJob(path, rect);
+    }
+
+    fn cropClosed(context: *anyopaque) void {
+        const self: *View = @ptrCast(@alignCast(context));
+        self.crop = null;
+    }
+
+    fn closeCrop(self: *View) void {
+        const crop = self.crop orelse return;
+        self.crop = null;
+        crop.destroy();
+    }
+
+    fn startImageJob(self: *View, path: [:0]const u8, rect: ?avatar_crop.Rect) void {
         const job = a.create(Job) catch return;
-        job.* = .{ .owner = self, .arena = .init(a), .cancel = gio.Cancellable.new(), .source = undefined, .username = self.dialog_user };
-        job.source = job.arena.allocator().dupeSentinel(u8, std.mem.span(path), 0) catch {
+        job.* = .{ .owner = self, .arena = .init(a), .cancel = gio.Cancellable.new(), .source = undefined, .username = self.crop_user, .rect = rect };
+        job.source = job.arena.allocator().dupeSentinel(u8, path, 0) catch {
             job.destroy();
             return;
         };
