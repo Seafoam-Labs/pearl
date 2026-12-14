@@ -696,20 +696,25 @@ pub const Manager = struct {
         const self: *Manager = @ptrCast(@alignCast(context));
         return self.client.enqueue(.session_reload);
     }
-    fn validatePreferences(context: *anyopaque, prefs: @import("../../config/preferences.zig").Preferences) !void {
+    fn validatePreferences(context: *anyopaque, prefs: @import("../../config/preferences.zig").Preferences, requested: bool) !void {
         const self: *Manager = @ptrCast(@alignCast(context));
-        try self.validatePlugins(prefs);
+        try self.validatePlugins(prefs, requested);
         for (self.outputs.items) |output| {
             var reservations = output.reservations;
             const bar = prefs.forOutput(output.connector);
             try reservations.bar(bar.edge, bar.size);
         }
     }
-    fn validatePlugins(self: *Manager, prefs: @import("../../config/preferences.zig").Preferences) !void {
+    fn validatePlugins(self: *Manager, prefs: @import("../../config/preferences.zig").Preferences, requested: bool) !void {
         const plugins = self.plugins orelse return;
         for (prefs.plugins.entries) |cfg| {
             const old = self.preferences.prefs().plugins.find(cfg.id);
-            const new_approval = cfg.digest.len > 0 and (old == null or !std.mem.eql(u8, old.?.digest, cfg.digest));
+            // Only a requested apply can introduce a new approval; a disk load
+            // carries previously saved approvals. A package updated since then
+            // must suspend just that plugin (reconcile reports
+            // PluginApprovalRequired), not reject the whole document and force
+            // the safe-mode appearance.
+            const new_approval = requested and cfg.digest.len > 0 and (old == null or !std.mem.eql(u8, old.?.digest, cfg.digest));
             var found_package = false;
             for (plugins.slots.items) |slot| if (std.mem.eql(u8, cfg.id, slot.id())) {
                 found_package = true;
