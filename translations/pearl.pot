@@ -210,7 +210,7 @@ msgstr ""
 msgid "About this system"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1196
+#: src/ui/surfaces/manager.zig:1201
 msgid "About {0} h {1} min left"
 msgstr ""
 
@@ -939,7 +939,7 @@ msgstr ""
 msgid "Back"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:3215 src/ui/surfaces/manager.zig:3220
+#: src/ui/surfaces/manager.zig:3220 src/ui/surfaces/manager.zig:3225
 msgid "Back to control center"
 msgstr ""
 
@@ -1046,7 +1046,7 @@ msgstr ""
 msgid "Battery service unavailable"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1186
+#: src/ui/surfaces/manager.zig:1191
 msgid "Battery very low"
 msgstr ""
 
@@ -1454,7 +1454,7 @@ msgctxt "aqueous.input.repeat_rate.description"
 msgid "Characters per second; zero disables repeat."
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1203
+#: src/ui/surfaces/manager.zig:1208
 msgid "Charge is running low."
 msgstr ""
 
@@ -1906,7 +1906,7 @@ msgstr ""
 msgid "Connect and manage your wireless devices."
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1199
+#: src/ui/surfaces/manager.zig:1204
 msgid "Connect power now to avoid losing unsaved work."
 msgstr ""
 
@@ -1999,7 +1999,7 @@ msgctxt "aqueous.blur.contrast.description"
 msgid "Contrast applied to the blurred backdrop; 1 is neutral."
 msgstr ""
 
-#: src/ui/i18n.zig:13 src/ui/surfaces/manager.zig:3215
+#: src/ui/i18n.zig:13 src/ui/surfaces/manager.zig:3220
 msgid "Control center"
 msgstr ""
 
@@ -2171,7 +2171,7 @@ msgstr ""
 msgid "Critical"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1187
+#: src/ui/surfaces/manager.zig:1192
 msgid "Critical battery level"
 msgstr ""
 
@@ -3997,7 +3997,7 @@ msgstr ""
 msgid "Layout behavior"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:3203
+#: src/ui/surfaces/manager.zig:3208
 msgid "Layout change unavailable"
 msgstr ""
 
@@ -4261,7 +4261,7 @@ msgstr ""
 msgid "Low"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1185
+#: src/ui/surfaces/manager.zig:1190
 msgid "Low battery"
 msgstr ""
 
@@ -4747,7 +4747,7 @@ msgstr ""
 msgid "Next to"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1952
+#: src/ui/surfaces/manager.zig:1957
 msgid "Next window"
 msgstr ""
 
@@ -5376,7 +5376,7 @@ msgstr ""
 msgid "Pause automatic idle"
 msgstr ""
 
-#: src/core/application.zig:184 src/ui/surfaces/manager.zig:1741
+#: src/core/application.zig:184 src/ui/surfaces/manager.zig:1746
 msgid "Pearl"
 msgstr ""
 
@@ -5853,7 +5853,7 @@ msgstr ""
 msgid "Previous rules"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1951
+#: src/ui/surfaces/manager.zig:1956
 msgid "Previous window"
 msgstr ""
 
@@ -8141,11 +8141,11 @@ msgstr ""
 msgid "The default profiles could not be restored."
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1715
+#: src/ui/surfaces/manager.zig:1720
 msgid "The desktop action could not be completed."
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1711
+#: src/ui/surfaces/manager.zig:1716
 msgid "The desktop action could not be confirmed."
 msgstr ""
 
@@ -9174,7 +9174,7 @@ msgstr ""
 msgid "Working…"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:2033
+#: src/ui/surfaces/manager.zig:2038
 msgid "Workspace"
 msgstr ""
 
@@ -10676,7 +10676,7 @@ msgstr ""
 msgid "{0} with its own defaults"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1202
+#: src/ui/surfaces/manager.zig:1207
 msgid "{0} {1}"
 msgstr ""
 
@@ -10688,7 +10688,7 @@ msgstr ""
 msgid "{0} {1}{2}{3}"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1207
+#: src/ui/surfaces/manager.zig:1212
 msgid "{0} · {1}%"
 msgstr ""
 
@@ -10696,11 +10696,11 @@ msgstr ""
 msgid "{0} — {1} {2}, all workspaces{3}{4}"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1194
+#: src/ui/surfaces/manager.zig:1199
 msgid "{0}% charge remaining"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1194
+#: src/ui/surfaces/manager.zig:1199
 msgid "{0}% remaining · about {1} h {2} min left"
 msgstr ""
 
