@@ -22,7 +22,7 @@ install -Dm644 "$source_root/plugins/wit/plugin.wit" "$destination$prefix/share/
 if [[ -n "${PEARL_PLUGIN_EXAMPLES_DIR:-}" ]]; then
     [[ -f "$binaries/pearl-plugin-host" ]] || { echo 'Plugin examples require a Wasm-enabled build' >&2; exit 2; }
     # Explicit allowlist: never install failure fixtures, intermediates or caches.
-    for example in timer-c counter-zig counter-rust companion-c; do
+    for example in timer-c counter-zig counter-rust companion-c gpu-screen-recorder-zig refresh-tracker-zig; do
         for member in plugin.json plugin.wasm; do
             install -Dm644 "$PEARL_PLUGIN_EXAMPLES_DIR/$example/$member" \
                 "$destination$prefix/share/pearl/plugins/$example/$member"

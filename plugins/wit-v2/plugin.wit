@@ -44,7 +44,7 @@ interface types {
     /// full logs; no environment, PID or executable path is exposed.
     record process-status {
         state: process-state,
-        exit-code: i32,
+        exit-code: s32,
         stdout: string,
         stderr: string,
     }

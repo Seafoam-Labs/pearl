@@ -53,9 +53,9 @@ fn readSettings(event: *c.exports_pearl_plugin_guest_event_t) void {
 /// Format a mHz figure as Hz with the configured precision.
 fn formatHz(buf: [:0]u8, mhz: u32, places: u32) [*:0]const u8 {
     const result = switch (places) {
-        1 => std.fmt.bufPrintZ(buf, "{d}.{d} Hz", .{ (mhz / 100) / 10, (mhz / 100) % 10 }),
-        2 => std.fmt.bufPrintZ(buf, "{d}.{d:0>2} Hz", .{ (mhz / 10) / 100, (mhz / 10) % 100 }),
-        else => std.fmt.bufPrintZ(buf, "{d} Hz", .{mhz / 1000}),
+        1 => std.fmt.bufPrintSentinel(buf, "{d}.{d} Hz", .{ (mhz / 100) / 10, (mhz / 100) % 10 }, 0),
+        2 => std.fmt.bufPrintSentinel(buf, "{d}.{d:0>2} Hz", .{ (mhz / 10) / 100, (mhz / 10) % 100 }, 0),
+        else => std.fmt.bufPrintSentinel(buf, "{d} Hz", .{mhz / 1000}, 0),
     };
     return if (result) |s| s.ptr else |_| "?";
 }
@@ -92,7 +92,7 @@ fn render(err: *c.plugin_string_t) bool {
             c.PEARL_PLUGIN_TYPES_VRR_STATE_ERROR => " · VRR err",
             else => "",
         };
-        text = (std.fmt.bufPrintZ(&textbuf, "{s}{s}", .{ rate, tag }) catch unreachable).ptr;
+        text = (std.fmt.bufPrintSentinel(&textbuf, "{s}{s}", .{ rate, tag }, 0) catch unreachable).ptr;
     }
     var node = std.mem.zeroes(c.pearl_plugin_types_node_t);
     node.id = 1;

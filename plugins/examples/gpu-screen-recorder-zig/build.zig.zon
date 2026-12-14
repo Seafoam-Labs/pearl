@@ -1,6 +1,6 @@
 .{
     .name = .pearl_gpu_screen_recorder,
-    .fingerprint = 0x8a8f2ebb53affdef,
+    .fingerprint = 0x543a7c92d32e4ced,
     .version = "0.1.0",
     .minimum_zig_version = "0.17.1",
     .dependencies = .{

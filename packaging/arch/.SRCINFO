@@ -1,7 +1,7 @@
 pkgbase = pearl
 	pkgdesc = GTK desktop shell exclusively for Aqueous (release candidate)
 	pkgver = 1.1.2
-	pkgrel = 1
+	pkgrel = 2
 	epoch = 1
 	url = https://github.com/Seafoam-Labs/pearl
 	arch = x86_64
@@ -64,6 +64,7 @@ pkgbase = pearl
 	optdepends = bluez>=5.87: Bluetooth controls
 	optdepends = upower>=1.91.4: battery status
 	optdepends = power-profiles-daemon>=0.30: power profiles
+	optdepends = gpu-screen-recorder: GPU screen recording example plugin (pearl.gpu-screen-recorder)
 	provides = pearl-capture-picker=1
 	options = !strip
 	options = !debug

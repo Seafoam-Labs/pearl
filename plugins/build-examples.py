@@ -22,15 +22,18 @@ generated = out/'bindings'; generated.mkdir(exist_ok=True)
 run(args.wit_bindgen, 'c', ROOT/'plugins/wit', '--world', 'plugin', '--out-dir', generated)
 for name in ('plugin.c', 'plugin.h'):
     if (generated/name).read_bytes() != (ROOT/'plugins/sdk/c'/name).read_bytes(): raise SystemExit(f'Stale generated SDK: {name}')
+generated_v2 = out/'bindings-v2'; generated_v2.mkdir(exist_ok=True)
+run(args.wit_bindgen, 'c', ROOT/'plugins/wit-v2', '--world', 'plugin', '--out-dir', generated_v2)
 env = dict(os.environ)
 env.setdefault('ZIG_GLOBAL_CACHE_DIR', str(ROOT/'.cache/zig'))
-for name in ('timer-c', 'companion-c', 'counter-zig'):
+for name, sdk in (('timer-c', generated), ('companion-c', generated), ('counter-zig', generated),
+                  ('gpu-screen-recorder-zig', generated_v2), ('refresh-tracker-zig', generated_v2)):
     source = ROOT/'plugins/examples'/name; destination = out/name; destination.mkdir(exist_ok=True)
-    common = ['-target', 'wasm32-wasi', '-I', str(generated), str(generated/'plugin.c'), str(generated/'plugin_component_type.o')]
+    common = ['-target', 'wasm32-wasi', '-I', str(sdk), str(sdk/'plugin.c'), str(sdk/'plugin_component_type.o')]
     core = out/(name+'.core.wasm')
     if name.endswith('-zig'):
-        obj = out/'counter-zig.o'
-        run('zig', 'build', '--build-file', source/'build.zig', '-Dsdk-dir='+str(generated), '--prefix', out, env=env)
+        obj = out/(name+'.o')
+        run('zig', 'build', '--build-file', source/'build.zig', '-Dsdk-dir='+str(sdk), '--prefix', out, env=env)
         run('zig', 'cc', '-O2', '-mexec-model=reactor', obj, *common, '-o', core, env=env)
     else:
         run('zig', 'cc', '-O2', '-mexec-model=reactor', source/'plugin.c', *common, '-o', core, env=env)
@@ -50,6 +53,8 @@ if not args.skip_rust:
     run(args.wasm_tools, 'validate', destination/'plugin.wasm')
 if args.fixtures:
     import json
+    # Fixtures are 0.1.0 guests: link against the v1 bindings, not the loop's last SDK.
+    common = ['-target', 'wasm32-wasi', '-I', str(generated), str(generated/'plugin.c'), str(generated/'plugin_component_type.o')]
     destination = out/'activity-fixture'; destination.mkdir(exist_ok=True)
     core = out/'activity-fixture.core.wasm'
     run('zig', 'cc', '-O2', '-mexec-model=reactor', ROOT/'tests/fixtures/plugin_activity.c', *common, '-o', core, env=env)

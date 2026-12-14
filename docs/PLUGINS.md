@@ -67,8 +67,9 @@ python3 plugins/build-examples.py \
 ```
 
 Outputs are under `.cache/plugin-examples/`. The `timer-c`, `counter-zig`,
-`counter-rust` and `companion-c` directories are complete packages. The `fault-*`
-directories are test fixtures; do not install them for everyday use.
+`counter-rust`, `companion-c`, `gpu-screen-recorder-zig` and `refresh-tracker-zig`
+directories are complete packages. The `fault-*` directories are test fixtures;
+do not install them for everyday use.
 
 Copy each desired package to `$XDG_DATA_HOME/pearl/plugins/<directory>` (normally
 `~/.local/share/pearl/plugins/<directory>`). Pearl discovers it automatically;

@@ -1,6 +1,6 @@
 .{
     .name = .pearl_refresh_tracker,
-    .fingerprint = 0x8a8f2ebb53affdef,
+    .fingerprint = 0x1b5749955f87fae8,
     .version = "0.1.0",
     .minimum_zig_version = "0.17.1",
     .dependencies = .{

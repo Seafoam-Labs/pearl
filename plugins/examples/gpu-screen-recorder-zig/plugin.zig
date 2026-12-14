@@ -70,7 +70,7 @@ fn startRecording(err: *c.plugin_string_t) void {
         .{ .key = pstr("container"), .value = pstr(container[0..container_len]) },
         .{ .key = pstr("output"), .value = pstr(filename[0..filename_len]) },
     };
-    var list = c.pearl_plugin_types_process_arg_list_t{ .ptr = @ptrCast(&args), .len = args.len };
+    var list = c.pearl_plugin_host_list_process_arg_t{ .ptr = @ptrCast(&args), .len = args.len };
     var name = pstr("record");
     var h: u32 = 0;
     if (c.pearl_plugin_host_process_start(&name, &list, &h, err)) {
@@ -99,7 +99,7 @@ fn pollRecording(err: *c.plugin_string_t) void {
     {
         recording = false;
         handle = 0;
-        const tail = str(status.stderr);
+        const tail = str(status.stderr_);
         if (status.state == c.PEARL_PLUGIN_TYPES_PROCESS_STATE_FAILED and tail.len > 0) {
             setNote(tail[0..@min(tail.len, note.len)]);
         } else if (status.state == c.PEARL_PLUGIN_TYPES_PROCESS_STATE_EXITED) {
@@ -117,7 +117,7 @@ fn render(err: *c.plugin_string_t) bool {
     else if (recording)
         "● Recording"
     else if (note_len > 0)
-        (std.fmt.bufPrintZ(&buf, "{s}", .{note[0..note_len]}) catch unreachable).ptr
+        (std.fmt.bufPrintSentinel(&buf, "{s}", .{note[0..note_len]}, 0) catch unreachable).ptr
     else
         "● Record";
     var node = std.mem.zeroes(c.pearl_plugin_types_node_t);

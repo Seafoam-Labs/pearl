@@ -4,7 +4,7 @@
 pkgbase=pearl-git
 pkgname=(pearl-git pearl-greeter-git)
 pkgver=1.1.2
-pkgrel=1
+pkgrel=2
 # Preserve upgrade ordering from packages previously numbered 1.0.0rc2.
 epoch=1
 pkgdesc='GTK desktop shell exclusively for Aqueous (Git version)'
@@ -131,7 +131,8 @@ package_pearl-git() {
                 'bluez>=5.87: Bluetooth controls'
                 'upower>=1.91.4: battery status'
                 'power-profiles-daemon>=0.30: power profiles'
-                'scx-scheds>1.1.4: CPU scheduler profiles (scxcli and the scx scheduler catalog)')
+                'scx-scheds>1.1.4: CPU scheduler profiles (scxcli and the scx scheduler catalog)'
+                'gpu-screen-recorder: GPU screen recording example plugin (pearl.gpu-screen-recorder)')
     backup=('etc/pam.d/pearl-git' 'etc/pearl-git/portal-policy.conf')
     install=pearl-git.install
 
