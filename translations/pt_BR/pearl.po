@@ -78,11 +78,11 @@ msgstr ", em foco"
 msgid ", minimized"
 msgstr ", minimizado"
 
-#: src/desktop/bar.zig:733
+#: src/desktop/bar.zig:754
 msgid "-"
 msgstr ""
 
-#: src/desktop/bar.zig:729
+#: src/desktop/bar.zig:750
 msgid "..."
 msgstr ""
 
@@ -186,7 +186,7 @@ msgstr ""
 msgid "A profile takes at most 32 options."
 msgstr "Um perfil aceita até 32 opções."
 
-#: src/desktop/dock.zig:873
+#: src/desktop/dock.zig:880
 msgid ""
 "A unique application identity is needed. Existing choices can be removed in "
 "Settings."
@@ -221,7 +221,7 @@ msgstr "Cor ARGB para janelas urgentes."
 msgid "Aa"
 msgstr ""
 
-#: src/settings/plugins_view.zig:112
+#: src/settings/plugins_view.zig:116
 msgid "Aa     +1"
 msgstr ""
 
@@ -233,7 +233,7 @@ msgstr "Sobre"
 msgid "About this system"
 msgstr "Sobre este sistema"
 
-#: src/ui/surfaces/manager.zig:1124
+#: src/ui/surfaces/manager.zig:1201
 msgid "About {0} h {1} min left"
 msgstr "Cerca de {0} h e {1} min restante(s)"
 
@@ -245,7 +245,7 @@ msgstr "Cerca de {0} h e {1} min restante(s)"
 msgid "About {0} h {1} min until full"
 msgstr "Cerca de {0} h e {1} min até carga completa"
 
-#: src/config/aqueous_presentation.zig:73
+#: src/config/aqueous_presentation.zig:75
 msgid "Acceleration, handedness and XKB options"
 msgstr "Aceleração, mão preferida e opções XKB"
 
@@ -253,7 +253,7 @@ msgstr "Aceleração, mão preferida e opções XKB"
 msgid "Accent button"
 msgstr "Cor de destaque do botão"
 
-#: src/settings/plugins_view.zig:438
+#: src/settings/plugins_view.zig:450
 msgid "Accept clicks (off: click through)"
 msgstr "Aceitar cliques (desligado: cliques atravessam)"
 
@@ -282,10 +282,10 @@ msgid ""
 "Accounts on this computer. Managing them requires administrator "
 "authorization."
 msgstr ""
-"Contas neste computador. O gerenciamento de contas requer privilégios "
-"de administrador."
+"Contas neste computador. O gerenciamento de contas requer privilégios de "
+"administrador."
 
-#: src/config/aqueous_presentation.zig:80
+#: src/config/aqueous_presentation.zig:82
 msgid "Action commands"
 msgstr "Comandos de ação"
 
@@ -293,7 +293,7 @@ msgstr "Comandos de ação"
 msgid "Action unavailable or failed. Try again."
 msgstr "Ação indisponível ou em falha. Tente novamente."
 
-#: src/desktop/dock.zig:1123 src/desktop/dock.zig:1144
+#: src/desktop/dock.zig:1134 src/desktop/dock.zig:1155
 msgid "Action unavailable; the application or window may have changed."
 msgstr "Ação indisponível. A aplicação ou janela pode ter mudado."
 
@@ -335,11 +335,14 @@ msgstr "A sincronização adaptativa não pode ser habilitada para esta tela."
 
 #: src/desktop/aqueous_display_setup.zig:192
 msgid "Adaptive sync is unavailable while mirroring."
-msgstr "A sincronização adaptativa não está disponível durante o espelhamento de tela."
+msgstr ""
+"A sincronização adaptativa não está disponível durante o espelhamento de "
+"tela."
 
 #: src/desktop/aqueous_display_setup.zig:192
 msgid "Adaptive sync preview is not available for this display."
-msgstr "Previsualização de sincronização adaptativa indisponível para esta tela."
+msgstr ""
+"Previsualização de sincronização adaptativa indisponível para esta tela."
 
 #: src/settings/autostart_view.zig:250
 msgid "Add a startup application"
@@ -350,8 +353,8 @@ msgid ""
 "Add a widget to a group. Drag rows between groups to move or reorder them, "
 "or use the trash button to remove one."
 msgstr ""
-"Adicionar um widget a um grupo. Arraste linhas entre grupos para movê-las "
-"ou reordená-las, ou use o botão da lixeira para remover uma."
+"Adicionar um widget a um grupo. Arraste linhas entre grupos para movê-las ou "
+"reordená-las, ou use o botão da lixeira para remover uma."
 
 #: src/settings/users_view.zig:424 src/settings/window.zig:1108
 msgid "Add an account"
@@ -457,7 +460,7 @@ msgstr "Adicionar widget"
 msgid "Add widget to group"
 msgstr "Adicionar widget ao grupo"
 
-#: src/config/aqueous_presentation.zig:81
+#: src/config/aqueous_presentation.zig:83
 msgid "Add, edit, delete and record custom bindings"
 msgstr "Adicionar, editar, excluir e gravar associações personalizadas"
 
@@ -465,11 +468,11 @@ msgstr "Adicionar, editar, excluir e gravar associações personalizadas"
 msgid "Added through Pearl"
 msgstr "Adicionado por meio do Pearl"
 
-#: src/config/aqueous_presentation.zig:88
+#: src/config/aqueous_presentation.zig:90
 msgid "Additional display configuration"
 msgstr "Configuração adicional de telas"
 
-#: src/config/aqueous_presentation.zig:97
+#: src/config/aqueous_presentation.zig:99
 msgid "Additional settings"
 msgstr "Configurações adicionais"
 
@@ -490,7 +493,7 @@ msgstr ""
 "A autorização do administrador se aplica a esta operação. O serviço de "
 "contas gera um hash da senha; ela nunca é registrada."
 
-#: src/config/aqueous_presentation.zig:169 src/desktop/aqueous_settings.zig:291
+#: src/config/aqueous_presentation.zig:172 src/desktop/aqueous_settings.zig:291
 #: src/desktop/settings.zig:66 src/desktop/settings_navigation.zig:43
 #: src/settings/search_index.zig:42 src/settings/window.zig:581
 msgid "Advanced"
@@ -512,11 +515,11 @@ msgstr "Configurações avançadas de rede…"
 msgid "Advanced settings"
 msgstr "Configurações avançadas"
 
-#: src/config/aqueous_presentation.zig:218
+#: src/config/aqueous_presentation.zig:221
 msgid "Advanced: create user override"
 msgstr "Avançado: criar substituição de usuário"
 
-#: src/config/aqueous_presentation.zig:218
+#: src/config/aqueous_presentation.zig:221
 msgid "Advanced: raw configuration files"
 msgstr "Avançado: arquivos de configuração brutos"
 
@@ -545,8 +548,8 @@ msgid ""
 "All display settings saved.\n"
 "Changes take effect only when you apply them."
 msgstr ""
-"Todas as configurações de tela foram salvas.\nAs alterações só entram em "
-"vigor quando você as aplica."
+"Todas as configurações de tela foram salvas.\n"
+"As alterações só entram em vigor quando você as aplica."
 
 #: src/settings/preferences_view.zig:218
 msgid "All displays (default)"
@@ -562,12 +565,12 @@ msgid ""
 "case sensitive. Inherit removes a field; false and zero remain explicit. "
 "Save a move before other rule operations."
 msgstr ""
-"Todos os critérios devem corresponder; a primeira regra de "
-"correspondência prevalece. Os globs são ancorados e sensíveis a maiúsculas "
-"e minúsculas. A herança remove um campo; falso e zero permanecem "
-"explícitos. Salve uma movimentação antes de outras operações de regra."
+"Todos os critérios devem corresponder; a primeira regra de correspondência "
+"prevalece. Os globs são ancorados e sensíveis a maiúsculas e minúsculas. A "
+"herança remove um campo; falso e zero permanecem explícitos. Salve uma "
+"movimentação antes de outras operações de regra."
 
-#: src/settings/plugins_view.zig:153
+#: src/settings/plugins_view.zig:157
 msgid "All on this page"
 msgstr "Tudo nesta página"
 
@@ -587,11 +590,15 @@ msgstr "Todas as áreas de trabalho · Todas as telas"
 msgid "Allow an explicit empty pattern (advanced)"
 msgstr "Permitir um padrão vazio explícito (avançado)"
 
-#: src/settings/plugins_view.zig:424
+#: src/settings/plugins_view.zig:430
 msgid "Allow desktop overlay"
 msgstr "Permitir sobreposição na área de trabalho"
 
-#: src/settings/plugins_view.zig:438
+#: src/settings/plugins_view.zig:450
+msgid "Allow display refresh-rate information"
+msgstr ""
+
+#: src/settings/plugins_view.zig:450
 msgid "Allow keyboard and mouse activity"
 msgstr "Permitir atividade do teclado e do mouse"
 
@@ -608,13 +615,17 @@ msgctxt "aqueous.layout.options.scrolling.allow_overscroll.label"
 msgid "Allow overscroll"
 msgstr ""
 
+#: src/settings/plugins_view.zig:450
+msgid "Allow running declared processes"
+msgstr ""
+
 #: src/settings/assistant_tools_view.zig:49
 msgid ""
 "Allow the assistant to open applications you ask for. Opening apps is "
 "separate from file access."
 msgstr ""
-"Permitir que o assistente abra os aplicativos que você solicitar. A "
-"abertura de aplicativos é independente do acesso a arquivos."
+"Permitir que o assistente abra os aplicativos que você solicitar. A abertura "
+"de aplicativos é independente do acesso a arquivos."
 
 #: src/desktop/icons/view.zig:496
 msgid "Allow this exact launcher to start applications?"
@@ -632,8 +643,8 @@ msgstr "Sempre visível"
 msgid ""
 "An answer is running. Leave it running, or choose Stop answer and benchmark."
 msgstr ""
-"Uma resposta está em execução. Deixe-a em execução ou escolha Parar "
-"resposta e benchmark."
+"Uma resposta está em execução. Deixe-a em execução ou escolha Parar resposta "
+"e benchmark."
 
 #: src/settings/preference_pages.zig:397
 msgid "Anchored"
@@ -678,7 +689,7 @@ msgstr "Outro serviço de notificação está ativo."
 msgid "Another profile is being applied."
 msgstr "Outro perfil está sendo aplicado."
 
-#: src/config/aqueous_presentation.zig:169 src/desktop/settings.zig:64
+#: src/config/aqueous_presentation.zig:172 src/desktop/settings.zig:64
 #: src/desktop/settings_navigation.zig:34
 msgid "Appearance"
 msgstr "Aparência"
@@ -687,11 +698,11 @@ msgstr "Aparência"
 msgid "Appearance bundles"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:218
+#: src/config/aqueous_presentation.zig:221
 msgid "Appearance: cursor synchronization"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:218
+#: src/config/aqueous_presentation.zig:221
 msgid "Appearance: font synchronization"
 msgstr ""
 
@@ -743,7 +754,7 @@ msgstr ""
 msgid "Application themes"
 msgstr ""
 
-#: src/desktop/bar.zig:452 src/settings/autostart_view.zig:54
+#: src/desktop/bar.zig:457 src/settings/autostart_view.zig:54
 #: src/settings/sound_view.zig:363
 msgid "Applications"
 msgstr ""
@@ -756,7 +767,7 @@ msgstr ""
 msgid "Applications are still loading. Retry shortly."
 msgstr ""
 
-#: src/desktop/dock.zig:177 src/desktop/dock.zig:216
+#: src/desktop/dock.zig:182 src/desktop/dock.zig:221
 msgid "Applications dock"
 msgstr ""
 
@@ -833,7 +844,7 @@ msgstr ""
 msgid "Applying warmer colors…"
 msgstr ""
 
-#: src/settings/plugins_view.zig:594
+#: src/settings/plugins_view.zig:610
 msgid ""
 "Approval is for this exact package. Updated packages require a fresh review."
 msgstr ""
@@ -905,7 +916,7 @@ msgstr ""
 msgid "Assistant"
 msgstr ""
 
-#: src/settings/plugins_view.zig:120
+#: src/settings/plugins_view.zig:124
 msgid "At home in your bar. Or out on your desktop."
 msgstr ""
 
@@ -917,7 +928,7 @@ msgstr ""
 msgid "Attach bar to screen edge"
 msgstr ""
 
-#: src/desktop/bar.zig:706 src/desktop/services.zig:145
+#: src/desktop/bar.zig:727 src/desktop/services.zig:145
 msgid "Audio unavailable"
 msgstr ""
 
@@ -1025,7 +1036,7 @@ msgstr ""
 msgid "Back"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:3136 src/ui/surfaces/manager.zig:3141
+#: src/ui/surfaces/manager.zig:3220 src/ui/surfaces/manager.zig:3225
 msgid "Back to control center"
 msgstr ""
 
@@ -1063,7 +1074,7 @@ msgstr ""
 msgid "Balanced"
 msgstr ""
 
-#: src/desktop/settings.zig:109 src/settings/plugins_view.zig:422
+#: src/desktop/settings.zig:109 src/settings/plugins_view.zig:428
 msgid "Bar"
 msgstr ""
 
@@ -1135,7 +1146,7 @@ msgstr ""
 msgid "Battery service unavailable"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1114
+#: src/ui/surfaces/manager.zig:1191
 msgid "Battery very low"
 msgstr ""
 
@@ -1197,11 +1208,11 @@ msgstr ""
 msgid "Bluetooth PIN or passkey"
 msgstr ""
 
-#: src/desktop/bar.zig:776
+#: src/desktop/bar.zig:797
 msgid "Bluetooth off"
 msgstr ""
 
-#: src/desktop/bar.zig:776
+#: src/desktop/bar.zig:797
 msgid "Bluetooth on"
 msgstr ""
 
@@ -1209,7 +1220,7 @@ msgstr ""
 msgid "Bluetooth pairing"
 msgstr ""
 
-#: src/desktop/bar.zig:776
+#: src/desktop/bar.zig:797
 msgid "Bluetooth unavailable"
 msgstr ""
 
@@ -1270,11 +1281,11 @@ msgctxt "aqueous.layout.border_width.label"
 msgid "Border width"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:57
+#: src/config/aqueous_presentation.zig:58
 msgid "Borders and decorations"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:59
+#: src/config/aqueous_presentation.zig:60
 msgid "Borders, blur, opacity and transitions"
 msgstr ""
 
@@ -1409,7 +1420,7 @@ msgstr ""
 msgid "Cancel semantic operation"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:93
+#: src/config/aqueous_presentation.zig:95
 msgid "Candidate effects, receipts and display rollback"
 msgstr ""
 
@@ -1579,7 +1590,7 @@ msgctxt "aqueous.input.repeat_rate.description"
 msgid "Characters per second; zero disables repeat."
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1131
+#: src/ui/surfaces/manager.zig:1208
 msgid "Charge is running low."
 msgstr ""
 
@@ -1797,7 +1808,7 @@ msgstr ""
 msgid "Clipboard"
 msgstr ""
 
-#: src/desktop/bar.zig:458 src/desktop/clipboard_capture.zig:110
+#: src/desktop/bar.zig:464 src/desktop/clipboard_capture.zig:110
 msgid "Clipboard & capture"
 msgstr ""
 
@@ -1825,7 +1836,7 @@ msgstr ""
 msgid "Close Pearl"
 msgstr ""
 
-#: src/settings/plugins_view.zig:441
+#: src/settings/plugins_view.zig:453
 msgid "Coarse activity only. No keys, text or pointer positions are exposed."
 msgstr ""
 
@@ -1844,6 +1855,10 @@ msgstr ""
 
 #: src/desktop/settings.zig:69 src/settings/preferences_view.zig:193
 msgid "Color variant"
+msgstr ""
+
+#: src/config/aqueous_presentation.zig:61
+msgid "Colorblind filter"
 msgstr ""
 
 #: src/settings/themes_view.zig:80
@@ -1979,7 +1994,7 @@ msgid ""
 "prior settings."
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:90
+#: src/config/aqueous_presentation.zig:92
 msgid "Configuration status"
 msgstr ""
 
@@ -2047,7 +2062,7 @@ msgstr ""
 msgid "Connect and manage your wireless devices."
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1127
+#: src/ui/surfaces/manager.zig:1204
 msgid "Connect power now to avoid losing unsaved work."
 msgstr ""
 
@@ -2071,12 +2086,12 @@ msgstr ""
 msgid "Connect to a Pearl session to change your password."
 msgstr ""
 
-#: src/ui/i18n.zig:18 src/desktop/bar.zig:763 src/ui/components/network.zig:303
+#: src/ui/i18n.zig:18 src/desktop/bar.zig:784 src/ui/components/network.zig:303
 #: src/ui/components/network.zig:495
 msgid "Connected"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:88
+#: src/config/aqueous_presentation.zig:90
 msgid "Connected and offline output declarations"
 msgstr ""
 
@@ -2100,7 +2115,7 @@ msgstr ""
 msgid "Connecting to your Pearl session…"
 msgstr ""
 
-#: src/desktop/bar.zig:763 src/ui/components/network.zig:303
+#: src/desktop/bar.zig:784 src/ui/components/network.zig:303
 #: src/ui/components/network.zig:501
 msgid "Connecting…"
 msgstr ""
@@ -2142,7 +2157,7 @@ msgctxt "aqueous.blur.contrast.description"
 msgid "Contrast applied to the blurred backdrop; 1 is neutral."
 msgstr ""
 
-#: src/ui/i18n.zig:13 src/ui/surfaces/manager.zig:3136
+#: src/ui/i18n.zig:13 src/ui/surfaces/manager.zig:3220
 msgid "Control center"
 msgstr ""
 
@@ -2337,7 +2352,7 @@ msgstr ""
 msgid "Critical"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1115
+#: src/ui/surfaces/manager.zig:1192
 msgid "Critical battery level"
 msgstr ""
 
@@ -2405,7 +2420,7 @@ msgctxt "aqueous.desktop.cursor.theme.label"
 msgid "Cursor theme"
 msgstr ""
 
-#: src/desktop/bar.zig:732 src/settings/power_view.zig:214
+#: src/desktop/bar.zig:753 src/settings/power_view.zig:214
 #: src/settings/preference_pages.zig:397 src/settings/scheduler_view.zig:184
 msgid "Custom"
 msgstr ""
@@ -2450,7 +2465,7 @@ msgstr ""
 msgid "Custom shortcut editor"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:81
+#: src/config/aqueous_presentation.zig:83
 msgid "Custom shortcuts"
 msgstr ""
 
@@ -2462,24 +2477,28 @@ msgstr ""
 msgid "Custom: {0} seconds"
 msgstr ""
 
-#: src/desktop/bar.zig:456
+#: src/desktop/bar.zig:461
 msgid "Cycle windows"
 msgstr ""
 
-#: src/desktop/bar.zig:673
+#: src/desktop/bar.zig:679
 msgid "Cycle windows across all workspaces and displays"
 msgstr ""
 
-#: src/desktop/bar.zig:673
+#: src/desktop/bar.zig:679
 msgid "Cycle windows on this workspace"
 msgstr ""
 
-#: src/desktop/bar.zig:673
+#: src/desktop/bar.zig:679
 msgid "Cycle windows requires updated Aqueous"
 msgstr ""
 
 #: src/core/application.zig:188
 msgid "DEMO · SAMPLE CONTENT"
+msgstr ""
+
+#: src/config/aqueous_presentation.zig:61
+msgid "Daltonization for protanopia, deuteranopia and tritanopia"
 msgstr ""
 
 #: src/settings/palette_editor.zig:37
@@ -2507,7 +2526,7 @@ msgstr ""
 msgid "December"
 msgstr ""
 
-#: src/desktop/bar.zig:728 src/services/scheduling.zig:330
+#: src/desktop/bar.zig:749 src/services/scheduling.zig:330
 msgid "Default"
 msgstr ""
 
@@ -2520,7 +2539,7 @@ msgid ""
 "Default bar layout. Display overrides take priority and remain in Advanced."
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:63
+#: src/config/aqueous_presentation.zig:65
 msgid "Default layout"
 msgstr ""
 
@@ -2599,7 +2618,7 @@ msgstr ""
 msgid "Design review"
 msgstr ""
 
-#: src/desktop/bar.zig:798 src/desktop/bar.zig:799
+#: src/desktop/bar.zig:819 src/desktop/bar.zig:820
 #: src/desktop/settings_navigation.zig:84
 msgid "Desktop"
 msgstr ""
@@ -2609,7 +2628,7 @@ msgstr ""
 msgid "Desktop ID"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:61
+#: src/config/aqueous_presentation.zig:63
 msgid "Desktop behavior"
 msgstr ""
 
@@ -2651,7 +2670,7 @@ msgstr ""
 msgid "Desktop icons"
 msgstr ""
 
-#: src/settings/plugins_view.zig:422 src/settings/plugins_view.zig:610
+#: src/settings/plugins_view.zig:428 src/settings/plugins_view.zig:644
 msgid "Desktop overlay"
 msgstr ""
 
@@ -2659,7 +2678,7 @@ msgstr ""
 msgid "Desktop settings…"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:60
+#: src/config/aqueous_presentation.zig:62
 msgid "Desktop typography and synchronization"
 msgstr ""
 
@@ -2743,7 +2762,7 @@ msgstr ""
 msgid "Discover runtime and GPU devices"
 msgstr ""
 
-#: src/settings/plugins_view.zig:134
+#: src/settings/plugins_view.zig:138
 msgid "Discovering plugins…"
 msgstr ""
 
@@ -2764,7 +2783,7 @@ msgstr ""
 msgid "Display"
 msgstr ""
 
-#: src/settings/plugins_view.zig:438
+#: src/settings/plugins_view.zig:450
 msgid "Display (empty: first output)"
 msgstr ""
 
@@ -2807,15 +2826,19 @@ msgid ""
 "Advanced."
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:87
+#: src/config/aqueous_presentation.zig:89
 msgid "Display policy"
+msgstr ""
+
+#: src/settings/plugins_view.zig:628
+msgid "Display refresh-rate information"
 msgstr ""
 
 #: src/desktop/aqueous_display_setup.zig:278
 msgid "Display settings changed elsewhere. Reload to keep editing."
 msgstr ""
 
-#: src/settings/plugins_view.zig:613
+#: src/settings/plugins_view.zig:647
 msgid ""
 "Display the plugin outside the bar. Choose its placement under Settings and "
 "placement."
@@ -2825,7 +2848,7 @@ msgstr ""
 msgid "Display unavailable"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:169 src/settings/search_index.zig:41
+#: src/config/aqueous_presentation.zig:172 src/settings/search_index.zig:41
 #: src/settings/window.zig:581
 msgid "Displays"
 msgstr ""
@@ -2834,11 +2857,11 @@ msgstr ""
 msgid "Displays overlap. Move them apart or choose mirroring before applying."
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:218
+#: src/config/aqueous_presentation.zig:221
 msgid "Displays: declarations and profiles"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:218
+#: src/config/aqueous_presentation.zig:221
 msgid "Displays: monitor settings"
 msgstr ""
 
@@ -3052,7 +3075,7 @@ msgstr ""
 msgid "Editable local palette · saved edits apply live"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:80
+#: src/config/aqueous_presentation.zig:82
 msgid "Editing a command never executes it"
 msgstr ""
 
@@ -3060,7 +3083,7 @@ msgstr ""
 msgid "Editors"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:59
+#: src/config/aqueous_presentation.zig:60
 msgid "Effect tuning"
 msgstr ""
 
@@ -3081,7 +3104,7 @@ msgstr ""
 msgid "Embedding model license"
 msgstr ""
 
-#: src/desktop/bar.zig:459 src/desktop/emoji.zig:110
+#: src/desktop/bar.zig:465 src/desktop/emoji.zig:110
 msgid "Emoji"
 msgstr ""
 
@@ -3107,7 +3130,7 @@ msgstr ""
 msgid "Enable Night Light"
 msgstr ""
 
-#: src/settings/plugins_view.zig:123
+#: src/settings/plugins_view.zig:127
 msgid ""
 "Enable a widget, choose its place, and give it only the permissions it needs."
 msgstr ""
@@ -3165,7 +3188,7 @@ msgstr ""
 msgid "Enabled for fullscreen apps."
 msgstr ""
 
-#: src/settings/plugins_view.zig:153
+#: src/settings/plugins_view.zig:157
 msgid "Enabled in draft"
 msgstr ""
 
@@ -3310,7 +3333,7 @@ msgstr ""
 msgid "Fahrenheit (°F)"
 msgstr ""
 
-#: src/desktop/bar.zig:731
+#: src/desktop/bar.zig:752
 msgid "Failed"
 msgstr ""
 
@@ -3328,7 +3351,7 @@ msgstr ""
 msgid "February"
 msgstr ""
 
-#: src/desktop/bar.zig:791 src/desktop/weather_view.zig:35
+#: src/desktop/bar.zig:812 src/desktop/weather_view.zig:35
 msgid "Fetching weather…"
 msgstr ""
 
@@ -3356,7 +3379,7 @@ msgstr ""
 msgid "Filter name"
 msgstr ""
 
-#: src/settings/plugins_view.zig:154
+#: src/settings/plugins_view.zig:158
 msgid "Filter plugins on this page"
 msgstr ""
 
@@ -3370,11 +3393,11 @@ msgstr ""
 msgid "Filters paused. Rules remain saved and editable."
 msgstr ""
 
-#: src/settings/plugins_view.zig:151
+#: src/settings/plugins_view.zig:155
 msgid "Find a plugin on this page"
 msgstr ""
 
-#: src/settings/plugins_view.zig:149
+#: src/settings/plugins_view.zig:153
 msgid "Find a plugin on this page…"
 msgstr ""
 
@@ -3394,7 +3417,7 @@ msgstr ""
 msgid "Firefox"
 msgstr ""
 
-#: src/settings/plugins_view.zig:167
+#: src/settings/plugins_view.zig:171
 msgid "First page"
 msgstr ""
 
@@ -3422,15 +3445,15 @@ msgstr ""
 msgid "Flipped, 90°"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:48
+#: src/config/aqueous_presentation.zig:49
 msgid "Floating layout"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:52
+#: src/config/aqueous_presentation.zig:53
 msgid "Floating placement"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:78
+#: src/config/aqueous_presentation.zig:80
 msgid "Floating, resizing, stacking and snap actions"
 msgstr ""
 
@@ -3448,11 +3471,11 @@ msgctxt "aqueous.input.focus_crosses_workspaces.label"
 msgid "Focus across workspaces"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:76
+#: src/config/aqueous_presentation.zig:78
 msgid "Focus and movement"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:72
+#: src/config/aqueous_presentation.zig:74
 msgid "Focus behavior"
 msgstr ""
 
@@ -3528,7 +3551,7 @@ msgstr ""
 msgid "Font size"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:60
+#: src/config/aqueous_presentation.zig:62
 msgid "Fonts and cursor"
 msgstr ""
 
@@ -3536,7 +3559,7 @@ msgstr ""
 msgid "Food & Drink"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:66
+#: src/config/aqueous_presentation.zig:68
 msgid "Four slots for quick switching"
 msgstr ""
 
@@ -3571,7 +3594,7 @@ msgstr ""
 msgid "Full Pearl preferences JSON"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:92
+#: src/config/aqueous_presentation.zig:94
 msgid "Full draft request"
 msgstr ""
 
@@ -3617,7 +3640,7 @@ msgstr ""
 msgid "Fully charged"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:97
+#: src/config/aqueous_presentation.zig:99
 msgid "Further fields supplied by this Aqueous helper"
 msgstr ""
 
@@ -3654,7 +3677,7 @@ msgctxt "aqueous.game_mode.gaps_inner.label"
 msgid "Game Mode gap"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:84
+#: src/config/aqueous_presentation.zig:86
 msgid "Game mode"
 msgstr ""
 
@@ -3759,7 +3782,7 @@ msgstr ""
 msgid "Hardware to compare"
 msgstr ""
 
-#: src/settings/plugins_view.zig:438
+#: src/settings/plugins_view.zig:450
 msgid "Height"
 msgstr ""
 
@@ -3785,8 +3808,12 @@ msgctxt "aqueous.layout.options.monocle.hide_others.description"
 msgid "Hide non-focused windows in monocle."
 msgstr ""
 
-#: src/settings/plugins_view.zig:438
+#: src/settings/plugins_view.zig:450
 msgid "Hide over fullscreen windows"
+msgstr ""
+
+#: src/desktop/bar.zig:693
+msgid "Hide pinboard"
 msgstr ""
 
 #: tests/fixtures/aqueous-master/snapshot.json
@@ -3807,7 +3834,7 @@ msgstr ""
 msgid "Horizontal (X)"
 msgstr ""
 
-#: src/settings/plugins_view.zig:438
+#: src/settings/plugins_view.zig:450
 msgid "Horizontal position"
 msgstr ""
 
@@ -3868,7 +3895,7 @@ msgstr ""
 msgid "Idle paused"
 msgstr ""
 
-#: src/settings/plugins_view.zig:126
+#: src/settings/plugins_view.zig:130
 msgid "Illustrative layout · Experimental plugins"
 msgstr ""
 
@@ -3936,7 +3963,7 @@ msgctxt "aqueous.layout.gaps_inner.label"
 msgid "Inner gaps"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:169 src/desktop/services.zig:145
+#: src/config/aqueous_presentation.zig:172 src/desktop/services.zig:145
 #: src/settings/search_index.zig:38 src/settings/sound_view.zig:310
 #: src/settings/window.zig:581
 msgid "Input"
@@ -4004,7 +4031,7 @@ msgid ""
 "automatic match."
 msgstr ""
 
-#: src/settings/plugins_view.zig:133
+#: src/settings/plugins_view.zig:137
 msgid "Installed plugins"
 msgstr ""
 
@@ -4055,7 +4082,7 @@ msgstr ""
 msgid "Isolated window source"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:92
+#: src/config/aqueous_presentation.zig:94
 msgid "JSON and explicit user overrides"
 msgstr ""
 
@@ -4133,11 +4160,11 @@ msgstr ""
 msgid "Kernel"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:70
+#: src/config/aqueous_presentation.zig:72
 msgid "Keyboard"
 msgstr ""
 
-#: src/settings/plugins_view.zig:602
+#: src/settings/plugins_view.zig:620
 msgid "Keyboard and mouse activity"
 msgstr ""
 
@@ -4190,7 +4217,7 @@ msgstr ""
 msgid "Latest operation receipt and recovery details"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:75
+#: src/config/aqueous_presentation.zig:77
 msgid "Launch and session"
 msgstr ""
 
@@ -4223,11 +4250,11 @@ msgstr ""
 msgid "Layout ID"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:65
+#: src/config/aqueous_presentation.zig:67
 msgid "Layout behavior"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:3124
+#: src/ui/surfaces/manager.zig:3208
 msgid "Layout change unavailable"
 msgstr ""
 
@@ -4268,11 +4295,11 @@ msgctxt "aqueous.layout.slots.tertiary.description"
 msgid "Layout selected by the tertiary layout action."
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:79
+#: src/config/aqueous_presentation.zig:81
 msgid "Layout selection"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:66
+#: src/config/aqueous_presentation.zig:68
 msgid "Layout shortcuts"
 msgstr ""
 
@@ -4290,24 +4317,24 @@ msgctxt "aqueous.layout.default.description"
 msgid "Layout used without a more specific mapping."
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:169 src/settings/search_index.zig:37
+#: src/config/aqueous_presentation.zig:172 src/settings/search_index.zig:37
 #: src/settings/window.zig:581
 msgid "Layouts"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:218
+#: src/config/aqueous_presentation.zig:221
 msgid "Layouts: default snap layout"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:218
+#: src/config/aqueous_presentation.zig:221
 msgid "Layouts: legacy snap zones"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:218
+#: src/config/aqueous_presentation.zig:221
 msgid "Layouts: named snap layouts"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:218
+#: src/config/aqueous_presentation.zig:221
 msgid "Layouts: normalize stacking aliases"
 msgstr ""
 
@@ -4334,7 +4361,7 @@ msgctxt "aqueous.input.touchpad.left_handed.label"
 msgid "Left-handed touchpad"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:68
+#: src/config/aqueous_presentation.zig:70
 #: src/desktop/aqueous_collections.zig:127
 msgid "Legacy snap zones"
 msgstr ""
@@ -4462,7 +4489,7 @@ msgctxt "aqueous.actions.lock_screen.label"
 msgid "Lock command"
 msgstr ""
 
-#: src/settings/plugins_view.zig:438
+#: src/settings/plugins_view.zig:450
 msgid "Lock placement"
 msgstr ""
 
@@ -4495,7 +4522,7 @@ msgstr ""
 msgid "Low"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1113
+#: src/ui/surfaces/manager.zig:1190
 msgid "Low battery"
 msgstr ""
 
@@ -4572,7 +4599,7 @@ msgstr ""
 msgid "March"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:65
+#: src/config/aqueous_presentation.zig:67
 msgid "Master area, per-layout options and inheritance"
 msgstr ""
 
@@ -4695,7 +4722,7 @@ msgstr ""
 msgid "Meadow"
 msgstr ""
 
-#: src/desktop/bar.zig:430
+#: src/desktop/bar.zig:435
 msgid "Media"
 msgstr ""
 
@@ -4786,7 +4813,7 @@ msgstr ""
 msgid "More applications"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:73
+#: src/config/aqueous_presentation.zig:75
 msgid "More input options"
 msgstr ""
 
@@ -4883,7 +4910,7 @@ msgstr ""
 msgid "Mute"
 msgstr ""
 
-#: src/desktop/bar.zig:700 src/ui/surfaces/osd.zig:19
+#: src/desktop/bar.zig:721 src/ui/surfaces/osd.zig:19
 #: src/ui/surfaces/osd.zig:81
 msgid "Muted"
 msgstr ""
@@ -4896,7 +4923,7 @@ msgstr ""
 msgid "Name"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:67
+#: src/config/aqueous_presentation.zig:69
 msgid "Named layouts, default selection and ordered zones"
 msgstr ""
 
@@ -4918,7 +4945,7 @@ msgstr ""
 msgid "Nearby networks"
 msgstr ""
 
-#: src/settings/plugins_view.zig:153
+#: src/settings/plugins_view.zig:157
 msgid "Needs attention"
 msgstr ""
 
@@ -4948,7 +4975,7 @@ msgstr ""
 msgid "Network settings"
 msgstr ""
 
-#: src/desktop/bar.zig:763
+#: src/desktop/bar.zig:784
 msgid "Network unavailable"
 msgstr ""
 
@@ -4989,7 +5016,7 @@ msgstr ""
 msgid "Next month"
 msgstr ""
 
-#: src/desktop/wallpapers.zig:86 src/settings/plugins_view.zig:169
+#: src/desktop/wallpapers.zig:86 src/settings/plugins_view.zig:173
 msgid "Next page"
 msgstr ""
 
@@ -5005,7 +5032,7 @@ msgstr ""
 msgid "Next to"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1877
+#: src/ui/surfaces/manager.zig:1957
 msgid "Next window"
 msgstr ""
 
@@ -5106,7 +5133,7 @@ msgstr ""
 msgid "No matching entries"
 msgstr ""
 
-#: src/settings/plugins_view.zig:214
+#: src/settings/plugins_view.zig:218
 msgid ""
 "No matching plugins on this page. Clear your search or choose another filter "
 "or page."
@@ -5124,11 +5151,11 @@ msgstr ""
 msgid "No open applications"
 msgstr ""
 
-#: src/desktop/bar.zig:673
+#: src/desktop/bar.zig:679
 msgid "No open windows"
 msgstr ""
 
-#: src/desktop/bar.zig:673
+#: src/desktop/bar.zig:679
 msgid "No open windows on this workspace"
 msgstr ""
 
@@ -5140,7 +5167,7 @@ msgstr ""
 msgid "No places match that search."
 msgstr ""
 
-#: src/settings/plugins_view.zig:214
+#: src/settings/plugins_view.zig:218
 msgid ""
 "No plugins on this page. Install a complete package in a plugin folder, then "
 "refresh. Use First page to return to the start."
@@ -5201,7 +5228,7 @@ msgctxt "aqueous.layout.border_normal.label"
 msgid "Normal border"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:68
+#: src/config/aqueous_presentation.zig:70
 msgid "Normalized geometry and source inventory"
 msgstr ""
 
@@ -5244,7 +5271,7 @@ msgstr ""
 msgid "Notification filters"
 msgstr ""
 
-#: src/desktop/bar.zig:430 src/desktop/notifications.zig:28
+#: src/desktop/bar.zig:435 src/desktop/notifications.zig:28
 #: src/desktop/settings_navigation.zig:37
 msgid "Notifications"
 msgstr ""
@@ -5278,7 +5305,7 @@ msgstr ""
 msgid "October"
 msgstr ""
 
-#: src/ui/i18n.zig:22 src/desktop/bar.zig:761 src/settings/editor.zig:867
+#: src/ui/i18n.zig:22 src/desktop/bar.zig:782 src/settings/editor.zig:867
 #: src/settings/power_view.zig:121 src/settings/power_view.zig:197
 #: src/settings/preferences_view.zig:580
 msgid "Off"
@@ -5300,7 +5327,7 @@ msgstr ""
 msgid "Offline · showing cached repository metadata"
 msgstr ""
 
-#: src/ui/i18n.zig:23 src/desktop/bar.zig:761
+#: src/ui/i18n.zig:23 src/desktop/bar.zig:782
 #: src/settings/preferences_view.zig:580
 msgid "On"
 msgstr ""
@@ -5354,7 +5381,7 @@ msgstr ""
 msgid "Only when a fullscreen app is running"
 msgstr ""
 
-#: src/desktop/bar.zig:673
+#: src/desktop/bar.zig:679
 msgid "Only window on this workspace"
 msgstr ""
 
@@ -5376,11 +5403,11 @@ msgstr ""
 msgid "Open Advanced"
 msgstr ""
 
-#: src/desktop/bar.zig:776
+#: src/desktop/bar.zig:797
 msgid "Open Bluetooth controls"
 msgstr ""
 
-#: src/desktop/bar.zig:739
+#: src/desktop/bar.zig:760
 msgid "Open CPU scheduler profiles"
 msgstr ""
 
@@ -5388,15 +5415,15 @@ msgstr ""
 msgid "Open Desktop folder"
 msgstr ""
 
-#: src/desktop/bar.zig:763
+#: src/desktop/bar.zig:784
 msgid "Open Network controls"
 msgstr ""
 
-#: src/desktop/bar.zig:721
+#: src/desktop/bar.zig:742
 msgid "Open Power controls"
 msgstr ""
 
-#: src/desktop/bar.zig:706
+#: src/desktop/bar.zig:727
 msgid "Open Sound controls"
 msgstr ""
 
@@ -5438,17 +5465,17 @@ msgid ""
 "instead of the last window."
 msgstr ""
 
-#: src/desktop/bar.zig:461
+#: src/desktop/bar.zig:467
 msgid "Open settings Overview"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:252
-#: src/config/aqueous_presentation.zig:253
-#: src/config/aqueous_presentation.zig:254
+#: src/config/aqueous_presentation.zig:259
+#: src/config/aqueous_presentation.zig:260
+#: src/config/aqueous_presentation.zig:261
 msgid "Open terminal"
 msgstr ""
 
-#: src/desktop/bar.zig:780
+#: src/desktop/bar.zig:801
 msgid "Open weather forecast"
 msgstr ""
 
@@ -5472,7 +5499,7 @@ msgstr ""
 msgid "Operation complete. Apply saves your configuration selection."
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:93
+#: src/config/aqueous_presentation.zig:95
 msgid "Operation details"
 msgstr ""
 
@@ -5480,7 +5507,7 @@ msgstr ""
 msgid "Optional local answers with your chosen search engines."
 msgstr ""
 
-#: src/settings/plugins_view.zig:598
+#: src/settings/plugins_view.zig:614
 msgid "Optional permissions"
 msgstr ""
 
@@ -5562,7 +5589,7 @@ msgstr ""
 msgid "Overrides a system entry"
 msgstr ""
 
-#: src/desktop/bar.zig:457 src/desktop/settings_navigation.zig:29
+#: src/desktop/bar.zig:462 src/desktop/settings_navigation.zig:29
 msgid "Overview"
 msgstr ""
 
@@ -5570,7 +5597,7 @@ msgstr ""
 msgid "PNG image"
 msgstr ""
 
-#: src/settings/plugins_view.zig:480
+#: src/settings/plugins_view.zig:496
 msgid "Package artwork"
 msgstr ""
 
@@ -5584,11 +5611,11 @@ msgid ""
 "requires /usr/bin/pacman and /usr/bin/sudo."
 msgstr ""
 
-#: src/settings/plugins_view.zig:309
+#: src/settings/plugins_view.zig:313
 msgid "Package missing. Preferences are retained; you can still disable it."
 msgstr ""
 
-#: src/settings/plugins_view.zig:309
+#: src/settings/plugins_view.zig:313
 msgid "Package unavailable. See diagnostics before trying again."
 msgstr ""
 
@@ -5672,7 +5699,7 @@ msgstr ""
 msgid "Pause automatic idle"
 msgstr ""
 
-#: src/core/application.zig:184 src/ui/surfaces/manager.zig:1667
+#: src/core/application.zig:184 src/ui/surfaces/manager.zig:1746
 msgid "Pearl"
 msgstr ""
 
@@ -5718,11 +5745,11 @@ msgid ""
 "configuration."
 msgstr ""
 
-#: src/desktop/dock.zig:166
+#: src/desktop/dock.zig:171
 msgid "Pearl dock"
 msgstr ""
 
-#: src/desktop/dock.zig:166
+#: src/desktop/dock.zig:171
 msgid "Pearl dock reveal"
 msgstr ""
 
@@ -5858,6 +5885,18 @@ msgid ""
 "pinned desktop IDs are available in Advanced."
 msgstr ""
 
+#: src/desktop/dock.zig:894
+msgid "Pin to pinboard"
+msgstr ""
+
+#: src/desktop/bar.zig:463 src/desktop/bar.zig:690
+msgid "Pinboard"
+msgstr ""
+
+#: src/desktop/bar.zig:691
+msgid "Pinboard · no window pinned"
+msgstr ""
+
 #: src/settings/power_view.zig:197
 msgid "Pipes"
 msgstr ""
@@ -5916,7 +5955,7 @@ msgstr ""
 msgid "Place this display"
 msgstr ""
 
-#: src/settings/plugins_view.zig:423
+#: src/settings/plugins_view.zig:429
 msgid "Placement"
 msgstr ""
 
@@ -5924,7 +5963,7 @@ msgstr ""
 msgid "Placement preview · logical output geometry"
 msgstr ""
 
-#: src/settings/plugins_view.zig:442
+#: src/settings/plugins_view.zig:456
 msgid "Placement: Bar"
 msgstr ""
 
@@ -5976,7 +6015,7 @@ msgctxt "aqueous.input.pointer_acceleration.label"
 msgid "Pointer acceleration"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:71
+#: src/config/aqueous_presentation.zig:73
 msgid "Pointer and touchpad"
 msgstr ""
 
@@ -5985,7 +6024,7 @@ msgctxt "aqueous.layout.options.float.snap_threshold.description"
 msgid "Pointer distance from an output edge which activates snapping."
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:72
+#: src/config/aqueous_presentation.zig:74
 msgid "Pointer focus, new windows and raising"
 msgstr ""
 
@@ -6160,7 +6199,7 @@ msgstr ""
 msgid "Previous rules"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1876
+#: src/ui/surfaces/manager.zig:1956
 msgid "Previous window"
 msgstr ""
 
@@ -6174,7 +6213,7 @@ msgctxt "aqueous.layout.slots.primary.label"
 msgid "Primary slot"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:79
+#: src/config/aqueous_presentation.zig:81
 msgid "Primary, secondary, tertiary and quaternary"
 msgstr ""
 
@@ -6283,7 +6322,7 @@ msgstr ""
 msgid "Random"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:91
+#: src/config/aqueous_presentation.zig:93
 msgid "Raw configuration"
 msgstr ""
 
@@ -6303,6 +6342,12 @@ msgstr ""
 
 #: src/settings/live_view.zig:571
 msgid "Read the current layout"
+msgstr ""
+
+#: src/settings/plugins_view.zig:631
+msgid ""
+"Read the output refresh rate and adaptive-sync state. No window titles, "
+"application identity or input data are exposed."
 msgstr ""
 
 #: src/settings/users_view.zig:290
@@ -6326,7 +6371,7 @@ msgstr ""
 msgid "Rebase draft"
 msgstr ""
 
-#: src/settings/plugins_view.zig:605
+#: src/settings/plugins_view.zig:623
 msgid ""
 "Receive coarse activity notifications. No typed text, key identities or "
 "pointer positions are exposed."
@@ -6394,12 +6439,18 @@ msgstr ""
 msgid "Refresh layout"
 msgstr ""
 
-#: src/settings/plugins_view.zig:137
+#: src/settings/plugins_view.zig:141
 msgid "Refresh plugins"
 msgstr ""
 
 #: src/desktop/aqueous_display_setup.zig:482
 msgid "Refresh rate"
+msgstr ""
+
+#: src/settings/plugins_view.zig:454
+msgid ""
+"Refresh rate and adaptive-sync state only. No window or application identity "
+"is exposed."
 msgstr ""
 
 #: src/desktop/aqueous_layout.zig:328
@@ -6426,7 +6477,7 @@ msgstr ""
 msgid "Reload preview"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:84
+#: src/config/aqueous_presentation.zig:86
 msgid "Remainder layout, fallback and spacing"
 msgstr ""
 
@@ -6526,7 +6577,7 @@ msgstr ""
 msgid "Replace reviewed values with saved Qt settings"
 msgstr ""
 
-#: src/settings/plugins_view.zig:485
+#: src/settings/plugins_view.zig:501
 msgid "Replacement PNGs in your artwork folder must be"
 msgstr ""
 
@@ -6546,7 +6597,7 @@ msgstr ""
 msgid "Rescan folder"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:61
+#: src/config/aqueous_presentation.zig:63
 msgid "Reserved space, fullscreen and bell"
 msgstr ""
 
@@ -6593,7 +6644,7 @@ msgid ""
 "applying again. Your draft is retained."
 msgstr ""
 
-#: src/desktop/bar.zig:411 src/desktop/resource_view.zig:247
+#: src/desktop/bar.zig:416 src/desktop/resource_view.zig:247
 msgid "Resource monitor"
 msgstr ""
 
@@ -6735,7 +6786,7 @@ msgstr ""
 msgid "Review Starship installation"
 msgstr ""
 
-#: src/settings/plugins_view.zig:178
+#: src/settings/plugins_view.zig:182
 msgid ""
 "Review and approve packages before enabling them. Apply & save saves all "
 "Pearl preferences. Refresh, Retry and Preview act immediately using saved "
@@ -6754,11 +6805,11 @@ msgstr ""
 msgid "Review issue"
 msgstr ""
 
-#: src/settings/plugins_view.zig:496
+#: src/settings/plugins_view.zig:512
 msgid "Review package"
 msgstr ""
 
-#: src/settings/plugins_view.zig:309
+#: src/settings/plugins_view.zig:313
 msgid "Review permissions and approve this package before enabling it."
 msgstr ""
 
@@ -6766,11 +6817,11 @@ msgstr ""
 msgid "Review the complete Pearl preferences document."
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:223
+#: src/config/aqueous_presentation.zig:226
 msgid "Review the complete draft in Advanced."
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:204
+#: src/config/aqueous_presentation.zig:207
 msgid "Review the full request"
 msgstr ""
 
@@ -6820,13 +6871,17 @@ msgid ""
 "edits."
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:169 src/settings/search_index.zig:40
+#: src/config/aqueous_presentation.zig:172 src/settings/search_index.zig:40
 #: src/settings/window.zig:581
 msgid "Rules"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:218
+#: src/config/aqueous_presentation.zig:221
 msgid "Rules: window rules"
+msgstr ""
+
+#: src/settings/plugins_view.zig:636
+msgid "Run declared processes"
 msgstr ""
 
 #. Scheduler identity and a regional date/time, respectively.
@@ -6845,6 +6900,12 @@ msgstr ""
 
 #: src/desktop/running_apps.zig:162
 msgid "Running applications ({0})"
+msgstr ""
+
+#: src/settings/plugins_view.zig:455
+msgid ""
+"Runs only the executables declared in this package, with fixed arguments. "
+"Review them under Package details."
 msgstr ""
 
 #: src/settings/assistant_view.zig:137
@@ -6898,7 +6959,7 @@ msgid "Sample pending state. You can keep browsing."
 msgstr ""
 
 #: src/ui/i18n.zig:43 src/settings/appearance_preview.zig:35
-#: src/settings/plugins_view.zig:111
+#: src/settings/plugins_view.zig:115
 msgid "Sample window"
 msgstr ""
 
@@ -6927,7 +6988,7 @@ msgstr ""
 msgid "Save rule"
 msgstr ""
 
-#: src/settings/plugins_view.zig:618
+#: src/settings/plugins_view.zig:652
 msgid ""
 "Save this review to the shared draft, then enable the plugin and Apply & "
 "save. Review does not enable a newly installed plugin."
@@ -6969,7 +7030,7 @@ msgid ""
 "file will be kept for recovery."
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:85
+#: src/config/aqueous_presentation.zig:87
 msgid "Saved rule inventory"
 msgstr ""
 
@@ -7299,7 +7360,7 @@ msgstr ""
 msgid "Settings"
 msgstr ""
 
-#: src/settings/plugins_view.zig:668
+#: src/settings/plugins_view.zig:704
 msgid "Settings are updating. Wait for synchronization, then try again."
 msgstr ""
 
@@ -7309,7 +7370,7 @@ msgid ""
 "changes, or review Advanced to resolve a conflict."
 msgstr ""
 
-#: src/settings/plugins_view.zig:309
+#: src/settings/plugins_view.zig:313
 msgid "Settings changed. Review the package and reset incompatible settings."
 msgstr ""
 
@@ -7937,12 +7998,12 @@ msgstr ""
 msgid "Shortcut recording cancelled."
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:169 src/settings/search_index.zig:39
+#: src/config/aqueous_presentation.zig:172 src/settings/search_index.zig:39
 #: src/settings/window.zig:581
 msgid "Shortcuts"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:218
+#: src/config/aqueous_presentation.zig:221
 msgid "Shortcuts: custom bindings"
 msgstr ""
 
@@ -7986,6 +8047,10 @@ msgstr ""
 msgid "Show more ({0} remaining)"
 msgstr ""
 
+#: src/desktop/bar.zig:692
+msgid "Show pinboard"
+msgstr ""
+
 #: src/desktop/running_apps.zig:352
 msgid "Show the complete list"
 msgstr ""
@@ -8015,7 +8080,7 @@ msgctxt "aqueous.layout.single_window_aspect_ratio.label"
 msgid "Single window aspect ratio"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:91
+#: src/config/aqueous_presentation.zig:93
 msgid "Six sources; raw edits own the complete file"
 msgstr ""
 
@@ -8057,7 +8122,7 @@ msgstr ""
 msgid "Snap layout"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:67
+#: src/config/aqueous_presentation.zig:69
 msgid "Snap layouts"
 msgstr ""
 
@@ -8116,11 +8181,11 @@ msgstr ""
 msgid "Source code, community chat and donations."
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:85
+#: src/config/aqueous_presentation.zig:87
 msgid "Source order and preserved settings"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:64
+#: src/config/aqueous_presentation.zig:66
 msgid "Spacing"
 msgstr ""
 
@@ -8186,6 +8251,12 @@ msgstr ""
 msgid "Start minute"
 msgstr ""
 
+#: src/settings/plugins_view.zig:639
+msgid ""
+"Start, stop and poll only the executables declared in this package, with "
+"fixed host-owned arguments. A screen recorder can capture your screen."
+msgstr ""
+
 #: src/services/polkit.zig:295
 msgid "Starting authentication…"
 msgstr ""
@@ -8198,7 +8269,7 @@ msgstr ""
 msgid "Startup applications"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:87
+#: src/config/aqueous_presentation.zig:89
 msgid "Startup, reload, fallback and compatibility"
 msgstr ""
 
@@ -8226,7 +8297,7 @@ msgstr ""
 msgid "Stop the current answer?"
 msgstr ""
 
-#: src/desktop/bar.zig:730
+#: src/desktop/bar.zig:751
 msgid "Stopped"
 msgstr ""
 
@@ -8289,7 +8360,7 @@ msgstr ""
 msgid "Switch dark / light"
 msgstr ""
 
-#: src/desktop/bar.zig:532
+#: src/desktop/bar.zig:538
 msgid "Switch keyboard layout"
 msgstr ""
 
@@ -8299,15 +8370,15 @@ msgid ""
 "keeps its bar."
 msgstr ""
 
-#: src/desktop/bar.zig:254
+#: src/desktop/bar.zig:258
 msgid "Switch to the dark theme"
 msgstr ""
 
-#: src/desktop/bar.zig:254
+#: src/desktop/bar.zig:258
 msgid "Switch to the light theme"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:77
+#: src/config/aqueous_presentation.zig:79
 msgid "Switch workspaces and move windows"
 msgstr ""
 
@@ -8531,11 +8602,11 @@ msgstr ""
 msgid "The default profiles could not be restored."
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1641
+#: src/ui/surfaces/manager.zig:1720
 msgid "The desktop action could not be completed."
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1637
+#: src/ui/surfaces/manager.zig:1716
 msgid "The desktop action could not be confirmed."
 msgstr ""
 
@@ -8856,7 +8927,7 @@ msgid ""
 "when they are available."
 msgstr ""
 
-#: src/settings/plugins_view.zig:617
+#: src/settings/plugins_view.zig:651
 msgid "This plugin requests no optional permissions."
 msgstr ""
 
@@ -9116,6 +9187,10 @@ msgstr ""
 msgid "Unmute"
 msgstr ""
 
+#: src/desktop/dock.zig:894
+msgid "Unpin from pinboard"
+msgstr ""
+
 #: src/desktop/aqueous_settings.zig:675
 msgid "Unsaved Aqueous changes"
 msgstr ""
@@ -9372,7 +9447,7 @@ msgstr ""
 msgid "Use launcher"
 msgstr ""
 
-#: src/desktop/dock.zig:859 src/desktop/dock.zig:860
+#: src/desktop/dock.zig:866 src/desktop/dock.zig:867
 msgid "Use launcher…"
 msgstr ""
 
@@ -9493,7 +9568,7 @@ msgstr ""
 msgid "Vertical (Y)"
 msgstr ""
 
-#: src/settings/plugins_view.zig:438
+#: src/settings/plugins_view.zig:450
 msgid "Vertical position"
 msgstr ""
 
@@ -9571,7 +9646,7 @@ msgid ""
 "pauses synchronization."
 msgstr ""
 
-#: src/desktop/bar.zig:460 src/desktop/settings.zig:78
+#: src/desktop/bar.zig:466 src/desktop/settings.zig:78
 #: src/desktop/wallpapers.zig:60
 msgid "Wallpaper"
 msgstr ""
@@ -9616,7 +9691,7 @@ msgstr ""
 msgid "Weak signal"
 msgstr ""
 
-#: src/desktop/bar.zig:448 src/desktop/weather_policy.zig:154
+#: src/desktop/bar.zig:453 src/desktop/weather_policy.zig:154
 msgid "Weather"
 msgstr ""
 
@@ -9624,7 +9699,7 @@ msgstr ""
 msgid "Weather location search"
 msgstr ""
 
-#: src/desktop/bar.zig:791 src/desktop/weather_view.zig:35
+#: src/desktop/bar.zig:812 src/desktop/weather_view.zig:35
 msgid "Weather unavailable"
 msgstr ""
 
@@ -9668,7 +9743,7 @@ msgid ""
 "rendering; otherwise borders remain."
 msgstr ""
 
-#: src/ui/i18n.zig:17 src/desktop/bar.zig:761 src/desktop/connectivity.zig:78
+#: src/ui/i18n.zig:17 src/desktop/bar.zig:782 src/desktop/connectivity.zig:78
 #: src/ui/components/network.zig:89 src/ui/components/network.zig:92
 msgid "Wi-Fi"
 msgstr ""
@@ -9681,11 +9756,11 @@ msgstr ""
 msgid "Wi-Fi is turned off. Turn it on to find nearby networks."
 msgstr ""
 
-#: src/desktop/bar.zig:763
+#: src/desktop/bar.zig:784
 msgid "Wi-Fi off"
 msgstr ""
 
-#: src/desktop/bar.zig:763
+#: src/desktop/bar.zig:784
 msgid "Wi-Fi on"
 msgstr ""
 
@@ -9705,7 +9780,7 @@ msgstr ""
 msgid "Widgets"
 msgstr ""
 
-#: src/settings/plugins_view.zig:438
+#: src/settings/plugins_view.zig:450
 msgid "Width"
 msgstr ""
 
@@ -9735,7 +9810,7 @@ msgstr ""
 msgid "Window decorations"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:58
+#: src/config/aqueous_presentation.zig:59
 msgid "Window effects"
 msgstr ""
 
@@ -9768,11 +9843,11 @@ msgstr ""
 msgid "Window rule editor"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:83
+#: src/config/aqueous_presentation.zig:85
 msgid "Window rules"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:78
+#: src/config/aqueous_presentation.zig:80
 msgid "Window sizing and snapping"
 msgstr ""
 
@@ -9781,7 +9856,7 @@ msgctxt "aqueous.layout.options.float.resistance.description"
 msgid "Window/output edge attraction distance."
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:76
+#: src/config/aqueous_presentation.zig:78
 msgid "Windows, columns and viewport"
 msgstr ""
 
@@ -9790,7 +9865,7 @@ msgstr ""
 msgid "Working…"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1958
+#: src/ui/surfaces/manager.zig:2038
 msgid "Workspace"
 msgstr ""
 
@@ -9815,7 +9890,7 @@ msgstr ""
 msgid "Workspaces"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:77
+#: src/config/aqueous_presentation.zig:79
 msgid "Workspaces and outputs"
 msgstr ""
 
@@ -10013,7 +10088,7 @@ msgctxt "aqueous.desktop.font.width.option"
 msgid "condensed"
 msgstr ""
 
-#: src/desktop/bar.zig:776
+#: src/desktop/bar.zig:797
 msgid "connected"
 msgstr ""
 
@@ -11292,7 +11367,7 @@ msgstr ""
 msgid "{0} stopped: {1}. The kernel's default scheduler is running."
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:197
+#: src/config/aqueous_presentation.zig:200
 msgid "{0} unsaved changes · "
 msgstr ""
 
@@ -11301,7 +11376,7 @@ msgstr ""
 msgid "{0} with its own defaults"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1130
+#: src/ui/surfaces/manager.zig:1207
 msgid "{0} {1}"
 msgstr ""
 
@@ -11313,7 +11388,7 @@ msgstr ""
 msgid "{0} {1}{2}{3}"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1135
+#: src/ui/surfaces/manager.zig:1212
 msgid "{0} · {1}%"
 msgstr ""
 
@@ -11321,11 +11396,11 @@ msgstr ""
 msgid "{0} — {1} {2}, all workspaces{3}{4}"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1122
+#: src/ui/surfaces/manager.zig:1199
 msgid "{0}% charge remaining"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1122
+#: src/ui/surfaces/manager.zig:1199
 msgid "{0}% remaining · about {1} h {2} min left"
 msgstr ""
 
@@ -11334,8 +11409,8 @@ msgstr ""
 msgid "{0}. The next start runs {1}."
 msgstr ""
 
-#: src/desktop/bar.zig:700 src/desktop/bar.zig:712 src/desktop/bar.zig:761
-#: src/desktop/bar.zig:771 src/desktop/bar.zig:790
+#: src/desktop/bar.zig:721 src/desktop/bar.zig:733 src/desktop/bar.zig:782
+#: src/desktop/bar.zig:792 src/desktop/bar.zig:811
 #: src/desktop/clock_view.zig:69 src/desktop/resource_view.zig:275
 msgid "—"
 msgstr ""
@@ -11344,7 +11419,7 @@ msgstr ""
 msgid "• • •"
 msgstr ""
 
-#: src/desktop/bar.zig:761 src/desktop/bar.zig:790
+#: src/desktop/bar.zig:782 src/desktop/bar.zig:811
 msgid "…"
 msgstr ""
 
@@ -11360,7 +11435,7 @@ msgstr ""
 msgid "▪"
 msgstr ""
 
-#: src/settings/plugins_view.zig:114
+#: src/settings/plugins_view.zig:118
 msgid "▪ ▪ ▪ ▪"
 msgstr ""
 
@@ -11368,10 +11443,10 @@ msgstr ""
 msgid "●"
 msgstr ""
 
-#: src/settings/plugins_view.zig:102
+#: src/settings/plugins_view.zig:106
 msgid "●  1  2"
 msgstr ""
 
-#: src/settings/plugins_view.zig:103
+#: src/settings/plugins_view.zig:107
 msgid "◷ 00:42"
 msgstr ""

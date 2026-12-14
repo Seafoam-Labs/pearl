@@ -248,6 +248,8 @@ pub fn build(b: *std.Build) void {
     scanner.generate("aqueous_output_warming_manager_v1", 1);
     scanner.addCustomProtocol(b.path("bindings/protocols/aqueous-input-activity-v1.xml"));
     scanner.generate("aqueous_input_activity_manager_v1", 1);
+    scanner.addCustomProtocol(b.path("bindings/protocols/aqueous-pinboard-v1.xml"));
+    scanner.generate("aqueous_pinboard_manager_v1", 1);
     scanner.addCustomProtocol(b.path("bindings/protocols/wlr-output-management-unstable-v1.xml"));
     scanner.generate("zwlr_output_manager_v1", 4);
     scanner.addCustomProtocol(b.path("bindings/protocols/ext-idle-notify-v1.xml"));
@@ -502,6 +504,8 @@ pub fn build(b: *std.Build) void {
 
     const pure_module = createModule(b, .{ .root_source_file = b.path("src/tests.zig"), .target = target, .optimize = optimize });
     pure_module.addAnonymousImport("aqueous_presentation_fixture", .{ .root_source_file = b.path("tests/fixtures/aqueous-master/snapshot.json") });
+    pure_module.addAnonymousImport("gpu_recorder_manifest", .{ .root_source_file = b.path("plugins/examples/gpu-screen-recorder-zig/plugin.json") });
+    pure_module.addAnonymousImport("refresh_tracker_manifest", .{ .root_source_file = b.path("plugins/examples/refresh-tracker-zig/plugin.json") });
     pure_module.addImport("aqueous_fixtures", createModule(b, .{ .root_source_file = b.path("tests/fixtures/aqueous/fixtures.zig"), .target = target, .optimize = optimize }));
     // scx's contract fixtures for scxcli's clients.
     pure_module.addImport("scx_fixtures", createModule(b, .{ .root_source_file = b.path("tests/fixtures/scx/fixtures.zig"), .target = target, .optimize = optimize }));

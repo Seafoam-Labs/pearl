@@ -1,0 +1,89 @@
+// Pearl plugin contract, version 0.2.0.
+//
+// Additive over pearl:plugin@0.1.0: the host gains a gated `display-state`
+// import returning a bounded snapshot of per-output refresh-rate and
+// adaptive-sync facts. The guest export and event model are unchanged, so a
+// 0.2.0 component is a 0.1.0 component that additionally imports display-state.
+// The Pearl host links both host@0.1.0 and host@0.2.0; existing 0.1.0 packages
+// keep working. Display facts require the manifest `display_info` capability
+// and a saved user grant; without them availability is `permission-denied`.
+package pearl:plugin@0.2.0;
+
+interface types {
+    enum node-kind { label, button, image }
+    record node { id: u32, kind: node-kind, text: string, asset: string, clip: string }
+    record scene { nodes: list<node> }
+    record setting { key: string, value: string }
+    enum event-kind { activate, click, timer, settings, deactivate, activity, preview }
+    record event { kind: event-kind, node: u32, count: u32, settings: list<setting>, reduced-motion: bool }
+
+    enum display-availability { available, permission-denied, unsupported, suspended }
+    enum vrr-state { off, enabled, active, fullscreen-only, unsupported, error }
+    enum refresh-source { mode, present-refresh, present-delta }
+    /// Non-sensitive facts for one output. `live-mhz` is 0 when no measured rate
+    /// is available; `age-ms` lets a guest detect a stale/idle sample. No window
+    /// titles, application identity, input data or device serials are exposed.
+    record display-info {
+        connector: string,
+        mode-mhz: u32,
+        live-mhz: u32,
+        vrr: vrr-state,
+        source: refresh-source,
+        age-ms: u32,
+    }
+    /// Bounded ordered snapshot; the first output is the primary/first head.
+    record display-snapshot {
+        availability: display-availability,
+        outputs: list<display-info>,
+    }
+
+    /// Lifecycle state of a started process. `stopping` means a graceful stop was
+    /// requested and the host is waiting for the process to finalize.
+    enum process-state { running, stopping, exited, killed, failed }
+    /// Bounded, non-sensitive status. Output fields are ring-buffer tails, never
+    /// full logs; no environment, PID or executable path is exposed.
+    record process-status {
+        state: process-state,
+        exit-code: s32,
+        stdout: string,
+        stderr: string,
+    }
+    /// One guest-supplied argument for a declared process. The host validates it
+    /// against the manifest arg schema and substitutes it into a fixed argv.
+    record process-arg { key: string, value: string }
+}
+
+interface host {
+    use types.{scene, display-snapshot, process-status, process-arg};
+    publish: func(value: scene) -> result<_, string>;
+    log: func(message: string);
+    set-timer: func(milliseconds: u32) -> result<_, string>;
+    enum availability { available, permission-denied, unsupported, suspended }
+    input-activity: func(subscribe: bool) -> availability;
+    /// Read the current display snapshot. Calling this expresses subscription
+    /// intent (committed after a successful callback) so the host keeps the
+    /// snapshot fresh while this guest wants it. Synchronous and bounded.
+    display-state: func() -> display-snapshot;
+    /// Launch a manifest-declared process by name with validated arguments.
+    /// Returns an instance-scoped handle. Requires the `process_control`
+    /// capability and a saved grant; the guest cannot choose an executable or
+    /// supply free-form argv. Errors: permission-denied, unknown-process,
+    /// limit-reached, spawn-failed, invalid-arg, missing-arg.
+    process-start: func(name: string, args: list<process-arg>) -> result<u32, string>;
+    /// Request a graceful stop (manifest stop signal), then a forced kill after
+    /// the manifest finalize timeout. Errors: permission-denied, invalid-handle.
+    process-stop: func(handle: u32) -> result<_, string>;
+    /// Nonblocking status plus bounded output tails for a started process.
+    /// Errors: permission-denied, invalid-handle.
+    process-poll: func(handle: u32) -> result<process-status, string>;
+}
+
+interface guest {
+    use types.{event};
+    handle-event: func(value: event) -> result<_, string>;
+}
+
+world plugin {
+    import host;
+    export guest;
+}

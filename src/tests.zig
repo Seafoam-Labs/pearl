@@ -12,6 +12,7 @@ test {
     _ = @import("services/notification_filter_policy.zig");
     _ = @import("desktop/window_switcher.zig");
     _ = @import("desktop/window_menu.zig");
+    _ = @import("desktop/pinboard_policy.zig");
     _ = @import("services/audio_feedback.zig");
     _ = @import("services/brightness_feedback.zig");
     _ = @import("services/brightness_model.zig");
@@ -99,6 +100,10 @@ comptime {
 
 test {
     _ = @import("plugins/activity_policy.zig");
+    _ = @import("plugins/display_policy.zig");
+    _ = @import("plugins/display_feed.zig");
+    _ = @import("plugins/process_policy.zig");
+    _ = @import("plugins/example_manifest_test.zig");
 }
 
 test {

@@ -3,6 +3,15 @@ const std = @import("std");
 const prefs = @import("../config/preferences.zig");
 const model = @import("model.zig");
 
+/// Whether a desktop overlay must join the layer-shell overlay layer to stay
+/// visible above a fullscreen window. Only when the user keeps it shown over
+/// fullscreen (`hide_fullscreen` off); otherwise it stays on the top layer so
+/// the compositor can cull it below the fullscreen surface and direct-scan-out
+/// the client (issue #199).
+pub fn aboveFullscreen(hide_fullscreen: bool, fullscreen: bool) bool {
+    return fullscreen and !hide_fullscreen;
+}
+
 pub fn update(a: std.mem.Allocator, document: *prefs.Preferences, previous: model.Config, current: *model.Config, add_to_bar: bool) !void {
     if (add_to_bar) current.placement.mode = .bar;
     const entering_bar = current.enabled and current.placement.mode == .bar and (!previous.enabled or previous.placement.mode != .bar);
@@ -25,6 +34,14 @@ fn append(a: std.mem.Allocator, groups: *prefs.Groups, reference: []const u8) !v
     }
     groups.right = try std.fmt.allocPrint(a, "{s}{s}{s}", .{ groups.right, if (groups.right.len > 0) "," else "", reference });
     try groups.validate();
+}
+
+test "overlay promotion above fullscreen needs a fullscreen window and a visible overlay" {
+    // Default placement hides over fullscreen, so it never needs promotion.
+    try std.testing.expect(!aboveFullscreen(true, true));
+    try std.testing.expect(!aboveFullscreen(true, false));
+    try std.testing.expect(!aboveFullscreen(false, false));
+    try std.testing.expect(aboveFullscreen(false, true));
 }
 
 test "enabling a bar plugin places it on global and per-output bars without moving existing widgets" {

@@ -204,6 +204,7 @@ pub const Manager = struct {
     capture_feedback: bool = false,
     services_started: bool = false,
     activity: ?*@import("../../platform/wayland/input_activity.zig").Broker = null,
+    pinboard: ?*@import("../../platform/wayland/pinboard.zig").Broker = null,
     plugins: ?*@import("../../plugins/manager.zig").Manager = null,
     settings_observer_context: ?*anyopaque = null,
     settings_observer: ?*const fn (*anyopaque) void = null,
@@ -215,6 +216,8 @@ pub const Manager = struct {
     slideshow: @import("../../config/slideshow.zig").Engine = undefined,
     border_theme: @import("../../config/border_theme.zig").Sync = .{},
     outputs_sync: @import("../../config/aqueous_client.zig").OutputsSync = .{},
+    display_refresh_source: c_uint = 0,
+    display_signature: u64 = 0,
     identifiers: std.ArrayList(*Surface) = .empty,
     identify_timer: c_uint = 0,
     osd_view: ?Osd.View = null,
@@ -266,6 +269,11 @@ pub const Manager = struct {
             broker.context = self;
             broker.changed = activityChanged;
             broker.activity = activityEvent;
+        }
+        self.pinboard = @import("../../platform/wayland/pinboard.zig").Broker.create(self.display) catch null;
+        if (self.pinboard) |broker| {
+            broker.context = self;
+            broker.changed = pinboardChanged;
         }
         self.effects.context = self;
         self.effects.changed = nativeChanged;
@@ -399,9 +407,13 @@ pub const Manager = struct {
         }
         if (self.osd_flush != 0) _ = glib.Source.remove(self.osd_flush);
         self.osd_flush = 0;
+        if (self.display_refresh_source != 0) _ = glib.Source.remove(self.display_refresh_source);
+        self.display_refresh_source = 0;
         self.outputs.deinit(a);
         if (self.activity) |broker| broker.destroy();
         self.activity = null;
+        if (self.pinboard) |broker| broker.destroy();
+        self.pinboard = null;
         if (self.decorations) |*decorations| decorations.deinit();
         self.decorations = null;
         self.effects.deinit();
@@ -541,6 +553,61 @@ pub const Manager = struct {
             self.outputs_sync.pending = true;
         };
     }
+    /// Feed bounded display facts to the plugin host and drive a demand-gated
+    /// observation refresh so a VRR tracker sees live rates without spamming the
+    /// settings snapshot when no guest wants display data.
+    fn syncPluginDisplay(self: *Manager) void {
+        const plugins = self.plugins orelse return;
+        const am = @import("../../config/aqueous_model.zig");
+        const feed = @import("../../plugins/display_feed.zig");
+        const dp = @import("../../plugins/display_policy.zig");
+        const pm = @import("../../plugins/model.zig");
+        var buf: [pm.Limits.outputs]pm.DisplayInfo = undefined;
+        const observation = am.get(self.aqueous_settings.value(), "display_observation");
+        const n = feed.fromObservation(observation, &buf);
+        const gate = self.lifecycle.gate;
+        const locked = gate.locked or gate.requesting or gate.preparing;
+        const availability: dp.Availability = if (locked) .suspended else if (n > 0) .available else .unsupported;
+        var h = std.hash.Wyhash.init(0);
+        h.update(std.mem.asBytes(&availability));
+        for (buf[0..n]) |o| {
+            h.update(o.connector);
+            h.update(std.mem.asBytes(&o.mode_mhz));
+            h.update(std.mem.asBytes(&o.live_mhz));
+            h.update(std.mem.asBytes(&o.vrr));
+            h.update(std.mem.asBytes(&o.source));
+            h.update(std.mem.asBytes(&o.age_ms));
+        }
+        const sig = h.final();
+        if (sig != self.display_signature or availability != plugins.display_state.availability) {
+            self.display_signature = sig;
+            plugins.setDisplay(.{ .availability = availability, .epoch = plugins.display_state.epoch }, buf[0..n]);
+        }
+        self.armDisplayRefresh(plugins.displayDemand());
+    }
+    fn armDisplayRefresh(self: *Manager, want: bool) void {
+        if (want and self.display_refresh_source == 0) {
+            self.display_refresh_source = glib.timeoutAdd(500, displayRefreshTick, self);
+        } else if (!want and self.display_refresh_source != 0) {
+            _ = glib.Source.remove(self.display_refresh_source);
+            self.display_refresh_source = 0;
+        }
+    }
+    fn displayRefreshTick(data: ?*anyopaque) callconv(.c) c_int {
+        const self: *Manager = @ptrCast(@alignCast(data.?));
+        const plugins = self.plugins orelse {
+            self.display_refresh_source = 0;
+            return 0;
+        };
+        if (!plugins.displayDemand()) {
+            self.display_refresh_source = 0;
+            return 0;
+        }
+        const c = &self.aqueous_settings;
+        const idle = c.job == null and c.reload_ticket == null and !c.recording and !c.unresolved;
+        if (idle and c.live != null) c.begin(.refresh) catch {};
+        return 1;
+    }
     fn aqueousCanRecord(context: *anyopaque) bool {
         const self: *Manager = @ptrCast(@alignCast(context));
         return aqueousCanReload(context) and self.client.capabilities.shortcut_inhibition;
@@ -629,20 +696,25 @@ pub const Manager = struct {
         const self: *Manager = @ptrCast(@alignCast(context));
         return self.client.enqueue(.session_reload);
     }
-    fn validatePreferences(context: *anyopaque, prefs: @import("../../config/preferences.zig").Preferences) !void {
+    fn validatePreferences(context: *anyopaque, prefs: @import("../../config/preferences.zig").Preferences, requested: bool) !void {
         const self: *Manager = @ptrCast(@alignCast(context));
-        try self.validatePlugins(prefs);
+        try self.validatePlugins(prefs, requested);
         for (self.outputs.items) |output| {
             var reservations = output.reservations;
             const bar = prefs.forOutput(output.connector);
             try reservations.bar(bar.edge, bar.size);
         }
     }
-    fn validatePlugins(self: *Manager, prefs: @import("../../config/preferences.zig").Preferences) !void {
+    fn validatePlugins(self: *Manager, prefs: @import("../../config/preferences.zig").Preferences, requested: bool) !void {
         const plugins = self.plugins orelse return;
         for (prefs.plugins.entries) |cfg| {
             const old = self.preferences.prefs().plugins.find(cfg.id);
-            const new_approval = cfg.digest.len > 0 and (old == null or !std.mem.eql(u8, old.?.digest, cfg.digest));
+            // Only a requested apply can introduce a new approval; a disk load
+            // carries previously saved approvals. A package updated since then
+            // must suspend just that plugin (reconcile reports
+            // PluginApprovalRequired), not reject the whole document and force
+            // the safe-mode appearance.
+            const new_approval = requested and cfg.digest.len > 0 and (old == null or !std.mem.eql(u8, old.?.digest, cfg.digest));
             var found_package = false;
             for (plugins.slots.items) |slot| if (std.mem.eql(u8, cfg.id, slot.id())) {
                 found_package = true;
@@ -816,6 +888,11 @@ pub const Manager = struct {
         self.syncClipboardPrivacy();
         if (self.plugins) |plugins| if (self.activity) |broker| plugins.setActivity(broker.state());
         if (self.settings_observer) |notify| notify(self.settings_observer_context.?);
+        self.schedule();
+    }
+    fn pinboardChanged(context: *anyopaque) void {
+        const self: *Manager = @ptrCast(@alignCast(context));
+        if (!self.running) return;
         self.schedule();
     }
     fn activityEvent(context: *anyopaque, mask: u32, epoch: u64) void {
@@ -1391,6 +1468,7 @@ pub const Manager = struct {
         self.auth.setSession(self.lifecycle.session_id.slice(), self.lifecycle.gate.available and self.lifecycle.gate.active and !self.lifecycle.gate.locked and !self.lifecycle.gate.requesting and !self.lifecycle.gate.preparing);
         self.syncSettingsAccess();
         self.syncBorderTheme();
+        self.syncPluginDisplay();
         if (self.client.availability != .ready) {
             self.session_services.notifications.setLocked(true);
             self.clear();
@@ -1477,6 +1555,7 @@ pub const Manager = struct {
                 o.bar_content_hash = try self.barContentHash(bar_pref);
                 o.dock = try @import("../../desktop/dock.zig").Dock.create(self.app, o.monitor, &self.effects, self.client, &self.index, &self.tasks, &self.preferences, o.id, self, appsChanged);
                 o.dock.?.choose_launcher = chooseLauncher;
+                o.dock.?.pinboard = self.pinboard;
                 errdefer o.dock.?.destroy();
                 try self.outputs.append(a, o);
                 output = o;
@@ -1754,7 +1833,8 @@ pub const Manager = struct {
                 if (bar_pref.attached) panel_widget.addCssClass("pearl-bar-attached");
                 panelMargins(panel_widget, output.reservations.bar_edge, bar_pref.attached);
                 s.bar = try Bar.Bar.create(panel, self.client, output.id, .{ .bounds = &output.bounds, .edge = &s.edge }, s, barAction, &self.audio, &self.power, &self.network, &self.bluetooth, &self.session_services, self.plugins, &self.tasks.snapshot, &self.index, &self.scheduling, &self.weather);
-                s.bar.?.setDockDeps(.{ .preferences = &self.preferences, .tasks = &self.tasks, .context = self, .changed = appsChanged, .choose_launcher = chooseLauncher });
+                s.bar.?.pinboard = self.pinboard;
+                s.bar.?.setDockDeps(.{ .preferences = &self.preferences, .tasks = &self.tasks, .context = self, .changed = appsChanged, .choose_launcher = chooseLauncher, .pinboard = self.pinboard });
                 s.bar.?.setThemeVariant(self.preferences.prefs().theme.variant == .dark);
                 window.setChild(panel_widget);
                 s.edge = output.reservations.bar_edge;
@@ -2020,7 +2100,7 @@ pub const Manager = struct {
                 try output.plugin_overlays.append(a, overlay);
                 found = overlay;
             }
-            found.?.update(cfg.placement, output.bounds.width, output.bounds.height, cfg.placement.hide_fullscreen and fullscreen);
+            found.?.update(cfg.placement, output.bounds.width, output.bounds.height, cfg.placement.hide_fullscreen and fullscreen, fullscreen);
         }
         var i: usize = 0;
         while (i < output.plugin_overlays.items.len) {
@@ -3061,6 +3141,10 @@ fn barAction(context: *anyopaque, event: Bar.Event) void {
         .overview => {
             self.enqueueAction(.{ .overview_toggle = .{ .output = s.output.id } });
             self.hidePopup();
+        },
+        .pinboard_toggle => {
+            // Wayland protocol, not IPC: the seat object owns visibility.
+            if (self.pinboard) |broker| broker.toggle();
         },
         .toggle_theme => {
             // Same lever the Settings "Color variant" dropdown edits: flip the

@@ -4,7 +4,14 @@ Start with the [step-by-step plugin development guide](../docs/PLUGIN_DEVELOPMEN
 to build a clickable widget. See the [runtime and API reference](../docs/PLUGINS.md)
 for setup, limits and verification.
 The public contract is `wit/plugin.wit`; `sdk/c/plugin.{c,h}` are unmodified
-output from wit-bindgen 0.62.0. `build-examples.py` regenerates and checks them.
+output from wit-bindgen 0.62.0. `wit-v2/plugin.wit` is the additive
+`pearl:plugin@0.2.0` contract (gated `display-state` refresh-rate facts); the host
+links both interface versions so 0.1.0 packages keep working. The 0.2.0 host also
+gains gated `process-start`/`process-stop`/`process-poll` imports (manifest-declared
+executables, host-owned argv, `process_control` capability + grant); see
+`../docs/AQUEOUS_PLUGIN_PROCESS.md`. `build-examples.py` regenerates both binding
+versions, checks the 0.1.0 bindings against `sdk/c`, and builds the
+`gpu-screen-recorder-zig` and `refresh-tracker-zig` examples against the 0.2.0 SDK.
 The Rust example uses wit-bindgen's Rust macros and a locked freestanding
 allocator. The Zig example imports the generated C header and links its glue.
 No handwritten language-specific protocol exists in the Pearl host.

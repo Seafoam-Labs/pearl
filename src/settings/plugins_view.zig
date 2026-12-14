@@ -31,6 +31,8 @@ const Row = struct {
     available: bool = true,
     enabled: *gtk.Switch,
     activity: *gtk.Switch,
+    display: *gtk.Switch,
+    process: *gtk.Switch,
     overlay: *gtk.Switch,
     mode: *gtk.DropDown,
     output: *gtk.Entry,
@@ -86,6 +88,8 @@ pub const View = struct {
     review: ?*gtk.Dialog = null,
     review_row: ?*Row = null,
     review_activity: ?*gtk.CheckButton = null,
+    review_display: ?*gtk.CheckButton = null,
+    review_process: ?*gtk.CheckButton = null,
     review_overlay: ?*gtk.CheckButton = null,
     review_error: ?*gtk.Label = null,
     review_controls: std.ArrayList(builder.Control) = .empty,
@@ -321,6 +325,8 @@ pub const View = struct {
             row.enabled.setActive(@intFromBool(cfg.enabled));
             const reviewed = row.permissions_edited or std.mem.eql(u8, cfg.digest, info.digest);
             row.activity.setActive(@intFromBool(reviewed and info.capabilities.input_activity and cfg.grants.input_activity));
+            row.display.setActive(@intFromBool(reviewed and info.capabilities.display_info and cfg.grants.display_info));
+            row.process.setActive(@intFromBool(reviewed and info.capabilities.process_control and cfg.grants.process_control));
             row.overlay.setActive(@intFromBool(reviewed and info.capabilities.overlay and cfg.grants.overlay));
             row.mode.setSelected(if (cfg.placement.mode == .bar) 0 else 1);
             row.placement_details.as(gtk.Widget).setVisible(@intFromBool(cfg.placement.mode == .overlay));
@@ -435,10 +441,18 @@ pub const View = struct {
         const activity_group = w.column(0);
         activity_group.as(gtk.Widget).setVisible(@intFromBool(info.capabilities.input_activity));
         config.append(activity_group.as(gtk.Widget));
-        row.* = .{ .arena = arena, .card = card, .details = details, .expand = expand, .view = self, .info = info, .status = status, .diagnostics = diagnostics, .diagnostic_expander = diagnostic_expander, .diagnostic_details = diagnostic_details, .placement_details = placement_details, .notice = notice, .config = config, .enabled = enabled, .activity = toggle(activity_group, @import("i18n").dtr("pearl", "Allow keyboard and mouse activity")), .overlay = overlay, .mode = mode, .output = makeEntry(placement_details, @import("i18n").dtr("pearl", "Display (empty: first output)")), .x = number(placement_details, @import("i18n").dtr("pearl", "Horizontal position"), 0, 65535), .y = number(placement_details, @import("i18n").dtr("pearl", "Vertical position"), 0, 65535), .width = number(placement_details, @import("i18n").dtr("pearl", "Width"), 16, 512), .height = number(placement_details, @import("i18n").dtr("pearl", "Height"), 16, 512), .interactive = toggle(placement_details, @import("i18n").dtr("pearl", "Accept clicks (off: click through)")), .locked = toggle(placement_details, @import("i18n").dtr("pearl", "Lock placement")), .fullscreen = toggle(placement_details, @import("i18n").dtr("pearl", "Hide over fullscreen windows")), .values = try alloc.alloc(*gtk.Widget, info.settings.len), .artwork = try alloc.alloc(?*gtk.DropDown, info.artwork.len) };
+        const display_group = w.column(0);
+        display_group.as(gtk.Widget).setVisible(@intFromBool(info.capabilities.display_info));
+        config.append(display_group.as(gtk.Widget));
+        const process_group = w.column(0);
+        process_group.as(gtk.Widget).setVisible(@intFromBool(info.capabilities.process_control));
+        config.append(process_group.as(gtk.Widget));
+        row.* = .{ .arena = arena, .card = card, .details = details, .expand = expand, .view = self, .info = info, .status = status, .diagnostics = diagnostics, .diagnostic_expander = diagnostic_expander, .diagnostic_details = diagnostic_details, .placement_details = placement_details, .notice = notice, .config = config, .enabled = enabled, .activity = toggle(activity_group, @import("i18n").dtr("pearl", "Allow keyboard and mouse activity")), .display = toggle(display_group, @import("i18n").dtr("pearl", "Allow display refresh-rate information")), .process = toggle(process_group, @import("i18n").dtr("pearl", "Allow running declared processes")), .overlay = overlay, .mode = mode, .output = makeEntry(placement_details, @import("i18n").dtr("pearl", "Display (empty: first output)")), .x = number(placement_details, @import("i18n").dtr("pearl", "Horizontal position"), 0, 65535), .y = number(placement_details, @import("i18n").dtr("pearl", "Vertical position"), 0, 65535), .width = number(placement_details, @import("i18n").dtr("pearl", "Width"), 16, 512), .height = number(placement_details, @import("i18n").dtr("pearl", "Height"), 16, 512), .interactive = toggle(placement_details, @import("i18n").dtr("pearl", "Accept clicks (off: click through)")), .locked = toggle(placement_details, @import("i18n").dtr("pearl", "Lock placement")), .fullscreen = toggle(placement_details, @import("i18n").dtr("pearl", "Hide over fullscreen windows")), .values = try alloc.alloc(*gtk.Widget, info.settings.len), .artwork = try alloc.alloc(?*gtk.DropDown, info.artwork.len) };
         @memset(row.artwork, null);
         row.output.setMaxLength(128);
         activity_group.append(w.label(@import("i18n").dtr("pearl", "Coarse activity only. No keys, text or pointer positions are exposed."), "pearl-secondary").as(gtk.Widget));
+        display_group.append(w.label(@import("i18n").dtr("pearl", "Refresh rate and adaptive-sync state only. No window or application identity is exposed."), "pearl-secondary").as(gtk.Widget));
+        process_group.append(w.label(@import("i18n").dtr("pearl", "Runs only the executables declared in this package, with fixed arguments. Review them under Package details."), "pearl-secondary").as(gtk.Widget));
         if (!info.capabilities.overlay) config.append(w.label(@import("i18n").dtr("pearl", "Placement: Bar"), "pearl-secondary").as(gtk.Widget));
         errdefer {
             for (row.signals.items) |signal| object.signalHandlerDisconnect(signal.value, signal.id);
@@ -449,8 +463,10 @@ pub const View = struct {
         row.track(expand.as(object.Object), gtk.ToggleButton.signals.toggled.connect(expand, *Row, expanded, row, .{}));
         row.track(diagnostic_expander.as(object.Object), gtk.ToggleButton.signals.toggled.connect(diagnostic_expander, *Row, diagnosticsExpanded, row, .{}));
         row.activity.as(gtk.Widget).setSensitive(@intFromBool(info.capabilities.input_activity));
+        row.display.as(gtk.Widget).setSensitive(@intFromBool(info.capabilities.display_info));
+        row.process.as(gtk.Widget).setSensitive(@intFromBool(info.capabilities.process_control));
         row.overlay.as(gtk.Widget).setSensitive(@intFromBool(info.capabilities.overlay));
-        inline for (.{ "enabled", "activity", "overlay", "interactive", "locked", "fullscreen" }) |name| row.track(@field(row, name).as(object.Object), object.Object.signals.notify.connect(@field(row, name).as(object.Object), *Row, changed, row, .{ .detail = "active" }));
+        inline for (.{ "enabled", "activity", "display", "process", "overlay", "interactive", "locked", "fullscreen" }) |name| row.track(@field(row, name).as(object.Object), object.Object.signals.notify.connect(@field(row, name).as(object.Object), *Row, changed, row, .{ .detail = "active" }));
         row.track(row.mode.as(object.Object), object.Object.signals.notify.connect(row.mode.as(object.Object), *Row, modeChanged, row, .{ .detail = "selected" }));
         inline for (.{ "x", "y", "width", "height" }) |name| row.track(@field(row, name).as(object.Object), gtk.SpinButton.signals.value_changed.connect(@field(row, name), *Row, spun, row, .{}));
         row.track(row.output.as(gtk.Editable).as(object.Object), gtk.Editable.signals.changed.connect(row.output.as(gtk.Editable), *Row, edited, row, .{}));
@@ -597,6 +613,8 @@ pub const View = struct {
         body.append(info.as(gtk.Widget));
         body.append(w.label(@import("i18n").dtr("pearl", "Optional permissions"), "pearl-section-title").as(gtk.Widget));
         self.review_activity = null;
+        self.review_display = null;
+        self.review_process = null;
         self.review_overlay = null;
         if (row.info.capabilities.input_activity) {
             const check = gtk.CheckButton.newWithLabel(@import("i18n").dtr("pearl", "Keyboard and mouse activity"));
@@ -606,6 +624,22 @@ pub const View = struct {
             self.review_activity = check;
             try self.review_controls.append(a, .{ .id = "plugins.review.activity", .widget = check.as(gtk.Widget) });
         }
+        if (row.info.capabilities.display_info) {
+            const check = gtk.CheckButton.newWithLabel(@import("i18n").dtr("pearl", "Display refresh-rate information"));
+            check.setActive(row.display.getActive());
+            body.append(check.as(gtk.Widget));
+            body.append(w.label(@import("i18n").dtr("pearl", "Read the output refresh rate and adaptive-sync state. No window titles, application identity or input data are exposed."), "pearl-secondary").as(gtk.Widget));
+            self.review_display = check;
+            try self.review_controls.append(a, .{ .id = "plugins.review.display", .widget = check.as(gtk.Widget) });
+        }
+        if (row.info.capabilities.process_control) {
+            const check = gtk.CheckButton.newWithLabel(@import("i18n").dtr("pearl", "Run declared processes"));
+            check.setActive(row.process.getActive());
+            body.append(check.as(gtk.Widget));
+            body.append(w.label(@import("i18n").dtr("pearl", "Start, stop and poll only the executables declared in this package, with fixed host-owned arguments. A screen recorder can capture your screen."), "pearl-secondary").as(gtk.Widget));
+            self.review_process = check;
+            try self.review_controls.append(a, .{ .id = "plugins.review.process", .widget = check.as(gtk.Widget) });
+        }
         if (row.info.capabilities.overlay) {
             const check = gtk.CheckButton.newWithLabel(@import("i18n").dtr("pearl", "Desktop overlay"));
             check.setActive(row.overlay.getActive());
@@ -614,7 +648,7 @@ pub const View = struct {
             self.review_overlay = check;
             try self.review_controls.append(a, .{ .id = "plugins.review.overlay", .widget = check.as(gtk.Widget) });
         }
-        if (!row.info.capabilities.overlay and !row.info.capabilities.input_activity) body.append(w.label(@import("i18n").dtr("pearl", "This plugin requests no optional permissions."), "pearl-secondary").as(gtk.Widget));
+        if (!row.info.capabilities.overlay and !row.info.capabilities.input_activity and !row.info.capabilities.display_info and !row.info.capabilities.process_control) body.append(w.label(@import("i18n").dtr("pearl", "This plugin requests no optional permissions."), "pearl-secondary").as(gtk.Widget));
         body.append(w.label(@import("i18n").dtr("pearl", "Save this review to the shared draft, then enable the plugin and Apply & save. Review does not enable a newly installed plugin."), "pearl-secondary").as(gtk.Widget));
         const error_label = w.label("", "pearl-secondary");
         body.append(error_label.as(gtk.Widget));
@@ -632,6 +666,8 @@ pub const View = struct {
         self.review_controls.clearRetainingCapacity();
         self.review_row = null;
         self.review_activity = null;
+        self.review_display = null;
+        self.review_process = null;
         self.review_overlay = null;
         self.review_error = null;
         if (self.review) |dialog| {
@@ -670,6 +706,8 @@ pub const View = struct {
         }
         self.filling = true;
         row.activity.setActive(if (self.review_activity) |check| check.getActive() else 0);
+        row.display.setActive(if (self.review_display) |check| check.getActive() else 0);
+        row.process.setActive(if (self.review_process) |check| check.getActive() else 0);
         row.overlay.setActive(if (self.review_overlay) |check| check.getActive() else 0);
         if (row.overlay.getActive() == 0) row.mode.setSelected(0);
         self.filling = false;
@@ -724,7 +762,7 @@ pub const View = struct {
         const incompatible = schemaError(row.info, cfg) != null;
         if (row.info.installed and !(incompatible and !cfg.enabled and action == null)) {
             if (incompatible and action != .reset) return error.PluginSettingsChangedResetRequired;
-            cfg.grants = .{ .input_activity = row.activity.getActive() != 0, .overlay = row.overlay.getActive() != 0 };
+            cfg.grants = .{ .input_activity = row.activity.getActive() != 0, .display_info = row.display.getActive() != 0, .process_control = row.process.getActive() != 0, .overlay = row.overlay.getActive() != 0 };
             cfg.placement = .{ .mode = if (row.mode.getSelected() == 0) .bar else .overlay, .output = std.mem.span(row.output.as(gtk.Editable).getText()), .x = @intCast(row.x.getValueAsInt()), .y = @intCast(row.y.getValueAsInt()), .width = @intCast(row.width.getValueAsInt()), .height = @intCast(row.height.getValueAsInt()), .interactive = row.interactive.getActive() != 0, .locked = row.locked.getActive() != 0, .hide_fullscreen = row.fullscreen.getActive() != 0 };
             const values = try alloc.alloc(m.Setting, row.values.len);
             for (row.info.settings, row.values, values) |spec, value, *setting| setting.* = .{ .key = spec.key, .value = if (action == .reset) spec.default else switch (spec.kind) {

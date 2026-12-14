@@ -86,6 +86,7 @@ ZIG_GLOBAL_CACHE_DIR="$PWD/.cache/zig" zig build gallery -Doptimize=safe -Ddev-b
 - [Shell-drawn decorations](docs/DECORATIONS.md)
 - [Aqueous settings coverage](docs/AQUEOUS_SETTINGS.md): [field inventory](docs/AQUEOUS_FIELD_INVENTORY.md) and [capability coverage](docs/AQUEOUS_CAPABILITY_COVERAGE.md).
 - [Release and packaging](docs/RELEASE.md), [DMS migration / switch-back](docs/MIGRATION.md).
+- [Application repository migration plan](docs/APP_REPO_MIGRATION_PLAN.md) — moving Phyto, Dome and Coral into their own repositories built on libpearl.
 - [Progress](docs/PROGRESS.md) and the [development specification](docs/TASKS.md).
 
 Most features also have an implementation plan, design mockups and validation captures next to their docs — browse `docs/` and `artifacts/` if you want the full story, including the [Aqueous 0.8.2 integration evidence](artifacts/aqueous-082/README.md) and the DMS visual comparisons.

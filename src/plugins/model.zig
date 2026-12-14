@@ -1,6 +1,15 @@
 //! Bounded public plugin documents. No runtime, GTK or filesystem ownership.
 const std = @import("std");
 pub const api = "pearl:plugin/guest@0.1.0";
+/// Version 0.2.0 adds the gated `display-state` host import. Existing 0.1.0
+/// packages keep working: the host links both interface versions and selects the
+/// guest export from the manifest `interface` field.
+pub const api_v2 = "pearl:plugin/guest@0.2.0";
+pub const interfaces = [_][]const u8{ api, api_v2 };
+pub fn interfaceSupported(value: []const u8) bool {
+    for (interfaces) |known| if (std.mem.eql(u8, known, value)) return true;
+    return false;
+}
 pub const Limits = struct {
     pub const packages = 32;
     pub const enabled = 8;
@@ -11,10 +20,164 @@ pub const Limits = struct {
     pub const artwork = 8;
     pub const artwork_files = 16;
     pub const artwork_bytes = 2 * 1024 * 1024;
+    /// Bounded per-output display facts pushed to a display-granted guest.
+    pub const outputs = 16;
+    /// Process-control bounds.
+    pub const processes = 8;
+    pub const process_args = 32;
+    pub const process_running = 4;
+    pub const process_output = 16384;
+    pub const arg_values = 32;
 };
 pub const PackageSource = struct { source: []const u8, path: []const u8, digest: []const u8 };
-pub const Grants = struct { input_activity: bool = false, overlay: bool = false };
+pub const Grants = struct { input_activity: bool = false, overlay: bool = false, display_info: bool = false, process_control: bool = false };
+/// Adaptive-sync runtime state for one output, derived from Aqueous facts.
+pub const VrrState = enum { off, enabled, active, fullscreen_only, unsupported, @"error" };
+/// How the live refresh figure was obtained.
+pub const RefreshSource = enum { mode, present_refresh, present_delta };
+/// Bounded, non-sensitive display facts for one output. No window/application
+/// identity, input data or device serials. `live_mhz` is 0 when unavailable;
+/// `age_ms` lets a guest detect a stale/idle sample.
+pub const DisplayInfo = struct {
+    connector: []const u8 = "",
+    mode_mhz: u32 = 0,
+    live_mhz: u32 = 0,
+    vrr: VrrState = .off,
+    source: RefreshSource = .mode,
+    age_ms: u32 = 0,
+    pub fn validate(self: DisplayInfo) !void {
+        try text(self.connector, 128);
+        if (self.mode_mhz > 1_000_000 or self.live_mhz > 1_000_000 or self.age_ms > 86_400_000) return error.InvalidPluginDisplay;
+    }
+};
 pub const Setting = struct { key: []const u8, value: []const u8 };
+/// Signal used to request a graceful stop before any forced kill.
+pub const StopSignal = enum { sigint, sigterm };
+/// Lifecycle state of a started process.
+pub const ProcessState = enum { running, stopping, exited, killed, failed };
+/// Bounded, non-sensitive status returned by `process-poll`. Output fields are
+/// ring-buffer tails, never full logs; no environment or PID is exposed.
+pub const ProcessStatus = struct {
+    state: ProcessState = .failed,
+    exit_code: i32 = 0,
+    stdout: []const u8 = "",
+    stderr: []const u8 = "",
+};
+/// Type of one declared, guest-supplied process argument.
+pub const ArgKind = enum { text, int, @"enum", filename };
+/// A bounded argument the guest may supply for a declared process. The host
+/// validates the value and substitutes it into a fixed argv template; the guest
+/// never supplies an executable, a shell, or free-form argv.
+pub const ArgSpec = struct {
+    key: []const u8,
+    kind: ArgKind = .text,
+    values: []const []const u8 = &.{},
+    min: i32 = 0,
+    max: i32 = 0,
+    default: []const u8 = "",
+    max_len: u32 = 128,
+    extensions: []const []const u8 = &.{},
+    pub fn validate(self: ArgSpec) !void {
+        if (!identifier(self.key)) return error.InvalidPluginArg;
+        if (self.max_len == 0 or self.max_len > 4096) return error.InvalidPluginArg;
+        switch (self.kind) {
+            .text => try text(self.default, self.max_len),
+            .int => {
+                if (self.min > self.max) return error.InvalidPluginArg;
+                if (self.default.len > 0) {
+                    const n = std.fmt.parseInt(i32, self.default, 10) catch return error.InvalidPluginArg;
+                    if (n < self.min or n > self.max) return error.InvalidPluginArg;
+                }
+            },
+            .@"enum" => {
+                if (self.values.len == 0 or self.values.len > Limits.arg_values) return error.InvalidPluginArg;
+                for (self.values, 0..) |v, i| {
+                    try text(v, self.max_len);
+                    if (v.len == 0) return error.InvalidPluginArg;
+                    for (self.values[0..i]) |old| if (std.mem.eql(u8, old, v)) return error.InvalidPluginArg;
+                }
+                if (self.default.len > 0) {
+                    var found = false;
+                    for (self.values) |v| if (std.mem.eql(u8, v, self.default)) {
+                        found = true;
+                        break;
+                    };
+                    if (!found) return error.InvalidPluginArg;
+                }
+            },
+            .filename => {
+                if (self.extensions.len == 0 or self.extensions.len > 16) return error.InvalidPluginArg;
+                for (self.extensions) |e| {
+                    if (e.len < 2 or e.len > 16 or e[0] != '.') return error.InvalidPluginArg;
+                    for (e[1..]) |ch| if (!(std.ascii.isAlphanumeric(ch) or ch == '-' or ch == '_')) return error.InvalidPluginArg;
+                }
+                if (self.default.len > 0) try filenameBasename(self.default, self.extensions);
+            },
+        }
+    }
+};
+/// A process the plugin may start/stop/poll. `exec` and the argv template are
+/// host-owned and approved with the package; the guest references it by `name`
+/// and supplies only declared arguments.
+pub const ProcessSpec = struct {
+    name: []const u8,
+    exec: []const u8,
+    args: []const []const u8 = &.{},
+    arg_schema: []const ArgSpec = &.{},
+    stop_signal: StopSignal = .sigint,
+    stop_timeout_ms: u32 = 10000,
+    timeout_ms: u32 = 0,
+    max_output_bytes: u32 = 4096,
+    pub fn findArg(self: ProcessSpec, key: []const u8) ?ArgSpec {
+        for (self.arg_schema) |s| if (std.mem.eql(u8, s.key, key)) return s;
+        return null;
+    }
+    pub fn validate(self: ProcessSpec) !void {
+        if (!identifier(self.name)) return error.InvalidPluginProcess;
+        if (!execPath(self.exec)) return error.InvalidPluginProcess;
+        if (self.args.len > Limits.process_args or self.arg_schema.len > Limits.arg_values) return error.InvalidPluginProcess;
+        if (self.stop_timeout_ms < 100 or self.stop_timeout_ms > 120000) return error.InvalidPluginProcess;
+        if (self.timeout_ms > 86_400_000) return error.InvalidPluginProcess;
+        if (self.max_output_bytes == 0 or self.max_output_bytes > Limits.process_output) return error.InvalidPluginProcess;
+        for (self.arg_schema, 0..) |s, i| {
+            try s.validate();
+            for (self.arg_schema[0..i]) |old| if (std.mem.eql(u8, old.key, s.key)) return error.InvalidPluginProcess;
+        }
+        for (self.args) |arg| {
+            try text(arg, 4096);
+            var rest = arg;
+            while (std.mem.indexOfScalar(u8, rest, '{')) |open| {
+                const close = std.mem.indexOfScalar(u8, rest[open..], '}') orelse return error.InvalidPluginProcess;
+                const key = rest[open + 1 .. open + close];
+                if (self.findArg(key) == null) return error.InvalidPluginProcess;
+                rest = rest[open + close + 1 ..];
+            }
+            if (std.mem.indexOfScalar(u8, arg, '}') != null and std.mem.indexOfScalar(u8, arg, '{') == null) return error.InvalidPluginProcess;
+        }
+    }
+};
+/// Absolute executable path with no traversal or shell metacharacters.
+pub fn execPath(value: []const u8) bool {
+    if (value.len == 0 or value.len > 4096 or value[0] != '/') return false;
+    if (std.mem.indexOf(u8, value, "..") != null) return false;
+    for (value) |ch| {
+        if (ch == 0 or ch < 32 or ch == 127) return false;
+        if (std.mem.indexOfScalar(u8, ";|&$`\\<>\n\r\t ", ch) != null) return false;
+    }
+    return true;
+}
+/// A safe basename (no path separators/traversal) with an allowed extension.
+pub fn filenameBasename(value: []const u8, extensions: []const []const u8) !void {
+    if (value.len == 0 or value.len > 255) return error.InvalidPluginArg;
+    if (std.mem.indexOfScalar(u8, value, '/') != null or std.mem.indexOf(u8, value, "..") != null) return error.InvalidPluginArg;
+    for (value) |ch| if (ch == 0 or ch < 32 or ch == 127) return error.InvalidPluginArg;
+    var ok = false;
+    for (extensions) |e| if (std.mem.endsWith(u8, value, e)) {
+        ok = true;
+        break;
+    };
+    if (!ok) return error.InvalidPluginArg;
+}
 /// User replacement art for one declared asset. `file` is a bare PNG name inside
 /// Pearl's artwork folder, never a path, so a selection cannot escape it.
 /// Artwork is host-owned presentation and deliberately outside the package
@@ -86,12 +249,13 @@ pub const Manifest = struct {
     settings: []const Schema = &.{},
     assets: []const Asset = &.{},
     clips: []const Clip = &.{},
+    processes: []const ProcessSpec = &.{},
     pub fn validate(self: Manifest) !void {
         if (!identifier(self.id)) return error.InvalidPluginId;
         try text(self.name, 96);
         try text(self.version, 32);
         if (self.name.len == 0 or self.version.len == 0) return error.InvalidPluginManifest;
-        if (!std.mem.eql(u8, self.interface, api)) return error.UnsupportedPluginInterface;
+        if (!interfaceSupported(self.interface)) return error.UnsupportedPluginInterface;
         if (!relative(self.component) or !std.mem.endsWith(u8, self.component, ".wasm")) return error.InvalidPluginPath;
         if (self.settings.len > 16 or self.assets.len > 32 or self.clips.len > 16) return error.PluginLimit;
         for (self.settings, 0..) |s, i| {
@@ -120,6 +284,11 @@ pub const Manifest = struct {
             }
         }
         if (frames > 128) return error.PluginFrameLimit;
+        if (self.processes.len > Limits.processes) return error.PluginLimit;
+        for (self.processes, 0..) |proc, i| {
+            try proc.validate();
+            for (self.processes[0..i]) |old| if (std.mem.eql(u8, old.name, proc.name)) return error.InvalidPluginProcess;
+        }
     }
     pub fn findAsset(self: Manifest, id: []const u8) ?Asset {
         for (self.assets) |v| if (std.mem.eql(u8, v.id, id)) return v;
@@ -129,10 +298,14 @@ pub const Manifest = struct {
         for (self.clips) |v| if (std.mem.eql(u8, v.id, id)) return v;
         return null;
     }
+    pub fn findProcess(self: Manifest, name: []const u8) ?ProcessSpec {
+        for (self.processes) |p| if (std.mem.eql(u8, p.name, name)) return p;
+        return null;
+    }
     pub fn config(self: Manifest, cfg: Config) !void {
         try cfg.validate();
         if (!std.mem.eql(u8, cfg.id, self.id)) return error.WrongPlugin;
-        if ((cfg.grants.overlay and !self.capabilities.overlay) or (cfg.grants.input_activity and !self.capabilities.input_activity)) return error.UndeclaredPluginCapability;
+        if ((cfg.grants.overlay and !self.capabilities.overlay) or (cfg.grants.input_activity and !self.capabilities.input_activity) or (cfg.grants.display_info and !self.capabilities.display_info) or (cfg.grants.process_control and !self.capabilities.process_control)) return error.UndeclaredPluginCapability;
         if (cfg.placement.mode == .overlay and !cfg.grants.overlay) return error.PluginOverlayDenied;
         for (cfg.settings) |s| {
             var found = false;
@@ -211,9 +384,53 @@ test "plugin capabilities require approved content and matching declared grants"
     const t = std.testing;
     try t.expectError(error.PluginApprovalRequired, (Config{ .id = "cat", .enabled = true }).validate());
     try t.expectError(error.UndeclaredPluginCapability, (Manifest{ .id = "cat", .name = "Cat", .version = "1" }).config(.{ .id = "cat", .grants = .{ .overlay = true } }));
+    try t.expectError(error.UndeclaredPluginCapability, (Manifest{ .id = "cat", .name = "Cat", .version = "1" }).config(.{ .id = "cat", .grants = .{ .display_info = true } }));
     try t.expect(!relative("assets/../secret.png"));
     try t.expect(reference("plugin:example.cat/main"));
     try t.expect(!reference("plugin:example.cat/main/extra"));
+}
+test "display capability requires a declared manifest capability and a supported interface" {
+    const t = std.testing;
+    const manifest: Manifest = .{ .id = "refresh", .name = "Refresh", .version = "1", .interface = api_v2, .capabilities = .{ .display_info = true } };
+    try manifest.validate();
+    try manifest.config(.{ .id = "refresh", .grants = .{ .display_info = true } });
+    try t.expectError(error.UndeclaredPluginCapability, (Manifest{ .id = "refresh", .name = "Refresh", .version = "1", .interface = api_v2 }).config(.{ .id = "refresh", .grants = .{ .display_info = true } }));
+    try t.expectError(error.UnsupportedPluginInterface, (Manifest{ .id = "refresh", .name = "Refresh", .version = "1", .interface = "pearl:plugin/guest@9.9.9" }).validate());
+    try t.expect(interfaceSupported(api));
+    try t.expect(interfaceSupported(api_v2));
+    try t.expect(!interfaceSupported("pearl:plugin/guest@0.3.0"));
+}
+test "display facts are bounded and reject absurd rates" {
+    const t = std.testing;
+    try (DisplayInfo{ .connector = "DP-1", .mode_mhz = 144000, .live_mhz = 143700, .vrr = .active, .source = .present_delta, .age_ms = 120 }).validate();
+    try t.expectError(error.InvalidPluginDisplay, (DisplayInfo{ .connector = "DP-1", .live_mhz = 2_000_000 }).validate());
+    try t.expectError(error.InvalidPluginText, (DisplayInfo{ .connector = "bad\x00name" }).validate());
+}
+test "process specs require safe exec, declared placeholders and a matching grant" {
+    const t = std.testing;
+    const spec: ProcessSpec = .{
+        .name = "record",
+        .exec = "/usr/bin/wf-recorder",
+        .args = &.{ "-o", "{monitor}", "-r", "{framerate}", "-f", "{output}" },
+        .arg_schema = &.{
+            .{ .key = "monitor", .kind = .text, .default = "DP-1" },
+            .{ .key = "framerate", .kind = .int, .min = 1, .max = 240, .default = "60" },
+            .{ .key = "output", .kind = .filename, .extensions = &.{ ".mp4", ".mkv" } },
+        },
+    };
+    try spec.validate();
+    const manifest: Manifest = .{ .id = "rec", .name = "Rec", .version = "1", .interface = api_v2, .capabilities = .{ .process_control = true }, .processes = &.{spec} };
+    try manifest.validate();
+    try manifest.config(.{ .id = "rec", .grants = .{ .process_control = true } });
+    try t.expectError(error.UndeclaredPluginCapability, (Manifest{ .id = "rec", .name = "Rec", .version = "1", .interface = api_v2 }).config(.{ .id = "rec", .grants = .{ .process_control = true } }));
+    try t.expectError(error.InvalidPluginProcess, (ProcessSpec{ .name = "x", .exec = "wf-recorder" }).validate());
+    try t.expectError(error.InvalidPluginProcess, (ProcessSpec{ .name = "x", .exec = "/usr/bin/evil;rm" }).validate());
+    try t.expectError(error.InvalidPluginProcess, (ProcessSpec{ .name = "x", .exec = "/usr/bin/a", .args = &.{"{missing}"} }).validate());
+    try t.expect(!execPath("/usr/bin/../etc/passwd"));
+    try t.expect(execPath("/usr/bin/wf-recorder"));
+    try filenameBasename("clip.mp4", &.{ ".mp4", ".mkv" });
+    try t.expectError(error.InvalidPluginArg, filenameBasename("../escape.mp4", &.{".mp4"}));
+    try t.expectError(error.InvalidPluginArg, filenameBasename("clip.avi", &.{".mp4"}));
 }
 test "sprite rectangles and typed settings are bounded" {
     const m: Manifest = .{ .id = "cat", .name = "Cat", .version = "1", .assets = &.{.{ .id = "cat", .path = "cat.png", .license = "CC0", .width = 32, .height = 32 }}, .clips = &.{.{ .id = "tap", .frames = &.{.{ .asset = "cat", .x = 31, .width = 2, .height = 32 }} }} };

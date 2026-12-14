@@ -12,16 +12,16 @@ def digest(package):
     return sha.hexdigest()
 
 class Guest:
-    def __init__(self, helper, package, approved=None, activity=False):
+    def __init__(self, helper, package, approved=None, activity=False, display=False):
         self.socket, child = socket.socketpair(); self.socket.settimeout(8)
         actions = [(os.POSIX_SPAWN_DUP2, child.fileno(), 3)]
         self.log = tempfile.TemporaryFile()
         actions += [(os.POSIX_SPAWN_DUP2, self.log.fileno(), 2)]
-        self.pid = os.posix_spawn(str(helper), [str(helper)], dict(PEARL_PLUGIN_PACKAGE=str(package), PEARL_PLUGIN_DIGEST=approved or digest(package), PEARL_PLUGIN_GENERATION='7', PEARL_PLUGIN_ACTIVITY='1' if activity else '0'), file_actions=actions)
+        self.pid = os.posix_spawn(str(helper), [str(helper)], dict(PEARL_PLUGIN_PACKAGE=str(package), PEARL_PLUGIN_DIGEST=approved or digest(package), PEARL_PLUGIN_GENERATION='7', PEARL_PLUGIN_ACTIVITY='1' if activity else '0', PEARL_PLUGIN_DISPLAY='1' if display else '0', PEARL_PLUGIN_PROCESS='0'), file_actions=actions)
         child.close(); self.stream = self.socket.makefile('rb'); self.seq = 0
-    def call(self, kind, state=None, **params):
+    def call(self, kind, state=None, display=None, **params):
         self.seq += 1
-        self.socket.sendall(json.dumps(dict(version=2, generation=7, sequence=self.seq, state=state or dict(availability="unsupported",epoch=1), event=dict(kind=kind, **params) if kind else None)).encode()+b'\n')
+        self.socket.sendall(json.dumps(dict(version=4, generation=7, sequence=self.seq, state=state or dict(availability="unsupported",epoch=1), display=display or dict(availability='unsupported',epoch=1), event=dict(kind=kind, **params) if kind else None)).encode()+b'\n')
         reply = self.stream.readline()
         if not reply:
             self.log.seek(0); raise AssertionError(self.log.read().decode(errors='replace'))
@@ -60,6 +60,21 @@ def main():
             guest.call('deactivate')
         finally: assert guest.close()==0
         checks.append(name)
+    # 0.2.0 display-state: enum case names must cross the WIT boundary with
+    # hyphens (present-refresh / fullscreen-only), not Zig underscore names.
+    facts=[dict(connector='DP-1',mode_mhz=240000,live_mhz=239988,vrr='fullscreen_only',source='present_refresh',age_ms=120)]
+    feed=dict(availability='available',epoch=2,outputs=facts)
+    guest=Guest(helper,root/'refresh-tracker-zig',display=True)
+    try:
+        result=guest.call('activate',display=feed)
+        assert not result.get('error_code'),result
+        assert result['scene']['nodes'][0]['text']=='239.9 Hz · VRR fs',result
+        assert result['display_requested'],result
+        result=guest.call('timer',display=feed)
+        assert not result.get('error_code') and result['scene']['nodes'][0]['text']=='239.9 Hz · VRR fs',result
+        guest.call('deactivate')
+    finally: assert guest.close()==0
+    checks.append('v2-display-enum-case-names')
     guest=Guest(helper,root/'companion-c',activity=True)
     try:
         result=guest.call('activate')
@@ -80,7 +95,7 @@ def main():
         result=guest.call('activate')
         assert result['activity_requested']==granted,result
         guest.seq+=1
-        guest.socket.sendall(json.dumps(dict(version=2,generation=7,sequence=guest.seq,state=dict(availability='suspended',epoch=4),event=dict(kind='activity',count=1))).encode()+b'\n')
+        guest.socket.sendall(json.dumps(dict(version=4,generation=7,sequence=guest.seq,state=dict(availability='suspended',epoch=4),event=dict(kind='activity',count=1))).encode()+b'\n')
         try: assert guest.stream.readline()==b''
         finally: assert guest.close()!=0
     checks.append('ungranted-or-suspended-activity-rejected')

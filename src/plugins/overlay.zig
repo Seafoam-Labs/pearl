@@ -59,7 +59,7 @@ pub const Overlay = struct {
         self.window.unref();
         a.destroy(self);
     }
-    pub fn update(self: *Overlay, cfg: m.Placement, width: i32, height: i32, hidden: bool) void {
+    pub fn update(self: *Overlay, cfg: m.Placement, width: i32, height: i32, hidden: bool, fullscreen: bool) void {
         self.seen = true;
         self.config = cfg;
         self.config.output = "";
@@ -69,6 +69,10 @@ pub const Overlay = struct {
         self.y = @min(cfg.y, @max(0, height - cfg.height));
         layer.setMargin(self.window, .left, self.x);
         layer.setMargin(self.window, .top, self.y);
+        // Shown over a fullscreen window the surface must sit in the overlay
+        // layer; otherwise stay on top so the compositor can cull it below the
+        // fullscreen surface and direct-scan-out the client (issue #199).
+        layer.setLayer(self.window, if (@import("placement.zig").aboveFullscreen(cfg.hide_fullscreen, fullscreen)) .overlay else .top);
         self.window.setDefaultSize(@min(width, cfg.width), @min(height, cfg.height));
         self.effects.input = if (cfg.interactive or !cfg.locked) .panel else .empty;
         self.effects.last = null;

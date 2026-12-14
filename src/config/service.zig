@@ -96,7 +96,8 @@ pub const Service = struct {
     observer: ?*const fn (*anyopaque) void = null,
     completed_job: u64 = 0,
     completed_error: ?anyerror = null,
-    validate: ?*const fn (*anyopaque, model.Preferences) anyerror!void = null,
+    /// Third argument: true for a user-requested apply, false for a disk load.
+    validate: ?*const fn (*anyopaque, model.Preferences, bool) anyerror!void = null,
     dir: [:0]u8 = undefined,
     cache_dir: [:0]u8 = undefined,
     path: [:0]u8 = undefined,
@@ -1183,7 +1184,7 @@ fn wallpaperTexture(wallpaper: model.Wallpaper, image: *pixbuf.Pixbuf) *gdk.Text
 fn validateProviders(j: *Job) !void {
     j.asset_provider.deinit();
     if (j.service.shell_appearance) j.asset_provider = try @import("pearl-themes").assets.Provider.init(j.custom.blobs);
-    if (j.service.validate) |validate| try validate(j.service.context, j.prefs);
+    if (j.service.validate) |validate| try validate(j.service.context, j.prefs, j.requested != null);
     if (j.image) |image| j.texture = wallpaperTexture(j.prefs.wallpaper, image);
     var failed = false;
     j.provider = gtk.CssProvider.new();

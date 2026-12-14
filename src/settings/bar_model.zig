@@ -16,6 +16,7 @@ pub fn metadata(item: policy.Item) Metadata {
         .clock => .{ .name = "Clock", .description = "Time, date and calendar", .icon = "pearl-content-loading-symbolic" },
         .keyboard => .{ .name = "Keyboard layout", .description = "See the active keyboard layout", .icon = "pearl-emblem-system-symbolic" },
         .overview => .{ .name = "Overview", .description = "See your open windows", .icon = "pearl-view-grid-symbolic" },
+        .pinboard => .{ .name = "Pinboard", .description = "Show or hide the pinned window overlay", .icon = "pearl-window-symbolic" },
         .control => .{ .name = "Control center", .description = "Quick settings and controls", .icon = "pearl-emblem-system-symbolic" },
         .audio => .{ .name = "Sound", .description = "Volume and audio devices", .icon = "pearl-audio-volume-high-symbolic" },
         .battery => .{ .name = "Battery", .description = "Charge and power status", .icon = "pearl-battery-symbolic" },

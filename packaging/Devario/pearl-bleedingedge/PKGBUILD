@@ -6,7 +6,7 @@ sh# Bleedingedge test recipe: tracks the libpearl-swap branch, which builds the
 # it swaps in place of the regular release package on test systems.
 pkgbase=pearl
 pkgname=(pearl pearl-greeter)
-pkgver=1.1.0
+pkgver=1.1.4
 pkgrel=1
 # Preserve upgrade ordering from packages previously numbered 1.0.0rc2.
 epoch=1
@@ -63,6 +63,11 @@ prepare() {
     # libpearl is a packaged build dependency (installed by Shelly).
     ln -sfn "${LIBPEARL_PREFIX:-/usr/share/zig/libpearl}" "$srcdir/libpearl"
     cd "$srcdir/pearl"
+    # Warm the vendored Zig dependency cache while network access is expected;
+    # build() then resolves from zig-pkg instead of fetching per component.
+    # Best-effort: on failure the build stage falls back to fetching.
+    export ZIG_GLOBAL_CACHE_DIR="${ZIG_GLOBAL_CACHE_DIR:-$srcdir/zig-cache}"
+    zig build --fetch=all || echo 'warning: Zig dependency warm-up failed; build will fetch' >&2
     # Fetch the complete lockfile: target-filtered fetches can omit crates
     # (such as libc) that the subsequent offline build still needs to resolve.
     CARGO_HOME="$PWD/.cache/plugin-cargo" cargo fetch --locked \
@@ -127,7 +132,8 @@ package_pearl() {
                 'bluez>=5.87: Bluetooth controls'
                 'upower>=1.91.4: battery status'
                 'power-profiles-daemon>=0.30: power profiles'
-                'scx-scheds>1.1.4: CPU scheduler profiles (scxcli and the scx scheduler catalog)')
+                'scx-scheds>1.1.4: CPU scheduler profiles (scxcli and the scx scheduler catalog)'
+                'gpu-screen-recorder: GPU screen recording example plugin (pearl.gpu-screen-recorder)')
     backup=('etc/pam.d/pearl' 'etc/pearl/portal-policy.conf')
 
     cd "$srcdir/pearl"
