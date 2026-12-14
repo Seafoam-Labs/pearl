@@ -228,6 +228,25 @@ pub const Runtime = struct {
         out[0] = string(if (allowed) @tagName(self.activity_state.availability) else "permission-denied", c.WASMTIME_COMPONENT_ENUM);
         return null;
     }
+    /// WIT case names use hyphens while the Zig enums use underscores; wasmtime
+    /// lifts ENUM vals by case name, so map explicitly at the component boundary.
+    fn vrrCase(v: m.VrrState) []const u8 {
+        return switch (v) {
+            .off => "off",
+            .enabled => "enabled",
+            .active => "active",
+            .fullscreen_only => "fullscreen-only",
+            .unsupported => "unsupported",
+            .@"error" => "error",
+        };
+    }
+    fn sourceCase(s: m.RefreshSource) []const u8 {
+        return switch (s) {
+            .mode => "mode",
+            .present_refresh => "present-refresh",
+            .present_delta => "present-delta",
+        };
+    }
     /// Gated display facts. Returns the bounded output snapshot (first entry is
     /// the primary/first output) plus availability. Subscription intent is
     /// committed only after a successful callback, mirroring `input-activity`.
@@ -248,8 +267,8 @@ pub const Runtime = struct {
                     string(fact.connector, c.WASMTIME_COMPONENT_STRING),
                     .{ .kind = c.WASMTIME_COMPONENT_U32, .of = .{ .u32 = fact.mode_mhz } },
                     .{ .kind = c.WASMTIME_COMPONENT_U32, .of = .{ .u32 = fact.live_mhz } },
-                    string(@tagName(fact.vrr), c.WASMTIME_COMPONENT_ENUM),
-                    string(@tagName(fact.source), c.WASMTIME_COMPONENT_ENUM),
+                    string(vrrCase(fact.vrr), c.WASMTIME_COMPONENT_ENUM),
+                    string(sourceCase(fact.source), c.WASMTIME_COMPONENT_ENUM),
                     .{ .kind = c.WASMTIME_COMPONENT_U32, .of = .{ .u32 = fact.age_ms } },
                 },
             );
