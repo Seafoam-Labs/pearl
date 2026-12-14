@@ -696,35 +696,35 @@ msgstr "Aparência"
 
 #: src/settings/preferences_view.zig:1088
 msgid "Appearance bundles"
-msgstr ""
+msgstr "Pacotes de aparência"
 
 #: src/config/aqueous_presentation.zig:221
 msgid "Appearance: cursor synchronization"
-msgstr ""
+msgstr "Aparência: sincronização do cursor"
 
 #: src/config/aqueous_presentation.zig:221
 msgid "Appearance: font synchronization"
-msgstr ""
+msgstr "Aparência: sincronização de fontes"
 
 #: src/desktop/apps.zig:44 src/desktop/notifications.zig:145
 msgid "Application"
-msgstr ""
+msgstr "Aplicação"
 
 #: src/desktop/running_apps.zig:345
 msgid "Application closed"
-msgstr ""
+msgstr "Aplicativo encerrado"
 
 #: src/settings/profiles_view.zig:55
 msgid "Application colors"
-msgstr ""
+msgstr "Cores do aplicativo"
 
 #: src/desktop/launcher.zig:454
 msgid "Application discovery unavailable"
-msgstr ""
+msgstr "Descoberta de aplicativos indisponível"
 
 #: src/settings/editor.zig:874 src/settings/editor.zig:880
 msgid "Application failed"
-msgstr ""
+msgstr "Falha no aplicativo"
 
 #: src/settings/notification_filters_view.zig:423
 msgid ""
@@ -732,65 +732,69 @@ msgid ""
 "notifications are filtered too. Save rule updates the draft; Apply & save "
 "activates it."
 msgstr ""
+"Os identificadores de aplicativo são fornecidos pelo remetente. As "
+"notificações críticas correspondentes também são filtradas. A opção "
+"\"Salvar regra\" atualiza o rascunho; a opção \"Aplicar e salvar\" o "
+"ativa."
 
 #: src/settings/application_launchers_view.zig:24
 msgid "Application launchers"
-msgstr ""
+msgstr "Lançadores de aplicações"
 
 #: src/desktop/launcher_picker.zig:117
 msgid "Application list unavailable."
-msgstr ""
+msgstr "Lista de aplicativos indisponível."
 
 #: src/settings/notification_filters_view.zig:99
 #: src/settings/notification_filters_view.zig:244
 msgid "Application name"
-msgstr ""
+msgstr "Nome da aplicação"
 
 #: src/settings/profiles_view.zig:59
 msgid "Application seed"
-msgstr ""
+msgstr "Seed do aplicativo"
 
 #: src/settings/preferences_view.zig:304
 msgid "Application themes"
-msgstr ""
+msgstr "Temas do aplicativo"
 
 #: src/desktop/bar.zig:457 src/settings/autostart_view.zig:54
 #: src/settings/sound_view.zig:363
 msgid "Applications"
-msgstr ""
+msgstr "Aplicativos"
 
 #: src/settings/sound_view.zig:371
 msgid "Applications appear here when they play or record audio."
-msgstr ""
+msgstr "Os aplicativos aparecem aqui quando reproduzem ou gravam áudio."
 
 #: src/desktop/icons/view.zig:503
 msgid "Applications are still loading. Retry shortly."
-msgstr ""
+msgstr "Os aplicativos ainda estão carregando. Tente novamente em breve."
 
 #: src/desktop/dock.zig:182 src/desktop/dock.zig:221
 msgid "Applications dock"
-msgstr ""
+msgstr "Dock de aplicativos"
 
 #: src/settings/users_view.zig:762
 msgid "Apply"
-msgstr ""
+msgstr "Aplicar"
 
 #: src/desktop/aqueous_settings.zig:148 src/desktop/settings.zig:158
 #: src/settings/window.zig:256
 msgid "Apply & save"
-msgstr ""
+msgstr "Aplicar e salvar"
 
 #: src/desktop/aqueous_settings.zig:894
 msgid "Apply all Aqueous changes"
-msgstr ""
+msgstr "Aplicar todas as alterações do Aqueous"
 
 #: src/desktop/aqueous_settings.zig:692
 msgid "Apply changes"
-msgstr ""
+msgstr "Aplicar alterações"
 
 #: src/desktop/wallpaper_crop.zig:243
 msgid "Apply crop"
-msgstr ""
+msgstr "Aplicar recorte"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.display.apply_on_reload.description"
@@ -817,45 +821,52 @@ msgid ""
 "Apply saves all Pearl preferences. Filters affect future arrivals; DND and "
 "history actions are immediate."
 msgstr ""
+"Aplicar salva todas as preferências do Pearl. Os filtros afetam as "
+"chegadas futuras; as ações de \"Não perturbe\" e do histórico são "
+"imediatas."
 
 #: src/desktop/aqueous_settings.zig:892
 msgid ""
 "Apply validates the candidate. Display effects require a protected preview "
 "before saving."
 msgstr ""
+"A aplicação valida o candidato. Os efeitos de tela exigem uma visualização "
+"protegida antes de serem salvos."
 
 #: src/settings/editor.zig:870 src/settings/editor.zig:880
 msgid "Applying"
-msgstr ""
+msgstr "Aplicando"
 
 #: src/desktop/brightness_controls.zig:124
 msgid "Applying brightness…"
-msgstr ""
+msgstr "Aplicando brilho…"
 
 #: src/settings/power_view.zig:326
 msgid "Applying power mode…"
-msgstr ""
+msgstr "Aplicando o modo de energia…"
 
 #: src/desktop/services.zig:296
 msgid "Applying power profile…"
-msgstr ""
+msgstr "Aplicando o perfil de energia…"
 
 #: src/desktop/panels.zig:565
 msgid "Applying warmer colors…"
-msgstr ""
+msgstr "Aplicando cores mais quentes…"
 
 #: src/settings/plugins_view.zig:610
 msgid ""
 "Approval is for this exact package. Updated packages require a fresh review."
 msgstr ""
+"A aprovação é para este pacote específico. Pacotes atualizados exigem uma "
+"nova análise."
 
 #: src/desktop/settings.zig:98 src/settings/preferences_view.zig:287
 msgid "Apps and login"
-msgstr ""
+msgstr "Aplicativos e login"
 
 #: src/desktop/calendar.zig:21
 msgid "April"
-msgstr ""
+msgstr "Abril"
 
 #: src/desktop/settings_navigation.zig:42
 msgid "Aqueous"
@@ -863,49 +874,52 @@ msgstr ""
 
 #: src/settings/about_view.zig:72 src/settings/window.zig:1119
 msgid "Aqueous compositor"
-msgstr ""
+msgstr "Compositor do Aqueous"
 
 #: src/desktop/aqueous_displays.zig:9
 msgid ""
 "Aqueous owns the preview deadline and rollback. Keep authorizes one durable "
 "save. Preview availability is reported per output and feature below."
 msgstr ""
+"A Aqueous é responsável pelo prazo de pré-visualização e pela reversão. O "
+"Keep autoriza um salvamento durável. A disponibilidade da visualização é "
+"informada por saída e recurso abaixo."
 
 #: src/desktop/aqueous_settings.zig:116 src/desktop/panels.zig:378
 msgid "Aqueous settings"
-msgstr ""
+msgstr "Configurações do Aqueous"
 
 #: src/ui/i18n.zig:14
 msgid "Aqueous · Sample desktop"
-msgstr ""
+msgstr "Aqueous · Exemplo de área de trabalho"
 
 #: src/desktop/icons/view.zig:474
 msgid "Arrange by name"
-msgstr ""
+msgstr "Organizar por nome"
 
 #: src/desktop/aqueous_display_setup.zig:433
 msgid "Arrange side by side"
-msgstr ""
+msgstr "Organizar lado a lado"
 
 #: src/settings/window.zig:585
 msgid "Arrange windows and shape your workspace."
-msgstr ""
+msgstr "Organize as janelas e personalize seu espaço de trabalho."
 
 #: src/settings/window.zig:551
 msgid "Arrange your desktop bar and dock."
-msgstr ""
+msgstr "Organize a barra e o dock da sua área de trabalho."
 
 #: src/desktop/aqueous_display_setup.zig:425
 msgid "Arrange your displays"
-msgstr ""
+msgstr "Organize suas vitrines"
 
 #: src/settings/preferences_view.zig:376
 msgid "Arrangement"
-msgstr ""
+msgstr "Arranjo"
 
 #: src/desktop/launcher.zig:371
 msgid "Ask Pearl"
-msgstr ""
+msgstr "Perguntar à Pearl"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.force_ssd.description"
@@ -914,92 +928,103 @@ msgstr ""
 
 #: src/desktop/settings_navigation.zig:35
 msgid "Assistant"
-msgstr ""
+msgstr "Assistente"
 
 #: src/settings/plugins_view.zig:124
 msgid "At home in your bar. Or out on your desktop."
-msgstr ""
+msgstr "Em casa, no seu bar. Ou na sua mesa."
 
 #: src/settings/semantic_view.zig:307
 msgid "At most 16 folders can be indexed."
-msgstr ""
+msgstr "No máximo, 16 pastas podem ser indexadas."
 
 #: src/desktop/settings.zig:117
 msgid "Attach bar to screen edge"
-msgstr ""
+msgstr "Fixar a barra na borda da tela"
 
 #: src/desktop/bar.zig:727 src/desktop/services.zig:145
 msgid "Audio unavailable"
-msgstr ""
+msgstr "Áudio indisponível"
 
 #: src/desktop/calendar.zig:21
 msgid "August"
-msgstr ""
+msgstr "Agosto"
 
 #: src/services/polkit.zig:316 src/services/polkit.zig:381
 msgid "Authenticate"
-msgstr ""
+msgstr "Autenticar"
 
 #: src/services/polkit.zig:461 src/services/polkit.zig:477
 msgid "Authenticating…"
-msgstr ""
+msgstr "Autenticando…"
 
 #: src/services/polkit.zig:520
 msgid "Authentication failed. Try again."
-msgstr ""
+msgstr "A autenticação falhou. Por favor, tente novamente."
 
 #: src/services/polkit.zig:243
 msgid "Authentication required"
-msgstr ""
+msgstr "Autenticação necessária"
 
 #: src/services/polkit.zig:311 src/services/polkit.zig:373
 #: src/services/polkit.zig:503
 msgid "Authentication response"
-msgstr ""
+msgstr "Resposta de autenticação"
 
 #: src/settings/preference_pages.zig:395
 msgid "Autohide"
-msgstr ""
+msgstr "Ocultar automaticamente"
 
 #: src/settings/preference_pages.zig:69
 msgid ""
 "Autohide reveals the bar at the screen edge. Display overrides in Advanced "
 "take priority."
 msgstr ""
+"A opção \"Ocultar automaticamente\" faz com que a barra apareça na borda "
+"da tela. As substituições de tela em Avançado têm prioridade."
 
 #: src/settings/preference_pages.zig:396
 msgid "Automatic"
-msgstr ""
+msgstr "Automático"
 
 #: src/settings/preferences_view.zig:374
 msgid "Automatic (first connected display)"
-msgstr ""
+msgstr "Automático (primeiro tela conectado)"
 
 #: src/desktop/aqueous_display_setup.zig:545
 msgid ""
 "Automatic SDR brightness uses inherited/default settings. Other color "
 "options and display profiles are below."
 msgstr ""
+"O brilho SDR automático usa configurações herdadas/padrão. Outras opções "
+"de cores e perfis de tela estão abaixo."
 
 #: src/settings/preferences_view.zig:580
 msgid "Automatic arrangement"
-msgstr ""
+msgstr "Organização automática"
 
 #: src/settings/themes_view.zig:428
 msgid ""
 "Automatic discovery is degraded. Use Installed to refresh available themes."
 msgstr ""
+"A detecção automática está prejudicada. Use \"Instalado\" para atualizar "
+"os temas disponíveis."
 
 #: src/settings/preference_pages.zig:71
 msgid ""
 "Automatic follows the theme and blur. Custom sets only the bar background."
 msgstr ""
+"O modo automático segue o tema e o desfoque. A opção Personalizado define "
+"apenas o fundo da barra."
 
 #: src/settings/semantic_view.zig:440
 msgid ""
 "Automatic installation supports Devario and Arch-based systems. Install "
 "llama.cpp with your distribution's package manager, then retry Set up now."
 msgstr ""
+"A instalação automática é compatível com os sistemas Devario e baseados no "
+"Arch. Instale o llama.cpp com o gerenciador de pacotes da sua distribuição "
+"e tente novamente Configurar agora."
 
 #: src/settings/assistant_view.zig:728
 msgid ""
@@ -1007,10 +1032,13 @@ msgid ""
 "mistralrs with your distribution's package manager, then discover the "
 "runtime."
 msgstr ""
+"A instalação automática é compatível com os sistemas Devario e baseados em "
+"Arch. Instale o mistralrs com o gerenciador de pacotes da sua distribuição "
+"e, em seguida, descubra o tempo de execução."
 
 #: src/settings/window.zig:1096
 msgid "Automatic locking and sleep"
-msgstr ""
+msgstr "Bloqueio automático e modo de suspensão"
 
 #: src/settings/semantic_view.zig:89
 msgid ""
@@ -1018,31 +1046,36 @@ msgid ""
 "use, and pause when you return. On battery they wait for idle while charging "
 "or above 50%. Index now always runs immediately."
 msgstr ""
+"As verificações automáticas são executadas em intervalos curtos quando o "
+"computador está ocioso ou com baixo uso e são pausadas quando você "
+"retorna. Quando o computador está na bateria, elas esperam até que ele "
+"fique ocioso enquanto está carregando ou com mais de 50% de carga. A opção "
+"\"Indexar agora\" sempre é executada imediatamente."
 
 #: src/settings/power_view.zig:220
 msgid "Automatic power saver"
-msgstr ""
+msgstr "Economia de energia automática"
 
 #: src/settings/preferences_view.zig:376
 msgid "Automatic · Name"
-msgstr ""
+msgstr "Automático · Nome"
 
 #: src/ui/i18n.zig:20 src/settings/editor.zig:880
 #: src/ui/components/network.zig:498
 msgid "Available"
-msgstr ""
+msgstr "Disponível"
 
 #: src/desktop/tray.zig:241
 msgid "Back"
-msgstr ""
+msgstr "Voltar"
 
 #: src/ui/surfaces/manager.zig:3220 src/ui/surfaces/manager.zig:3225
 msgid "Back to control center"
-msgstr ""
+msgstr "Voltar para o centro de controle"
 
 #: src/desktop/running_apps.zig:330
 msgid "Back to the application list"
-msgstr ""
+msgstr "Voltar à lista de aplicativos"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.blur.enabled.label"
@@ -1056,63 +1089,64 @@ msgstr ""
 
 #: src/desktop/settings.zig:92 src/settings/preferences_view.zig:263
 msgid "Background color"
-msgstr ""
+msgstr "Cor de fundo"
 
 #: src/settings/semantic_view.zig:88
 msgid "Background indexing"
-msgstr ""
+msgstr "Indexação em segundo plano"
 
 #: src/settings/window.zig:1094
 msgid "Balance performance and energy use"
-msgstr ""
+msgstr "Equilibre desempenho e uso de energia"
 
 #: src/settings/window.zig:550
 msgid "Balance performance, battery life, sleep and locking."
 msgstr ""
+"Equilibre desempenho, duração da bateria, modo de suspensão e bloqueio."
 
 #: src/desktop/services.zig:244 src/settings/power_view.zig:155
 msgid "Balanced"
-msgstr ""
+msgstr "Equilibrada"
 
 #: src/desktop/settings.zig:109 src/settings/plugins_view.zig:428
 msgid "Bar"
-msgstr ""
+msgstr "Barra"
 
 #: src/desktop/settings.zig:65
 msgid "Bar & behavior"
-msgstr ""
+msgstr "Bar e comportamento"
 
 #: src/desktop/settings_navigation.zig:36
 msgid "Bar & dock"
-msgstr ""
+msgstr "Bar e píer"
 
 #: src/settings/search_index.zig:129
 msgid "Bar & dock › Layout presets"
-msgstr ""
+msgstr "Barra e encaixe › Predefinições de layout"
 
 #: src/settings/bar_view.zig:580
 msgid "Bar appearance"
-msgstr ""
+msgstr "Aparência da barra"
 
 #: src/desktop/settings.zig:115
 msgid "Bar corner radius"
-msgstr ""
+msgstr "Raio do canto"
 
 #: src/settings/preference_pages.zig:138
 msgid "Bar displays"
-msgstr ""
+msgstr "Telas da barra"
 
 #: src/desktop/settings.zig:113
 msgid "Bar edge"
-msgstr ""
+msgstr "Borda da barra"
 
 #: src/desktop/settings.zig:114
 msgid "Bar minimum size"
-msgstr ""
+msgstr "Tamanho mínimo"
 
 #: src/desktop/settings.zig:111
 msgid "Bar opacity and widgets"
-msgstr ""
+msgstr "Opacidade da barra e widgets"
 
 #: src/settings/profiles_view.zig:65
 msgid ""
@@ -1120,6 +1154,10 @@ msgid ""
 "Darkly is managed by the Qt applications controls on this page. qtct "
 "palettes remain individually selectable exports."
 msgstr ""
+"Os padrões do Material Base preservam as escolhas individuais e ficam "
+"desativados. O QtEngine + Darkly é gerenciado pelos controles dos "
+"aplicativos Qt nesta página. As paletas do qtct permanecem como "
+"exportações selecionáveis individualmente."
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.desktop.cursor.size.description"
@@ -1128,27 +1166,27 @@ msgstr ""
 
 #: src/desktop/text.zig:14 src/settings/power_view.zig:311
 msgid "Battery"
-msgstr ""
+msgstr "Bateria"
 
 #: src/desktop/text.zig:13
 msgid "Battery empty"
-msgstr ""
+msgstr "Bateria vazia"
 
 #: src/settings/power_view.zig:314
 msgid "Battery health unavailable"
-msgstr ""
+msgstr "Estado da bateria indisponível"
 
 #: src/settings/power_view.zig:314
 msgid "Battery health: {0} ({1}%)"
-msgstr ""
+msgstr "Saúde da bateria: {0} ({1}%)"
 
 #: src/settings/power_view.zig:392
 msgid "Battery service unavailable"
-msgstr ""
+msgstr "Serviço de bateria indisponível"
 
 #: src/ui/surfaces/manager.zig:1191
 msgid "Battery very low"
-msgstr ""
+msgstr "Bateria muito fraca"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.bell.sound_file.label"
@@ -1167,62 +1205,66 @@ msgstr ""
 
 #: src/settings/power_view.zig:121
 msgid "Below 10%"
-msgstr ""
+msgstr "Abaixo de 10%"
 
 #: src/settings/power_view.zig:121
 msgid "Below 20%"
-msgstr ""
+msgstr "Abaixo de 20%"
 
 #: src/settings/power_view.zig:121
 msgid "Below 30%"
-msgstr ""
+msgstr "Abaixo de 30%"
 
 #: src/settings/notification_filters_view.zig:233
 msgid "Block"
-msgstr ""
+msgstr "Bloco"
 
 #: src/settings/notification_filters_view.zig:70
 msgid ""
 "Block hides popups and history; History hides only popups. Block wins when "
 "several filters match."
 msgstr ""
+"O Bloqueio oculta pop-ups e o histórico; o Histórico oculta apenas "
+"pop-ups. O Bloquear prevalece quando vários filtros correspondem."
 
 #: src/settings/notification_filters_view.zig:361
 msgid "Block — hide everywhere"
-msgstr ""
+msgstr "Bloquear — ocultar em todos os lugares"
 
 #: src/ui/components/network.zig:231
 msgid "Blocked by hardware. Use your device’s wireless switch."
 msgstr ""
+"Bloqueado pelo hardware. Use o botão de ativação/desativação do Wi-Fi do "
+"seu dispositivo."
 
 #: src/settings/notification_filters_view.zig:195
 msgid "Blocked — no popup or history"
-msgstr ""
+msgstr "Bloqueado — sem pop-up nem histórico"
 
 #: src/ui/i18n.zig:19 src/desktop/connectivity.zig:87
 #: src/desktop/settings_navigation.zig:31
 msgid "Bluetooth"
-msgstr ""
+msgstr "Bluetooth"
 
 #: src/desktop/connectivity.zig:125
 msgid "Bluetooth PIN or passkey"
-msgstr ""
+msgstr "PIN ou chave de acesso Bluetooth"
 
 #: src/desktop/bar.zig:797
 msgid "Bluetooth off"
-msgstr ""
+msgstr "Bluetooth desligado"
 
 #: src/desktop/bar.zig:797
 msgid "Bluetooth on"
-msgstr ""
+msgstr "Bluetooth ligado"
 
 #: src/settings/live_view.zig:730
 msgid "Bluetooth pairing"
-msgstr ""
+msgstr "Emparelhamento Bluetooth"
 
 #: src/desktop/bar.zig:797
 msgid "Bluetooth unavailable"
-msgstr ""
+msgstr "Bluetooth indisponível"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.blur.brightness.label"
@@ -1262,19 +1304,19 @@ msgstr ""
 #: src/settings/notification_filters_view.zig:99
 #: src/settings/notification_filters_view.zig:247
 msgid "Body"
-msgstr ""
+msgstr "Corpo"
 
 #: src/settings/palette_editor.zig:86
 msgid "Body text"
-msgstr ""
+msgstr "Texto do conteúdo"
 
 #: src/theme/palette_preview.zig:73
 msgid "Body text and secondary text"
-msgstr ""
+msgstr "Corpo do texto e texto secundário"
 
 #: src/desktop/aqueous_layout.zig:287
 msgid "Border colors from Pearl Appearance…"
-msgstr ""
+msgstr "Cores da borda com aparência perolada…"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.border_width.label"
@@ -1283,15 +1325,15 @@ msgstr ""
 
 #: src/config/aqueous_presentation.zig:58
 msgid "Borders and decorations"
-msgstr ""
+msgstr "Bordas e decorações"
 
 #: src/config/aqueous_presentation.zig:60
 msgid "Borders, blur, opacity and transitions"
-msgstr ""
+msgstr "Bordas, desfoque, opacidade e transições"
 
 #: src/settings/preference_pages.zig:393
 msgid "Bottom"
-msgstr ""
+msgstr "Abaixo"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.struts.bottom.label"
@@ -1303,7 +1345,7 @@ msgstr ""
 #: src/ui/surfaces/osd.zig:25 src/ui/surfaces/osd.zig:86
 #: src/ui/surfaces/osd.zig:94
 msgid "Brightness"
-msgstr ""
+msgstr "Brilho"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.blur.brightness.description"
@@ -1312,63 +1354,64 @@ msgstr ""
 
 #: src/settings/power_view.zig:351 src/settings/power_view.zig:352
 msgid "Brightness control is unavailable for this display"
-msgstr ""
+msgstr "O controle de brilho não está disponível para esta tela"
 
 #: src/desktop/brightness_controls.zig:124
 msgid "Brightness unavailable · an active session is required"
-msgstr ""
+msgstr "Brilho indisponível · é necessária uma sessão ativa"
 
 #: src/settings/assistant_view.zig:146
 msgid "Browse for mistralrs…"
-msgstr ""
+msgstr "Procurar mestres…"
 
 #: src/desktop/calendar.zig:129
 msgid "Browse months and dates. Calendar accounts are not connected."
 msgstr ""
+"Navegue por meses e datas. As contas de calendário não estão conectadas."
 
 #: src/settings/profiles_view.zig:75
 msgid "Browsers"
-msgstr ""
+msgstr "Navegadores"
 
 #: src/settings/window.zig:1074
 msgid "Built-in adapter · Available"
-msgstr ""
+msgstr "Adaptador integrado · Disponível"
 
 #: src/settings/preferences_view.zig:50
 msgid "Built-in colors"
-msgstr ""
+msgstr "Cores integradas"
 
 #: src/settings/window.zig:1095
 msgid "Built-in display"
-msgstr ""
+msgstr "Tela integrada"
 
 #: src/settings/window.zig:1053
 msgid "Built-in microphone · Default device"
-msgstr ""
+msgstr "Microfone integrado · Dispositivo padrão"
 
 #: src/settings/window.zig:1046
 msgid "Built-in speakers · Default device"
-msgstr ""
+msgstr "Alto-falantes integrados · Dispositivo padrão"
 
 #: src/ui/i18n.zig:4
 msgid "COMPONENT GALLERY · SAMPLE CONTENT"
-msgstr ""
+msgstr "GALERIA DE COMPONENTES · EXEMPLO DE CONTEÚDO"
 
 #: src/desktop/scheduling.zig:55
 msgid "CPU Scheduler"
-msgstr ""
+msgstr "Agendador da CPU"
 
 #: src/settings/scheduler_view.zig:70
 msgid "CPU scheduler"
-msgstr ""
+msgstr "Agendador da CPU"
 
 #: src/settings/assistant_view.zig:230
 msgid "CPU threads (0 = runtime automatic)"
-msgstr ""
+msgstr "Threads da CPU (0 = tempo de execução automático)"
 
 #: src/desktop/launcher.zig:343
 msgid "Calculation · Enter to copy · = to continue"
-msgstr ""
+msgstr "Cálculo · Pressione Enter para copiar · = para continuar"
 
 #: src/desktop/aqueous_settings.zig:893 src/desktop/aqueous_settings.zig:962
 #: src/desktop/clipboard_capture.zig:146 src/desktop/connectivity.zig:130
@@ -1382,71 +1425,72 @@ msgstr ""
 #: src/settings/semantic_view.zig:284 src/settings/users_view.zig:379
 #: src/settings/users_view.zig:556 src/settings/window.zig:1494
 msgid "Cancel"
-msgstr ""
+msgstr "Cancelar"
 
 #: src/ui/components/network.zig:117
 msgid "Cancel connection"
-msgstr ""
+msgstr "Cancelar conexão"
 
 #: src/settings/themes_view.zig:76
 msgid "Cancel download"
-msgstr ""
+msgstr "Cancelar transferência"
 
 #: src/settings/assistant_view.zig:216
 msgid "Cancel engine operation"
-msgstr ""
+msgstr "Cancelar o funcionamento do motor"
 
 #: src/settings/assistant_view.zig:135
 msgid "Cancel model operation"
-msgstr ""
+msgstr "Cancelar operação do modelo"
 
 #: src/settings/assistant_view.zig:110
 msgid "Cancel operation"
-msgstr ""
+msgstr "Cancelar a operação"
 
 #: src/settings/users_view.zig:382
 msgid "Cancel password change"
-msgstr ""
+msgstr "Cancelar alteração de password"
 
 #: src/desktop/connectivity.zig:91
 msgid "Cancel request"
-msgstr ""
+msgstr "Cancelar solicitação"
 
 #: src/settings/assistant_view.zig:177
 msgid "Cancel runtime check"
-msgstr ""
+msgstr "Cancelar verificação de tempo de execução"
 
 #: src/settings/semantic_view.zig:116
 msgid "Cancel semantic operation"
-msgstr ""
+msgstr "Cancelar operação semântica"
 
 #: src/config/aqueous_presentation.zig:95
 msgid "Candidate effects, receipts and display rollback"
-msgstr ""
+msgstr "Efeitos de candidatos, recibos e reversão de tela"
 
 #: src/desktop/launcher.zig:507
 msgid "Cannot divide by zero"
-msgstr ""
+msgstr "Não é possível dividir por zero"
 
 #: src/desktop/settings.zig:483
 msgid "Cannot merge this draft. Correct its JSON and try again."
 msgstr ""
+"Não é possível mesclar este rascunho. Corrija o JSON e tente novamente."
 
 #: src/desktop/clipboard_capture.zig:134
 msgid "Capture"
-msgstr ""
+msgstr "Captura"
 
 #: src/desktop/clipboard_capture.zig:150
 msgid "Capture isolated window"
-msgstr ""
+msgstr "Capturar janela isolada"
 
 #: src/desktop/clipboard_capture.zig:144
 msgid "Capture output"
-msgstr ""
+msgstr "Capturar saída"
 
 #: src/desktop/clipboard_capture.zig:145
 msgid "Capture region"
-msgstr ""
+msgstr "Região de captura"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.float.cascade_step.label"
@@ -1459,7 +1503,7 @@ msgstr ""
 
 #: src/desktop/aqueous_display_setup.zig:508
 msgid "Center"
-msgstr ""
+msgstr "Centralizar"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.center_single_window.description"
@@ -1523,67 +1567,73 @@ msgstr ""
 
 #: src/settings/preference_pages.zig:398
 msgid "Centered"
-msgstr ""
+msgstr "Centrado"
 
 #: src/settings/preferences_view.zig:281
 msgid "Change every (seconds)"
-msgstr ""
+msgstr "Mudar a cada (segundos)"
 
 #: src/settings/bar_view.zig:557
 msgid "Change icon…"
-msgstr ""
+msgstr "Alterar ícone"
 
 #: src/services/password.zig:155
 msgid "Change password"
-msgstr ""
+msgstr "Alterar senha"
 
 #: src/settings/users_view.zig:367
 msgid "Change profile picture"
-msgstr ""
+msgstr "Mudar a foto do perfil"
 
 #: src/services/password.zig:126 src/settings/users_view.zig:382
 msgid "Change your password"
-msgstr ""
+msgstr "Alterar a sua senha"
 
 #: src/settings/users_view.zig:377
 msgid "Changed through your session's private PAM conversation."
-msgstr ""
+msgstr "Alterado por meio da conversa privada do PAM da sua sessão."
 
 #: src/settings/autostart_view.zig:119
 msgid "Changes apply at the next login."
-msgstr ""
+msgstr "As alterações serão aplicadas no próximo login."
 
 #: src/settings/window.zig:1363
 msgid ""
 "Changes apply immediately, in Pearl and in other applications that follow "
 "the system defaults."
 msgstr ""
+"As alterações são aplicadas imediatamente no Pearl e em outros aplicativos "
+"que seguem os padrões do sistema."
 
 #: src/desktop/brightness_controls.zig:124
 #: src/desktop/brightness_controls.zig:129
 msgid "Changes apply to the selected display"
-msgstr ""
+msgstr "As alterações se aplicam ao tela selecionado"
 
 #: src/settings/preference_pages.zig:286
 msgid "Changes are retained as a draft. Use Apply & save to make them active."
 msgstr ""
+"As alterações são mantidas como rascunho. Use Aplicar e salvar para "
+"ativá-las."
 
 #: src/settings/users_view.zig:291
 msgid ""
 "Changes on this page take effect immediately and apply to the whole system."
 msgstr ""
+"As alterações nesta página entram em vigor imediatamente e se aplicam a "
+"todo o sistema."
 
 #: src/settings/window.zig:1363
 msgid "Changes on this page take effect immediately."
-msgstr ""
+msgstr "As alterações nesta página entram em vigor imediatamente."
 
 #: src/settings/users_view.zig:364 src/settings/users_view.zig:379
 msgid "Change…"
-msgstr ""
+msgstr "Alterar…"
 
 #: src/services/password.zig:218
 msgid "Changing password…"
-msgstr ""
+msgstr "Alterando a senha…"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.input.repeat_rate.description"
@@ -1592,59 +1642,65 @@ msgstr ""
 
 #: src/ui/surfaces/manager.zig:1208
 msgid "Charge is running low."
-msgstr ""
+msgstr "A carga está acabando."
 
 #: src/desktop/services.zig:284 src/settings/power_view.zig:304
 msgid "Charge unavailable"
-msgstr ""
+msgstr "Carga indisponível"
 
 #: src/desktop/text.zig:9 src/settings/power_view.zig:308
 msgid "Charging"
-msgstr ""
+msgstr "Carregamento"
 
 #: src/settings/window.zig:1093
 msgid "Charging · About 35 minutes until full"
-msgstr ""
+msgstr "Carregando · Cerca de 35 minutos até ficar totalmente carregado"
 
 #: src/settings/profiles_view.zig:76
 msgid "Chat"
-msgstr ""
+msgstr "Conversa"
 
 #: src/settings/preferences_view.zig:309
 msgid "Check Qt 5"
-msgstr ""
+msgstr "Verificar Qt 5"
 
 #: src/settings/preferences_view.zig:310
 msgid "Check Qt 6"
-msgstr ""
+msgstr "Verificar Qt 6"
 
 #: src/settings/assistant_view.zig:152
 msgid "Check runtime and model now"
-msgstr ""
+msgstr "Verificar o tempo de execução e o modelo agora"
 
 #: src/settings/notification_filters_view.zig:531
 msgid ""
 "Check the name and conditions. Values must be nonempty, within their byte "
 "limits, and valid for the selected field."
 msgstr ""
+"Verifique o nome e as condições. Os valores não podem estar vazios, devem "
+"estar dentro dos seus limites de bytes e ser válidos para o campo "
+"selecionado."
 
 #: src/settings/bar_view.zig:1332
 msgid "Checking PNG…"
-msgstr ""
+msgstr "Verificando PNG…"
 
 #: src/settings/assistant_view.zig:615
 msgid ""
 "Checking installed runtimes… If installation is needed, complete the package "
 "manager prompts in the terminal. Setup continues until the terminal exits."
 msgstr ""
+"Verificando os runtimes instalados… Se for necessária a instalação, siga "
+"as instruções do gerenciador de pacotes no terminal. A configuração "
+"continua até que o terminal seja fechado."
 
 #: src/desktop/aqueous_settings.zig:692
 msgid "Checking settings…"
-msgstr ""
+msgstr "Verificando as configurações…"
 
 #: src/services/scheduling.zig:280
 msgid "Checking the scheduler..."
-msgstr ""
+msgstr "Verificando o agendador…"
 
 #: src/settings/assistant_tools_view.zig:250 src/settings/semantic_view.zig:284
 msgid "Choose"
