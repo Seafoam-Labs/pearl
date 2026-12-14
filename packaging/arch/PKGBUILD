@@ -65,6 +65,11 @@ prepare() {
     # dependencies resolve against its installed source tree, not a bundle.
     ln -sfn "${LIBPEARL_PREFIX:-/usr/share/zig/libpearl}" "$srcdir/libpearl"
     cd "$srcdir/pearl-$pkgver"
+    # Warm the vendored Zig dependency cache while network access is expected;
+    # build() then resolves from zig-pkg instead of fetching per component.
+    # Best-effort: on failure the build stage falls back to fetching.
+    export ZIG_GLOBAL_CACHE_DIR="${ZIG_GLOBAL_CACHE_DIR:-$srcdir/zig-cache}"
+    zig build --fetch=all || echo 'warning: Zig dependency warm-up failed; build will fetch' >&2
     # Fetch the complete lockfile: target-filtered fetches can omit crates
     # (such as libc) that the subsequent offline build still needs to resolve.
     CARGO_HOME="$PWD/.cache/plugin-cargo" cargo fetch --locked \

@@ -68,6 +68,11 @@ prepare() {
     # Match Phyto's Wayland application ID and window icon to its Git launcher.
     sed -i 's/"org.aqueous.Phyto"/"org.aqueous.Phyto.Git"/g' \
         subprojects/phyto/src/main.zig subprojects/phyto/src/window.zig
+    # Warm the vendored Zig dependency cache while network access is expected;
+    # build() then resolves from zig-pkg instead of fetching per component.
+    # Best-effort: on failure the build stage falls back to fetching.
+    export ZIG_GLOBAL_CACHE_DIR="${ZIG_GLOBAL_CACHE_DIR:-$srcdir/zig-cache}"
+    zig build --fetch=all || echo 'warning: Zig dependency warm-up failed; build will fetch' >&2
     # Fetch the complete lockfile: target-filtered fetches can omit crates
     # (such as libc) that the subsequent offline build still needs to resolve.
     CARGO_HOME="$PWD/.cache/plugin-cargo" cargo fetch --locked \

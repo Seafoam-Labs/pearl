@@ -26,6 +26,8 @@ generated_v2 = out/'bindings-v2'; generated_v2.mkdir(exist_ok=True)
 run(args.wit_bindgen, 'c', ROOT/'plugins/wit-v2', '--world', 'plugin', '--out-dir', generated_v2)
 env = dict(os.environ)
 env.setdefault('ZIG_GLOBAL_CACHE_DIR', str(ROOT/'.cache/zig'))
+# Example builds share the root vendored cache (zig-pkg) instead of each
+# fetching its own copy of the hash-pinned dependencies.
 for name, sdk in (('timer-c', generated), ('companion-c', generated), ('counter-zig', generated),
                   ('gpu-screen-recorder-zig', generated_v2), ('refresh-tracker-zig', generated_v2)):
     source = ROOT/'plugins/examples'/name; destination = out/name; destination.mkdir(exist_ok=True)
@@ -33,7 +35,7 @@ for name, sdk in (('timer-c', generated), ('companion-c', generated), ('counter-
     core = out/(name+'.core.wasm')
     if name.endswith('-zig'):
         obj = out/(name+'.o')
-        run('zig', 'build', '--build-file', source/'build.zig', '-Dsdk-dir='+str(sdk), '--prefix', out, env=env)
+        run('zig', 'build', '--build-file', source/'build.zig', '-Dsdk-dir='+str(sdk), '--prefix', out, '--system', str(ROOT/'zig-pkg'), env=env)
         run('zig', 'cc', '-O2', '-mexec-model=reactor', obj, *common, '-o', core, env=env)
     else:
         run('zig', 'cc', '-O2', '-mexec-model=reactor', source/'plugin.c', *common, '-o', core, env=env)
