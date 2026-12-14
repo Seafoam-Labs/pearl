@@ -1,9 +1,12 @@
 # Refresh Tracker (Zig)
 
 A Pearl `pearl:plugin@0.2.0` example that shows an output's live refresh rate and
-adaptive-sync state in the bar. Click cycles outputs; settings select the output,
-decimal precision (0–2), update cadence (250–2000 ms) and whether to show the VRR
-tag. It declares the `display_info` capability and needs the matching user grant.
+adaptive-sync state in the bar or as a desktop floating overlay. Click cycles
+outputs; settings select the output, decimal precision (0–2), update cadence
+(250–2000 ms) and whether to show the VRR tag. It declares the `display_info` and
+`overlay` capabilities and needs the matching user grants. As a desktop overlay,
+turning off **Hide over fullscreen windows** keeps it visible above fullscreen
+applications (at the cost of direct scan-out on that output).
 
 ## Build requirements
 

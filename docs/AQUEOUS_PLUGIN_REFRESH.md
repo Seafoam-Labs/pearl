@@ -3,7 +3,8 @@
 Pearl plugins can read an output's refresh rate and adaptive-sync (VRR) state
 through the `pearl:plugin@0.2.0` host import `display-state`. The bundled
 **Refresh Tracker** example (`plugins/examples/refresh-tracker-zig`) shows a live
-Hz figure in the bar and cycles outputs on click.
+Hz figure in the bar or as a desktop floating overlay, and cycles outputs on
+click.
 
 This is a read-only tracker. It never changes display configuration; display
 editing stays in Settings → Displays.
@@ -21,6 +22,26 @@ editing stays in Settings → Displays.
 Without the grant, `display-state` reports `permission-denied` and the widget
 shows a prompt. Without a measured rate (older Aqueous, VRR off, idle or
 nested/headless sessions) the widget falls back to the mode rate.
+
+## Desktop floating overlay
+
+The package also declares the `overlay` capability, so the tracker can float on
+the desktop instead of living in the bar:
+
+1. In **main Settings → Plugins**, review the package and grant **Allow desktop
+   overlay** (choosing **Placement → Desktop overlay** grants it as well), then
+   **Apply & save**.
+2. Under **Placement**, pick the display, position and size. With **Lock
+   placement** off you can drag the overlay to a new spot; the position is
+   saved. With **Accept clicks** off the overlay is click-through; enable it to
+   cycle outputs by clicking.
+3. Turn off **Hide over fullscreen windows** to keep the tracker visible over
+   fullscreen games and video. While shown above a fullscreen window the
+   overlay joins the compositor's overlay layer, which prevents direct
+   scan-out of the fullscreen client on that output. Turn the toggle back on
+   (or use the bar widget) when you want the game scanned out directly; the
+   overlay then hides automatically whenever a fullscreen window covers the
+   output.
 
 ## What the guest sees
 

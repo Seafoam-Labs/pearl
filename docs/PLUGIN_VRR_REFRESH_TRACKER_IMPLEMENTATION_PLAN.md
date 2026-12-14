@@ -346,6 +346,16 @@ allows; the remainder is tool-gated and listed explicitly.
   `settings/live_protocol.zig` + `settings/live_backend.zig` (`display_info`
   status), `ui/surfaces/manager.zig` (`syncPluginDisplay`, demand-gated 500 ms
   observation refresh, cleanup).
+- **Desktop floating overlay** — the example manifest now declares the `overlay`
+  capability (package 0.2.0), so the tracker can be placed as a desktop overlay
+  via Settings → Plugins. `plugins/placement.zig` gained the pure
+  `aboveFullscreen` policy (unit-tested): an overlay kept visible over
+  fullscreen (`hide_fullscreen` off) is promoted to the layer-shell overlay
+  layer by `plugins/overlay.zig`, while hidden or non-fullscreen overlays stay
+  on `top` so the compositor can cull them and direct-scan-out the fullscreen
+  client (issue #199). `ui/surfaces/manager.zig` passes the per-output
+  fullscreen state into `Overlay.update`. The manifest is validated by
+  `plugins/example_manifest_test.zig` (`test-plugin-unit`).
 
 ### Tool-gated (written, not compiled here)
 

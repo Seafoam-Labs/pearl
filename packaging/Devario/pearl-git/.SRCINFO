@@ -1,6 +1,6 @@
 pkgbase = pearl-git
 	pkgdesc = GTK desktop shell exclusively for Aqueous (Git version)
-	pkgver = 1.1.3
+	pkgver = 1.1.4
 	pkgrel = 1
 	epoch = 1
 	url = https://github.com/Seafoam-Labs/pearl
@@ -97,7 +97,7 @@ pkgname = pearl-git
 	optdepends = upower>=1.91.4: battery status
 	optdepends = power-profiles-daemon>=0.30: power profiles
 	optdepends = gpu-screen-recorder: GPU screen recording example plugin (pearl.gpu-screen-recorder)
-	provides = pearl=1:1.1.3-1
+	provides = pearl=1:1.1.4-1
 	provides = pearl-capture-picker=1
 	backup = etc/pam.d/pearl-git
 	backup = etc/pearl-git/portal-policy.conf

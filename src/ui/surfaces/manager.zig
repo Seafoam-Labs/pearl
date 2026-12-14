@@ -2095,7 +2095,7 @@ pub const Manager = struct {
                 try output.plugin_overlays.append(a, overlay);
                 found = overlay;
             }
-            found.?.update(cfg.placement, output.bounds.width, output.bounds.height, cfg.placement.hide_fullscreen and fullscreen);
+            found.?.update(cfg.placement, output.bounds.width, output.bounds.height, cfg.placement.hide_fullscreen and fullscreen, fullscreen);
         }
         var i: usize = 0;
         while (i < output.plugin_overlays.items.len) {
