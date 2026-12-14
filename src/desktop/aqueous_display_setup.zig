@@ -11,7 +11,9 @@ const w = @import("libpearl").widgets;
 pub fn For(comptime View: type) type {
     return struct {
         const Self = @This();
-        const Control = enum { enabled, hdr, adaptive_sync, fullscreen_only_adaptive_sync, primary, resolution, refresh, scale, transform, x, y, side, relative, mirror, hdr_level, sdr_white };
+        const Control = enum { enabled, hdr, adaptive_sync, fullscreen_only_adaptive_sync, tearing, vrr_cursor_hz, primary, resolution, refresh, scale, transform, x, y, side, relative, mirror, hdr_level, sdr_white };
+        /// Dropdown order for the tearing control; maps index -> canonical mode.
+        const tearing_modes = [_][]const u8{ "requested", "never", "always", "fullscreen_single", "fullscreen" };
         const Binding = struct { form: *Form, key: Control };
         const Choice = struct { form: *Form, index: usize };
         const Head = struct { output: m.Value, rect: model.Rect, enabled: bool, number: usize };
@@ -40,6 +42,9 @@ pub fn For(comptime View: type) type {
             hdr: *gtk.Switch,
             adaptive_sync: *gtk.Switch,
             fullscreen_only: *gtk.Switch,
+            tearing: *gtk.DropDown,
+            cursor_hz: *gtk.DropDown,
+            cursor_hz_values: []const f64 = &.{},
             primary: *gtk.Button,
             resolution: *gtk.DropDown,
             refresh: *gtk.DropDown,
@@ -187,6 +192,19 @@ pub fn For(comptime View: type) type {
                 const fullscreen_only = m.equal(f.val("fullscreen_only_adaptive_sync"), .{ .bool = true });
                 f.fullscreen_only.setActive(@intFromBool(fullscreen_only));
                 f.fullscreen_only.as(gtk.Widget).setSensitive(@intFromBool(vrr_usable and vrr));
+                // Tearing is independent of VRR; offer it whenever the display is usable.
+                const tearing_val = m.str(f.val("tearing"));
+                var tearing_index: usize = 0;
+                for (tearing_modes, 0..) |mode, i| if (std.mem.eql(u8, mode, tearing_val)) {
+                    tearing_index = i;
+                };
+                f.tearing.setSelected(@intCast(tearing_index));
+                f.tearing.as(gtk.Widget).setSensitive(@intFromBool(head.enabled and !mirrored));
+                // Cursor refresh limit only applies while VRR is active.
+                const cursor_hz_value = f.val("vrr_cursor_hz");
+                const cursor_hz_explicit = cursor_hz_value != .null and (m.get(m.get(m.get(out, "configured"), "vrr_cursor_hz"), "value") != .null or staged(f, "vrr_cursor_hz"));
+                try cursorHzOptions(f, f.cursor_hz, &f.cursor_hz_values, &.{ 0, 30, 60, 90, 120, 144, 240 }, if (cursor_hz_explicit) model.num(cursor_hz_value, 0) else 0);
+                f.cursor_hz.as(gtk.Widget).setSensitive(@intFromBool(vrr_usable));
                 const vrr_error = m.str(m.get(out, "adaptive_sync_error"));
                 const vrr_effective = m.equal(m.get(out, "effective_adaptive_sync"), .{ .bool = true });
                 f.vrr_help.setText(if (!head.enabled) @import("i18n").dtr("pearl", "Turn on this display to use adaptive sync.") else if (mirrored) @import("i18n").dtr("pearl", "Adaptive sync is unavailable while mirroring.") else if (!vrr_supported) (if (std.mem.eql(u8, vrr_reason, "vrr_unsupported")) @import("i18n").dtr("pearl", "This display does not support adaptive sync.") else @import("i18n").dtr("pearl", "Adaptive sync preview is not available for this display.")) else if (vrr_error.len > 0) @import("i18n").dtr("pearl", "Adaptive sync could not be enabled on this display.") else if (!vrr) @import("i18n").dtr("pearl", "Reduces tearing by matching the refresh rate to the content.") else if (fullscreen_only and !vrr_effective) @import("i18n").dtr("pearl", "Enabled for fullscreen apps.") else if (vrr_effective) @import("i18n").dtr("pearl", "Active.") else @import("i18n").dtr("pearl", "Enabled."));
@@ -359,6 +377,25 @@ pub fn For(comptime View: type) type {
         fn dropdown() *gtk.DropDown {
             return gtk.DropDown.newFromStrings(@ptrCast(&[_:null]?[*:0]const u8{""}));
         }
+        fn cursorHzOptions(f: *Form, dropdown_: *gtk.DropDown, storage: *[]const f64, presets: []const f64, current: f64) !void {
+            var values: std.ArrayList(f64) = .empty;
+            try values.appendSlice(f.alloc(), presets);
+            var index: ?usize = null;
+            for (presets, 0..) |v, i| if (@abs(v - current) < 0.001) {
+                index = i;
+            };
+            if (index == null) {
+                index = values.items.len;
+                try values.append(f.alloc(), current);
+            }
+            storage.* = try values.toOwnedSlice(f.alloc());
+            const labels = try f.alloc().alloc([]const u8, storage.*.len);
+            for (storage.*, 0..) |v, i| labels[i] = if (v == 0) "Unbounded" else try std.fmt.allocPrint(f.alloc(), "{d:.0} Hz", .{v});
+            const list = try f.strings(labels);
+            dropdown_.setModel(list.as(@import("gio2").ListModel));
+            list.unref();
+            dropdown_.setSelected(@intCast(index.?));
+        }
         fn options(names: [:null]const ?[*:0]const u8) *gtk.DropDown {
             return gtk.DropDown.newFromStrings(@ptrCast(names.ptr));
         }
@@ -471,6 +508,10 @@ pub fn For(comptime View: type) type {
             const vrr_help = w.rowDescription(adaptive_sync.as(gtk.Widget));
             const fullscreen_only = gtk.Switch.new();
             w.formRow(settings, @import("i18n").dtr("pearl", "Only when a fullscreen app is running"), null, fullscreen_only.as(gtk.Widget));
+            const tearing = options(&[_:null]?[*:0]const u8{ "When a fullscreen app requests it", "Never", "Always", "Single fullscreen app", "Any fullscreen app" });
+            field(settings, @import("i18n").dtr("pearl", "Tearing"), tearing.as(gtk.Widget));
+            const cursor_hz = dropdown();
+            field(settings, @import("i18n").dtr("pearl", "Cursor refresh limit (VRR)"), cursor_hz.as(gtk.Widget));
             const primary = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Set as primary"));
             w.name(primary.as(gtk.Widget), @import("i18n").dtr("pearl", "Primary display"));
             primary.as(gtk.Widget).setHalign(.start);
@@ -543,8 +584,8 @@ pub fn For(comptime View: type) type {
             const reset = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Use automatic settings"));
             advanced.append(reset.as(gtk.Widget));
             advanced.append(w.label(@import("i18n").dtr("pearl", "Automatic SDR brightness uses inherited/default settings. Other color options and display profiles are below."), "pearl-secondary").as(gtk.Widget));
-            f.* = .{ .view = view, .base = base, .draft = .null, .heads = heads, .canvas = canvas, .title = title, .subtitle = subtitle, .status = status, .warning = warning, .recovery = recovery, .recovery_label = recovery_label, .recovery_button = recovery_button, .hdr_help = hdr_help, .vrr_help = vrr_help, .position_help = position_help, .enabled = enabled, .hdr = hdr, .adaptive_sync = adaptive_sync, .fullscreen_only = fullscreen_only, .primary = primary, .resolution = resolution, .refresh = refresh, .scale = scale, .transform = transform, .x = x, .y = y, .side = side, .relative = relative, .mirror = mirror, .hdr_level = level, .sdr_white = white, .tabs = tabs, .align_buttons = align_buttons, .level_reset = reset };
-            inline for (.{ .{ enabled, .enabled }, .{ hdr, .hdr }, .{ adaptive_sync, .adaptive_sync }, .{ fullscreen_only, .fullscreen_only_adaptive_sync }, .{ primary, .primary }, .{ resolution, .resolution }, .{ refresh, .refresh }, .{ scale, .scale }, .{ transform, .transform }, .{ x, .x }, .{ y, .y }, .{ side, .side }, .{ relative, .relative }, .{ mirror, .mirror }, .{ level, .hdr_level }, .{ white, .sdr_white } }) |entry| try bind(f, entry[0].as(gtk.Widget), entry[1]);
+            f.* = .{ .view = view, .base = base, .draft = .null, .heads = heads, .canvas = canvas, .title = title, .subtitle = subtitle, .status = status, .warning = warning, .recovery = recovery, .recovery_label = recovery_label, .recovery_button = recovery_button, .hdr_help = hdr_help, .vrr_help = vrr_help, .position_help = position_help, .enabled = enabled, .hdr = hdr, .adaptive_sync = adaptive_sync, .fullscreen_only = fullscreen_only, .primary = primary, .resolution = resolution, .refresh = refresh, .scale = scale, .transform = transform, .x = x, .y = y, .side = side, .relative = relative, .mirror = mirror, .hdr_level = level, .sdr_white = white, .tearing = tearing, .cursor_hz = cursor_hz, .tabs = tabs, .align_buttons = align_buttons, .level_reset = reset };
+            inline for (.{ .{ enabled, .enabled }, .{ hdr, .hdr }, .{ adaptive_sync, .adaptive_sync }, .{ fullscreen_only, .fullscreen_only_adaptive_sync }, .{ primary, .primary }, .{ resolution, .resolution }, .{ refresh, .refresh }, .{ scale, .scale }, .{ transform, .transform }, .{ x, .x }, .{ y, .y }, .{ side, .side }, .{ relative, .relative }, .{ mirror, .mirror }, .{ level, .hdr_level }, .{ white, .sdr_white }, .{ tearing, .tearing }, .{ cursor_hz, .vrr_cursor_hz } }) |entry| try bind(f, entry[0].as(gtk.Widget), entry[1]);
             try register(f, "arrangement", canvas.as(gtk.Widget));
             try register(f, "exact", exact.as(gtk.Widget));
             try register(f, "more", more.as(gtk.Widget));
@@ -700,6 +741,11 @@ pub fn For(comptime View: type) type {
                 .sdr_white => {
                     const white = f.whites[@min(f.whites.len - 1, f.sdr_white.getSelected())];
                     try f.stage("sdr_white_level", if (white == 0) .null else .{ .float = white });
+                },
+                .tearing => try f.stage("tearing", .{ .string = tearing_modes[@min(tearing_modes.len - 1, f.tearing.getSelected())] }),
+                .vrr_cursor_hz => {
+                    const hz = f.cursor_hz_values[@min(f.cursor_hz_values.len - 1, f.cursor_hz.getSelected())];
+                    try f.stage("vrr_cursor_hz", if (hz == 0) .null else .{ .float = hz });
                 },
             }
             if (b.key == .scale or b.key == .transform or b.key == .resolution or b.key == .refresh) {
