@@ -282,7 +282,7 @@ msgstr ""
 msgid "Active on some displays"
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:192
+#: src/desktop/aqueous_display_setup.zig:210
 msgid "Active."
 msgstr ""
 
@@ -298,19 +298,19 @@ msgstr ""
 msgid "Adapters, nearby and saved networks"
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:470
+#: src/desktop/aqueous_display_setup.zig:507
 msgid "Adaptive sync (VRR)"
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:192
+#: src/desktop/aqueous_display_setup.zig:210
 msgid "Adaptive sync could not be enabled on this display."
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:192
+#: src/desktop/aqueous_display_setup.zig:210
 msgid "Adaptive sync is unavailable while mirroring."
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:192
+#: src/desktop/aqueous_display_setup.zig:210
 msgid "Adaptive sync preview is not available for this display."
 msgstr ""
 
@@ -479,7 +479,7 @@ msgstr ""
 msgid "Album art"
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:501
+#: src/desktop/aqueous_display_setup.zig:542
 msgid "Align edges"
 msgstr ""
 
@@ -802,7 +802,7 @@ msgstr ""
 msgid "Arrange by name"
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:433
+#: src/desktop/aqueous_display_setup.zig:470
 msgid "Arrange side by side"
 msgstr ""
 
@@ -814,7 +814,7 @@ msgstr ""
 msgid "Arrange your desktop bar and dock."
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:425
+#: src/desktop/aqueous_display_setup.zig:462
 msgid "Arrange your displays"
 msgstr ""
 
@@ -891,7 +891,7 @@ msgstr ""
 msgid "Automatic (first connected display)"
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:545
+#: src/desktop/aqueous_display_setup.zig:586
 msgid "Automatic SDR brightness uses inherited/default settings. Other color options and display profiles are below."
 msgstr ""
 
@@ -1340,7 +1340,7 @@ msgstr ""
 msgid "Celsius (°C)"
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:508
+#: src/desktop/aqueous_display_setup.zig:549
 msgid "Center"
 msgstr ""
 
@@ -1650,7 +1650,7 @@ msgstr ""
 msgid "Clear sky"
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:435
+#: src/desktop/aqueous_display_setup.zig:472
 msgid "Click a screen to change its settings."
 msgstr ""
 
@@ -2203,7 +2203,7 @@ msgstr ""
 msgid "Current arrangement; Validate updates the diagram from Aqueous's candidate"
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:285 src/desktop/aqueous_display_setup.zig:426 src/settings/live_view.zig:614
+#: src/desktop/aqueous_display_setup.zig:303 src/desktop/aqueous_display_setup.zig:463 src/settings/live_view.zig:614
 msgid "Current layout"
 msgstr ""
 
@@ -2225,6 +2225,10 @@ msgstr ""
 
 #: src/services/password.zig:132
 msgid "Current password"
+msgstr ""
+
+#: src/desktop/aqueous_display_setup.zig:514
+msgid "Cursor refresh limit (VRR)"
 msgstr ""
 
 #: tests/fixtures/aqueous-master/snapshot.json
@@ -2257,7 +2261,7 @@ msgstr ""
 msgid "Custom GGUF: verify compatibility before use."
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:249
+#: src/desktop/aqueous_display_setup.zig:267
 msgid "Custom arrangement. Drag a screen or set its exact position."
 msgstr ""
 
@@ -2273,7 +2277,7 @@ msgstr ""
 msgid "Custom mistralrs absolute path"
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:174
+#: src/desktop/aqueous_display_setup.zig:179
 msgid "Custom settings in More display options."
 msgstr ""
 
@@ -2617,7 +2621,7 @@ msgctxt "aqueous.display.identify_by.label"
 msgid "Display identity"
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:536 src/settings/bar_view.zig:559
+#: src/desktop/aqueous_display_setup.zig:577 src/settings/bar_view.zig:559
 msgid "Display mode"
 msgstr ""
 
@@ -2637,7 +2641,7 @@ msgstr ""
 msgid "Display refresh-rate information"
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:278
+#: src/desktop/aqueous_display_setup.zig:296
 msgid "Display settings changed elsewhere. Reload to keep editing."
 msgstr ""
 
@@ -2653,7 +2657,7 @@ msgstr ""
 msgid "Displays"
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:265
+#: src/desktop/aqueous_display_setup.zig:283
 msgid "Displays overlap. Move them apart or choose mirroring before applying."
 msgstr ""
 
@@ -2757,7 +2761,7 @@ msgstr ""
 msgid "Drag a rule handle to reorder, or focus it and press Up/Down. One Apply saves the new order."
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:425
+#: src/desktop/aqueous_display_setup.zig:462
 msgid "Drag screens to match how they sit on your desk."
 msgstr ""
 
@@ -2914,7 +2918,7 @@ msgctxt "aqueous.input.touchpad.middle_emulation.description"
 msgid "Emulate a middle button chord."
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:467
+#: src/desktop/aqueous_display_setup.zig:504
 msgid "Enable HDR"
 msgstr ""
 
@@ -2951,7 +2955,7 @@ msgctxt "aqueous.opacity.enabled.description"
 msgid "Enable compositor-controlled opacity."
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:463
+#: src/desktop/aqueous_display_setup.zig:500
 msgid "Enable display"
 msgstr ""
 
@@ -2975,7 +2979,7 @@ msgstr ""
 msgid "Enabled"
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:192
+#: src/desktop/aqueous_display_setup.zig:210
 msgid "Enabled for fullscreen apps."
 msgstr ""
 
@@ -2983,7 +2987,7 @@ msgstr ""
 msgid "Enabled in draft"
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:192
+#: src/desktop/aqueous_display_setup.zig:210
 msgid "Enabled."
 msgstr ""
 
@@ -3537,11 +3541,11 @@ msgctxt "aqueous.layout.options.grid.single_window_aspect_ratio.label"
 msgid "Grid: Single window aspect ratio"
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:537
+#: src/desktop/aqueous_display_setup.zig:578
 msgid "HDR adjustments"
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:540
+#: src/desktop/aqueous_display_setup.zig:581
 msgid "HDR brightness"
 msgstr ""
 
@@ -3596,7 +3600,7 @@ msgstr ""
 msgid "History only — no popup"
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:526
+#: src/desktop/aqueous_display_setup.zig:567
 msgid "Horizontal (X)"
 msgstr ""
 
@@ -3631,11 +3635,11 @@ msgstr ""
 msgid "Icon theme name"
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:423
+#: src/desktop/aqueous_display_setup.zig:460
 msgid "Identify"
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:424
+#: src/desktop/aqueous_display_setup.zig:461
 msgid "Identify displays"
 msgstr ""
 
@@ -4743,7 +4747,7 @@ msgstr ""
 msgid "Next rules"
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:500
+#: src/desktop/aqueous_display_setup.zig:541
 msgid "Next to"
 msgstr ""
 
@@ -4791,7 +4795,7 @@ msgstr ""
 msgid "No capturable windows"
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:399
+#: src/desktop/aqueous_display_setup.zig:436
 msgid "No connected displays. Refresh after reconnecting to Aqueous."
 msgstr ""
 
@@ -5074,7 +5078,7 @@ msgstr ""
 msgid "One taskbar button per window"
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:473
+#: src/desktop/aqueous_display_setup.zig:510
 msgid "Only when a fullscreen app is running"
 msgstr ""
 
@@ -5218,7 +5222,7 @@ msgstr ""
 msgid "Order"
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:487
+#: src/desktop/aqueous_display_setup.zig:528
 msgid "Orientation"
 msgstr ""
 
@@ -5615,7 +5619,7 @@ msgctxt "aqueous.struts.right.description"
 msgid "Pixels reserved right of windows."
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:491
+#: src/desktop/aqueous_display_setup.zig:532
 msgid "Place this display"
 msgstr ""
 
@@ -5723,7 +5727,7 @@ msgctxt "aqueous.desktop.font.width.description"
 msgid "Portable width selected with the installed face."
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:488
+#: src/desktop/aqueous_display_setup.zig:529
 msgid "Position"
 msgstr ""
 
@@ -5857,7 +5861,7 @@ msgstr ""
 msgid "Previous window"
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:169 src/desktop/aqueous_display_setup.zig:475
+#: src/desktop/aqueous_display_setup.zig:174 src/desktop/aqueous_display_setup.zig:516
 msgid "Primary display"
 msgstr ""
 
@@ -6018,7 +6022,7 @@ msgstr ""
 msgid "Recent"
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:274
+#: src/desktop/aqueous_display_setup.zig:292
 msgid "Reconcile display"
 msgstr ""
 
@@ -6050,7 +6054,7 @@ msgstr ""
 msgid "Reduced motion"
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:192 src/desktop/aqueous_display_setup.zig:470
+#: src/desktop/aqueous_display_setup.zig:210 src/desktop/aqueous_display_setup.zig:507
 msgid "Reduces tearing by matching the refresh rate to the content."
 msgstr ""
 
@@ -6078,7 +6082,7 @@ msgstr ""
 msgid "Refresh plugins"
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:482
+#: src/desktop/aqueous_display_setup.zig:523
 msgid "Refresh rate"
 msgstr ""
 
@@ -6102,7 +6106,7 @@ msgstr ""
 msgid "Refreshing…"
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:279
+#: src/desktop/aqueous_display_setup.zig:297
 msgid "Reload"
 msgstr ""
 
@@ -6252,7 +6256,7 @@ msgstr ""
 msgid "Reset to default"
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:481
+#: src/desktop/aqueous_display_setup.zig:522
 msgid "Resolution"
 msgstr ""
 
@@ -6544,7 +6548,7 @@ msgstr ""
 msgid "SA"
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:542
+#: src/desktop/aqueous_display_setup.zig:583
 msgid "SDR content brightness"
 msgstr ""
 
@@ -6653,7 +6657,7 @@ msgstr ""
 msgid "Saving…"
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:485
+#: src/desktop/aqueous_display_setup.zig:526
 msgid "Scale"
 msgstr ""
 
@@ -6908,7 +6912,7 @@ msgstr ""
 msgid "Set an automatic lock time earlier than suspend in Session & lock. This change was not saved."
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:169 src/desktop/aqueous_display_setup.zig:474
+#: src/desktop/aqueous_display_setup.zig:174 src/desktop/aqueous_display_setup.zig:515
 msgid "Set as primary"
 msgstr ""
 
@@ -8011,6 +8015,10 @@ msgctxt "aqueous.input.touchpad.tap.label"
 msgid "Tap to click"
 msgstr ""
 
+#: src/desktop/aqueous_display_setup.zig:512
+msgid "Tearing"
+msgstr ""
+
 #: src/settings/bar_view.zig:632
 msgid "Temperature units"
 msgstr ""
@@ -8149,7 +8157,7 @@ msgstr ""
 msgid "The desktop action could not be confirmed."
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:587
+#: src/desktop/aqueous_display_setup.zig:628
 msgid "The draft cannot be edited as declarations. Open Aqueous Advanced to correct the draft JSON."
 msgstr ""
 
@@ -8362,11 +8370,11 @@ msgstr ""
 msgid "This appearance is too large to share."
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:192
+#: src/desktop/aqueous_display_setup.zig:210
 msgid "This display does not support adaptive sync."
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:249
+#: src/desktop/aqueous_display_setup.zig:267
 msgid "This display mirrors another screen."
 msgstr ""
 
@@ -8599,15 +8607,15 @@ msgstr ""
 msgid "Turn on"
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:174
+#: src/desktop/aqueous_display_setup.zig:179
 msgid "Turn on this display to use HDR."
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:192
+#: src/desktop/aqueous_display_setup.zig:210
 msgid "Turn on this display to use adaptive sync."
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:249
+#: src/desktop/aqueous_display_setup.zig:267
 msgid "Turn on two displays to arrange them."
 msgstr ""
 
@@ -8672,7 +8680,7 @@ msgstr ""
 msgid "Unsaved changes"
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:285
+#: src/desktop/aqueous_display_setup.zig:303
 msgid "Unsaved layout"
 msgstr ""
 
@@ -8742,7 +8750,7 @@ msgstr ""
 msgid "Use ascending page ranges, such as 1-3,5."
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:543
+#: src/desktop/aqueous_display_setup.zig:584
 msgid "Use automatic settings"
 msgstr ""
 
@@ -8848,7 +8856,7 @@ msgstr ""
 msgid "Users"
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:174 src/desktop/aqueous_display_setup.zig:467
+#: src/desktop/aqueous_display_setup.zig:179 src/desktop/aqueous_display_setup.zig:504
 msgid "Uses automatic settings."
 msgstr ""
 
@@ -8872,7 +8880,7 @@ msgstr ""
 msgid "Validate draft"
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:285
+#: src/desktop/aqueous_display_setup.zig:303
 msgid "Validated arrangement · unsaved"
 msgstr ""
 
@@ -8896,7 +8904,7 @@ msgstr ""
 msgid "Verify model and test tools locally"
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:527
+#: src/desktop/aqueous_display_setup.zig:568
 msgid "Vertical (Y)"
 msgstr ""
 
