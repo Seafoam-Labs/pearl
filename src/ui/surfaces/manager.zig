@@ -1581,7 +1581,6 @@ pub const Manager = struct {
                 o.bar.?.edge = pref.edge;
                 sizeEdge(o.bar.?, pref.edge, pref.size);
                 if (pref.attached) o.bar.?.panel.addCssClass("pearl-bar-attached") else o.bar.?.panel.removeCssClass("pearl-bar-attached");
-                panelMargins(o.bar.?.panel, pref.edge, pref.attached, pref.offset);
                 try o.bar.?.bar.?.launcher_icon.want(pref.launcher_icon, false);
                 o.bar.?.bar.?.setWorkspaceMode(pref.workspace_mode);
                 o.bar.?.bar.?.running_apps_per_window = pref.running_apps_per_window;
@@ -1613,7 +1612,7 @@ pub const Manager = struct {
             o.scale = record.scale;
             if (o.bar) |s| if (s.bar) |bar| {
                 const vertical = s.edge == .left or s.edge == .right;
-                bar.geometry(vertical, if (vertical) bounds.height else bounds.width);
+                bar.geometry(vertical, (if (vertical) bounds.height else bounds.width) - 2 * barEnds(s));
                 try bar.setBackgroundOpacity(self.preferences.prefs().forOutput(o.connector).background_opacity, self.preferences.barBackgroundColor(s.panel));
                 bar.setThemeVariant(self.preferences.prefs().theme.variant == .dark);
                 bar.update();
@@ -1839,7 +1838,6 @@ pub const Manager = struct {
                 panel_widget.addCssClass("pearl-bar-panel");
                 const bar_pref = self.preferences.prefs().forOutput(output.connector);
                 if (bar_pref.attached) panel_widget.addCssClass("pearl-bar-attached");
-                panelMargins(panel_widget, output.reservations.bar_edge, bar_pref.attached, bar_pref.offset);
                 s.bar = try Bar.Bar.create(panel, self.client, output.id, .{ .bounds = &output.bounds, .edge = &s.edge }, s, barAction, &self.audio, &self.power, &self.network, &self.bluetooth, &self.session_services, self.plugins, &self.tasks.snapshot, &self.index, &self.scheduling, &self.weather);
                 s.bar.?.pinboard = self.pinboard;
                 s.bar.?.setDockDeps(.{ .preferences = &self.preferences, .tasks = &self.tasks, .context = self, .changed = appsChanged, .choose_launcher = chooseLauncher, .pinboard = self.pinboard });
@@ -3039,7 +3037,7 @@ fn sizeEdge(s: *Surface, edge: Edge, size: u16) void {
     const thickness = size + gap;
     if (s.bar) |bar| {
         bar.thickness = size;
-        bar.geometry(!horizontal, if (horizontal) s.output.bounds.width else s.output.bounds.height);
+        bar.geometry(!horizontal, (if (horizontal) s.output.bounds.width else s.output.bounds.height) - 2 * barEnds(s));
         if (!horizontal and s.viewport == null) {
             // Retain the panel's existing reference while changing parents.
             // A short output scrolls vertically instead of widening the bar.
@@ -3061,20 +3059,36 @@ fn sizeEdge(s: *Surface, edge: Edge, size: u16) void {
     s.window.setDefaultSize(if (horizontal) 1 else thickness, if (horizontal) thickness else 1);
     const content = if (s.kind == .frame) size else size -| 8;
     s.panel.setSizeRequest(if (horizontal) -1 else content, if (horizontal) content else -1);
+    barMargins(s, edge);
     if (s.autohide) |controller| controller.measured(thickness) else layer.setExclusiveZone(s.window, if (s.bar_off) -1 else thickness);
 }
-/// Floating panels inset 4px from the screen edge and both ends; the end
-/// offset insets the bar's ends in either mode, squishing it toward the
-/// screen center. The side facing applications stays flush so the panel
+/// Both bar ends inset by the floating gap plus the configured end offset,
+/// attached or floating.
+fn barEnds(s: *Surface) i32 {
+    const pref = s.manager.preferences.prefs().forOutput(s.output.connector);
+    return @as(i32, if (pref.attached) 0 else 4) + pref.offset;
+}
+/// Floating bars inset 4px from the screen edge; the end offset insets both
+/// ends in either mode, squishing the bar toward the screen center. Vertical
+/// bars carry the insets on the scroll viewport so they never become
+/// scrollable content. The side facing applications stays flush so the panel
 /// keeps its full thickness.
-fn panelMargins(panel: *gtk.Widget, edge: Edge, attached: bool, offset: u16) void {
-    const gap: c_int = if (attached) 0 else 4;
-    const ends: c_int = gap + @as(c_int, offset);
+fn barMargins(s: *Surface, edge: Edge) void {
+    const pref = s.manager.preferences.prefs().forOutput(s.output.connector);
+    const gap: c_int = if (pref.attached) 0 else 4;
+    const ends: c_int = gap + @as(c_int, pref.offset);
     const horizontal = edge == .top or edge == .bottom;
-    panel.setMarginStart(if (edge == .right) 0 else if (horizontal) ends else gap);
-    panel.setMarginEnd(if (edge == .left) 0 else if (horizontal) ends else gap);
-    panel.setMarginTop(if (edge == .bottom) 0 else if (horizontal) gap else ends);
-    panel.setMarginBottom(if (edge == .top) 0 else if (horizontal) gap else ends);
+    const host = if (s.viewport) |scroll| scroll.as(gtk.Widget) else s.panel;
+    host.setMarginStart(if (edge == .right) 0 else if (horizontal) ends else gap);
+    host.setMarginEnd(if (edge == .left) 0 else if (horizontal) ends else gap);
+    host.setMarginTop(if (edge == .bottom) 0 else if (horizontal) gap else ends);
+    host.setMarginBottom(if (edge == .top) 0 else if (horizontal) gap else ends);
+    if (s.viewport != null) {
+        s.panel.setMarginStart(0);
+        s.panel.setMarginEnd(0);
+        s.panel.setMarginTop(0);
+        s.panel.setMarginBottom(0);
+    }
 }
 fn serviceProbe(_: *gdk.FrameClock, s: *Surface) callconv(.c) void {
     if (s.settings) |view| view.probe(s.window);

@@ -100,6 +100,9 @@ pub const Bar = struct {
     workspace_handlers: std.ArrayList(*Button) = .empty,
     workspace_hash: ?u64 = null,
     workspace_mode: workspace_policy.Mode = .large,
+    cells_tight: bool = false,
+    cell_tight_est: c_int = 0,
+    cells_css: ?*gtk.CssProvider = null,
     resource_mode: @import("resource_model.zig").Mode = .icon,
     title: ?*gtk.Label = null,
     clock_views: std.ArrayList(Clock) = .empty,
@@ -130,6 +133,7 @@ pub const Bar = struct {
             self.host.as(gtk.Widget).getStyleContext().removeProvider(provider.as(gtk.StyleProvider));
             provider.unref();
         }
+        if (self.cells_css) |provider| provider.unref();
         self.launcher_icon.deinit();
         self.clock_arena.deinit();
         for (self.groups) |g| a.free(g);
@@ -578,6 +582,8 @@ pub const Bar = struct {
         if (self.vertical != vertical) {
             self.vertical = vertical;
             self.compact = compact;
+            self.cells_tight = false;
+            if (self.cells_css) |provider| provider.loadFromString("");
             self.build() catch {};
         }
         if (self.compact != compact) {
@@ -881,6 +887,7 @@ pub const Bar = struct {
                     button.as(gtk.Widget).setTooltipText(tooltip);
                     w.name(button.as(gtk.Widget), tooltip);
                     button.as(gtk.Widget).addCssClass(if (ws.active) "pearl-workspace-active" else "pearl-workspace");
+                    if (self.cells_css) |provider| button.as(gtk.Widget).getStyleContext().addProvider(provider.as(gtk.StyleProvider), 602);
                     if (ws.urgent) button.as(gtk.Widget).addCssClass("pearl-urgent");
                     if (self.occupied(ws.id)) button.as(gtk.Widget).addCssClass("pearl-workspace-occupied");
                     button.as(gtk.Widget).setValign(.center);
@@ -924,9 +931,36 @@ pub const Bar = struct {
             cell = @max(cell, natural);
             count += 1;
         }
+        // Tight strips shrink the CSS cell chrome so every workspace stays on
+        // one line (horizontal) or inside the thickness budget (vertical)
+        // instead of wrapping or scrolling. Estimates add the chrome back
+        // while tight so the class does not flap between ticks.
+        const tight = if (self.vertical) blk: {
+            var minimum: c_int = 0;
+            var natural: c_int = 0;
+            self.host.as(gtk.Widget).measure(.vertical, -1, &minimum, &natural, null, null);
+            break :blk natural + (if (self.cells_tight) count * 12 else 0) > self.length;
+        } else count * (cell + @as(c_int, if (self.cells_tight) 8 else 0) + 2) > available + 2;
+        if (tight != self.cells_tight) {
+            self.cells_tight = tight;
+            if (self.cells_css == null) {
+                self.cells_css = gtk.CssProvider.new();
+                // Widget providers do not cascade to children in GTK4, so every
+                // cell button carries the provider itself (see update()).
+                child = host.getFirstChild();
+                while (child) |widget| : (child = widget.getNextSibling()) {
+                    widget.getStyleContext().addProvider(self.cells_css.?.as(gtk.StyleProvider), 602);
+                }
+            }
+            self.cells_css.?.loadFromString(if (tight) "button.pearl-workspace, button.pearl-workspace-active { min-width: 14px; min-height: 14px; padding: 0 2px; margin: 2px 1px; }" else "");
+            // The restyle lands next frame; until measures catch up, lay out
+            // against this estimate so the strip never wraps transiently.
+            if (tight) self.cell_tight_est = @max(1, cell - 8);
+        }
         // Wrap only when one line does not fit. The grid is homogeneous, so every
         // column is as wide as the widest button.
-        const per_line = if (count * (cell + 2) <= available + 2) @max(1, count) else @max(1, @divTrunc(available + 2, cell + 2));
+        const fit_cell = if (self.cells_tight) @min(cell, self.cell_tight_est) else cell;
+        const per_line = if (count * (fit_cell + 2) <= available + 2) @max(1, count) else @max(1, @divTrunc(available + 2, fit_cell + 2));
         const layout = host.getLayoutManager().?;
         child = host.getFirstChild();
         var i: c_int = 0;
