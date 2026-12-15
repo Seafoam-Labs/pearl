@@ -148,15 +148,15 @@ msgstr ""
 
 #: src/settings/window.zig:1106
 msgid "@mika · Standard"
-msgstr ""
+msgstr "@mika · Padrão"
 
 #: src/settings/window.zig:1107
 msgid "@sam · Administrator · Logged in"
-msgstr ""
+msgstr "@sam · Administrador · Conectado"
 
 #: src/settings/window.zig:1100
 msgid "@zoey · Administrator · Logged in"
-msgstr ""
+msgstr "@zoey · Administrador · Conectado"
 
 #: src/settings/assistant_tools_view.zig:161
 msgid ""
@@ -596,7 +596,7 @@ msgstr "Permitir sobreposição na área de trabalho"
 
 #: src/settings/plugins_view.zig:450
 msgid "Allow display refresh-rate information"
-msgstr ""
+msgstr "Permitir informação de taxa de atualização da tela"
 
 #: src/settings/plugins_view.zig:450
 msgid "Allow keyboard and mouse activity"
@@ -617,7 +617,7 @@ msgstr ""
 
 #: src/settings/plugins_view.zig:450
 msgid "Allow running declared processes"
-msgstr ""
+msgstr "Permitir executar processos declarados"
 
 #: src/settings/assistant_tools_view.zig:49
 msgid ""
@@ -821,8 +821,8 @@ msgid ""
 "Apply saves all Pearl preferences. Filters affect future arrivals; DND and "
 "history actions are immediate."
 msgstr ""
-"Aplicar salva todas as preferências do Pearl. Os filtros afetam as "
-"chegadas futuras; as ações de \"Não perturbe\" e do histórico são "
+"\"Aplicar\" salva todas as preferências do Pearl. Os filtros afetam "
+"as chegadas futuras; as ações de \"Não perturbe\" e do histórico são "
 "imediatas."
 
 #: src/desktop/aqueous_settings.zig:892
@@ -981,7 +981,7 @@ msgid ""
 "take priority."
 msgstr ""
 "A opção \"Ocultar automaticamente\" faz com que a barra apareça na borda "
-"da tela. As substituições de tela em Avançado têm prioridade."
+"da tela. As substituições de tela em \"Avançado\" têm prioridade."
 
 #: src/settings/preference_pages.zig:396
 msgid "Automatic"
@@ -1024,7 +1024,7 @@ msgid ""
 msgstr ""
 "A instalação automática é compatível com os sistemas Devario e baseados no "
 "Arch. Instale o llama.cpp com o gerenciador de pacotes da sua distribuição "
-"e tente novamente Configurar agora."
+"e tente novamente \"Configurar agora\"."
 
 #: src/settings/assistant_view.zig:728
 msgid ""
@@ -1613,8 +1613,8 @@ msgstr "As alterações se aplicam ao tela selecionado"
 #: src/settings/preference_pages.zig:286
 msgid "Changes are retained as a draft. Use Apply & save to make them active."
 msgstr ""
-"As alterações são mantidas como rascunho. Use Aplicar e salvar para "
-"ativá-las."
+"As alterações são mantidas como rascunho. Use \"Aplicar e salvar\" "
+"para ativá-las."
 
 #: src/settings/users_view.zig:291
 msgid ""
@@ -1714,8 +1714,8 @@ msgstr "Escolher PNG…"
 msgid ""
 "Choose Use theme, then Apply & save. Use colors and Use style mix themes."
 msgstr ""
-"Escolha Usar tema e, em seguida, Aplicar e salvar. Use os temas Usar cores "
-"e Usar combinação de estilos."
+"Escolha \"Usar tema\" e, em seguida, \"Aplicar e salvar\". Use os temas "
+"\"Usar cores\" e \"Usar combinação de estilos\"."
 
 #: src/settings/users_view.zig:636
 msgid ""
@@ -2065,8 +2065,8 @@ msgid ""
 "Configuration added to your draft. Apply saves it; Discard restores your "
 "prior settings."
 msgstr ""
-"Configuração adicionada ao seu rascunho. Aplicar salva as alterações; "
-"Descartar restaura suas configurações anteriores."
+"Configuração adicionada ao seu rascunho. \"Aplicar\" salva as "
+"alterações; \"Descartar\" restaura suas configurações anteriores."
 
 #: src/config/aqueous_presentation.zig:92
 msgid "Configuration status"
@@ -2323,7 +2323,7 @@ msgid ""
 "Could not open Pearl Settings. Qt preferences remain available in Advanced."
 msgstr ""
 "Não foi possível abrir as Configurações do Pearl. As preferências do Qt "
-"permanecem disponíveis em Avançado."
+"permanecem disponíveis em \"Avançado\"."
 
 #: src/desktop/launcher.zig:543
 msgid "Could not open this result. Try again or choose another."
@@ -2647,7 +2647,7 @@ msgid ""
 "Default bar layout. Display overrides take priority and remain in Advanced."
 msgstr ""
 "Layout da barra padrão. As substituições de tela têm prioridade e "
-"permanecem em Avançado."
+"permanecem em \"Avançado\"."
 
 #: src/config/aqueous_presentation.zig:65
 msgid "Default layout"
@@ -2664,7 +2664,7 @@ msgid ""
 "Advanced."
 msgstr ""
 "Layout padrão para cada saída. As substituições de conector estão "
-"disponíveis em Avançado."
+"disponíveis em \"Avançado\"."
 
 #: src/desktop/emoji.zig:31
 msgid "Default skin tone"
@@ -2677,8 +2677,8 @@ msgid ""
 "that monitor."
 msgstr ""
 "Papel de parede padrão para cada saída. Imagem, ajuste e cores por monitor "
-"estão disponíveis em Avançado; clique com o botão direito em um fundo para "
-"recortar apenas aquele monitor."
+"estão disponíveis em \"Avançado\"; clique com o botão direito em um fundo "
+"para recortar apenas aquele monitor."
 
 #: src/settings/bar_view.zig:1131
 msgid "Default, e.g. %H:%M"
@@ -2941,7 +2941,7 @@ msgid ""
 "Advanced."
 msgstr ""
 "As substituições de tela substituem esses padrões em: {0}. Edite ou remova "
-"em Avançado."
+"em \"Avançado\"."
 
 #: src/config/aqueous_presentation.zig:89
 msgid "Display policy"
@@ -3085,7 +3085,7 @@ msgid ""
 "saves the new order."
 msgstr ""
 "Arraste um marcador de regra para reordenar, ou foque-o e pressione "
-"Cima/Baixo. Um Aplicar salva a nova ordem."
+"Cima/Baixo. Um \"Aplicar\" salva a nova ordem."
 
 #: src/desktop/aqueous_display_setup.zig:425
 msgid "Drag screens to match how they sit on your desk."
@@ -3494,65 +3494,67 @@ msgstr "Fevereiro"
 
 #: src/desktop/bar.zig:812 src/desktop/weather_view.zig:35
 msgid "Fetching weather…"
-msgstr ""
+msgstr "Buscando o tempo…"
 
 #: src/desktop/panels.zig:624
 msgid "Fewer layouts"
-msgstr ""
+msgstr "Menos layouts"
 
 #: src/settings/notification_filters_view.zig:388
 msgid "Field"
-msgstr ""
+msgstr "Campo"
 
 #: src/desktop/clipboard_capture.zig:257
 msgid "File already exists; choose another path using pearlctl"
-msgstr ""
+msgstr "O arquivo já existe; escolha outro caminho usando pearlctl"
 
 #: src/settings/preferences_view.zig:372
 msgid "Files and application shortcuts from your Desktop folder."
-msgstr ""
+msgstr "Arquivos e atalhos de aplicativos da sua área de trabalho."
 
 #: src/desktop/clipboard_capture.zig:83
 msgid "Filter clipboard history"
-msgstr ""
+msgstr "Filtrar histórico da área de transferência"
 
 #: src/settings/notification_filters_view.zig:360
 msgid "Filter name"
-msgstr ""
+msgstr "Nome do filtro"
 
 #: src/settings/plugins_view.zig:158
 msgid "Filter plugins on this page"
-msgstr ""
+msgstr "Filtrar plugins nesta página"
 
 #: src/settings/notification_filters_view.zig:531
 msgid ""
 "Filters changed elsewhere. Your input is retained; cancel and reopen to "
 "review the current rules."
 msgstr ""
+"Os filtros mudaram em outro lugar. Sua entrada é mantida; cancele e reabra "
+"para revisar as regras atuais."
 
 #: src/settings/notification_filters_view.zig:178
 msgid "Filters paused. Rules remain saved and editable."
-msgstr ""
+msgstr "Filtros pausados. As regras permanecem salvas e editáveis."
 
 #: src/settings/plugins_view.zig:155
 msgid "Find a plugin on this page"
-msgstr ""
+msgstr "Encontrar um plugin nesta página"
 
 #: src/settings/plugins_view.zig:153
 msgid "Find a plugin on this page…"
-msgstr ""
+msgstr "Encontrar um plugin nesta página…"
 
 #: src/settings/window.zig:585
 msgid "Find actions and customize their shortcuts."
-msgstr ""
+msgstr "Encontre ações e personalize seus atalhos."
 
 #: src/ui/i18n.zig:28
 msgid "Find your next thing"
-msgstr ""
+msgstr "Encontre o que você precisa"
 
 #: src/desktop/panels.zig:557 src/desktop/panels.zig:559
 msgid "Finish or cancel this connection first."
-msgstr ""
+msgstr "Conclua ou cancele esta conexão primeiro."
 
 #: src/settings/window.zig:1056
 msgid "Firefox"
@@ -3560,47 +3562,47 @@ msgstr ""
 
 #: src/settings/plugins_view.zig:171
 msgid "First page"
-msgstr ""
+msgstr "Primeira página"
 
 #: src/settings/preferences_view.zig:259
 msgid "Fit & slideshow"
-msgstr ""
+msgstr "Ajuste e apresentação de slides"
 
 #: src/desktop/emoji.zig:56
 msgid "Flags"
-msgstr ""
+msgstr "Banderas"
 
 #: src/desktop/aqueous_settings.zig:513
 msgid "Flipped"
-msgstr ""
+msgstr "Invertido"
 
 #: src/desktop/aqueous_settings.zig:513
 msgid "Flipped, 180°"
-msgstr ""
+msgstr "Invertido, 180°"
 
 #: src/desktop/aqueous_settings.zig:513
 msgid "Flipped, 270°"
-msgstr ""
+msgstr "Invertido, 270°"
 
 #: src/desktop/aqueous_settings.zig:513
 msgid "Flipped, 90°"
-msgstr ""
+msgstr "Invertido, 90°"
 
 #: src/config/aqueous_presentation.zig:49
 msgid "Floating layout"
-msgstr ""
+msgstr "Layout flutuante"
 
 #: src/config/aqueous_presentation.zig:53
 msgid "Floating placement"
-msgstr ""
+msgstr "Posicionamento flutuante"
 
 #: src/config/aqueous_presentation.zig:80
 msgid "Floating, resizing, stacking and snap actions"
-msgstr ""
+msgstr "Ações flutuantes, redimensionamento, empilhamento e encaixe"
 
 #: src/ui/components/layout_diagram.zig:41
 msgid "Focus"
-msgstr ""
+msgstr "Foco"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.input.focus_follows_mouse.description"
@@ -3614,11 +3616,11 @@ msgstr ""
 
 #: src/config/aqueous_presentation.zig:78
 msgid "Focus and movement"
-msgstr ""
+msgstr "Foco e movimento"
 
 #: src/config/aqueous_presentation.zig:74
 msgid "Focus behavior"
-msgstr ""
+msgstr "Comportamento do foco"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.input.focus_follows_mouse.label"
@@ -3637,7 +3639,7 @@ msgstr ""
 
 #: src/settings/palette_editor.zig:94 src/theme/palette_preview.zig:81
 msgid "Focus this entry"
-msgstr ""
+msgstr "Focar esta entrada"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.opacity.focus_sensitive.label"
@@ -3656,15 +3658,15 @@ msgstr ""
 
 #: src/desktop/weather_policy.zig:143
 msgid "Fog"
-msgstr ""
+msgstr "Nevoeiro"
 
 #: src/settings/assistant_tools_view.zig:50
 msgid "Folder grants"
-msgstr ""
+msgstr "Concessões de pastas"
 
 #: src/settings/preferences_view.zig:311
 msgid "Follow Pearl"
-msgstr ""
+msgstr "Seguir o Pearl"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.scrolling.follow_new_windows.label"
@@ -3673,15 +3675,15 @@ msgstr ""
 
 #: src/settings/preferences_view.zig:289
 msgid "Follow system"
-msgstr ""
+msgstr "Seguir o sistema"
 
 #: src/desktop/panels.zig:617
 msgid "Follows power settings"
-msgstr ""
+msgstr "Segue as configurações de energia"
 
 #: src/desktop/settings.zig:94 src/settings/preferences_view.zig:294
 msgid "Font family"
-msgstr ""
+msgstr "Família da fonte"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.desktop.font.family.description"
@@ -3690,19 +3692,19 @@ msgstr ""
 
 #: src/desktop/settings.zig:95 src/settings/preferences_view.zig:296
 msgid "Font size"
-msgstr ""
+msgstr "Tamanho da fonte"
 
 #: src/config/aqueous_presentation.zig:62
 msgid "Fonts and cursor"
-msgstr ""
+msgstr "Fontes e cursor"
 
 #: src/desktop/emoji.zig:51
 msgid "Food & Drink"
-msgstr ""
+msgstr "Comida & bebida"
 
 #: src/config/aqueous_presentation.zig:68
 msgid "Four slots for quick switching"
-msgstr ""
+msgstr "Quatro slots para troca rápida"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.reverse-dwindle.split_ratio.description"
@@ -3721,23 +3723,23 @@ msgstr ""
 
 #: src/ui/components/layout_diagram.zig:42
 msgid "Free and mixed"
-msgstr ""
+msgstr "Livre e misto"
 
 #: src/desktop/weather_policy.zig:145
 msgid "Freezing drizzle"
-msgstr ""
+msgstr "Garoa gelada"
 
 #: src/desktop/weather_policy.zig:147
 msgid "Freezing rain"
-msgstr ""
+msgstr "Chuva gelada"
 
 #: src/settings/preferences_view.zig:351
 msgid "Full Pearl preferences JSON"
-msgstr ""
+msgstr "JSON completo de preferências do Pearl"
 
 #: src/config/aqueous_presentation.zig:94
 msgid "Full draft request"
-msgstr ""
+msgstr "Solicitação completa de rascunho"
 
 #: src/desktop/aqueous_settings.zig:319
 msgid ""
@@ -3746,31 +3748,39 @@ msgid ""
 "and default_snap_layout. See docs/AQUEOUS_SETTINGS.md for exact examples. "
 "Apply saves personal copies of changed system defaults."
 msgstr ""
+"Solicitação completa de rascunho (JSON). Editores de coleção: "
+"\"monitor_changes\", \"custom_keybind_changes\", "
+"\"window_rule_changes\", \"snap_zone_changes\", "
+"\"snap_layouts\" e \"default_snap_layout\". Veja "
+"docs/AQUEOUS_SETTINGS.md para exemplos exatos. \"Aplicar\" salva "
+"cópias pessoais dos padrões de sistema alterados."
 
 #: src/settings/users_view.zig:339 src/settings/users_view.zig:346
 #: src/settings/users_view.zig:845 src/settings/users_view.zig:847
 #: src/settings/window.zig:1102
 msgid "Full name"
-msgstr ""
+msgstr "Nome completo"
 
 #: src/desktop/settings.zig:128 src/desktop/settings.zig:140
 msgid "Full preferences JSON"
-msgstr ""
+msgstr "JSON completo de preferências"
 
 #: src/desktop/panels.zig:237
 msgid ""
 "Full settings could not be started. Try again after checking the "
 "installation."
 msgstr ""
+"As configurações completas não puderam ser iniciadas. Tente novamente após "
+"verificar a instalação."
 
 #: src/desktop/panels.zig:113 src/desktop/panels.zig:237
 #: src/desktop/panels.zig:559
 msgid "Full settings is not installed."
-msgstr ""
+msgstr "As configurações completas não estão instaladas."
 
 #: src/desktop/window_menu.zig:103
 msgid "Fullscreen"
-msgstr ""
+msgstr "Tela cheia"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.state.fullscreen_hides_bar.label"
@@ -3779,27 +3789,27 @@ msgstr ""
 
 #: src/desktop/text.zig:12 src/settings/power_view.zig:310
 msgid "Fully charged"
-msgstr ""
+msgstr "Carga completa"
 
 #: src/config/aqueous_presentation.zig:99
 msgid "Further fields supplied by this Aqueous helper"
-msgstr ""
+msgstr "Mais campos fornecidos por este auxiliar do Aqueous"
 
 #: src/settings/assistant_view.zig:160
 msgid "GPU backend"
-msgstr ""
+msgstr "Backend de GPU"
 
 #: src/settings/assistant_view.zig:166
 msgid "GPU device"
-msgstr ""
+msgstr "Dispositivo GPU"
 
 #: src/settings/assistant_view.zig:170
 msgid "GPU layers (0 = automatic)"
-msgstr ""
+msgstr "Camadas de GPU (0 = automático)"
 
 #: src/settings/assistant_view.zig:171
 msgid "GPU memory target MiB (0 = automatic)"
-msgstr ""
+msgstr "Alvo de memória de GPU em MiB (0 = automático)"
 
 #: src/settings/preferences_view.zig:49
 msgid "GTK"
@@ -3807,11 +3817,11 @@ msgstr ""
 
 #: src/settings/appearance_preview.zig:65
 msgid "GTK sample · native theme controls the appearance."
-msgstr ""
+msgstr "Amostra GTK · o tema nativo controla a aparência."
 
 #: src/desktop/settings.zig:76 src/settings/preferences_view.zig:196
 msgid "GTK theme name"
-msgstr ""
+msgstr "Nome do tema GTK"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.game_mode.gaps_inner.label"
@@ -3820,7 +3830,7 @@ msgstr ""
 
 #: src/config/aqueous_presentation.zig:86
 msgid "Game mode"
-msgstr ""
+msgstr "Modo de jogo"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.game_mode.gaps_inner.description"
@@ -3829,17 +3839,19 @@ msgstr ""
 
 #: src/desktop/settings_navigation.zig:81
 msgid "General"
-msgstr ""
+msgstr "Geral"
 
 #: src/settings/assistant_view.zig:232
 msgid "Generation tokens (0 = model profile)"
-msgstr ""
+msgstr "Tokens de geração (0 = perfil de modelo)"
 
 #: src/desktop/aqueous_collections.zig:132
 msgid ""
 "Geometry is a fraction of the work area. Width and height must be positive "
 "and the zone must fit inside 0–1."
 msgstr ""
+"A geometria é uma fração da área de trabalho. A largura e a altura devem "
+"ser positivas e a zona deve caber dentro de 0–1."
 
 #: src/settings/about_view.zig:80 src/settings/window.zig:705
 msgid "GitHub"
@@ -3855,6 +3867,8 @@ msgid ""
 "Give one display its own image, fit and color. The slideshow and dynamic "
 "colors always follow the default."
 msgstr ""
+"Dê a uma tela sua própria imagem, ajuste e cores. A apresentação de slides "
+"e as cores dinâmicas sempre seguem o padrão."
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.input.pointer_acceleration_factor.description"
@@ -3863,43 +3877,49 @@ msgstr ""
 
 #: src/settings/power_view.zig:314
 msgid "Good"
-msgstr ""
+msgstr "Boa"
 
 #: src/ui/i18n.zig:15
 msgid "Good afternoon"
-msgstr ""
+msgstr "Boa tarde"
 
 #: src/ui/components/network.zig:482
 msgid "Good signal"
-msgstr ""
+msgstr "Bom sinal"
 
 #: src/settings/assistant_view.zig:196
 msgid "Google API search engine ID"
-msgstr ""
+msgstr "ID do mecanismo de pesquisa da API do Google"
 
 #: src/settings/assistant_view.zig:198
 msgid ""
 "Google's direct JSON API is closed to new customers and retires January 1, "
 "2027. Existing accounts require an API key and engine ID."
 msgstr ""
+"A API JSON direta do Google está fechada para novos clientes e será "
+"descontinuada em 1º de janeiro de 2027. Contas existentes exigem uma chave "
+"de API e um ID de mecanismo."
 
 #: src/settings/assistant_tools_view.zig:51
 msgid ""
 "Grants take effect only after Apply & save. Symbolic links and hidden files "
 "are skipped, and existing files are never overwritten."
 msgstr ""
+"As concessões têm efeito apenas após \"Aplicar e salvar\". "
+"Links simbólicos e arquivos ocultos são ignorados, e arquivos "
+"existentes nunca são sobrescritos."
 
 #: src/settings/about_view.zig:67
 msgid "Graphics"
-msgstr ""
+msgstr "Gráficos"
 
 #: src/settings/about_view.zig:70 src/settings/window.zig:1117
 msgid "Graphics driver"
-msgstr ""
+msgstr "Driver gráfico"
 
 #: src/settings/bar_view.zig:599
 msgid "Graphs shown when opened"
-msgstr ""
+msgstr "Gráficos exibidos ao abrir"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.grid.center_single_window.label"
@@ -3913,31 +3933,31 @@ msgstr ""
 
 #: src/desktop/aqueous_display_setup.zig:537
 msgid "HDR adjustments"
-msgstr ""
+msgstr "Ajustes de HDR"
 
 #: src/desktop/aqueous_display_setup.zig:540
 msgid "HDR brightness"
-msgstr ""
+msgstr "Brilho de HDR"
 
 #: src/settings/benchmark_view.zig:94
 msgid "Hardware to compare"
-msgstr ""
+msgstr "Hardware para comparar"
 
 #: src/settings/plugins_view.zig:450
 msgid "Height"
-msgstr ""
+msgstr "Altura"
 
 #: src/settings/live_view.zig:385
 msgid "Hibernate"
-msgstr ""
+msgstr "Hibernar"
 
 #: src/settings/sound_view.zig:337
 msgid "Hidden devices"
-msgstr ""
+msgstr "Dispositivos ocultos"
 
 #: src/settings/sound_view.zig:251
 msgid "Hide"
-msgstr ""
+msgstr "Ocultar"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.monocle.hide_others.label"
@@ -3951,11 +3971,11 @@ msgstr ""
 
 #: src/settings/plugins_view.zig:450
 msgid "Hide over fullscreen windows"
-msgstr ""
+msgstr "Ocultar sobre janelas em tela cheia"
 
 #: src/desktop/bar.zig:693
 msgid "Hide pinboard"
-msgstr ""
+msgstr "Ocultar pinboard"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.blur.passes.description"
@@ -3964,12 +3984,12 @@ msgstr ""
 
 #: src/settings/notification_filters_view.zig:233
 msgid "History only"
-msgstr ""
+msgstr "Apenas histórico"
 
 #: src/settings/notification_filters_view.zig:196
 #: src/settings/notification_filters_view.zig:361
 msgid "History only — no popup"
-msgstr ""
+msgstr "Apenas histórico — sem popup"
 
 #: src/desktop/aqueous_display_setup.zig:526
 msgid "Horizontal (X)"
@@ -3977,7 +3997,7 @@ msgstr ""
 
 #: src/settings/plugins_view.zig:450
 msgid "Horizontal position"
-msgstr ""
+msgstr "Posição horizontal"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.input.touchpad.click_method.description"
@@ -3999,78 +4019,80 @@ msgid ""
 "How windows arrange on this display's active workspace. Changes take effect "
 "immediately."
 msgstr ""
+"Como as janelas se organizam na área de trabalho ativa desta tela. As "
+"alterações têm efeito imediato."
 
 #: src/settings/preferences_view.zig:375
 msgid "Icon size"
-msgstr ""
+msgstr "Tamanho do ícone"
 
 #: src/settings/bar_view.zig:1230 src/settings/bar_view.zig:1236
 msgid "Icon theme name"
-msgstr ""
+msgstr "Nome do tema de ícones"
 
 #: src/desktop/aqueous_display_setup.zig:423
 msgid "Identify"
-msgstr ""
+msgstr "Identificar"
 
 #: src/desktop/aqueous_display_setup.zig:424
 msgid "Identify displays"
-msgstr ""
+msgstr "Identificar telas"
 
 #: src/services/polkit.zig:536
 msgid "Identity changed. Authenticate to continue."
-msgstr ""
+msgstr "A identidade mudou. Autentique-se para continuar."
 
 #: src/settings/power_view.zig:425
 msgid "Idle notifications unavailable"
-msgstr ""
+msgstr "Notificações em repouso indisponíveis"
 
 #: src/settings/semantic_view.zig:85
 msgid "Idle only"
-msgstr ""
+msgstr "Apenas em repouso"
 
 #: src/settings/semantic_view.zig:85
 msgid "Idle or low use"
-msgstr ""
+msgstr "Repouso ou uso leve"
 
 #: src/desktop/panels.zig:617
 msgid "Idle paused"
-msgstr ""
+msgstr "Repouso pausado"
 
 #: src/settings/plugins_view.zig:130
 msgid "Illustrative layout · Experimental plugins"
-msgstr ""
+msgstr "Layout ilustrativo · Plugins experimentais"
 
 #: src/settings/appearance_preview.zig:43
 msgid "Illustrative · Default bar and dock."
-msgstr ""
+msgstr "Ilustrativo · Barra e dock padrão."
 
 #: src/settings/preferences_view.zig:273
 msgid "Image folder"
-msgstr ""
+msgstr "Pasta de imagens"
 
 #: src/settings/greeter_sync.zig:78 src/settings/users_view.zig:689
 msgid "Images"
-msgstr ""
+msgstr "Imagens"
 
 #: src/settings/preferences_view.zig:1077
 msgid "Import appearance"
-msgstr ""
+msgstr "Importar aparência"
 
 #: src/settings/preferences_view.zig:419
 msgid "Import appearance…"
-msgstr ""
+msgstr "Importar aparência…"
 
 #: src/settings/themes_view.zig:101
 msgid "Import local archive"
-msgstr ""
+msgstr "Importar arquivo local"
 
 #: src/settings/palette_editor.zig:107
 msgid "Import palette"
-msgstr ""
+msgstr "Importar paleta"
 
 #: src/settings/preferences_view.zig:1243
 msgid "Imported the appearance. Review the changes, then Apply."
-msgstr ""
+msgstr "Aparência importada. Revise as alterações e depois Aplique."
 
 #: src/desktop/settings.zig:129
 msgid ""
@@ -4078,26 +4100,30 @@ msgid ""
 "exports. Apply validates every field. Export files are owned under pearl/"
 "exports; edited files are protected and the first replacement is backed up."
 msgstr ""
+"Inclui substituições de conector, widgets centralizados, limites de popup "
+"e exportações opt-in. \"Aplicar\" valida cada campo. Os arquivos "
+"de exportação são de sua propriedade em pearl/exports; arquivos editados "
+"são protegidos e a primeira substituição é copiada para backup."
 
 #: src/settings/semantic_view.zig:110
 msgid "Index now"
-msgstr ""
+msgstr "Indexar agora"
 
 #: src/settings/semantic_view.zig:113
 msgid "Index status is available while Pearl is running."
-msgstr ""
+msgstr "O status do índice está disponível enquanto o Pearl está em execução."
 
 #: src/settings/semantic_view.zig:104
 msgid "Indexed folders"
-msgstr ""
+msgstr "Pastas indexadas"
 
 #: src/settings/semantic_view.zig:435
 msgid "Indexing is already running. Stop it first."
-msgstr ""
+msgstr "A indexação já está em execução. Pare-a primeiro."
 
 #: src/desktop/aqueous_collections.zig:175
 msgid "Inherit"
-msgstr ""
+msgstr "Herdado"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.gaps_inner.label"
@@ -4108,11 +4134,11 @@ msgstr ""
 #: src/settings/search_index.zig:38 src/settings/sound_view.zig:310
 #: src/settings/window.zig:581
 msgid "Input"
-msgstr ""
+msgstr "Entrada"
 
 #: src/settings/sound_view.zig:351
 msgid "Input device"
-msgstr ""
+msgstr "Dispositivo de entrada"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.float.snap_gap.description"
@@ -4124,30 +4150,37 @@ msgid ""
 "Install Network Connections (nm-connection-editor) to change advanced "
 "settings."
 msgstr ""
+"Instale Network Connections (nm-connection-editor) para alterar "
+"configurações avançadas."
 
 #: src/settings/greeter_sync.zig:48
 msgid "Install Pearl Greeter to sync its appearance."
-msgstr ""
+msgstr "Instale o Pearl Greeter para sincronizar sua aparência."
 
 #: src/settings/preferences_view.zig:291
 msgid ""
 "Install language packs with your package manager. Changes take full effect "
 "after signing out and back in."
 msgstr ""
+"Instale pacotes de idioma com seu gerenciador de pacotes. As alterações "
+"têm efeito total após sair e entrar novamente."
 
 #: src/settings/profiles_view.zig:141
 msgid "Install reviewed Starship configuration and keep backup"
-msgstr ""
+msgstr "Instale a configuração revisada do Starship e mantenha o backup"
 
 #: src/settings/greeter_sync.zig:381
 msgid "Install this GTK theme system-wide before syncing."
-msgstr ""
+msgstr "Instale este tema GTK em todo o sistema antes de sincronizar."
 
 #: src/settings/semantic_view.zig:443
 msgid ""
 "Installation failed or was cancelled. Check the package manager's "
 "repository, network or database-lock error, then retry Set up now."
 msgstr ""
+"A instalação falhou ou foi cancelada. Verifique o repositório, a rede ou o "
+"erro de bloqueio do banco de dados do gerenciador de pacotes e tente "
+"novamente \"Configurar agora\"."
 
 #: src/settings/assistant_view.zig:731
 msgid ""
@@ -4155,10 +4188,14 @@ msgid ""
 "repository, network or database-lock error, then retry Set up runtime. No "
 "repository was added or version pinned."
 msgstr ""
+"A instalação falhou ou foi cancelada. Verifique o repositório, a rede ou o "
+"erro de bloqueio do banco de dados do gerenciador de pacotes e tente "
+"novamente \"Configurar runtime\". Nenhum repositório foi "
+"adicionado nem versão fixada."
 
 #: src/settings/themes_view.zig:73
 msgid "Installed"
-msgstr ""
+msgstr "Instalado"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.desktop.cursor.theme.description"
@@ -4174,128 +4211,137 @@ msgstr ""
 
 #: src/settings/plugins_view.zig:137
 msgid "Installed plugins"
-msgstr ""
+msgstr "Plug-ins instalados"
 
 #: src/settings/preferences_view.zig:50
 msgid "Installed themes"
-msgstr ""
+msgstr "Temas instalados"
 
 #: src/settings/themes_view.zig:378
 msgid ""
 "Installed themes changed. Preview again before applying changed selections."
 msgstr ""
+"Os temas instalados mudaram. Visualize novamente antes de aplicar as "
+"seleções alteradas."
 
 #: src/settings/preferences_view.zig:411
 msgid "Installed themes, palettes and widget styles"
-msgstr ""
+msgstr "Temas, paletas e estilos de widgets instalados"
 
 #: src/settings/themes_view.zig:426
 msgid "Installed themes. Choose colors and widget style, then Apply & save."
 msgstr ""
+"Temas instalados. Escolha cores e estilo de widget e depois "
+"\"Aplicar e salvar\"."
 
 #: src/settings/preference_pages.zig:396
 msgid "Intelligent"
-msgstr ""
+msgstr "Inteligente"
 
 #: src/settings/preferences_view.zig:290
 msgid "Interface language"
-msgstr ""
+msgstr "Idioma da interface"
 
 #: src/ui/components/network.zig:466
 msgid "Internet available"
-msgstr ""
+msgstr "Internet disponível"
 
 #: src/ui/components/network.zig:462
 msgid "Internet status unknown"
-msgstr ""
+msgstr "Status da internet desconhecido"
 
 #: src/settings/notification_filters_view.zig:389
 msgid "Is exactly"
-msgstr ""
+msgstr "É exatamente"
 
 #: src/desktop/clipboard_capture.zig:151
 msgid ""
 "Isolated capture excludes overlapping windows. PNG export requires SDR color "
 "metadata; unsupported or undescribed sources are reported without exporting."
 msgstr ""
+"A captura isolada exclui janelas sobrepostas. A exportação PNG exige "
+"metadados de cor SDR; fontes não suportadas ou não descritas são "
+"reportadas sem exportar."
 
 #: src/desktop/clipboard_capture.zig:148
 msgid "Isolated window source"
-msgstr ""
+msgstr "Fonte de janela isolada"
 
 #: src/config/aqueous_presentation.zig:94
 msgid "JSON and explicit user overrides"
-msgstr ""
+msgstr "JSON e substituições explícitas do usuário"
 
 #: src/desktop/calendar.zig:21
 msgid "January"
-msgstr ""
+msgstr "Janeiro"
 
 #: src/desktop/calendar.zig:21
 msgid "July"
-msgstr ""
+msgstr "Julho"
 
 #: src/desktop/calendar.zig:21
 msgid "June"
-msgstr ""
+msgstr "Junho"
 
 #: src/settings/notification_filters_view.zig:486
 msgid "Keep at least one condition."
-msgstr ""
+msgstr "Mantenha pelo menos uma condição."
 
 #: src/desktop/panels.zig:314 src/desktop/panels.zig:316
 #: src/settings/live_view.zig:471
 msgid "Keep awake"
-msgstr ""
+msgstr "Manter ativo"
 
 #: src/desktop/aqueous_settings.zig:693 src/desktop/aqueous_settings.zig:759
 msgid "Keep changes"
-msgstr ""
+msgstr "Manter alterações"
 
 #: src/desktop/aqueous_display_editor.zig:76
 msgid "Keep current / omitted"
-msgstr ""
+msgstr "Manter atual / omitido"
 
 #: src/desktop/aqueous_settings.zig:156 src/desktop/aqueous_settings.zig:693
 msgid "Keep displays"
-msgstr ""
+msgstr "Manter telas"
 
 #: src/settings/preferences_view.zig:314
 msgid "Keep existing setting"
-msgstr ""
+msgstr "Manter configuração existente"
 
 #: src/settings/users_view.zig:823
 msgid "Keep files (home directory remains)"
-msgstr ""
+msgstr "Manter arquivos (o diretório pessoal permanece)"
 
 #: src/settings/assistant_view.zig:208
 msgid "Keep key in Secret Service session collection only"
-msgstr ""
+msgstr "Manter a chave apenas na coleção de sessão do Secret Service"
 
 #: src/ui/i18n.zig:25
 msgid "Keep notifications quiet while you focus."
-msgstr ""
+msgstr "Mantenha as notificações silenciosas enquanto você se concentra."
 
 #: src/settings/window.zig:1534
 msgid "Keep open"
-msgstr ""
+msgstr "Manter aberto"
 
 #: src/settings/bar_view.zig:1241
 msgid ""
 "Keep the PNG at its selected location. Display overrides remain in Advanced."
 msgstr ""
+"Mantenha o PNG em seu local selecionado. As substituições de tela "
+"permanecem em \"Avançado\"."
 
 #: src/desktop/aqueous_settings.zig:746 src/desktop/aqueous_settings.zig:752
 msgid "Keep these display settings?"
-msgstr ""
+msgstr "Manter essas configurações da tela?"
 
 #: src/settings/window.zig:1042
 msgid "Keep transitions quiet"
-msgstr ""
+msgstr "Mantenha transições silenciosas"
 
 #: src/settings/window.zig:1524
 msgid "Keep your changes"
-msgstr ""
+msgstr "Manter suas alterações"
 
 #: src/settings/about_view.zig:60 src/settings/window.zig:1114
 msgid "Kernel"
@@ -4303,7 +4349,7 @@ msgstr ""
 
 #: src/config/aqueous_presentation.zig:72
 msgid "Keyboard"
-msgstr ""
+msgstr "Teclado"
 
 #: src/settings/plugins_view.zig:620
 msgid "Keyboard and mouse activity"
