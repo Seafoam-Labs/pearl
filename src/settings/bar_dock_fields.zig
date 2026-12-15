@@ -17,6 +17,7 @@ pub const fields = [_]Spec{
     .{ .path = "bar.running_apps_per_window", .label = "One taskbar button per window", .kind = .toggle },
     .{ .path = "bar.islands", .label = "Separate bar islands", .kind = .toggle },
     .{ .path = "bar.attached", .label = "Attach bar to screen edge", .kind = .toggle },
+    .{ .path = "bar.offset", .label = "Bar end offset", .kind = .number, .min = 0, .max = 64 },
     .{ .path = "bar.background_opacity.mode", .label = "Background opacity", .kind = .choice, .choices = &.{ "automatic", "custom" } },
     .{ .path = "bar.background_opacity.percent", .label = "Background opacity (%)", .kind = .percent, .min = 0, .max = 100 },
     .{ .path = "dock.enabled", .label = "Show dock", .kind = .toggle },

@@ -85,6 +85,7 @@ pub const pearl_manifest = [_]PearlEntry{
     .{ .id = "bar.edge", .label = "Bar edge", .description = "Screen edge for the bar", .route = .bar, .breadcrumb = "Bar & dock", .keywords = "bar edge top bottom left right" },
     .{ .id = "bar.size", .label = "Bar size", .description = "Bar thickness in pixels", .route = .bar, .breadcrumb = "Bar & dock", .keywords = "bar size height thickness" },
     .{ .id = "bar.radius", .label = "Bar corner radius", .description = "Round the bar corners", .route = .bar, .breadcrumb = "Bar & dock", .keywords = "bar radius corner rounded" },
+    .{ .id = "bar.offset", .label = "Bar end offset", .description = "Inset the bar ends from the screen edges, attached or floating", .route = .bar, .breadcrumb = "Bar & dock", .keywords = "bar offset margin gap ends inset squish center horizontal" },
     .{ .id = "bar.background_opacity.percent", .label = "Bar background opacity", .description = "Bar background transparency", .route = .bar, .breadcrumb = "Bar & dock", .keywords = "bar opacity transparency background" },
     .{ .id = "dock.enabled", .label = "Show dock", .description = "Enable the dock", .route = .bar, .breadcrumb = "Bar & dock › Dock", .keywords = "dock enable show" },
     .{ .id = "dock.edge", .label = "Dock edge", .description = "Screen edge for the dock", .route = .bar, .breadcrumb = "Bar & dock › Dock", .keywords = "dock edge position" },

@@ -37,6 +37,7 @@ pub const View = struct {
     font_size: *gtk.SpinButton,
     bar_size: *gtk.SpinButton,
     bar_radius: *gtk.SpinButton = undefined,
+    bar_offset: *gtk.SpinButton = undefined,
     islands: *gtk.Switch = undefined,
     attached: *gtk.Switch = undefined,
     running_apps_per_window: *gtk.Switch = undefined,
@@ -115,6 +116,7 @@ pub const View = struct {
         self.bar_radius = spin(bar_group, @import("i18n").dtr("pearl", "Bar corner radius"), 0, 48);
         self.islands = toggle(bar_group, @import("i18n").dtr("pearl", "Separate rounded bar islands"), null);
         self.attached = toggle(bar_group, @import("i18n").dtr("pearl", "Attach bar to screen edge"), null);
+        self.bar_offset = spin(bar_group, @import("i18n").dtr("pearl", "Bar end offset"), 0, 64);
         self.running_apps_per_window = toggle(bar_group, @import("i18n").dtr("pearl", "One taskbar button per window"), null);
         const dock = group(bar, @import("i18n").dtr("pearl", "Dock"));
         self.dock_enabled = toggle(dock, @import("i18n").dtr("pearl", "Show applications dock"), @import("i18n").dtr("pearl", "Pin applications using their dock action menu. Per-output dock overrides and pinned desktop IDs are available in Advanced."));
@@ -163,7 +165,7 @@ pub const View = struct {
         _ = gtk.Button.signals.clicked.connect(self.apply_button, *View, applied, self, .{});
         for (self.entries) |e| _ = gtk.Editable.signals.changed.connect(e.as(gtk.Editable), *View, edited, self, .{});
         for ([_]*gtk.DropDown{ self.mode, self.variant, self.source, self.scheme, self.fit, self.density, self.edge, self.placement, self.dock_edge, self.dock_mode }) |d| _ = object.Object.signals.notify.connect(d.as(object.Object), *View, selected, self, .{ .detail = "selected" });
-        for ([_]*gtk.SpinButton{ self.font_size, self.bar_size, self.bar_radius, self.dock_size, self.dock_margin }) |s| _ = gtk.SpinButton.signals.value_changed.connect(s, *View, spun, self, .{});
+        for ([_]*gtk.SpinButton{ self.font_size, self.bar_size, self.bar_radius, self.bar_offset, self.dock_size, self.dock_margin }) |s| _ = gtk.SpinButton.signals.value_changed.connect(s, *View, spun, self, .{});
         for ([_]*gtk.Switch{ self.motion, self.outside, self.islands, self.attached, self.running_apps_per_window, self.dock_enabled }) |c| _ = object.Object.signals.notify.connect(c.as(object.Object), *View, selected, self, .{ .detail = "active" });
         _ = gtk.TextBuffer.signals.insert_text.connect(self.raw, *View, inserting, self, .{});
         _ = gtk.TextBuffer.signals.changed.connect(self.raw, *View, rawEdited, self, .{});
@@ -330,6 +332,7 @@ pub const View = struct {
         self.font_size.setValue(@floatFromInt(p.font_size));
         self.bar_size.setValue(@floatFromInt(p.bar.size));
         self.bar_radius.setValue(@floatFromInt(p.bar.radius));
+        self.bar_offset.setValue(@floatFromInt(p.bar.offset));
         self.motion.setActive(@intFromBool(p.reduced_motion));
         self.outside.setActive(@intFromBool(p.popup.dismiss_outside));
         self.raw.setText(alloc.dupeSentinel(u8, json, 0) catch "{}", @intCast(json.len));
@@ -366,6 +369,7 @@ pub const View = struct {
         p.font_size = @intCast(self.font_size.getValueAsInt());
         p.bar.size = @intCast(self.bar_size.getValueAsInt());
         p.bar.radius = @intCast(self.bar_radius.getValueAsInt());
+        p.bar.offset = @intCast(self.bar_offset.getValueAsInt());
         p.reduced_motion = self.motion.getActive() != 0;
         p.popup.dismiss_outside = self.outside.getActive() != 0;
         const json = std.json.Stringify.valueAlloc(a, p, .{ .whitespace = .indent_2 }) catch return;

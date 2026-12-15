@@ -158,7 +158,7 @@ pub const Dock = @import("../desktop/dock_policy.zig").Config;
 pub const WorkspaceMode = @import("../desktop/workspace_policy.zig").Mode;
 pub const ResourceMode = @import("../desktop/resource_model.zig").Mode;
 pub const ResourceSelection = @import("../desktop/resource_model.zig").Selection;
-pub const Bar = struct { clocks: []const @import("../desktop/clock_policy.zig").Definition = &.{}, mode: @import("../desktop/bar_visibility.zig").Mode = .always, background_opacity: @import("../desktop/bar_opacity.zig").Config = .{}, launcher_icon: @import("../desktop/launcher_icon_policy.zig").Config = .{}, workspace_mode: WorkspaceMode = .large, running_apps_per_window: bool = false, resource_mode: ResourceMode = .icon, resource_series: ResourceSelection = .{}, media_art: bool = false, islands: bool = true, attached: bool = false, edge: Edge = .top, size: u16 = 48, radius: u8 = 14, groups: Groups = .{} };
+pub const Bar = struct { clocks: []const @import("../desktop/clock_policy.zig").Definition = &.{}, mode: @import("../desktop/bar_visibility.zig").Mode = .always, background_opacity: @import("../desktop/bar_opacity.zig").Config = .{}, launcher_icon: @import("../desktop/launcher_icon_policy.zig").Config = .{}, workspace_mode: WorkspaceMode = .large, running_apps_per_window: bool = false, resource_mode: ResourceMode = .icon, resource_series: ResourceSelection = .{}, media_art: bool = false, islands: bool = true, attached: bool = false, edge: Edge = .top, size: u16 = 48, radius: u8 = 14, offset: u16 = 0, groups: Groups = .{} };
 /// A per-display override. `bar` is optional: null inherits the global bar
 /// entirely, so adding a wallpaper or dock override never resets bar settings.
 pub const Output = struct {
@@ -341,7 +341,7 @@ fn barIsDefault(b: Bar) bool {
     if (b.clocks.len != 0) return false;
     if (b.mode != d.mode or b.workspace_mode != d.workspace_mode or b.resource_mode != d.resource_mode) return false;
     if (b.running_apps_per_window != d.running_apps_per_window or b.media_art != d.media_art or b.islands != d.islands or b.attached != d.attached) return false;
-    if (b.edge != d.edge or b.size != d.size or b.radius != d.radius) return false;
+    if (b.edge != d.edge or b.size != d.size or b.radius != d.radius or b.offset != d.offset) return false;
     if (b.background_opacity.mode != d.background_opacity.mode or b.background_opacity.percent != d.background_opacity.percent) return false;
     if (b.launcher_icon.kind != d.launcher_icon.kind or !std.mem.eql(u8, b.launcher_icon.value, d.launcher_icon.value)) return false;
     if (!std.meta.eql(b.resource_series, d.resource_series)) return false;
@@ -352,6 +352,7 @@ fn barValid(b: Bar) !void {
     try b.background_opacity.validate();
     try b.launcher_icon.validate();
     if (b.size < 32 or b.size > 160) return error.InvalidBarSize;
+    if (b.offset > 64) return error.InvalidBarOffset;
     try b.groups.validate();
     try @import("../desktop/clock_policy.zig").validate(b.clocks, b.groups);
 }
