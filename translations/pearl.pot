@@ -55,7 +55,7 @@ msgstr ""
 msgid "%"
 msgstr ""
 
-#: src/settings/bar_view.zig:369
+#: src/settings/bar_view.zig:365
 msgid "+ Add widget"
 msgstr ""
 
@@ -95,7 +95,7 @@ msgstr ""
 msgid "12-hour clock"
 msgstr ""
 
-#: src/settings/bar_view.zig:1115
+#: src/settings/bar_view.zig:1087
 msgid "12-hour time"
 msgstr ""
 
@@ -107,7 +107,7 @@ msgstr ""
 msgid "180°"
 msgstr ""
 
-#: src/settings/bar_view.zig:1115
+#: src/settings/bar_view.zig:1087
 msgid "24-hour time"
 msgstr ""
 
@@ -318,7 +318,7 @@ msgstr ""
 msgid "Add a startup application"
 msgstr ""
 
-#: src/settings/bar_view.zig:346
+#: src/settings/bar_view.zig:342
 msgid "Add a widget to a group. Drag rows between groups to move or reorder them, or use the trash button to remove one."
 msgstr ""
 
@@ -326,7 +326,7 @@ msgstr ""
 msgid "Add an account"
 msgstr ""
 
-#: src/settings/bar_view.zig:509
+#: src/settings/bar_view.zig:488
 msgid "Add another clock…"
 msgstr ""
 
@@ -346,7 +346,7 @@ msgstr ""
 msgid "Add at least one folder before indexing."
 msgstr ""
 
-#: src/settings/bar_view.zig:1084
+#: src/settings/bar_view.zig:1056
 msgid "Add clock"
 msgstr ""
 
@@ -411,11 +411,11 @@ msgstr ""
 msgid "Add user…"
 msgstr ""
 
-#: src/settings/bar_view.zig:487
+#: src/settings/bar_view.zig:466
 msgid "Add widget"
 msgstr ""
 
-#: src/settings/bar_view.zig:491
+#: src/settings/bar_view.zig:470
 msgid "Add widget to group"
 msgstr ""
 
@@ -475,7 +475,7 @@ msgstr ""
 msgid "Advanced: raw configuration files"
 msgstr ""
 
-#: src/settings/bar_view.zig:425
+#: src/settings/bar_view.zig:404
 msgid "Album art"
 msgstr ""
 
@@ -993,7 +993,7 @@ msgstr ""
 msgid "Bar & dock › Layout presets"
 msgstr ""
 
-#: src/settings/bar_view.zig:580
+#: src/settings/bar_view.zig:559
 msgid "Bar appearance"
 msgstr ""
 
@@ -1263,7 +1263,7 @@ msgstr ""
 msgid "Calculation · Enter to copy · = to continue"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:893 src/desktop/aqueous_settings.zig:962 src/desktop/clipboard_capture.zig:146 src/desktop/connectivity.zig:130 src/desktop/services.zig:359 src/desktop/services.zig:374 src/desktop/wallpaper_crop.zig:242 src/services/password.zig:152 src/services/polkit.zig:315 src/settings/assistant_tools_view.zig:250 src/settings/autostart_view.zig:271 src/settings/avatar_crop.zig:170 src/settings/bar_view.zig:1144 src/settings/live_view.zig:445 src/settings/notification_filters_view.zig:434 src/settings/scheduler_view.zig:388 src/settings/scheduler_view.zig:441 src/settings/semantic_view.zig:284 src/settings/users_view.zig:397 src/settings/users_view.zig:582 src/settings/window.zig:1494
+#: src/desktop/aqueous_settings.zig:893 src/desktop/aqueous_settings.zig:962 src/desktop/clipboard_capture.zig:146 src/desktop/connectivity.zig:130 src/desktop/services.zig:359 src/desktop/services.zig:374 src/desktop/wallpaper_crop.zig:242 src/services/password.zig:152 src/services/polkit.zig:315 src/settings/assistant_tools_view.zig:250 src/settings/autostart_view.zig:271 src/settings/avatar_crop.zig:170 src/settings/bar_view.zig:1116 src/settings/live_view.zig:445 src/settings/notification_filters_view.zig:434 src/settings/scheduler_view.zig:388 src/settings/scheduler_view.zig:441 src/settings/semantic_view.zig:284 src/settings/users_view.zig:397 src/settings/users_view.zig:582 src/settings/window.zig:1494
 msgid "Cancel"
 msgstr ""
 
@@ -1397,7 +1397,7 @@ msgstr ""
 msgid "Change every (seconds)"
 msgstr ""
 
-#: src/settings/bar_view.zig:557
+#: src/settings/bar_view.zig:536
 msgid "Change icon…"
 msgstr ""
 
@@ -1490,7 +1490,7 @@ msgstr ""
 msgid "Check the name and conditions. Values must be nonempty, within their byte limits, and valid for the selected field."
 msgstr ""
 
-#: src/settings/bar_view.zig:1332
+#: src/settings/bar_view.zig:1304
 msgid "Checking PNG…"
 msgstr ""
 
@@ -1510,7 +1510,7 @@ msgstr ""
 msgid "Choose"
 msgstr ""
 
-#: src/settings/bar_view.zig:1240
+#: src/settings/bar_view.zig:1212
 msgid "Choose PNG…"
 msgstr ""
 
@@ -1566,7 +1566,7 @@ msgstr ""
 msgid "Choose a scheduler."
 msgstr ""
 
-#: src/settings/bar_view.zig:1157
+#: src/settings/bar_view.zig:1129
 msgid "Choose an available time zone."
 msgstr ""
 
@@ -1582,7 +1582,7 @@ msgstr ""
 msgid "Choose an image stored on this computer."
 msgstr ""
 
-#: src/settings/bar_view.zig:720
+#: src/settings/bar_view.zig:699
 msgid "Choose an installed time zone, such as Europe/London, UTC or local."
 msgstr ""
 
@@ -1674,7 +1674,7 @@ msgstr ""
 msgid "Clipboard is locked"
 msgstr ""
 
-#: src/settings/bar_view.zig:1199
+#: src/settings/bar_view.zig:1171
 msgid "Clock saved to draft. Apply & save to update the bar."
 msgstr ""
 
@@ -1848,11 +1848,11 @@ msgstr ""
 msgid "Configuration status, sources and recovery."
 msgstr ""
 
-#: src/settings/bar_view.zig:1084
+#: src/settings/bar_view.zig:1056
 msgid "Configure clock"
 msgstr ""
 
-#: src/settings/bar_view.zig:556
+#: src/settings/bar_view.zig:535
 msgid "Configure clock…"
 msgstr ""
 
@@ -2055,7 +2055,7 @@ msgstr ""
 msgid "Could not install the wallpaper."
 msgstr ""
 
-#: src/settings/bar_view.zig:1345
+#: src/settings/bar_view.zig:1317
 msgid "Could not load PNG. Choose a regular local static PNG up to 2 MiB and 2048 × 2048 pixels."
 msgstr ""
 
@@ -2211,7 +2211,7 @@ msgstr ""
 msgid "Current layout"
 msgstr ""
 
-#: src/settings/bar_view.zig:651
+#: src/settings/bar_view.zig:630
 msgid "Current location"
 msgstr ""
 
@@ -2338,11 +2338,11 @@ msgctxt "aqueous.blur.vibrancy_darkness.label"
 msgid "Dark-area vibrancy"
 msgstr ""
 
-#: src/settings/bar_view.zig:1132
+#: src/settings/bar_view.zig:1104
 msgid "Date pattern (optional)"
 msgstr ""
 
-#: src/settings/bar_view.zig:1134
+#: src/settings/bar_view.zig:1106
 msgid "Date–time separator"
 msgstr ""
 
@@ -2358,7 +2358,7 @@ msgstr ""
 msgid "Default applications"
 msgstr ""
 
-#: src/settings/bar_view.zig:229 src/settings/bar_view.zig:297
+#: src/settings/bar_view.zig:225 src/settings/bar_view.zig:293
 msgid "Default bar layout. Display overrides take priority and remain in Advanced."
 msgstr ""
 
@@ -2383,11 +2383,11 @@ msgstr ""
 msgid "Default wallpaper for every output. Per-monitor image, fit and color overrides are available in Advanced; right-click a background to crop just that monitor."
 msgstr ""
 
-#: src/settings/bar_view.zig:1131
+#: src/settings/bar_view.zig:1103
 msgid "Default, e.g. %H:%M"
 msgstr ""
 
-#: src/settings/bar_view.zig:1133
+#: src/settings/bar_view.zig:1105
 msgid "Default, e.g. %a %d %b"
 msgstr ""
 
@@ -2415,7 +2415,7 @@ msgstr ""
 msgid "Delete profile members"
 msgstr ""
 
-#: src/settings/bar_view.zig:454
+#: src/settings/bar_view.zig:433
 msgid "Delete saved clock"
 msgstr ""
 
@@ -2625,7 +2625,7 @@ msgctxt "aqueous.display.identify_by.label"
 msgid "Display identity"
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:577 src/settings/bar_view.zig:559
+#: src/desktop/aqueous_display_setup.zig:577 src/settings/bar_view.zig:538
 msgid "Display mode"
 msgstr ""
 
@@ -2892,11 +2892,11 @@ msgstr ""
 msgid "Effect tuning"
 msgstr ""
 
-#: src/settings/bar_view.zig:719
+#: src/settings/bar_view.zig:698
 msgid "Eight clocks are supported. Delete an unused saved clock first."
 msgstr ""
 
-#: src/settings/bar_view.zig:521
+#: src/settings/bar_view.zig:500
 msgid "Eight clocks are supported. Delete an unused saved clock to add another."
 msgstr ""
 
@@ -2942,11 +2942,11 @@ msgstr ""
 msgid "Enable accounts service"
 msgstr ""
 
-#: src/settings/bar_view.zig:538
+#: src/settings/bar_view.zig:517
 msgid "Enable additional widgets in Plugins."
 msgstr ""
 
-#: src/settings/bar_view.zig:535
+#: src/settings/bar_view.zig:514
 msgid "Enable and approve in Plugins"
 msgstr ""
 
@@ -3035,7 +3035,7 @@ msgstr ""
 msgid "Enter a full name (1–256 characters)."
 msgstr ""
 
-#: src/settings/bar_view.zig:978
+#: src/settings/bar_view.zig:950
 msgid "Enter a location name to search."
 msgstr ""
 
@@ -3067,7 +3067,7 @@ msgstr ""
 msgid "Every Pearl preference returns to its default value and is saved immediately. Unsaved draft edits are replaced. Aqueous compositor settings are not changed."
 msgstr ""
 
-#: src/settings/bar_view.zig:1166
+#: src/settings/bar_view.zig:1138
 msgid "Example"
 msgstr ""
 
@@ -3535,7 +3535,7 @@ msgstr ""
 msgid "Graphics driver"
 msgstr ""
 
-#: src/settings/bar_view.zig:599
+#: src/settings/bar_view.zig:578
 msgid "Graphs shown when opened"
 msgstr ""
 
@@ -3639,7 +3639,7 @@ msgstr ""
 msgid "Icon size"
 msgstr ""
 
-#: src/settings/bar_view.zig:1230 src/settings/bar_view.zig:1236
+#: src/settings/bar_view.zig:1202 src/settings/bar_view.zig:1208
 msgid "Icon theme name"
 msgstr ""
 
@@ -3895,7 +3895,7 @@ msgstr ""
 msgid "Keep open"
 msgstr ""
 
-#: src/settings/bar_view.zig:1241
+#: src/settings/bar_view.zig:1213
 msgid "Keep the PNG at its selected location. Display overrides remain in Advanced."
 msgstr ""
 
@@ -3948,7 +3948,7 @@ msgctxt "aqueous.input.xkb_variant.label"
 msgid "Keyboard variant"
 msgstr ""
 
-#: src/settings/bar_view.zig:1112
+#: src/settings/bar_view.zig:1084
 msgid "Label (optional)"
 msgstr ""
 
@@ -3989,7 +3989,7 @@ msgctxt "aqueous.actions.toggle_start_menu.label"
 msgid "Launcher command"
 msgstr ""
 
-#: src/settings/bar_view.zig:549
+#: src/settings/bar_view.zig:528
 msgid "Launcher icon"
 msgstr ""
 
@@ -4212,11 +4212,11 @@ msgstr ""
 msgid "Local changes need review. Merge them or discard only the local copy."
 msgstr ""
 
-#: src/settings/bar_view.zig:650
+#: src/settings/bar_view.zig:629
 msgid "Location"
 msgstr ""
 
-#: src/settings/bar_view.zig:1038
+#: src/settings/bar_view.zig:1010
 msgid "Location search failed. Check your connection and try again."
 msgstr ""
 
@@ -4322,7 +4322,7 @@ msgstr ""
 msgid "Manage interruptions and notification history."
 msgstr ""
 
-#: src/settings/bar_view.zig:459
+#: src/settings/bar_view.zig:438
 msgid "Manage plugins"
 msgstr ""
 
@@ -4887,7 +4887,7 @@ msgstr ""
 msgid "No other accounts."
 msgstr ""
 
-#: src/settings/bar_view.zig:1042
+#: src/settings/bar_view.zig:1014
 msgid "No places match that search."
 msgstr ""
 
@@ -4919,15 +4919,15 @@ msgstr ""
 msgid "No themes installed. Choose Community · refresh to browse themes."
 msgstr ""
 
-#: src/settings/bar_view.zig:702
+#: src/settings/bar_view.zig:681
 msgid "No time zones match your search."
 msgstr ""
 
-#: src/settings/bar_view.zig:371
+#: src/settings/bar_view.zig:367
 msgid "No widgets here yet"
 msgstr ""
 
-#: src/settings/bar_view.zig:703
+#: src/settings/bar_view.zig:682
 msgid "No widgets match your search."
 msgstr ""
 
@@ -5108,7 +5108,7 @@ msgstr ""
 msgid "Open"
 msgstr ""
 
-#: src/settings/bar_view.zig:458
+#: src/settings/bar_view.zig:437
 msgid "Open Advanced"
 msgstr ""
 
@@ -5667,11 +5667,11 @@ msgstr ""
 msgid "Plugged in, not charging"
 msgstr ""
 
-#: src/settings/bar_view.zig:537
+#: src/settings/bar_view.zig:516
 msgid "Plugin discovery unavailable. Existing placements are retained."
 msgstr ""
 
-#: src/settings/bar_view.zig:535
+#: src/settings/bar_view.zig:514
 msgid "Plugin widget"
 msgstr ""
 
@@ -6190,7 +6190,7 @@ msgstr ""
 msgid "Rendering draft colors…"
 msgstr ""
 
-#: src/settings/bar_view.zig:95
+#: src/settings/bar_view.zig:91
 msgid "Repair draft in Advanced"
 msgstr ""
 
@@ -6260,7 +6260,7 @@ msgstr ""
 msgid "Reset to automatic"
 msgstr ""
 
-#: src/settings/bar_view.zig:1245
+#: src/settings/bar_view.zig:1217
 msgid "Reset to default"
 msgstr ""
 
@@ -6352,7 +6352,7 @@ msgstr ""
 msgid "Resume saved policy"
 msgstr ""
 
-#: src/desktop/icons/view.zig:478 src/settings/bar_view.zig:1244 src/settings/users_view.zig:316 src/settings/window.zig:236
+#: src/desktop/icons/view.zig:478 src/settings/bar_view.zig:1216 src/settings/users_view.zig:316 src/settings/window.zig:236
 msgid "Retry"
 msgstr ""
 
@@ -6613,7 +6613,7 @@ msgstr ""
 msgid "Save this review to the shared draft, then enable the plugin and Apply & save. Review does not enable a newly installed plugin."
 msgstr ""
 
-#: src/settings/bar_view.zig:1142
+#: src/settings/bar_view.zig:1114
 msgid "Save to draft"
 msgstr ""
 
@@ -6625,11 +6625,11 @@ msgstr ""
 msgid "Saved Pearl preferences"
 msgstr ""
 
-#: src/settings/bar_view.zig:453
+#: src/settings/bar_view.zig:432
 msgid "Saved clock"
 msgstr ""
 
-#: src/settings/bar_view.zig:1212
+#: src/settings/bar_view.zig:1184
 msgid "Saved clock deleted. Unsaved changes."
 msgstr ""
 
@@ -6720,7 +6720,7 @@ msgstr ""
 msgid "SearXNG base URL"
 msgstr ""
 
-#: src/settings/bar_view.zig:666
+#: src/settings/bar_view.zig:645
 msgid "Search"
 msgstr ""
 
@@ -6756,7 +6756,7 @@ msgstr ""
 msgid "Search emoji"
 msgstr ""
 
-#: src/settings/bar_view.zig:660
+#: src/settings/bar_view.zig:639
 msgid "Search for a city…"
 msgstr ""
 
@@ -6788,19 +6788,19 @@ msgstr ""
 msgid "Search shortcuts"
 msgstr ""
 
-#: src/settings/bar_view.zig:1089 src/settings/bar_view.zig:1091
+#: src/settings/bar_view.zig:1061 src/settings/bar_view.zig:1063
 msgid "Search time zones"
 msgstr ""
 
-#: src/settings/bar_view.zig:498
+#: src/settings/bar_view.zig:477
 msgid "Search widgets"
 msgstr ""
 
-#: src/settings/bar_view.zig:496
+#: src/settings/bar_view.zig:475
 msgid "Search widgets…"
 msgstr ""
 
-#: src/desktop/launcher.zig:284 src/desktop/launcher.zig:467 src/settings/bar_view.zig:991
+#: src/desktop/launcher.zig:284 src/desktop/launcher.zig:467 src/settings/bar_view.zig:963
 msgid "Searching…"
 msgstr ""
 
@@ -7606,7 +7606,7 @@ msgstr ""
 msgid "Show a small AM/PM beside the login screen time"
 msgstr ""
 
-#: src/settings/bar_view.zig:625
+#: src/settings/bar_view.zig:604
 msgid "Show album art instead of the media icon"
 msgstr ""
 
@@ -7618,7 +7618,7 @@ msgstr ""
 msgid "Show bar on"
 msgstr ""
 
-#: src/settings/bar_view.zig:1124
+#: src/settings/bar_view.zig:1096
 msgid "Show date"
 msgstr ""
 
@@ -7650,7 +7650,7 @@ msgstr ""
 msgid "Show the current month"
 msgstr ""
 
-#: src/settings/bar_view.zig:618
+#: src/settings/bar_view.zig:597
 msgid "Show the playing track's album art"
 msgstr ""
 
@@ -8027,7 +8027,7 @@ msgstr ""
 msgid "Tearing"
 msgstr ""
 
-#: src/settings/bar_view.zig:632
+#: src/settings/bar_view.zig:611
 msgid "Temperature units"
 msgstr ""
 
@@ -8233,7 +8233,7 @@ msgstr ""
 msgid "The path is too long or is not valid UTF-8."
 msgstr ""
 
-#: src/settings/bar_view.zig:222
+#: src/settings/bar_view.zig:218
 msgid "The preference draft needs repair. Open Advanced to fix it; your text is retained."
 msgstr ""
 
@@ -8488,15 +8488,15 @@ msgstr ""
 msgid "Tiling"
 msgstr ""
 
-#: src/settings/bar_view.zig:1119
+#: src/settings/bar_view.zig:1091
 msgid "Time format"
 msgstr ""
 
-#: src/settings/bar_view.zig:1130
+#: src/settings/bar_view.zig:1102
 msgid "Time pattern (optional)"
 msgstr ""
 
-#: src/settings/bar_view.zig:1085
+#: src/settings/bar_view.zig:1057
 msgid "Time zone"
 msgstr ""
 
@@ -8725,7 +8725,7 @@ msgstr ""
 msgid "Use Material defaults"
 msgstr ""
 
-#: src/settings/bar_view.zig:721
+#: src/settings/bar_view.zig:700
 msgid "Use a label up to 64 UTF-8 bytes without control characters."
 msgstr ""
 
@@ -8741,7 +8741,7 @@ msgstr ""
 msgid "Use a password shorter than 256 characters."
 msgstr ""
 
-#: src/settings/bar_view.zig:723
+#: src/settings/bar_view.zig:702
 msgid "Use a separator up to 16 UTF-8 bytes without control characters."
 msgstr ""
 
@@ -8782,11 +8782,11 @@ msgstr ""
 msgid "Use decimal points, without grouping or currency symbols"
 msgstr ""
 
-#: src/settings/bar_view.zig:722
+#: src/settings/bar_view.zig:701
 msgid "Use format patterns up to 64 bytes such as %H:%M or %a %d %b; each % needs a known specifier."
 msgstr ""
 
-#: src/settings/bar_view.zig:1239
+#: src/settings/bar_view.zig:1211
 msgid "Use icon name"
 msgstr ""
 
@@ -9038,7 +9038,7 @@ msgstr ""
 msgid "Weather"
 msgstr ""
 
-#: src/settings/bar_view.zig:662
+#: src/settings/bar_view.zig:641
 msgid "Weather location search"
 msgstr ""
 
@@ -9100,7 +9100,7 @@ msgstr ""
 msgid "Wi-Fi password"
 msgstr ""
 
-#: src/settings/bar_view.zig:616
+#: src/settings/bar_view.zig:595
 msgid "Widget icon"
 msgstr ""
 
@@ -9108,7 +9108,7 @@ msgstr ""
 msgid "Widget style · use Pearl default"
 msgstr ""
 
-#: src/settings/bar_view.zig:345
+#: src/settings/bar_view.zig:341
 msgid "Widgets"
 msgstr ""
 
@@ -10753,7 +10753,7 @@ msgstr ""
 msgid "↑ ↓ to choose · Enter to copy calculation · = to continue"
 msgstr ""
 
-#: src/settings/bar_view.zig:438
+#: src/settings/bar_view.zig:417
 msgid "⋯"
 msgstr ""
 
