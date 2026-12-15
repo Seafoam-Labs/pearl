@@ -1704,197 +1704,206 @@ msgstr "Verificando o agendador…"
 
 #: src/settings/assistant_tools_view.zig:250 src/settings/semantic_view.zig:284
 msgid "Choose"
-msgstr ""
+msgstr "Escolher"
 
 #: src/settings/bar_view.zig:1240
 msgid "Choose PNG…"
-msgstr ""
+msgstr "Escolher PNG…"
 
 #: src/settings/themes_view.zig:71
 msgid ""
 "Choose Use theme, then Apply & save. Use colors and Use style mix themes."
 msgstr ""
+"Escolha Usar tema e, em seguida, Aplicar e salvar. Use os temas Usar cores "
+"e Usar combinação de estilos."
 
 #: src/settings/users_view.zig:636
 msgid ""
 "Choose a color, or pick an image. Images are re-encoded and size-limited "
 "before they reach the accounts service."
 msgstr ""
+"Escolha uma cor ou uma imagem. As imagens são recodificadas e têm seu "
+"tamanho limitado antes de chegarem ao serviço de contas."
 
 #: src/settings/preferences_view.zig:1007
 msgid "Choose a folder stored on this computer."
-msgstr ""
+msgstr "Escolha uma pasta armazenada neste computador."
 
 #: src/settings/assistant_tools_view.zig:250
 msgid "Choose a folder to grant"
-msgstr ""
+msgstr "Escolha uma pasta para conceder acesso"
 
 #: src/settings/semantic_view.zig:284
 msgid "Choose a folder to index"
-msgstr ""
+msgstr "Escolha uma pasta para indexar"
 
 #: src/settings/application_launchers_view.zig:62
 msgid ""
 "Choose a launcher from a running application's dock menu. Removing a choice "
 "restores automatic matching; pins stay saved."
 msgstr ""
+"Escolha um inicializador no menu do dock de um aplicativo em execução. "
+"Remover uma opção restaura a correspondência automática; os itens fixados "
+"permanecem salvos."
 
 #: src/settings/benchmark_view.zig:498
 msgid "Choose a local export file."
-msgstr ""
+msgstr "Escolha um arquivo de exportação local."
 
 #: src/settings/preferences_view.zig:1103
 msgid "Choose a location stored on this computer."
-msgstr ""
+msgstr "Escolha um local armazenado neste computador."
 
 #: src/ui/components/network.zig:475
 msgid "Choose a network below to connect."
-msgstr ""
+msgstr "Escolha uma rede abaixo para se conectar."
 
 #: src/settings/window.zig:1066
 msgid "Choose a network to connect"
-msgstr ""
+msgstr "Escolha uma rede para se conectar"
 
 #: src/settings/greeter_sync.zig:380
 msgid "Choose a readable PNG/JPEG up to 64 megapixels."
-msgstr ""
+msgstr "Escolha um arquivo PNG/JPEG legível de até 64 megapixels."
 
 #: src/ui/components/network.zig:303
 msgid "Choose a saved profile"
-msgstr ""
+msgstr "Escolha um perfil salvo"
 
 #: src/settings/scheduler_view.zig:465
 msgid "Choose a scheduler."
-msgstr ""
+msgstr "Escolha um agendador."
 
 #: src/settings/bar_view.zig:1157
 msgid "Choose an available time zone."
-msgstr ""
+msgstr "Escolha um fuso horário disponível."
 
 #: src/services/polkit.zig:284
 msgid "Choose an identity, then authenticate."
-msgstr ""
+msgstr "Escolha uma identidade e, em seguida, autentique-se."
 
 #: src/settings/greeter_sync.zig:378
 msgid "Choose an image smaller than 64 MiB."
-msgstr ""
+msgstr "Escolha uma imagem menor que 64 MiB."
 
 #: src/desktop/settings.zig:277 src/settings/preferences_view.zig:953
 msgid "Choose an image stored on this computer."
-msgstr ""
+msgstr "Escolha uma imagem armazenada neste computador."
 
 #: src/settings/bar_view.zig:720
 msgid "Choose an installed time zone, such as Europe/London, UTC or local."
-msgstr ""
+msgstr "Escolha um fuso horário instalado, como Europa/Londres, UTC ou local."
 
 #: src/settings/preferences_view.zig:275
 msgid "Choose folder…"
-msgstr ""
+msgstr "Escolher Pasta…"
 
 #: src/settings/window.zig:1022
 msgid "Choose how Pearl is styled"
-msgstr ""
+msgstr "Escolha o estilo da Pearl"
 
 #: src/settings/window.zig:585
 msgid "Choose how matching windows behave."
-msgstr ""
+msgstr "Escolha como as janelas correspondentes se comportam."
 
 #: src/portal/dialogs.zig:557
 msgid "Choose icon…"
-msgstr ""
+msgstr "Escolher ícone"
 
 #: src/settings/greeter_sync.zig:40
 msgid "Choose image and sync"
-msgstr ""
+msgstr "Escolher imagem e sincronizar"
 
 #: src/settings/greeter_sync.zig:38
 msgid "Choose image and sync…"
-msgstr ""
+msgstr "Escolher imagem e sincronizar…"
 
 #: src/desktop/settings.zig:85 src/settings/preferences_view.zig:252
 #: src/settings/users_view.zig:651
 msgid "Choose image…"
-msgstr ""
+msgstr "Escolher imagem…"
 
 #: src/settings/users_view.zig:866
 msgid "Choose password at next login"
-msgstr ""
+msgstr "Escolha a senha no próximo login"
 
 #: src/ui/components/network.zig:509
 msgid "Choose profile…"
-msgstr ""
+msgstr "Escolher perfil…"
 
 #: src/settings/window.zig:553
 msgid "Choose the applications that open links and files."
-msgstr ""
+msgstr "Escolha os aplicativos que abrem links e arquivos."
 
 #: src/settings/preferences_view.zig:982
 msgid "Choose wallpaper folder"
-msgstr ""
+msgstr "Escolher pasta de papéis de parede"
 
 #: src/settings/preferences_view.zig:922
 msgid "Choose wallpaper image"
-msgstr ""
+msgstr "Escolher imagem de fundo de tela"
 
 #: src/settings/window.zig:549
 msgid "Choose where sound plays and how you are heard."
-msgstr ""
+msgstr "Escolha onde o som é reproduzido e como você é ouvido."
 
 #: src/settings/window.zig:555
 msgid "Choose which applications start when you log in."
-msgstr ""
+msgstr "Escolha quais aplicativos são iniciados quando você faz login."
 
 #: src/desktop/clipboard_capture.zig:124 src/desktop/notifications.zig:34
 msgid "Clear history"
-msgstr ""
+msgstr "Limpar histórico"
 
 #: src/desktop/weather_policy.zig:139
 msgid "Clear sky"
-msgstr ""
+msgstr "Céu limpo"
 
 #: src/desktop/aqueous_display_setup.zig:435
 msgid "Click a screen to change its settings."
-msgstr ""
+msgstr "Clique em uma tela para alterar suas configurações."
 
 #: src/settings/presets_view.zig:75
 msgid "Click to enlarge"
-msgstr ""
+msgstr "Clique para ampliar"
 
 #: src/desktop/clipboard_capture.zig:120
 msgid "Clipboard"
-msgstr ""
+msgstr "Área de transferência"
 
 #: src/desktop/bar.zig:464 src/desktop/clipboard_capture.zig:110
 msgid "Clipboard & capture"
-msgstr ""
+msgstr "Área de transferência e captura"
 
 #: src/desktop/clipboard_capture.zig:348
 msgid "Clipboard image preview"
-msgstr ""
+msgstr "Pré-visualização da imagem da área de transferência"
 
 #: src/desktop/emoji.zig:272
 msgid "Clipboard is locked"
-msgstr ""
+msgstr "A área de transferência está bloqueada"
 
 #: src/settings/bar_view.zig:1199
 msgid "Clock saved to draft. Apply & save to update the bar."
-msgstr ""
+msgstr "Relógio salvo como rascunho. Aplique e salve para atualizar a barra."
 
 #: src/desktop/window_menu.zig:132 src/settings/window.zig:1604
 msgid "Close"
-msgstr ""
+msgstr "Fechar"
 
 #: src/desktop/panels.zig:149 src/desktop/panels.zig:150
 msgid "Close Network controls"
-msgstr ""
+msgstr "Fechar controles de rede"
 
 #: src/ui/i18n.zig:12
 msgid "Close Pearl"
-msgstr ""
+msgstr "Fechar Pearl"
 
 #: src/settings/plugins_view.zig:453
 msgid "Coarse activity only. No keys, text or pointer positions are exposed."
 msgstr ""
+"Apenas atividade geral. Nenhuma chave, texto ou posição do ponteiro é "
+"exibida."
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.float.move_step_coarse.label"
@@ -1903,27 +1912,27 @@ msgstr ""
 
 #: src/settings/power_view.zig:316
 msgid "Collecting battery history…"
-msgstr ""
+msgstr "Coletando histórico da bateria…"
 
 #: src/settings/preferences_view.zig:386
 msgid "Color temperature (K)"
-msgstr ""
+msgstr "Temperatura de cor (K)"
 
 #: src/desktop/settings.zig:69 src/settings/preferences_view.zig:193
 msgid "Color variant"
-msgstr ""
+msgstr "Variante de cor"
 
 #: src/config/aqueous_presentation.zig:61
 msgid "Colorblind filter"
-msgstr ""
+msgstr "Filtro para daltonismo"
 
 #: src/settings/themes_view.zig:80
 msgid "Colors · use selected theme"
-msgstr ""
+msgstr "Cores · usar o tema selecionado"
 
 #: src/settings/preferences_view.zig:579
 msgid "Comfortable"
-msgstr ""
+msgstr "Confortável"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.input.xkb_layout.description"
@@ -1960,30 +1969,33 @@ msgid ""
 "Commands keep Aqueous syntax: spawn:, launch:, set_layout: or builtin:. "
 "Editing does not execute a command. Validate checks chord collisions."
 msgstr ""
+"Os comandos mantêm a sintaxe do Aqueous: spawn:, launch:, set_layout: ou "
+"builtin:. A edição não executa um comando. A validação verifica as "
+"colisões de acordes."
 
 #: src/settings/preferences_view.zig:49
 msgid "Community"
-msgstr ""
+msgstr "Comunidade"
 
 #: src/settings/about_view.zig:81 src/settings/window.zig:706
 msgid "Community chat"
-msgstr ""
+msgstr "Chat da comunidade"
 
 #: src/settings/themes_view.zig:88
 msgid "Community repositories and local archives"
-msgstr ""
+msgstr "Repositórios comunitários e arquivos locais"
 
 #: src/settings/themes_view.zig:439
 msgid "Community repository · download before selecting a theme"
-msgstr ""
+msgstr "Repositório da comunidade · baixe antes de selecionar um tema"
 
 #: src/settings/themes_view.zig:74
 msgid "Community · refresh"
-msgstr ""
+msgstr "Comunidade · atualizar"
 
 #: src/ui/i18n.zig:8 src/settings/preferences_view.zig:579
 msgid "Compact"
-msgstr ""
+msgstr "Compacto"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.game_mode.remainder_layout.label"
@@ -1992,25 +2004,27 @@ msgstr ""
 
 #: src/settings/assistant_view.zig:133
 msgid "Compare models on CPU and GPU…"
-msgstr ""
+msgstr "Compare modelos em CPU e GPU…"
 
 #: src/settings/notification_filters_view.zig:389
 msgid "Comparison"
-msgstr ""
+msgstr "Comparação"
 
 #: src/settings/benchmark_view.zig:445
 msgid "Comparison cancelled. Completed results are saved."
-msgstr ""
+msgstr "Comparação cancelada. Os resultados concluídos foram salvos."
 
 #: src/settings/benchmark_view.zig:95
 msgid "Comparison depth"
-msgstr ""
+msgstr "Profundidade da comparação"
 
 #: src/settings/benchmark_view.zig:445
 msgid ""
 "Comparison finished. Inspect results and samples, then choose a "
 "configuration."
 msgstr ""
+"Comparação concluída. Verifique os resultados e as amostras e, em seguida, "
+"escolha uma configuração."
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.display.identify_by.description"
@@ -2022,6 +2036,8 @@ msgid ""
 "Compatibility not confirmed. Review the operation error and retry setup or "
 "the runtime check."
 msgstr ""
+"Compatibilidade não confirmada. Revise o erro de operação e tente "
+"novamente a configuração ou a verificação de tempo de execução."
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.display.rollback_seconds.description"
@@ -2030,41 +2046,43 @@ msgstr ""
 
 #: src/desktop/launcher.zig:504 src/desktop/launcher.zig:514
 msgid "Complete the expression"
-msgstr ""
+msgstr "Complete a expressão"
 
 #: src/desktop/aqueous_settings.zig:455
 msgid "Compositor borders — all capable apps"
-msgstr ""
+msgstr "Bordas do compositor — todos os aplicativos compatíveis"
 
 #: src/settings/notification_filters_view.zig:374
 msgid "Condition"
-msgstr ""
+msgstr "Condição"
 
 #: src/settings/notification_filters_view.zig:362
 msgid "Conditions"
-msgstr ""
+msgstr "Condições"
 
 #: src/settings/benchmark_view.zig:307
 msgid ""
 "Configuration added to your draft. Apply saves it; Discard restores your "
 "prior settings."
 msgstr ""
+"Configuração adicionada ao seu rascunho. Aplicar salva as alterações; "
+"Descartar restaura suas configurações anteriores."
 
 #: src/config/aqueous_presentation.zig:92
 msgid "Configuration status"
-msgstr ""
+msgstr "Status da configuração"
 
 #: src/settings/window.zig:585
 msgid "Configuration status, sources and recovery."
-msgstr ""
+msgstr "Status da configuração, fontes e recuperação."
 
 #: src/settings/bar_view.zig:1084
 msgid "Configure clock"
-msgstr ""
+msgstr "Configurar o relógio"
 
 #: src/settings/bar_view.zig:556
 msgid "Configure clock…"
-msgstr ""
+msgstr "Configurar relógio…"
 
 #: src/desktop/application_metadata.zig:8
 #: src/desktop/application_metadata.zig:12
@@ -2074,139 +2092,139 @@ msgstr ""
 
 #: src/settings/window.zig:557
 msgid "Configure your compositor by section."
-msgstr ""
+msgstr "Configure seu compositor por seção."
 
 #. A profile scx.service is set up to run, while the service is neither running nor started at boot.
 #: src/settings/scheduler_view.zig:267
 msgid "Configured, not started at boot"
-msgstr ""
+msgstr "Configurado, não iniciado na inicialização"
 
 #: src/desktop/connectivity.zig:130 src/settings/live_view.zig:450
 msgid "Confirm"
-msgstr ""
+msgstr "Confirmar"
 
 #: src/services/password.zig:134
 msgid "Confirm new password"
-msgstr ""
+msgstr "Confirmar nova senha"
 
 #: src/settings/users_view.zig:799 src/settings/users_view.zig:875
 msgid "Confirm password"
-msgstr ""
+msgstr "Confirmar senha"
 
 #: src/desktop/services.zig:408
 msgid "Confirm power off"
-msgstr ""
+msgstr "Confirmar desligamento"
 
 #: src/desktop/services.zig:409
 msgid "Confirm restart"
-msgstr ""
+msgstr "Confirmar reinicialização"
 
 #: src/settings/live_view.zig:439
 msgid "Confirm the session action. The request expires after 20 seconds."
-msgstr ""
+msgstr "Confirme a ação da sessão. A solicitação expira após 20 segundos."
 
 #: src/desktop/connectivity.zig:271 src/desktop/connectivity.zig:298
 #: src/settings/live_view.zig:752 src/ui/components/network.zig:506
 msgid "Connect"
-msgstr ""
+msgstr "Conectar"
 
 #: src/settings/sound_view.zig:320
 msgid "Connect a microphone to record sound."
-msgstr ""
+msgstr "Conecte um microfone para gravar o som."
 
 #: src/settings/window.zig:548
 msgid "Connect and manage your wireless devices."
-msgstr ""
+msgstr "Conecte e gerencie seus dispositivos sem fio."
 
 #: src/ui/surfaces/manager.zig:1204
 msgid "Connect power now to avoid losing unsaved work."
-msgstr ""
+msgstr "Conecte a energia agora para evitar perder o trabalho não salvo."
 
 #: src/desktop/connectivity.zig:279
 msgid "Connect saved"
-msgstr ""
+msgstr "Conexão salva"
 
 #: src/desktop/connectivity.zig:130
 msgid "Connect securely"
-msgstr ""
+msgstr "Conectar com segurança"
 
 #: src/settings/sound_view.zig:320
 msgid "Connect speakers or headphones to play sound."
-msgstr ""
+msgstr "Conecte alto-falantes ou fones de ouvido para reproduzir o som."
 
 #: src/desktop/connectivity.zig:204
 msgid "Connect to"
-msgstr ""
+msgstr "Conectar a"
 
 #: src/settings/users_view.zig:377
 msgid "Connect to a Pearl session to change your password."
-msgstr ""
+msgstr "Conecte-se a uma sessão do Pearl para alterar sua senha."
 
 #: src/ui/i18n.zig:18 src/desktop/bar.zig:784 src/ui/components/network.zig:303
 #: src/ui/components/network.zig:495
 msgid "Connected"
-msgstr ""
+msgstr "Conectado"
 
 #: src/config/aqueous_presentation.zig:90
 msgid "Connected and offline output declarations"
-msgstr ""
+msgstr "Declarações de saída conectadas e offline"
 
 #: src/settings/window.zig:1327
 msgid "Connected to Pearl."
-msgstr ""
+msgstr "Conectado ao Pearl."
 
 #: src/ui/components/network.zig:473
 msgid "Connected to a network, but internet access may be restricted."
-msgstr ""
+msgstr "Conectado a uma rede, mas o acesso à Internet pode estar restrito."
 
 #: src/settings/window.zig:1064
 msgid "Connected · Strong signal"
-msgstr ""
+msgstr "Conectado · Sinal forte"
 
 #: src/settings/window.zig:1076
 msgid "Connected · Trusted"
-msgstr ""
+msgstr "Conectada · Confiável"
 
 #: src/settings/window.zig:1327
 msgid "Connecting to your Pearl session…"
-msgstr ""
+msgstr "Conectando à sua sessão do Pearl…"
 
 #: src/desktop/bar.zig:784 src/ui/components/network.zig:303
 #: src/ui/components/network.zig:501
 msgid "Connecting…"
-msgstr ""
+msgstr "Conectando…"
 
 #: src/settings/assistant_view.zig:193
 msgid "Connection"
-msgstr ""
+msgstr "Conexão"
 
 #: src/ui/components/network.zig:320
 msgid "Connection change in progress…"
-msgstr ""
+msgstr "Alteração de conexão em andamento…"
 
 #: src/ui/i18n.zig:36
 msgid "Connection unavailable"
-msgstr ""
+msgstr "Conexão indisponível"
 
 #: src/desktop/settings_navigation.zig:82
 msgid "Connections"
-msgstr ""
+msgstr "Conexões"
 
 #: src/settings/preferences_view.zig:262 src/settings/preferences_view.zig:593
 msgid "Contain"
-msgstr ""
+msgstr "Conter"
 
 #: src/settings/notification_filters_view.zig:389
 msgid "Contains"
-msgstr ""
+msgstr "Contém"
 
 #: src/settings/assistant_view.zig:231
 msgid "Context tokens (0 = model profile)"
-msgstr ""
+msgstr "Tokens de contexto (0 = perfil do modelo)"
 
 #: src/services/polkit.zig:381
 msgid "Continue"
-msgstr ""
+msgstr "Continuar"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.blur.contrast.description"
@@ -2215,185 +2233,209 @@ msgstr ""
 
 #: src/ui/i18n.zig:13 src/ui/surfaces/manager.zig:3220
 msgid "Control center"
-msgstr ""
+msgstr "Centro de controle"
 
 #: src/settings/greeter_sync.zig:42
 msgid ""
 "Copies this background and theme. Administrator authentication is required."
 msgstr ""
+"Copia este plano de fundo e tema. É necessária a autenticação do "
+"administrador."
 
 #: src/desktop/clipboard_capture.zig:351
 msgid "Copy"
-msgstr ""
+msgstr "Copiar"
 
 #: src/settings/preferences_view.zig:432
 msgid "Copy appearance with administrator authentication"
-msgstr ""
+msgstr "Copiar aparência com autenticação de administrador"
 
 #: src/desktop/clipboard_capture.zig:160
 msgid "Copy image"
-msgstr ""
+msgstr "Copiar imagem"
 
 #: src/desktop/clipboard_capture.zig:432
 msgid "Copy text or a PNG image to start. History is cleared when locking."
 msgstr ""
+"Copie um texto ou uma imagem PNG para começar. O histórico é apagado ao "
+"bloquear."
 
 #: src/desktop/emoji.zig:272
 msgid "Copy unavailable. Try again."
-msgstr ""
+msgstr "Cópia indisponível. Tente novamente."
 
 #: src/settings/preferences_view.zig:316
 msgid "Corner radius"
-msgstr ""
+msgstr "Raio do Canto"
 
 #: src/settings/greeter_sync.zig:127 src/settings/greeter_sync.zig:132
 msgid "Correct the invalid appearance settings before syncing."
-msgstr ""
+msgstr "Corrija as configurações de aparência inválidas antes de sincronizar."
 
 #: src/desktop/wallpaper_crop.zig:377
 msgid "Could not apply the crop. Try again."
-msgstr ""
+msgstr "Não foi possível aplicar o recorte. Tente novamente."
 
 #: src/desktop/wallpapers.zig:267
 msgid "Could not apply the wallpaper. Try again."
-msgstr ""
+msgstr "Não foi possível aplicar o papel de parede. Tente novamente."
 
 #: src/desktop/launcher.zig:543
 msgid "Could not copy: clipboard unavailable or paused. Try again."
 msgstr ""
+"Não foi possível copiar: a área de transferência está indisponível ou "
+"pausada. Tente novamente."
 
 #: src/settings/preferences_view.zig:1223
 #: src/settings/preferences_view.zig:1229
 msgid "Could not install the palette."
-msgstr ""
+msgstr "Não foi possível instalar a paleta."
 
 #: src/settings/preferences_view.zig:1212
 msgid "Could not install the wallpaper."
-msgstr ""
+msgstr "Não foi possível instalar o papel de parede."
 
 #: src/settings/bar_view.zig:1345
 msgid ""
 "Could not load PNG. Choose a regular local static PNG up to 2 MiB and 2048 × "
 "2048 pixels."
 msgstr ""
+"Não foi possível carregar o PNG. Escolha um PNG estático local comum de "
+"até 2 MiB e 2048 × 2048 pixels."
 
 #: src/desktop/launcher.zig:202
 msgid ""
 "Could not open Assistant. Your question is preserved; retry or check "
 "Settings."
 msgstr ""
+"Não foi possível abrir o Assistente. Sua pergunta foi preservada; tente "
+"novamente ou verifique as Configurações."
 
 #: src/desktop/settings.zig:413
 msgid ""
 "Could not open Pearl Settings. Bar preferences remain available in Advanced."
 msgstr ""
+"Não foi possível abrir as Configurações do Pearl. As preferências da barra "
+"permanecem disponíveis em \"Avançado\"."
 
 #: src/desktop/settings.zig:421
 msgid ""
 "Could not open Pearl Settings. Qt preferences remain available in Advanced."
 msgstr ""
+"Não foi possível abrir as Configurações do Pearl. As preferências do Qt "
+"permanecem disponíveis em Avançado."
 
 #: src/desktop/launcher.zig:543
 msgid "Could not open this result. Try again or choose another."
 msgstr ""
+"Não foi possível abrir este resultado. Tente novamente ou escolha outro."
 
 #: src/settings/preferences_view.zig:1160
 msgid "Could not pack the appearance."
-msgstr ""
+msgstr "Não foi possível empacotar a aparência."
 
 #: src/settings/preferences_view.zig:1370
 msgid "Could not preview this image. Apply will validate the file."
 msgstr ""
+"Não foi possível visualizar esta imagem. A aplicação validará o arquivo."
 
 #: src/settings/preferences_view.zig:1121
 msgid "Could not read the current appearance."
-msgstr ""
+msgstr "Não foi possível ler a aparência atual."
 
 #: src/settings/preferences_view.zig:1174
 msgid "Could not read the file."
-msgstr ""
+msgstr "Não foi possível ler o arquivo"
 
 #: src/settings/preferences_view.zig:1127
 #: src/settings/preferences_view.zig:1131
 msgid "Could not read the wallpaper image."
-msgstr ""
+msgstr "Não foi possível ler a imagem do papel de parede."
 
 #: src/desktop/settings.zig:386
 msgid ""
 "Could not retain this edit. The shared draft has not been overwritten; "
 "reopen settings to load it."
 msgstr ""
+"Não foi possível manter esta edição. O rascunho compartilhado não foi "
+"substituído; reabra as configurações para carregá-lo."
 
 #: src/desktop/icons/view.zig:191
 msgid ""
 "Could not save desktop positions. Changes remain in memory; try arranging "
 "again."
 msgstr ""
+"Não foi possível salvar as posições da área de trabalho. As alterações "
+"permanecem na memória; tente organizar novamente."
 
 #: src/desktop/wallpaper_crop.zig:329
 msgid "Could not save the crop. Try again."
-msgstr ""
+msgstr "Não foi possível salvar o recorte. Tente novamente."
 
 #: src/desktop/launcher_picker.zig:191
 msgid "Could not save the launcher choice. Try again."
-msgstr ""
+msgstr "Não foi possível salvar a escolha do inicializador. Tente novamente."
 
 #: src/desktop/icons/view.zig:617
 msgid "Could not start file operation."
-msgstr ""
+msgstr "Não foi possível iniciar a operação do arquivo."
 
 #: src/desktop/icons/view.zig:426
 msgid "Could not store position."
-msgstr ""
+msgstr "Não foi possível armazenar a posição."
 
 #: src/settings/greeter_sync.zig:382
 msgid ""
 "Could not sync. Check that Pearl Greeter is installed and authentication "
 "completed."
 msgstr ""
+"Não foi possível sincronizar. Verifique se o Pearl Greeter está instalado "
+"e se a autenticação foi concluída."
 
 #: src/settings/preferences_view.zig:1240
 msgid "Could not update the draft."
-msgstr ""
+msgstr "Não foi possível atualizar o rascunho."
 
 #: src/settings/preferences_view.zig:1164
 msgid "Could not write the file."
-msgstr ""
+msgstr "Não foi possível gravar o arquivo."
 
 #: src/settings/preferences_view.zig:262 src/settings/preferences_view.zig:283
 #: src/settings/preferences_view.zig:593
 msgid "Cover"
-msgstr ""
+msgstr "Preencher"
 
 #: src/settings/assistant_tools_view.zig:299 src/settings/palette_editor.zig:54
 msgid "Create"
-msgstr ""
+msgstr "Criar"
 
 #: src/desktop/icons/view.zig:475
 msgid "Create Desktop folder"
-msgstr ""
+msgstr "Criar pasta na área de trabalho"
 
 #: src/settings/users_view.zig:843
 msgid ""
 "Create a local account. The username must be unique and start with a "
 "lowercase letter or underscore."
 msgstr ""
+"Crie uma conta local. O nome de usuário deve ser exclusivo e começar com "
+"uma letra minúscula ou sublinhado."
 
 #: src/settings/users_view.zig:425
 msgid "Create a new local user."
-msgstr ""
+msgstr "Criar um novo usuário local."
 
 #: src/settings/palette_editor.zig:37
 msgid "Create a palette or choose Edit colors on a local palette."
-msgstr ""
+msgstr "Crie uma paleta ou escolha Editar cores em uma paleta local."
 
 #: src/settings/users_view.zig:883
 msgid "Create account"
-msgstr ""
+msgstr "Criar conta"
 
 #: src/desktop/icons/view.zig:524
 msgid "Create folder"
-msgstr ""
+msgstr "Criar pasta"
 
 #: src/settings/assistant_tools_view.zig:52
 msgid ""
@@ -2402,19 +2444,23 @@ msgid ""
 "deletion happens only when Trash is unsupported and you explicitly confirm "
 "it."
 msgstr ""
+"Ao criar ou excluir um arquivo, sempre aparece primeiro uma confirmação "
+"nativa com a alteração exata. Os itens excluídos vão para a Lixeira quando "
+"ela está disponível; a exclusão permanente ocorre apenas quando a Lixeira "
+"não é compatível e você confirma explicitamente."
 
 #: src/settings/notification_filters_view.zig:100
 #: src/settings/notification_filters_view.zig:391
 msgid "Critical"
-msgstr ""
+msgstr "Crítico"
 
 #: src/ui/surfaces/manager.zig:1192
 msgid "Critical battery level"
-msgstr ""
+msgstr "Nível de bateria crítico"
 
 #: src/desktop/wallpaper_crop.zig:176
 msgid "Crop wallpaper"
-msgstr ""
+msgstr "Cortar papel de parede"
 
 #: src/ui/gallery.zig:96
 msgid "Ctrl+D"
@@ -2440,31 +2486,32 @@ msgstr ""
 msgid ""
 "Current arrangement; Validate updates the diagram from Aqueous's candidate"
 msgstr ""
+"Disposição atual; validar atualizações do diagrama do candidato da Aqueous"
 
 #: src/desktop/aqueous_display_setup.zig:285
 #: src/desktop/aqueous_display_setup.zig:426 src/settings/live_view.zig:614
 msgid "Current layout"
-msgstr ""
+msgstr "Layout atual"
 
 #: src/settings/bar_view.zig:651
 msgid "Current location"
-msgstr ""
+msgstr "Localização atual"
 
 #: src/desktop/aqueous_settings.zig:521
 msgid "Current mode, or 1920x1080@60"
-msgstr ""
+msgstr "Modo atual ou 1920x1080@60"
 
 #: src/settings/assistant_view.zig:107
 msgid "Current operation"
-msgstr ""
+msgstr "Operação atual"
 
 #: src/portal/print.zig:684
 msgid "Current page"
-msgstr ""
+msgstr "Página atual"
 
 #: src/services/password.zig:132
 msgid "Current password"
-msgstr ""
+msgstr "Senha atual"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.desktop.cursor.size.label"
@@ -2479,63 +2526,68 @@ msgstr ""
 #: src/desktop/bar.zig:753 src/settings/power_view.zig:214
 #: src/settings/preference_pages.zig:397 src/settings/scheduler_view.zig:184
 msgid "Custom"
-msgstr ""
+msgstr "Personalizado"
 
 #: src/services/scheduling.zig:310
 msgid "Custom - a scheduler configured outside these profiles is running."
 msgstr ""
+"Personalizado – um agendador configurado fora desses perfis está em "
+"execução."
 
 #: src/services/scheduling.zig:310
 msgid "Custom - scx_{0} is running outside these profiles."
-msgstr ""
+msgstr "Personalizado – o scx_{0} está sendo executado fora desses perfis."
 
 #: src/settings/assistant_view.zig:121
 msgid "Custom GGUF absolute path"
-msgstr ""
+msgstr "Caminho absoluto personalizado do GGUF"
 
 #: src/settings/assistant_view.zig:455
 msgid "Custom GGUF: verify compatibility before use."
-msgstr ""
+msgstr "GGUF personalizado: verifique a compatibilidade antes de usar."
 
 #: src/desktop/aqueous_display_setup.zig:249
 msgid "Custom arrangement. Drag a screen or set its exact position."
 msgstr ""
+"Organização personalizada. Arraste uma tela ou defina sua posição exata."
 
 #: src/settings/presets_view.zig:142
 msgid "Custom layout"
-msgstr ""
+msgstr "Layout personalizado"
 
 #: src/settings/presets_view.zig:199
 msgid "Custom layout · choose a preset to start from one"
 msgstr ""
+"Layout personalizado · escolha uma predefinição para começar a partir de "
+"uma"
 
 #: src/settings/assistant_view.zig:145
 msgid "Custom mistralrs absolute path"
-msgstr ""
+msgstr "Caminho absoluto personalizado do MistralRS"
 
 #: src/desktop/aqueous_display_setup.zig:174
 msgid "Custom settings in More display options."
-msgstr ""
+msgstr "Configurações personalizadas em Mais opções de tela."
 
 #: src/desktop/aqueous_collections.zig:126
 msgid "Custom shortcut editor"
-msgstr ""
+msgstr "Editor de atalhos personalizados"
 
 #: src/config/aqueous_presentation.zig:83
 msgid "Custom shortcuts"
-msgstr ""
+msgstr "Atalhos personalizados"
 
 #: src/settings/preferences_view.zig:388
 msgid "Custom times"
-msgstr ""
+msgstr "Horários personalizados"
 
 #: src/settings/power_view.zig:412
 msgid "Custom: {0} seconds"
-msgstr ""
+msgstr "Personalizado: {0} segundos"
 
 #: src/desktop/bar.zig:461
 msgid "Cycle windows"
-msgstr ""
+msgstr "Percorrer janelas"
 
 #: src/desktop/bar.zig:679
 msgid "Cycle windows across all workspaces and displays"
