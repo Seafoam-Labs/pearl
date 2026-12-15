@@ -903,7 +903,7 @@ msgstr "Organizar lado a lado"
 
 #: src/settings/window.zig:585
 msgid "Arrange windows and shape your workspace."
-msgstr "Organize as janelas e personalize seu espaço de trabalho."
+msgstr "Organize as janelas e personalize sua área de trabalho."
 
 #: src/settings/window.zig:551
 msgid "Arrange your desktop bar and dock."
@@ -911,7 +911,7 @@ msgstr "Organize a barra e o dock da sua área de trabalho."
 
 #: src/desktop/aqueous_display_setup.zig:425
 msgid "Arrange your displays"
-msgstr "Organize suas vitrines"
+msgstr "Organize suas telas"
 
 #: src/settings/preferences_view.zig:376
 msgid "Arrangement"
@@ -1118,11 +1118,11 @@ msgstr "Bar e comportamento"
 
 #: src/desktop/settings_navigation.zig:36
 msgid "Bar & dock"
-msgstr "Bar e píer"
+msgstr "Bar e dock"
 
 #: src/settings/search_index.zig:129
 msgid "Bar & dock › Layout presets"
-msgstr "Barra e encaixe › Predefinições de layout"
+msgstr "Barra e dock › Predefinições de layout"
 
 #: src/settings/bar_view.zig:580
 msgid "Bar appearance"
@@ -1742,7 +1742,7 @@ msgid ""
 "Choose a launcher from a running application's dock menu. Removing a choice "
 "restores automatic matching; pins stay saved."
 msgstr ""
-"Escolha um inicializador no menu do dock de um aplicativo em execução. "
+"Escolha um lançador no menu do dock de um aplicativo em execução. "
 "Remover uma opção restaura a correspondência automática; os itens fixados "
 "permanecem salvos."
 
@@ -2374,7 +2374,7 @@ msgstr "Não foi possível salvar o recorte. Tente novamente."
 
 #: src/desktop/launcher_picker.zig:191
 msgid "Could not save the launcher choice. Try again."
-msgstr "Não foi possível salvar a escolha do inicializador. Tente novamente."
+msgstr "Não foi possível salvar a escolha do lançador. Tente novamente."
 
 #: src/desktop/icons/view.zig:617
 msgid "Could not start file operation."
@@ -2591,31 +2591,31 @@ msgstr "Percorrer janelas"
 
 #: src/desktop/bar.zig:679
 msgid "Cycle windows across all workspaces and displays"
-msgstr ""
+msgstr "Percorrer janelas em todas as áreas de trabalho e telas"
 
 #: src/desktop/bar.zig:679
 msgid "Cycle windows on this workspace"
-msgstr ""
+msgstr "Percorrer janelas nesta área de trabalho"
 
 #: src/desktop/bar.zig:679
 msgid "Cycle windows requires updated Aqueous"
-msgstr ""
+msgstr "Percorrer janelas requer Aqueous atualizado"
 
 #: src/core/application.zig:188
 msgid "DEMO · SAMPLE CONTENT"
-msgstr ""
+msgstr "DEMO · CONTEÚDO DE EXEMPLO"
 
 #: src/config/aqueous_presentation.zig:61
 msgid "Daltonization for protanopia, deuteranopia and tritanopia"
-msgstr ""
+msgstr "Daltonização para protanopia, deuteranopia e tritanopia"
 
 #: src/settings/palette_editor.zig:37
 msgid "Dark"
-msgstr ""
+msgstr "Escuro"
 
 #: src/desktop/emoji.zig:30
 msgid "Dark skin tone"
-msgstr ""
+msgstr "Tom de pele escuro"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.blur.vibrancy_darkness.label"
@@ -2624,32 +2624,34 @@ msgstr ""
 
 #: src/settings/bar_view.zig:1132
 msgid "Date pattern (optional)"
-msgstr ""
+msgstr "Padrão de data (opcional)"
 
 #: src/settings/bar_view.zig:1134
 msgid "Date–time separator"
-msgstr ""
+msgstr "Separador de data–hora"
 
 #: src/desktop/calendar.zig:21
 msgid "December"
-msgstr ""
+msgstr "Dezembro"
 
 #: src/desktop/bar.zig:749 src/services/scheduling.zig:330
 msgid "Default"
-msgstr ""
+msgstr "Padrão"
 
 #: src/desktop/settings_navigation.zig:38
 msgid "Default applications"
-msgstr ""
+msgstr "Aplicativos padrão"
 
 #: src/settings/bar_view.zig:229 src/settings/bar_view.zig:297
 msgid ""
 "Default bar layout. Display overrides take priority and remain in Advanced."
 msgstr ""
+"Layout da barra padrão. As substituições de tela têm prioridade e "
+"permanecem em Avançado."
 
 #: src/config/aqueous_presentation.zig:65
 msgid "Default layout"
-msgstr ""
+msgstr "Layout padrão"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.default.label"
@@ -2661,10 +2663,12 @@ msgid ""
 "Default layout for every output. Connector overrides are available in "
 "Advanced."
 msgstr ""
+"Layout padrão para cada saída. As substituições de conector estão "
+"disponíveis em Avançado."
 
 #: src/desktop/emoji.zig:31
 msgid "Default skin tone"
-msgstr ""
+msgstr "Tom de pele padrão"
 
 #: src/desktop/settings.zig:88
 msgid ""
@@ -2672,77 +2676,80 @@ msgid ""
 "overrides are available in Advanced; right-click a background to crop just "
 "that monitor."
 msgstr ""
+"Papel de parede padrão para cada saída. Imagem, ajuste e cores por monitor "
+"estão disponíveis em Avançado; clique com o botão direito em um fundo para "
+"recortar apenas aquele monitor."
 
 #: src/settings/bar_view.zig:1131
 msgid "Default, e.g. %H:%M"
-msgstr ""
+msgstr "Padrão, por ex. %H:%M"
 
 #: src/settings/bar_view.zig:1133
 msgid "Default, e.g. %a %d %b"
-msgstr ""
+msgstr "Padrão, por ex. %a %d %b"
 
 #: src/desktop/clipboard_capture.zig:352
 #: src/settings/assistant_tools_view.zig:300
 msgid "Delete"
-msgstr ""
+msgstr "Excluir"
 
 #: src/settings/users_view.zig:825
 msgid "Delete files (home directory is removed)"
-msgstr ""
+msgstr "Excluir arquivos (o diretório pessoal é removido)"
 
 #: src/settings/notification_filters_view.zig:431
 msgid "Delete filter"
-msgstr ""
+msgstr "Excluir filtro"
 
 #: src/settings/semantic_view.zig:112
 msgid "Delete index"
-msgstr ""
+msgstr "Excluir índice"
 
 #: src/settings/scheduler_view.zig:440
 msgid "Delete profile"
-msgstr ""
+msgstr "Excluir perfil"
 
 #: src/desktop/aqueous_display_editor.zig:224
 msgid "Delete profile members"
-msgstr ""
+msgstr "Excluir membros do perfil"
 
 #: src/settings/bar_view.zig:454
 msgid "Delete saved clock"
-msgstr ""
+msgstr "Excluir relógio salvo"
 
 #: src/settings/notification_filters_view.zig:194
 msgid "Delivered normally"
-msgstr ""
+msgstr "Entrega normal"
 
 #: src/desktop/settings.zig:96 src/settings/preferences_view.zig:297
 msgid "Density"
-msgstr ""
+msgstr "Densidade"
 
 #: src/settings/scheduler_view.zig:410
 msgid "Description"
-msgstr ""
+msgstr "Descrição"
 
 #: src/ui/i18n.zig:45
 msgid "Design review"
-msgstr ""
+msgstr "Revisão de design"
 
 #: src/desktop/bar.zig:819 src/desktop/bar.zig:820
 #: src/desktop/settings_navigation.zig:84
 msgid "Desktop"
-msgstr ""
+msgstr "Área de trabalho"
 
 #: src/settings/notification_filters_view.zig:99
 #: src/settings/notification_filters_view.zig:245
 msgid "Desktop ID"
-msgstr ""
+msgstr "ID da área de trabalho"
 
 #: src/config/aqueous_presentation.zig:63
 msgid "Desktop behavior"
-msgstr ""
+msgstr "Comportamento da área de trabalho"
 
 #: src/desktop/icons/view.zig:72
 msgid "Desktop files"
-msgstr ""
+msgstr "Arquivos da área de trabalho"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.desktop.font.family.label"
@@ -2776,27 +2783,27 @@ msgstr ""
 
 #: src/settings/preferences_view.zig:369
 msgid "Desktop icons"
-msgstr ""
+msgstr "Ícones da área de trabalho"
 
 #: src/settings/plugins_view.zig:428 src/settings/plugins_view.zig:644
 msgid "Desktop overlay"
-msgstr ""
+msgstr "Sobreposição da área de trabalho"
 
 #: src/desktop/icons/view.zig:479
 msgid "Desktop settings…"
-msgstr ""
+msgstr "Configurações da área de trabalho…"
 
 #: src/config/aqueous_presentation.zig:62
 msgid "Desktop typography and synchronization"
-msgstr ""
+msgstr "Tipografia e sincronização da área de trabalho"
 
 #: src/desktop/connectivity.zig:95 src/desktop/settings_navigation.zig:83
 msgid "Devices"
-msgstr ""
+msgstr "Dispositivos"
 
 #: src/settings/power_view.zig:196
 msgid "Dim screen when inactive"
-msgstr ""
+msgstr "Escurecer a tela quando inativa"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.reverse-dwindle.start_axis.description"
@@ -2810,7 +2817,7 @@ msgstr ""
 
 #: src/settings/semantic_view.zig:436
 msgid "Disable semantic search and Apply before removing its model."
-msgstr ""
+msgstr "Desative a pesquisa semântica e Aplique antes de remover o modelo."
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.input.touchpad.dwt.label"
@@ -2819,101 +2826,101 @@ msgstr ""
 
 #: src/settings/palette_editor.zig:90 src/settings/users_view.zig:329
 msgid "Disabled"
-msgstr ""
+msgstr "Desabilitado"
 
 #: src/settings/themes_view.zig:111 src/theme/palette_preview.zig:77
 msgid "Disabled button"
-msgstr ""
+msgstr "Botão desabilitado"
 
 #: src/desktop/aqueous_settings.zig:691 src/settings/window.zig:255
 msgid "Discard"
-msgstr ""
+msgstr "Descartar"
 
 #: src/desktop/aqueous_settings.zig:894
 msgid "Discard all Aqueous changes"
-msgstr ""
+msgstr "Descartar todas as alterações do Aqueous"
 
 #: src/desktop/aqueous_settings.zig:874
 msgid "Discard all Aqueous changes?"
-msgstr ""
+msgstr "Descartar todas as alterações do Aqueous?"
 
 #: src/desktop/aqueous_settings.zig:140 src/desktop/settings.zig:153
 msgid "Discard draft"
-msgstr ""
+msgstr "Descartar rascunho"
 
 #: src/settings/palette_editor.zig:57
 msgid "Discard palette edits"
-msgstr ""
+msgstr "Descartar edições da paleta"
 
 #: src/settings/window.zig:1535
 msgid "Discard untransferred changes and close"
-msgstr ""
+msgstr "Descartar alterações não transferidas e fechar"
 
 #: src/desktop/connectivity.zig:263 src/desktop/connectivity.zig:298
 #: src/ui/components/network.zig:507
 msgid "Disconnect"
-msgstr ""
+msgstr "Desconectar"
 
 #: src/ui/components/network.zig:496
 msgid "Disconnected"
-msgstr ""
+msgstr "Desconectado"
 
 #: src/settings/window.zig:1069
 msgid "Disconnected · enp3s0"
-msgstr ""
+msgstr "Desconectado · enp3s0"
 
 #: src/desktop/connectivity.zig:289
 msgid "Discover"
-msgstr ""
+msgstr "Descobrir"
 
 #: src/settings/assistant_view.zig:151
 msgid "Discover runtime and GPU devices"
-msgstr ""
+msgstr "Descobrir runtime e dispositivos GPU"
 
 #: src/settings/plugins_view.zig:138
 msgid "Discovering plugins…"
-msgstr ""
+msgstr "Descobrindo plugins…"
 
 #: src/settings/window.zig:1078
 msgid "Discovery starts when you choose Find devices."
-msgstr ""
+msgstr "A descoberta começa quando você escolher Buscar dispositivos."
 
 #: src/desktop/notifications.zig:80 src/ui/components/network.zig:116
 msgid "Dismiss"
-msgstr ""
+msgstr "Descartar"
 
 #: src/desktop/settings.zig:127
 msgid "Dismiss popups when clicking outside"
-msgstr ""
+msgstr "Dispensar popups ao clicar fora"
 
 #: src/desktop/brightness_controls.zig:31 src/settings/power_view.zig:180
 #: src/settings/power_view.zig:193 src/settings/preferences_view.zig:223
 msgid "Display"
-msgstr ""
+msgstr "Tela"
 
 #: src/settings/plugins_view.zig:450
 msgid "Display (empty: first output)"
-msgstr ""
+msgstr "Tela (vazio: primeira saída)"
 
 #: src/desktop/brightness_controls.zig:39
 msgid "Display brightness"
-msgstr ""
+msgstr "Brilho da tela"
 
 #: src/settings/editor.zig:880
 msgid "Display color support unavailable"
-msgstr ""
+msgstr "Suporte de cor da tela indisponível"
 
 #: src/desktop/panels.zig:567
 msgid "Display colors could not be updated."
-msgstr ""
+msgstr "As cores da tela não puderam ser atualizadas."
 
 #: src/settings/preferences_view.zig:373
 msgid "Display connector"
-msgstr ""
+msgstr "Conector de tela"
 
 #: src/desktop/aqueous_display_editor.zig:183
 msgid "Display declarations and profiles"
-msgstr ""
+msgstr "Declarações e perfis de tela"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.display.identify_by.label"
@@ -2922,160 +2929,172 @@ msgstr ""
 
 #: src/desktop/aqueous_display_setup.zig:536 src/settings/bar_view.zig:559
 msgid "Display mode"
-msgstr ""
+msgstr "Modo de tela"
 
 #: src/settings/assistant_view.zig:192
 msgid "Display name"
-msgstr ""
+msgstr "Nome exibido"
 
 #: src/settings/preference_pages.zig:282
 msgid ""
 "Display overrides replace these defaults on: {0}. Edit or remove them in "
 "Advanced."
 msgstr ""
+"As substituições de tela substituem esses padrões em: {0}. Edite ou remova "
+"em Avançado."
 
 #: src/config/aqueous_presentation.zig:89
 msgid "Display policy"
-msgstr ""
+msgstr "Política de tela"
 
 #: src/settings/plugins_view.zig:628
 msgid "Display refresh-rate information"
-msgstr ""
+msgstr "Informação de taxa de atualização da tela"
 
 #: src/desktop/aqueous_display_setup.zig:278
 msgid "Display settings changed elsewhere. Reload to keep editing."
 msgstr ""
+"As configurações de tela mudaram em outro lugar. Recarregue para continuar "
+"editando."
 
 #: src/settings/plugins_view.zig:647
 msgid ""
 "Display the plugin outside the bar. Choose its placement under Settings and "
 "placement."
 msgstr ""
+"Exibir o plugin fora da barra. Escolha o posicionamento em Configurações e "
+"posicionamento."
 
 #: src/desktop/running_apps.zig:339
 msgid "Display unavailable"
-msgstr ""
+msgstr "Tela indisponível"
 
 #: src/config/aqueous_presentation.zig:172 src/settings/search_index.zig:41
 #: src/settings/window.zig:581
 msgid "Displays"
-msgstr ""
+msgstr "Telas"
 
 #: src/desktop/aqueous_display_setup.zig:265
 msgid "Displays overlap. Move them apart or choose mirroring before applying."
 msgstr ""
+"As telas se sobrepõem. Afaste-as ou escolha espelhamento antes de aplicar."
 
 #: src/config/aqueous_presentation.zig:221
 msgid "Displays: declarations and profiles"
-msgstr ""
+msgstr "Telas: declarações e perfis"
 
 #: src/config/aqueous_presentation.zig:221
 msgid "Displays: monitor settings"
-msgstr ""
+msgstr "Telas: configurações do monitor"
 
 #: src/ui/i18n.zig:24
 msgid "Do not disturb"
-msgstr ""
+msgstr "Não perturbe"
 
 #: src/desktop/notifications.zig:111
 msgid "Do not disturb · Off"
-msgstr ""
+msgstr "Não perturbe · Desativado"
 
 #: src/desktop/notifications.zig:111
 msgid "Do not disturb · On"
-msgstr ""
+msgstr "Não perturbe · Ativado"
 
 #: src/desktop/settings.zig:119
 msgid "Dock"
-msgstr ""
+msgstr "Dock"
 
 #: src/desktop/settings.zig:124
 msgid "Dock distance from edge"
-msgstr ""
+msgstr "Distância do dock da borda"
 
 #: src/desktop/settings.zig:121
 msgid "Dock edge"
-msgstr ""
+msgstr "Borda do dock"
 
 #: src/desktop/settings.zig:123
 msgid "Dock icon size"
-msgstr ""
+msgstr "Tamanho do ícone do dock"
 
 #: src/desktop/settings.zig:122
 msgid "Dock visibility"
-msgstr ""
+msgstr "Visibilidade do dock"
 
 #: src/settings/about_view.zig:82
 msgid "Donate on Patreon"
-msgstr ""
+msgstr "Doar no Patreon"
 
 #: src/settings/scheduler_view.zig:274
 msgid "Done"
-msgstr ""
+msgstr "Concluído"
 
 #: src/settings/themes_view.zig:294
 msgid "Download / update"
-msgstr ""
+msgstr "Baixar / atualizar"
 
 #: src/settings/semantic_view.zig:100
 msgid "Download embedding model"
-msgstr ""
+msgstr "Baixar modelo de embeddings"
 
 #: src/settings/assistant_view.zig:130
 msgid "Download selected model"
-msgstr ""
+msgstr "Baixar modelo selecionado"
 
 #: src/settings/semantic_view.zig:433
 msgid "Download the embedding model first."
-msgstr ""
+msgstr "Baixe o modelo de embeddings primeiro."
 
 #: src/settings/benchmark_view.zig:445
 msgid "Downloads complete. Select Compare to start testing."
-msgstr ""
+msgstr "Downloads concluídos. Selecione Comparar para iniciar o teste."
 
 #: src/settings/themes_view.zig:445
 msgid "Draft changed. Preview again to see the current selection."
-msgstr ""
+msgstr "O rascunho mudou. Visualize novamente para ver a seleção atual."
 
 #: src/settings/appearance_preview.zig:77
 msgid "Draft colors · scoped to this preview."
-msgstr ""
+msgstr "Cores do rascunho · restritas a esta visualização."
 
 #: src/desktop/settings.zig:453
 msgid "Draft exceeds 64 KiB. Reduce its size before applying."
-msgstr ""
+msgstr "O rascunho excede 64 KiB. Reduza o tamanho antes de aplicar."
 
 #: src/desktop/aqueous_layout.zig:392
 msgid "Draft illustration"
-msgstr ""
+msgstr "Ilustração do rascunho"
 
 #: src/desktop/aqueous_layout.zig:386
 msgid "Draft illustration · Not applied"
-msgstr ""
+msgstr "Ilustração do rascunho · Não aplicada"
 
 #: src/desktop/settings.zig:442
 msgid ""
 "Draft is limited to 64 KiB. The insertion was rejected; existing text is "
 "retained."
 msgstr ""
+"O rascunho é limitado a 64 KiB. A inserção foi rejeitada; o texto "
+"existente foi mantido."
 
 #: src/settings/notification_filters_view.zig:193
 msgid "Draft result"
-msgstr ""
+msgstr "Resultado do rascunho"
 
 #: src/settings/window_rules_view.zig:271
 msgid ""
 "Drag a rule handle to reorder, or focus it and press Up/Down. One Apply "
 "saves the new order."
 msgstr ""
+"Arraste um marcador de regra para reordenar, ou foque-o e pressione "
+"Cima/Baixo. Um Aplicar salva a nova ordem."
 
 #: src/desktop/aqueous_display_setup.zig:425
 msgid "Drag screens to match how they sit on your desk."
-msgstr ""
+msgstr "Arraste as telas para corresponder a como elas estão em sua mesa."
 
 #: src/desktop/wallpaper_crop.zig:198
 msgid "Drag to place, scroll to zoom. The frame is this display's shape."
 msgstr ""
+"Arraste para posicionar, role para zoom. A moldura é a forma desta tela."
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.monocle.show_borders.description"
@@ -3084,11 +3103,11 @@ msgstr ""
 
 #: src/desktop/weather_policy.zig:144
 msgid "Drizzle"
-msgstr ""
+msgstr "Chuvisco"
 
 #: src/settings/palette_editor.zig:55
 msgid "Duplicate"
-msgstr ""
+msgstr "Duplicar"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.dwindle.split_ratio.label"
@@ -3117,19 +3136,19 @@ msgstr ""
 
 #: src/settings/preferences_view.zig:49
 msgid "Dynamic"
-msgstr ""
+msgstr "Dinâmico"
 
 #: src/desktop/settings.zig:69 src/settings/preferences_view.zig:194
 msgid "Dynamic colors from"
-msgstr ""
+msgstr "Cores dinâmicas de"
 
 #: src/settings/preferences_view.zig:551
 msgid "Dynamic colors need matugen 4.x."
-msgstr ""
+msgstr "Cores dinâmicas requerem matugen 4.x."
 
 #: src/desktop/settings.zig:69
 msgid "Dynamic colors use optional matugen 4.x."
-msgstr ""
+msgstr "Cores dinâmicas usam matugen 4.x opcional."
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.float.resistance.label"
@@ -3139,86 +3158,91 @@ msgstr ""
 #: src/settings/notification_filters_view.zig:228
 #: src/settings/scheduler_view.zig:209
 msgid "Edit"
-msgstr ""
+msgstr "Editar"
 
 #: src/settings/themes_view.zig:318
 msgid "Edit colors"
-msgstr ""
+msgstr "Editar cores"
 
 #: src/settings/assistant_view.zig:186
 msgid "Edit engine"
-msgstr ""
+msgstr "Editar motor"
 
 #: src/settings/notification_filters_view.zig:354
 msgid "Edit notification filter"
-msgstr ""
+msgstr "Editar filtro de notificação"
 
 #: src/settings/scheduler_view.zig:218
 msgid "Edit profile"
-msgstr ""
+msgstr "Editar perfil"
 
 #: src/settings/scheduler_view.zig:75 src/settings/scheduler_view.zig:274
 msgid "Edit profiles"
-msgstr ""
+msgstr "Editar perfis"
 
 #: src/desktop/scheduling.zig:63
 msgid "Edit profiles..."
-msgstr ""
+msgstr "Editar perfis…"
 
 #: src/settings/window_rules_view.zig:199
 msgid "Edit rule"
-msgstr ""
+msgstr "Editar regra"
 
 #: src/settings/scheduler_view.zig:403
 msgid "Edit scheduler profile"
-msgstr ""
+msgstr "Editar perfil do agendador"
 
 #: src/settings/themes_view.zig:319
 msgid ""
 "Editable local palette · one variant supplies both modes · saved edits apply "
 "live"
 msgstr ""
+"Paleta local editável · uma variante fornece ambos os modos · edições "
+"salvas aplicam ao vivo"
 
 #: src/settings/themes_view.zig:319
 msgid "Editable local palette · saved edits apply live"
-msgstr ""
+msgstr "Paleta local editável · edições salvas aplicam ao vivo"
 
 #: src/config/aqueous_presentation.zig:82
 msgid "Editing a command never executes it"
-msgstr ""
+msgstr "Editar um comando nunca o executa"
 
 #: src/settings/profiles_view.zig:74
 msgid "Editors"
-msgstr ""
+msgstr "Editores"
 
 #: src/config/aqueous_presentation.zig:60
 msgid "Effect tuning"
-msgstr ""
+msgstr "Ajuste de efeitos"
 
 #: src/settings/bar_view.zig:719
 msgid "Eight clocks are supported. Delete an unused saved clock first."
 msgstr ""
+"Oito relógios são suportados. Exclua um relógio salvo não usado primeiro."
 
 #: src/settings/bar_view.zig:521
 msgid ""
 "Eight clocks are supported. Delete an unused saved clock to add another."
 msgstr ""
+"Oito relógios são suportados. Exclua um relógio salvo não usado para "
+"adicionar outro."
 
 #: src/settings/semantic_view.zig:94
 msgid "Embedding model"
-msgstr ""
+msgstr "Modelo de embeddings"
 
 #: src/settings/semantic_view.zig:95
 msgid "Embedding model license"
-msgstr ""
+msgstr "Licença do modelo de embeddings"
 
 #: src/desktop/bar.zig:465 src/desktop/emoji.zig:110
 msgid "Emoji"
-msgstr ""
+msgstr "Emoji"
 
 #: src/desktop/emoji.zig:294
 msgid "Emoji you copy will appear here"
-msgstr ""
+msgstr "O emoji copiado aparecerá aqui"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.input.mouse.middle_emulation.description"
@@ -3232,36 +3256,38 @@ msgstr ""
 
 #: src/desktop/aqueous_display_setup.zig:467
 msgid "Enable HDR"
-msgstr ""
+msgstr "Ativar HDR"
 
 #: src/settings/preferences_view.zig:383
 msgid "Enable Night Light"
-msgstr ""
+msgstr "Ativar Luz Noturna"
 
 #: src/settings/plugins_view.zig:127
 msgid ""
 "Enable a widget, choose its place, and give it only the permissions it needs."
 msgstr ""
+"Ative um widget, escolha seu lugar e dê a ele apenas as permissões "
+"necessárias."
 
 #: src/settings/users_view.zig:476
 msgid "Enable accounts service"
-msgstr ""
+msgstr "Ativar serviço de contas"
 
 #: src/settings/bar_view.zig:538
 msgid "Enable additional widgets in Plugins."
-msgstr ""
+msgstr "Ative widgets adicionais em Plugins."
 
 #: src/settings/bar_view.zig:535
 msgid "Enable and approve in Plugins"
-msgstr ""
+msgstr "Ativar e aprovar em Plugins"
 
 #: src/settings/users_view.zig:479
 msgid "Enable and start the accounts service"
-msgstr ""
+msgstr "Ativar e iniciar o serviço de contas"
 
 #: src/settings/profiles_view.zig:53
 msgid "Enable application themes"
-msgstr ""
+msgstr "Ativar temas de aplicativos"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.opacity.enabled.description"
@@ -3270,105 +3296,107 @@ msgstr ""
 
 #: src/desktop/aqueous_display_setup.zig:463
 msgid "Enable display"
-msgstr ""
+msgstr "Ativar tela"
 
 #: src/settings/notification_filters_view.zig:222
 msgid "Enable filter"
-msgstr ""
+msgstr "Ativar filtro"
 
 #: src/settings/assistant_tools_view.zig:44
 msgid "Enable local file tools"
-msgstr ""
+msgstr "Ativar ferramentas de arquivos locais"
 
 #: src/settings/notification_filters_view.zig:70
 msgid "Enable notification filters"
-msgstr ""
+msgstr "Ativar filtros de notificação"
 
 #: src/settings/semantic_view.zig:83
 msgid "Enable semantic search"
-msgstr ""
+msgstr "Ativar pesquisa semântica"
 
 #: src/desktop/aqueous_display_editor.zig:82
 msgid "Enabled"
-msgstr ""
+msgstr "Habilitado"
 
 #: src/desktop/aqueous_display_setup.zig:192
 msgid "Enabled for fullscreen apps."
-msgstr ""
+msgstr "Ativado para apps em tela cheia."
 
 #: src/settings/plugins_view.zig:157
 msgid "Enabled in draft"
-msgstr ""
+msgstr "Ativado no rascunho"
 
 #: src/desktop/aqueous_display_setup.zig:192
 msgid "Enabled."
-msgstr ""
+msgstr "Ativado."
 
 #: src/settings/users_view.zig:476
 msgid "Enabling…"
-msgstr ""
+msgstr "Ativando…"
 
 #: src/settings/preferences_view.zig:398
 msgid "End (local time)"
-msgstr ""
+msgstr "Fim (hora local)"
 
 #: src/settings/preferences_view.zig:393
 msgid "End hour"
-msgstr ""
+msgstr "Hora de término"
 
 #: src/settings/preferences_view.zig:394
 msgid "End minute"
-msgstr ""
+msgstr "Minuto de término"
 
 #: src/desktop/lifecycle.zig:64 src/settings/live_view.zig:419
 #: src/settings/live_view.zig:461
 msgid "End this session"
-msgstr ""
+msgstr "Encerrar esta sessão"
 
 #: src/settings/assistant_view.zig:200
 msgid "Engine enabled"
-msgstr ""
+msgstr "Motor ativado"
 
 #: src/settings/preferences_view.zig:289
 msgid "English"
-msgstr ""
+msgstr "Inglês"
 
 #: src/settings/scheduler_view.zig:464
 msgid "Enter a description of at most 256 characters."
-msgstr ""
+msgstr "Insira uma descrição de no máximo 256 caracteres."
 
 #: src/settings/users_view.zig:956
 msgid "Enter a full name (1–256 characters)."
-msgstr ""
+msgstr "Insira um nome completo (1–256 caracteres)."
 
 #: src/settings/bar_view.zig:978
 msgid "Enter a location name to search."
-msgstr ""
+msgstr "Insira um nome de local para pesquisar."
 
 #: src/settings/scheduler_view.zig:463
 msgid "Enter a name of at most 64 characters."
-msgstr ""
+msgstr "Insira um nome de no máximo 64 caracteres."
 
 #: src/settings/window_rules_view.zig:725
 msgid ""
 "Enter a pattern, or explicitly allow an empty pattern in the advanced option."
 msgstr ""
+"Insira um padrão, ou permita explicitamente um padrão vazio na opção "
+"avançada."
 
 #: src/desktop/clipboard_capture.zig:256
 msgid "Enter a region inside this output: x,y,width,height"
-msgstr ""
+msgstr "Insira uma região dentro desta saída: x,y,largura,altura"
 
 #: src/desktop/connectivity.zig:204
 msgid "Enter this network’s Wi-Fi password."
-msgstr ""
+msgstr "Insira a senha Wi-Fi desta rede."
 
 #: src/desktop/launcher.zig:505
 msgid "Enter to copy"
-msgstr ""
+msgstr "Enter para copiar"
 
 #: src/search/service.zig:461
 msgid "Enter to open"
-msgstr ""
+msgstr "Enter para abrir"
 
 #: src/settings/window.zig:1493
 msgid ""
@@ -3376,66 +3404,71 @@ msgid ""
 "immediately. Unsaved draft edits are replaced. Aqueous compositor settings "
 "are not changed."
 msgstr ""
+"Toda preferência do Pearl retorna ao seu valor padrão e é salva "
+"imediatamente. Edições de rascunho não salvas são substituídas. As "
+"configurações do compositor Aqueous não são alteradas."
 
 #: src/settings/bar_view.zig:1166
 msgid "Example"
-msgstr ""
+msgstr "Exemplo"
 
 #: src/settings/window.zig:1112
 msgid "Example Linux"
-msgstr ""
+msgstr "Linux de exemplo"
 
 #: src/settings/themes_view.zig:110
 msgid "Example button"
-msgstr ""
+msgstr "Botão de exemplo"
 
 #: src/settings/palette_editor.zig:96 src/theme/palette_preview.zig:83
 msgid "Example error message"
-msgstr ""
+msgstr "Mensagem de erro de exemplo"
 
 #: src/desktop/window_menu.zig:103
 msgid "Exit fullscreen"
-msgstr ""
+msgstr "Sair da tela cheia"
 
 #: src/core/application.zig:189
 msgid "Explore Pearl’s appearance with sample content."
-msgstr ""
+msgstr "Explore a aparência do Pearl com conteúdo de exemplo."
 
 #: src/settings/preferences_view.zig:1057
 msgid "Export appearance"
-msgstr ""
+msgstr "Exportar aparência"
 
 #: src/settings/preferences_view.zig:418
 msgid "Export appearance…"
-msgstr ""
+msgstr "Exportar aparência…"
 
 #: src/settings/palette_editor.zig:108
 msgid "Export package"
-msgstr ""
+msgstr "Exportar pacote"
 
 #: src/settings/preferences_view.zig:416
 msgid "Export your whole look as one file, or import a look a friend shared"
 msgstr ""
+"Exporte toda a sua aparência em um arquivo, ou importe uma aparência que "
+"um amigo compartilhou"
 
 #: src/settings/preferences_view.zig:1167
 msgid "Exported your appearance."
-msgstr ""
+msgstr "Sua aparência foi exportada."
 
 #: src/settings/power_view.zig:156
 msgid "Extend battery life"
-msgstr ""
+msgstr "Estender a vida da bateria"
 
 #: src/settings/preferences_view.zig:589
 msgid "External Qt changes need review"
-msgstr ""
+msgstr "Alterações externas do Qt requerem revisão"
 
 #: src/desktop/calendar.zig:23
 msgid "FR"
-msgstr ""
+msgstr "SEX"
 
 #: src/settings/preferences_view.zig:283
 msgid "Fade"
-msgstr ""
+msgstr "Esmaecer"
 
 #: src/desktop/weather_policy.zig:11
 msgid "Fahrenheit (°F)"
@@ -3443,7 +3476,7 @@ msgstr ""
 
 #: src/desktop/bar.zig:752
 msgid "Failed"
-msgstr ""
+msgstr "Falhou"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.game_mode.fallback_layout.label"
@@ -3457,7 +3490,7 @@ msgstr ""
 
 #: src/desktop/calendar.zig:21
 msgid "February"
-msgstr ""
+msgstr "Fevereiro"
 
 #: src/desktop/bar.zig:812 src/desktop/weather_view.zig:35
 msgid "Fetching weather…"
@@ -4640,7 +4673,7 @@ msgstr ""
 
 #: src/desktop/calendar.zig:23
 msgid "MO"
-msgstr ""
+msgstr "SEG"
 
 #: src/desktop/weather_policy.zig:140
 msgid "Mainly clear"
@@ -7040,7 +7073,7 @@ msgstr ""
 
 #: src/desktop/calendar.zig:23
 msgid "SA"
-msgstr ""
+msgstr "SÁB"
 
 #: src/desktop/aqueous_display_setup.zig:542
 msgid "SDR content brightness"
@@ -7048,7 +7081,7 @@ msgstr ""
 
 #: src/desktop/calendar.zig:23
 msgid "SU"
-msgstr ""
+msgstr "DOM"
 
 #: src/settings/assistant_view.zig:202
 msgid "Safe search"
@@ -8556,11 +8589,11 @@ msgstr ""
 
 #: src/desktop/calendar.zig:23
 msgid "TH"
-msgstr ""
+msgstr "QUI"
 
 #: src/desktop/calendar.zig:23
 msgid "TU"
-msgstr ""
+msgstr "TER"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.input.touchpad.tap.label"
@@ -9714,7 +9747,7 @@ msgstr ""
 
 #: src/desktop/calendar.zig:23
 msgid "WE"
-msgstr ""
+msgstr "QUA"
 
 #: src/settings/scheduler_view.zig:321
 msgid "Wait until the profile being applied or saved is done."
