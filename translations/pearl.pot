@@ -23,7 +23,7 @@ msgstr ""
 msgid " · Applying…"
 msgstr ""
 
-#: src/settings/users_view.zig:404
+#: src/settings/users_view.zig:422
 msgid " · Disabled"
 msgstr ""
 
@@ -31,7 +31,7 @@ msgstr ""
 msgid " · Focused"
 msgstr ""
 
-#: src/settings/users_view.zig:403
+#: src/settings/users_view.zig:421
 msgid " · Logged in"
 msgstr ""
 
@@ -210,7 +210,7 @@ msgstr ""
 msgid "About this system"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1201
+#: src/ui/surfaces/manager.zig:1209
 msgid "About {0} h {1} min left"
 msgstr ""
 
@@ -234,27 +234,27 @@ msgstr ""
 msgid "Accept clicks (off: click through)"
 msgstr ""
 
-#: src/settings/users_view.zig:741 src/settings/users_view.zig:747
+#: src/settings/users_view.zig:812 src/settings/users_view.zig:818
 msgid "Account disabled"
 msgstr ""
 
-#: src/settings/users_view.zig:309
+#: src/settings/users_view.zig:325
 msgid "Account service is off"
 msgstr ""
 
-#: src/settings/users_view.zig:298
+#: src/settings/users_view.zig:314
 msgid "Account service unavailable"
 msgstr ""
 
-#: src/settings/users_view.zig:731 src/settings/users_view.zig:857
+#: src/settings/users_view.zig:802 src/settings/users_view.zig:928
 msgid "Account type"
 msgstr ""
 
-#: src/settings/users_view.zig:289
+#: src/settings/users_view.zig:305
 msgid "Accounts are unavailable on this computer."
 msgstr ""
 
-#: src/settings/users_view.zig:388
+#: src/settings/users_view.zig:406
 msgid "Accounts on this computer. Managing them requires administrator authorization."
 msgstr ""
 
@@ -322,7 +322,7 @@ msgstr ""
 msgid "Add a widget to a group. Drag rows between groups to move or reorder them, or use the trash button to remove one."
 msgstr ""
 
-#: src/settings/users_view.zig:424 src/settings/window.zig:1108
+#: src/settings/users_view.zig:442 src/settings/window.zig:1108
 msgid "Add an account"
 msgstr ""
 
@@ -403,11 +403,11 @@ msgstr ""
 msgid "Add shortcut"
 msgstr ""
 
-#: src/settings/users_view.zig:842
+#: src/settings/users_view.zig:913
 msgid "Add user"
 msgstr ""
 
-#: src/settings/users_view.zig:427
+#: src/settings/users_view.zig:445
 msgid "Add user…"
 msgstr ""
 
@@ -439,11 +439,11 @@ msgstr ""
 msgid "Additional setup required"
 msgstr ""
 
-#: src/settings/users_view.zig:327 src/settings/users_view.zig:402 src/settings/users_view.zig:734 src/settings/users_view.zig:860
+#: src/settings/users_view.zig:345 src/settings/users_view.zig:420 src/settings/users_view.zig:805 src/settings/users_view.zig:931
 msgid "Administrator"
 msgstr ""
 
-#: src/settings/users_view.zig:797
+#: src/settings/users_view.zig:868
 msgid "Administrator authorization applies to this operation. The accounts service hashes the password; it is never logged."
 msgstr ""
 
@@ -503,7 +503,7 @@ msgstr ""
 msgid "All displays (default)"
 msgstr ""
 
-#: src/desktop/panels.zig:332 src/desktop/panels.zig:624
+#: src/desktop/panels.zig:341 src/desktop/panels.zig:679
 msgid "All layouts"
 msgstr ""
 
@@ -606,7 +606,7 @@ msgctxt "aqueous.workspace_transition.rate.label"
 msgid "Animation rate"
 msgstr ""
 
-#: src/settings/users_view.zig:949
+#: src/settings/users_view.zig:1020
 msgid "Another account change is still in progress."
 msgstr ""
 
@@ -698,7 +698,7 @@ msgstr ""
 msgid "Applications dock"
 msgstr ""
 
-#: src/settings/users_view.zig:762
+#: src/settings/users_view.zig:833
 msgid "Apply"
 msgstr ""
 
@@ -762,7 +762,7 @@ msgstr ""
 msgid "Applying power profile…"
 msgstr ""
 
-#: src/desktop/panels.zig:565
+#: src/desktop/panels.zig:620
 msgid "Applying warmer colors…"
 msgstr ""
 
@@ -790,7 +790,7 @@ msgstr ""
 msgid "Aqueous owns the preview deadline and rollback. Keep authorizes one durable save. Preview availability is reported per output and feature below."
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:116 src/desktop/panels.zig:378
+#: src/desktop/aqueous_settings.zig:116 src/desktop/panels.zig:387
 msgid "Aqueous settings"
 msgstr ""
 
@@ -939,7 +939,7 @@ msgstr ""
 msgid "Back"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:3220 src/ui/surfaces/manager.zig:3225
+#: src/ui/surfaces/manager.zig:3228 src/ui/surfaces/manager.zig:3233
 msgid "Back to control center"
 msgstr ""
 
@@ -1046,7 +1046,7 @@ msgstr ""
 msgid "Battery service unavailable"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1191
+#: src/ui/surfaces/manager.zig:1199
 msgid "Battery very low"
 msgstr ""
 
@@ -1263,7 +1263,7 @@ msgstr ""
 msgid "Calculation · Enter to copy · = to continue"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:893 src/desktop/aqueous_settings.zig:962 src/desktop/clipboard_capture.zig:146 src/desktop/connectivity.zig:130 src/desktop/services.zig:359 src/desktop/services.zig:374 src/desktop/wallpaper_crop.zig:242 src/services/password.zig:152 src/services/polkit.zig:315 src/settings/assistant_tools_view.zig:250 src/settings/autostart_view.zig:271 src/settings/bar_view.zig:1144 src/settings/live_view.zig:445 src/settings/notification_filters_view.zig:434 src/settings/scheduler_view.zig:388 src/settings/scheduler_view.zig:441 src/settings/semantic_view.zig:284 src/settings/users_view.zig:379 src/settings/users_view.zig:556 src/settings/window.zig:1494
+#: src/desktop/aqueous_settings.zig:893 src/desktop/aqueous_settings.zig:962 src/desktop/clipboard_capture.zig:146 src/desktop/connectivity.zig:130 src/desktop/services.zig:359 src/desktop/services.zig:374 src/desktop/wallpaper_crop.zig:242 src/services/password.zig:152 src/services/polkit.zig:315 src/settings/assistant_tools_view.zig:250 src/settings/autostart_view.zig:271 src/settings/avatar_crop.zig:170 src/settings/bar_view.zig:1144 src/settings/live_view.zig:445 src/settings/notification_filters_view.zig:434 src/settings/scheduler_view.zig:388 src/settings/scheduler_view.zig:441 src/settings/semantic_view.zig:284 src/settings/users_view.zig:397 src/settings/users_view.zig:582 src/settings/window.zig:1494
 msgid "Cancel"
 msgstr ""
 
@@ -1287,7 +1287,7 @@ msgstr ""
 msgid "Cancel operation"
 msgstr ""
 
-#: src/settings/users_view.zig:382
+#: src/settings/users_view.zig:400
 msgid "Cancel password change"
 msgstr ""
 
@@ -1405,15 +1405,15 @@ msgstr ""
 msgid "Change password"
 msgstr ""
 
-#: src/settings/users_view.zig:367
+#: src/settings/users_view.zig:385
 msgid "Change profile picture"
 msgstr ""
 
-#: src/services/password.zig:126 src/settings/users_view.zig:382
+#: src/services/password.zig:126 src/settings/users_view.zig:400
 msgid "Change your password"
 msgstr ""
 
-#: src/settings/users_view.zig:377
+#: src/settings/users_view.zig:395
 msgid "Changed through your session's private PAM conversation."
 msgstr ""
 
@@ -1433,7 +1433,7 @@ msgstr ""
 msgid "Changes are retained as a draft. Use Apply & save to make them active."
 msgstr ""
 
-#: src/settings/users_view.zig:291
+#: src/settings/users_view.zig:307
 msgid "Changes on this page take effect immediately and apply to the whole system."
 msgstr ""
 
@@ -1441,7 +1441,7 @@ msgstr ""
 msgid "Changes on this page take effect immediately."
 msgstr ""
 
-#: src/settings/users_view.zig:364 src/settings/users_view.zig:379
+#: src/settings/users_view.zig:382 src/settings/users_view.zig:397
 msgid "Change…"
 msgstr ""
 
@@ -1454,7 +1454,7 @@ msgctxt "aqueous.input.repeat_rate.description"
 msgid "Characters per second; zero disables repeat."
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1208
+#: src/ui/surfaces/manager.zig:1216
 msgid "Charge is running low."
 msgstr ""
 
@@ -1518,7 +1518,7 @@ msgstr ""
 msgid "Choose Use theme, then Apply & save. Use colors and Use style mix themes."
 msgstr ""
 
-#: src/settings/users_view.zig:636
+#: src/settings/users_view.zig:662
 msgid "Choose a color, or pick an image. Images are re-encoded and size-limited before they reach the accounts service."
 msgstr ""
 
@@ -1610,11 +1610,11 @@ msgstr ""
 msgid "Choose image and sync…"
 msgstr ""
 
-#: src/desktop/settings.zig:85 src/settings/preferences_view.zig:252 src/settings/users_view.zig:651
+#: src/desktop/settings.zig:85 src/settings/preferences_view.zig:252 src/settings/users_view.zig:677
 msgid "Choose image…"
 msgstr ""
 
-#: src/settings/users_view.zig:866
+#: src/settings/users_view.zig:937
 msgid "Choose password at next login"
 msgstr ""
 
@@ -1682,7 +1682,7 @@ msgstr ""
 msgid "Close"
 msgstr ""
 
-#: src/desktop/panels.zig:149 src/desktop/panels.zig:150
+#: src/desktop/panels.zig:157 src/desktop/panels.zig:158
 msgid "Close Network controls"
 msgstr ""
 
@@ -1878,7 +1878,7 @@ msgstr ""
 msgid "Confirm new password"
 msgstr ""
 
-#: src/settings/users_view.zig:799 src/settings/users_view.zig:875
+#: src/settings/users_view.zig:870 src/settings/users_view.zig:946
 msgid "Confirm password"
 msgstr ""
 
@@ -1906,7 +1906,7 @@ msgstr ""
 msgid "Connect and manage your wireless devices."
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1204
+#: src/ui/surfaces/manager.zig:1212
 msgid "Connect power now to avoid losing unsaved work."
 msgstr ""
 
@@ -1926,7 +1926,7 @@ msgstr ""
 msgid "Connect to"
 msgstr ""
 
-#: src/settings/users_view.zig:377
+#: src/settings/users_view.zig:395
 msgid "Connect to a Pearl session to change your password."
 msgstr ""
 
@@ -1999,7 +1999,7 @@ msgctxt "aqueous.blur.contrast.description"
 msgid "Contrast applied to the blurred backdrop; 1 is neutral."
 msgstr ""
 
-#: src/ui/i18n.zig:13 src/ui/surfaces/manager.zig:3220
+#: src/ui/i18n.zig:13 src/ui/surfaces/manager.zig:3228
 msgid "Control center"
 msgstr ""
 
@@ -2143,11 +2143,11 @@ msgstr ""
 msgid "Create Desktop folder"
 msgstr ""
 
-#: src/settings/users_view.zig:843
+#: src/settings/users_view.zig:914
 msgid "Create a local account. The username must be unique and start with a lowercase letter or underscore."
 msgstr ""
 
-#: src/settings/users_view.zig:425
+#: src/settings/users_view.zig:443
 msgid "Create a new local user."
 msgstr ""
 
@@ -2155,7 +2155,7 @@ msgstr ""
 msgid "Create a palette or choose Edit colors on a local palette."
 msgstr ""
 
-#: src/settings/users_view.zig:883
+#: src/settings/users_view.zig:954
 msgid "Create account"
 msgstr ""
 
@@ -2171,8 +2171,12 @@ msgstr ""
 msgid "Critical"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1192
+#: src/ui/surfaces/manager.zig:1200
 msgid "Critical battery level"
+msgstr ""
+
+#: src/settings/avatar_crop.zig:116 src/settings/avatar_crop.zig:127
+msgid "Crop profile picture"
 msgstr ""
 
 #: src/desktop/wallpaper_crop.zig:176
@@ -2391,7 +2395,7 @@ msgstr ""
 msgid "Delete"
 msgstr ""
 
-#: src/settings/users_view.zig:825
+#: src/settings/users_view.zig:896
 msgid "Delete files (home directory is removed)"
 msgstr ""
 
@@ -2520,7 +2524,7 @@ msgctxt "aqueous.input.touchpad.dwt.label"
 msgid "Disable while typing"
 msgstr ""
 
-#: src/settings/palette_editor.zig:90 src/settings/users_view.zig:329
+#: src/settings/palette_editor.zig:90 src/settings/users_view.zig:347
 msgid "Disabled"
 msgstr ""
 
@@ -2604,7 +2608,7 @@ msgstr ""
 msgid "Display color support unavailable"
 msgstr ""
 
-#: src/desktop/panels.zig:567
+#: src/desktop/panels.zig:622
 msgid "Display colors could not be updated."
 msgstr ""
 
@@ -2763,6 +2767,10 @@ msgstr ""
 
 #: src/desktop/aqueous_display_setup.zig:462
 msgid "Drag screens to match how they sit on your desk."
+msgstr ""
+
+#: src/settings/avatar_crop.zig:128
+msgid "Drag to move, drag a corner to resize, scroll or use − / + to zoom. The circle shows the part kept as your profile picture."
 msgstr ""
 
 #: src/desktop/wallpaper_crop.zig:198
@@ -2930,7 +2938,7 @@ msgstr ""
 msgid "Enable a widget, choose its place, and give it only the permissions it needs."
 msgstr ""
 
-#: src/settings/users_view.zig:476
+#: src/settings/users_view.zig:502
 msgid "Enable accounts service"
 msgstr ""
 
@@ -2942,7 +2950,7 @@ msgstr ""
 msgid "Enable and approve in Plugins"
 msgstr ""
 
-#: src/settings/users_view.zig:479
+#: src/settings/users_view.zig:505
 msgid "Enable and start the accounts service"
 msgstr ""
 
@@ -2991,7 +2999,7 @@ msgstr ""
 msgid "Enabled."
 msgstr ""
 
-#: src/settings/users_view.zig:476
+#: src/settings/users_view.zig:502
 msgid "Enabling…"
 msgstr ""
 
@@ -3023,7 +3031,7 @@ msgstr ""
 msgid "Enter a description of at most 256 characters."
 msgstr ""
 
-#: src/settings/users_view.zig:956
+#: src/settings/users_view.zig:1027
 msgid "Enter a full name (1–256 characters)."
 msgstr ""
 
@@ -3145,7 +3153,7 @@ msgstr ""
 msgid "Fetching weather…"
 msgstr ""
 
-#: src/desktop/panels.zig:624
+#: src/desktop/panels.zig:679
 msgid "Fewer layouts"
 msgstr ""
 
@@ -3197,7 +3205,7 @@ msgstr ""
 msgid "Find your next thing"
 msgstr ""
 
-#: src/desktop/panels.zig:557 src/desktop/panels.zig:559
+#: src/desktop/panels.zig:612 src/desktop/panels.zig:614
 msgid "Finish or cancel this connection first."
 msgstr ""
 
@@ -3322,7 +3330,7 @@ msgstr ""
 msgid "Follow system"
 msgstr ""
 
-#: src/desktop/panels.zig:617
+#: src/desktop/panels.zig:672
 msgid "Follows power settings"
 msgstr ""
 
@@ -3390,7 +3398,7 @@ msgstr ""
 msgid "Full draft request (JSON). Collection editors: monitor_changes, custom_keybind_changes, window_rule_changes, snap_zone_changes, snap_layouts and default_snap_layout. See docs/AQUEOUS_SETTINGS.md for exact examples. Apply saves personal copies of changed system defaults."
 msgstr ""
 
-#: src/settings/users_view.zig:339 src/settings/users_view.zig:346 src/settings/users_view.zig:845 src/settings/users_view.zig:847 src/settings/window.zig:1102
+#: src/settings/users_view.zig:357 src/settings/users_view.zig:364 src/settings/users_view.zig:916 src/settings/users_view.zig:918 src/settings/window.zig:1102
 msgid "Full name"
 msgstr ""
 
@@ -3398,11 +3406,11 @@ msgstr ""
 msgid "Full preferences JSON"
 msgstr ""
 
-#: src/desktop/panels.zig:237
+#: src/desktop/panels.zig:246
 msgid "Full settings could not be started. Try again after checking the installation."
 msgstr ""
 
-#: src/desktop/panels.zig:113 src/desktop/panels.zig:237 src/desktop/panels.zig:559
+#: src/desktop/panels.zig:121 src/desktop/panels.zig:246 src/desktop/panels.zig:614
 msgid "Full settings is not installed."
 msgstr ""
 
@@ -3659,7 +3667,7 @@ msgstr ""
 msgid "Idle or low use"
 msgstr ""
 
-#: src/desktop/panels.zig:617
+#: src/desktop/panels.zig:672
 msgid "Idle paused"
 msgstr ""
 
@@ -3675,7 +3683,7 @@ msgstr ""
 msgid "Image folder"
 msgstr ""
 
-#: src/settings/greeter_sync.zig:78 src/settings/users_view.zig:689
+#: src/settings/greeter_sync.zig:78 src/settings/users_view.zig:715
 msgid "Images"
 msgstr ""
 
@@ -3851,7 +3859,7 @@ msgstr ""
 msgid "Keep at least one condition."
 msgstr ""
 
-#: src/desktop/panels.zig:314 src/desktop/panels.zig:316 src/settings/live_view.zig:471
+#: src/desktop/panels.zig:323 src/desktop/panels.zig:325 src/settings/live_view.zig:471
 msgid "Keep awake"
 msgstr ""
 
@@ -3871,7 +3879,7 @@ msgstr ""
 msgid "Keep existing setting"
 msgstr ""
 
-#: src/settings/users_view.zig:823
+#: src/settings/users_view.zig:894
 msgid "Keep files (home directory remains)"
 msgstr ""
 
@@ -4001,7 +4009,7 @@ msgstr ""
 msgid "Layout behavior"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:3208
+#: src/ui/surfaces/manager.zig:3216
 msgid "Layout change unavailable"
 msgstr ""
 
@@ -4050,7 +4058,7 @@ msgstr ""
 msgid "Layout shortcuts"
 msgstr ""
 
-#: src/desktop/panels.zig:628
+#: src/desktop/panels.zig:683
 msgid "Layout unavailable. Refresh to retry."
 msgstr ""
 
@@ -4249,7 +4257,7 @@ msgstr ""
 msgid "Log out…"
 msgstr ""
 
-#: src/settings/users_view.zig:328
+#: src/settings/users_view.zig:346
 msgid "Logged in"
 msgstr ""
 
@@ -4265,7 +4273,7 @@ msgstr ""
 msgid "Low"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1190
+#: src/ui/surfaces/manager.zig:1198
 msgid "Low battery"
 msgstr ""
 
@@ -4456,7 +4464,7 @@ msgstr ""
 msgid "Media"
 msgstr ""
 
-#: src/desktop/panels.zig:378
+#: src/desktop/panels.zig:387
 msgid "Media controls"
 msgstr ""
 
@@ -4670,7 +4678,7 @@ msgstr ""
 msgid "Needs attention"
 msgstr ""
 
-#: src/settings/users_view.zig:299
+#: src/settings/users_view.zig:315
 msgid "Neither the accounts service nor a readable local account database was found. Accounts cannot be listed or managed right now."
 msgstr ""
 
@@ -4690,7 +4698,7 @@ msgstr ""
 msgid "Network service unavailable"
 msgstr ""
 
-#: src/desktop/panels.zig:160
+#: src/desktop/panels.zig:168
 msgid "Network settings"
 msgstr ""
 
@@ -4710,7 +4718,7 @@ msgstr ""
 msgid "New notifications will appear here."
 msgstr ""
 
-#: src/services/password.zig:133 src/settings/users_view.zig:798
+#: src/services/password.zig:133 src/settings/users_view.zig:869
 msgid "New password"
 msgstr ""
 
@@ -4751,23 +4759,23 @@ msgstr ""
 msgid "Next to"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1957
+#: src/ui/surfaces/manager.zig:1965
 msgid "Next window"
 msgstr ""
 
-#: src/desktop/panels.zig:306 src/settings/preferences_view.zig:381
+#: src/desktop/panels.zig:315 src/settings/preferences_view.zig:381
 msgid "Night Light"
 msgstr ""
 
-#: src/desktop/panels.zig:564
+#: src/desktop/panels.zig:619
 msgid "Night Light is active on some displays."
 msgstr ""
 
-#: src/desktop/panels.zig:563
+#: src/desktop/panels.zig:618
 msgid "Night Light is active."
 msgstr ""
 
-#: src/desktop/panels.zig:569
+#: src/desktop/panels.zig:624
 msgid "Night Light is off."
 msgstr ""
 
@@ -4875,7 +4883,7 @@ msgstr ""
 msgid "No open windows on this workspace"
 msgstr ""
 
-#: src/settings/users_view.zig:419
+#: src/settings/users_view.zig:437
 msgid "No other accounts."
 msgstr ""
 
@@ -5230,7 +5238,7 @@ msgstr ""
 msgid "Other"
 msgstr ""
 
-#: src/settings/users_view.zig:387
+#: src/settings/users_view.zig:405
 msgid "Other users"
 msgstr ""
 
@@ -5352,7 +5360,7 @@ msgstr ""
 msgid "Partly cloudy"
 msgstr ""
 
-#: src/settings/users_view.zig:376 src/settings/users_view.zig:874 src/settings/window.zig:1104 src/ui/auth/prompt_view.zig:16
+#: src/settings/users_view.zig:394 src/settings/users_view.zig:945 src/settings/window.zig:1104 src/ui/auth/prompt_view.zig:16
 msgid "Password"
 msgstr ""
 
@@ -5380,7 +5388,7 @@ msgstr ""
 msgid "Pause automatic idle"
 msgstr ""
 
-#: src/core/application.zig:184 src/ui/surfaces/manager.zig:1746
+#: src/core/application.zig:184 src/ui/surfaces/manager.zig:1754
 msgid "Pearl"
 msgstr ""
 
@@ -5492,7 +5500,7 @@ msgstr ""
 msgid "Pearl session unavailable. Start Pearl, then choose Retry."
 msgstr ""
 
-#: src/desktop/panels.zig:378 src/desktop/settings.zig:59
+#: src/desktop/panels.zig:387 src/desktop/settings.zig:59
 msgid "Pearl settings"
 msgstr ""
 
@@ -5731,7 +5739,7 @@ msgstr ""
 msgid "Position"
 msgstr ""
 
-#: src/desktop/panels.zig:246
+#: src/desktop/panels.zig:255
 msgid "Power"
 msgstr ""
 
@@ -5805,7 +5813,7 @@ msgstr ""
 msgid "Preferences were saved. An export needs attention; your changes remain applied."
 msgstr ""
 
-#: src/settings/users_view.zig:717
+#: src/settings/users_view.zig:788
 msgid "Preparing profile picture…"
 msgstr ""
 
@@ -5817,7 +5825,7 @@ msgstr ""
 msgid "Press a shortcut. Escape cancels; recording ends after 30 seconds."
 msgstr ""
 
-#: src/settings/users_view.zig:742
+#: src/settings/users_view.zig:813
 msgid "Prevents login without deleting the account."
 msgstr ""
 
@@ -5857,7 +5865,7 @@ msgstr ""
 msgid "Previous rules"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1956
+#: src/ui/surfaces/manager.zig:1964
 msgid "Previous window"
 msgstr ""
 
@@ -5894,11 +5902,11 @@ msgstr ""
 msgid "Processor"
 msgstr ""
 
-#: src/settings/users_view.zig:642
+#: src/settings/users_view.zig:668
 msgid "Profile color"
 msgstr ""
 
-#: src/settings/users_view.zig:360 src/settings/users_view.zig:635 src/settings/users_view.zig:677 src/settings/window.zig:1103
+#: src/settings/users_view.zig:378 src/settings/users_view.zig:661 src/settings/users_view.zig:703 src/settings/window.zig:1103
 msgid "Profile picture"
 msgstr ""
 
@@ -5948,7 +5956,7 @@ msgctxt "aqueous.layout.slots.quaternary.label"
 msgid "Quaternary slot"
 msgstr ""
 
-#: src/desktop/panels.zig:628
+#: src/desktop/panels.zig:683
 msgid "Querying the active workspace"
 msgstr ""
 
@@ -5998,7 +6006,7 @@ msgstr ""
 msgid "Read the output refresh rate and adaptive-sync state. No window titles, application identity or input data are exposed."
 msgstr ""
 
-#: src/settings/users_view.zig:290
+#: src/settings/users_view.zig:306
 msgid "Read-only list from the local account database. The accounts service is unavailable, so accounts cannot be changed here."
 msgstr ""
 
@@ -6074,7 +6082,7 @@ msgstr ""
 msgid "Refresh application profiles"
 msgstr ""
 
-#: src/desktop/panels.zig:338
+#: src/desktop/panels.zig:347
 msgid "Refresh layout"
 msgstr ""
 
@@ -6122,7 +6130,7 @@ msgstr ""
 msgid "Remove"
 msgstr ""
 
-#: src/settings/users_view.zig:820
+#: src/settings/users_view.zig:891
 msgid "Remove account"
 msgstr ""
 
@@ -6162,11 +6170,11 @@ msgstr ""
 msgid "Remove trust"
 msgstr ""
 
-#: src/settings/users_view.zig:831
+#: src/settings/users_view.zig:902
 msgid "Remove user"
 msgstr ""
 
-#: src/settings/users_view.zig:754
+#: src/settings/users_view.zig:825
 msgid "Remove user…"
 msgstr ""
 
@@ -6232,7 +6240,7 @@ msgstr ""
 msgid "Reserved space, fullscreen and bell"
 msgstr ""
 
-#: src/desktop/wallpaper_crop.zig:241
+#: src/desktop/wallpaper_crop.zig:241 src/settings/avatar_crop.zig:169
 msgid "Reset"
 msgstr ""
 
@@ -6240,11 +6248,11 @@ msgstr ""
 msgid "Reset launcher to automatic"
 msgstr ""
 
-#: src/settings/users_view.zig:796 src/settings/users_view.zig:800
+#: src/settings/users_view.zig:867 src/settings/users_view.zig:871
 msgid "Reset password"
 msgstr ""
 
-#: src/settings/users_view.zig:750
+#: src/settings/users_view.zig:821
 msgid "Reset password…"
 msgstr ""
 
@@ -6324,7 +6332,7 @@ msgstr ""
 msgid "Restoring colors"
 msgstr ""
 
-#: src/desktop/panels.zig:566
+#: src/desktop/panels.zig:621
 msgid "Restoring display colors…"
 msgstr ""
 
@@ -6340,11 +6348,11 @@ msgstr ""
 msgid "Resume conversation"
 msgstr ""
 
-#: src/desktop/panels.zig:323 src/settings/preferences_view.zig:404
+#: src/desktop/panels.zig:332 src/settings/preferences_view.zig:404
 msgid "Resume saved policy"
 msgstr ""
 
-#: src/desktop/icons/view.zig:478 src/settings/bar_view.zig:1244 src/settings/users_view.zig:300 src/settings/window.zig:236
+#: src/desktop/icons/view.zig:478 src/settings/bar_view.zig:1244 src/settings/users_view.zig:316 src/settings/window.zig:236
 msgid "Retry"
 msgstr ""
 
@@ -6581,7 +6589,7 @@ msgctxt "aqueous.blur.vibrancy.description"
 msgid "Saturation boost applied to blurred colors."
 msgstr ""
 
-#: src/settings/scheduler_view.zig:442 src/settings/users_view.zig:349
+#: src/settings/scheduler_view.zig:442 src/settings/users_view.zig:367
 msgid "Save"
 msgstr ""
 
@@ -6892,7 +6900,7 @@ msgstr ""
 msgid "Session"
 msgstr ""
 
-#: src/desktop/panels.zig:125 src/desktop/panels.zig:126
+#: src/desktop/panels.zig:133 src/desktop/panels.zig:134
 msgid "Session and power"
 msgstr ""
 
@@ -6920,7 +6928,7 @@ msgstr ""
 msgid "Set explicit value"
 msgstr ""
 
-#: src/settings/users_view.zig:864
+#: src/settings/users_view.zig:935
 msgid "Set password now"
 msgstr ""
 
@@ -6944,7 +6952,7 @@ msgstr ""
 msgid "Setting up the runtime… Complete any package manager prompts in the terminal."
 msgstr ""
 
-#: src/ui/i18n.zig:16 src/desktop/panels.zig:120
+#: src/ui/i18n.zig:16 src/desktop/panels.zig:128
 msgid "Settings"
 msgstr ""
 
@@ -6964,7 +6972,7 @@ msgstr ""
 msgid "Settings for"
 msgstr ""
 
-#: src/desktop/panels.zig:557
+#: src/desktop/panels.zig:612
 msgid "Settings is not installed."
 msgstr ""
 
@@ -7646,7 +7654,7 @@ msgstr ""
 msgid "Show the playing track's album art"
 msgstr ""
 
-#: src/settings/users_view.zig:340
+#: src/settings/users_view.zig:358
 msgid "Shown on the lock screen and in the greeter."
 msgstr ""
 
@@ -7654,7 +7662,7 @@ msgstr ""
 msgid "Sign-in required"
 msgstr ""
 
-#: src/desktop/panels.zig:106
+#: src/desktop/panels.zig:114
 msgid "Signed-in user"
 msgstr ""
 
@@ -7793,7 +7801,7 @@ msgstr ""
 msgid "Stage explicit values or remove local overrides. Keep current leaves a field untouched. Aqueous validates the complete candidate; live apply depends on each output's preview support. Policy identify_by and rollback_seconds are compatibility settings; rollback_seconds does not change the confirmation timer."
 msgstr ""
 
-#: src/settings/users_view.zig:327 src/settings/users_view.zig:402 src/settings/users_view.zig:733 src/settings/users_view.zig:859
+#: src/settings/users_view.zig:345 src/settings/users_view.zig:420 src/settings/users_view.zig:804 src/settings/users_view.zig:930
 msgid "Standard"
 msgstr ""
 
@@ -8077,23 +8085,23 @@ msgstr ""
 msgid "That selection is not a usable wallpaper."
 msgstr ""
 
-#: src/settings/users_view.zig:955
+#: src/settings/users_view.zig:1026
 msgid "That username is already taken."
 msgstr ""
 
-#: src/settings/users_view.zig:870
+#: src/settings/users_view.zig:941
 msgid "The Pearl greeter cannot change an expired password at sign-in yet. An administrator will need to reset this password before the first login."
 msgstr ""
 
-#: src/settings/users_view.zig:310
+#: src/settings/users_view.zig:326
 msgid "The accounts service is installed but not running. Enable it to list and manage accounts here."
 msgstr ""
 
-#: src/settings/users_view.zig:948
+#: src/settings/users_view.zig:1019
 msgid "The accounts service is unavailable."
 msgstr ""
 
-#: src/settings/users_view.zig:958
+#: src/settings/users_view.zig:1029
 msgid "The accounts service rejected the change."
 msgstr ""
 
@@ -8149,11 +8157,11 @@ msgstr ""
 msgid "The default profiles could not be restored."
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1720
+#: src/ui/surfaces/manager.zig:1728
 msgid "The desktop action could not be completed."
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1716
+#: src/ui/surfaces/manager.zig:1724
 msgid "The desktop action could not be confirmed."
 msgstr ""
 
@@ -8189,7 +8197,7 @@ msgstr ""
 msgid "The folder path is too long or is not valid UTF-8."
 msgstr ""
 
-#: src/settings/users_view.zig:139
+#: src/settings/users_view.zig:153 src/settings/users_view.zig:759
 msgid "The image could not be used as a profile picture."
 msgstr ""
 
@@ -8201,7 +8209,7 @@ msgstr ""
 msgid "The image path must be valid UTF-8 and at most 1024 bytes."
 msgstr ""
 
-#: src/settings/users_view.zig:950
+#: src/settings/users_view.zig:1021
 msgid "The last administrator account cannot be demoted, disabled or removed."
 msgstr ""
 
@@ -8217,7 +8225,7 @@ msgstr ""
 msgid "The password was not changed. Check the current password and the system password policy."
 msgstr ""
 
-#: src/settings/users_view.zig:810 src/settings/users_view.zig:931
+#: src/settings/users_view.zig:881 src/settings/users_view.zig:1002
 msgid "The passwords do not match."
 msgstr ""
 
@@ -8233,7 +8241,7 @@ msgstr ""
 msgid "The preview could not be loaded."
 msgstr ""
 
-#: src/settings/users_view.zig:665
+#: src/settings/users_view.zig:691
 msgid "The profile picture could not be written."
 msgstr ""
 
@@ -8302,7 +8310,7 @@ msgstr ""
 msgid "The service reported more items than it can expose. This list is incomplete."
 msgstr ""
 
-#: src/settings/users_view.zig:947
+#: src/settings/users_view.zig:1018
 msgid "The session is locked. Account changes are unavailable."
 msgstr ""
 
@@ -8354,7 +8362,7 @@ msgstr ""
 msgid "This Pearl session uses an incompatible Settings version."
 msgstr ""
 
-#: src/settings/users_view.zig:953
+#: src/settings/users_view.zig:1024
 msgid "This account is logged in. Log out before removing it."
 msgstr ""
 
@@ -8438,7 +8446,7 @@ msgstr ""
 msgid "This profile's scheduler is not installed."
 msgstr ""
 
-#: src/settings/users_view.zig:822
+#: src/settings/users_view.zig:893
 msgid "This removes the account from this computer. This cannot be undone."
 msgstr ""
 
@@ -8504,7 +8512,7 @@ msgstr ""
 msgid "Today"
 msgstr ""
 
-#: src/desktop/panels.zig:308
+#: src/desktop/panels.zig:317
 msgid "Toggle Night Light"
 msgstr ""
 
@@ -8635,7 +8643,7 @@ msgstr ""
 msgid "Unable to display sound controls."
 msgstr ""
 
-#: src/desktop/panels.zig:512
+#: src/desktop/panels.zig:521
 msgid "Unable to open this section. Choose another section to retry."
 msgstr ""
 
@@ -8725,7 +8733,7 @@ msgstr ""
 msgid "Use a new password of at least 8 characters."
 msgstr ""
 
-#: src/settings/users_view.zig:957
+#: src/settings/users_view.zig:1028
 msgid "Use a password of 8–256 characters."
 msgstr ""
 
@@ -8798,6 +8806,10 @@ msgstr ""
 msgid "Use network editor…"
 msgstr ""
 
+#: src/settings/avatar_crop.zig:171
+msgid "Use picture"
+msgstr ""
+
 #: src/desktop/launcher_picker.zig:77
 msgid "Use selected launcher"
 msgstr ""
@@ -8832,7 +8844,7 @@ msgstr ""
 msgid "Use this launcher for all windows of this application."
 msgstr ""
 
-#: src/settings/users_view.zig:361
+#: src/settings/users_view.zig:379
 msgid "Used by the greeter, lock screen and system dialogs."
 msgstr ""
 
@@ -8844,11 +8856,11 @@ msgstr ""
 msgid "User entry"
 msgstr ""
 
-#: src/settings/users_view.zig:851 src/settings/users_view.zig:853
+#: src/settings/users_view.zig:922 src/settings/users_view.zig:924
 msgid "Username"
 msgstr ""
 
-#: src/settings/users_view.zig:954
+#: src/settings/users_view.zig:1025
 msgid "Usernames start with a lowercase letter or underscore and use lowercase letters, digits, hyphens and underscores."
 msgstr ""
 
@@ -8933,7 +8945,7 @@ msgctxt "aqueous.bell.mode.description"
 msgid "Visual feedback, custom sound, both, or off."
 msgstr ""
 
-#: src/ui/i18n.zig:26 src/desktop/panels.zig:280
+#: src/ui/i18n.zig:26 src/desktop/panels.zig:289
 msgid "Volume"
 msgstr ""
 
@@ -8954,7 +8966,7 @@ msgstr ""
 msgid "Waiting for Aqueous to inhibit shortcuts… Escape cancels."
 msgstr ""
 
-#: src/desktop/panels.zig:628
+#: src/desktop/panels.zig:683
 msgid "Waiting for Aqueous…"
 msgstr ""
 
@@ -8974,7 +8986,7 @@ msgstr ""
 msgid "Waiting for the power service…"
 msgstr ""
 
-#: src/desktop/panels.zig:568
+#: src/desktop/panels.zig:623
 msgid "Waiting for the saved schedule."
 msgstr ""
 
@@ -9010,7 +9022,7 @@ msgstr ""
 msgid "Warmer screen colors on supported displays."
 msgstr ""
 
-#: src/desktop/panels.zig:570
+#: src/desktop/panels.zig:625
 msgid "Warming is unavailable on these displays."
 msgstr ""
 
@@ -9148,7 +9160,7 @@ msgctxt "aqueous.opacity.value.label"
 msgid "Window opacity"
 msgstr ""
 
-#: src/desktop/panels.zig:378
+#: src/desktop/panels.zig:387
 msgid "Window overview"
 msgstr ""
 
@@ -9182,7 +9194,7 @@ msgstr ""
 msgid "Working…"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:2038
+#: src/ui/surfaces/manager.zig:2046
 msgid "Workspace"
 msgstr ""
 
@@ -9191,7 +9203,7 @@ msgctxt "aqueous.workspace_transition.enabled.label"
 msgid "Workspace animation"
 msgstr ""
 
-#: src/desktop/panels.zig:331 src/settings/live_view.zig:503
+#: src/desktop/panels.zig:340 src/settings/live_view.zig:503
 msgid "Workspace layout"
 msgstr ""
 
@@ -9216,11 +9228,11 @@ msgctxt "aqueous.input.xkb_variant.description"
 msgid "XKB layout variant."
 msgstr ""
 
-#: src/settings/users_view.zig:952
+#: src/settings/users_view.zig:1023
 msgid "You cannot disable your own account."
 msgstr ""
 
-#: src/settings/users_view.zig:951
+#: src/settings/users_view.zig:1022
 msgid "You cannot remove your own account."
 msgstr ""
 
@@ -9228,7 +9240,7 @@ msgstr ""
 msgid "You're all caught up"
 msgstr ""
 
-#: src/settings/users_view.zig:334
+#: src/settings/users_view.zig:352
 msgid "Your account"
 msgstr ""
 
@@ -9275,6 +9287,14 @@ msgstr ""
 
 #: src/desktop/aqueous_snap_layouts.zig:173
 msgid "Zone name"
+msgstr ""
+
+#: src/settings/avatar_crop.zig:168
+msgid "Zoom in"
+msgstr ""
+
+#: src/settings/avatar_crop.zig:166
+msgid "Zoom out"
 msgstr ""
 
 #: src/services/scheduling.zig:299
@@ -10684,7 +10704,7 @@ msgstr ""
 msgid "{0} with its own defaults"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1207
+#: src/ui/surfaces/manager.zig:1215
 msgid "{0} {1}"
 msgstr ""
 
@@ -10696,7 +10716,7 @@ msgstr ""
 msgid "{0} {1}{2}{3}"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1212
+#: src/ui/surfaces/manager.zig:1220
 msgid "{0} · {1}%"
 msgstr ""
 
@@ -10704,11 +10724,11 @@ msgstr ""
 msgid "{0} — {1} {2}, all workspaces{3}{4}"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1199
+#: src/ui/surfaces/manager.zig:1207
 msgid "{0}% charge remaining"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1199
+#: src/ui/surfaces/manager.zig:1207
 msgid "{0}% remaining · about {1} h {2} min left"
 msgstr ""
 
