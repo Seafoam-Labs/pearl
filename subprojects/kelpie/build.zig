@@ -69,6 +69,13 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
     });
 
+    // Pure signing/crypto helpers: no GLib/GTK/C dependencies.
+    const signing = b.createModule(.{
+        .root_source_file = b.path("src/support/signing.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+
     // GIO system-bus client shared by the app and CLI (never GTK/libpearl).
     const dbus_client = b.createModule(.{
         .root_source_file = b.path("src/support/dbus_client.zig"),
@@ -93,6 +100,7 @@ pub fn build(b: *std.Build) void {
     daemon.addImport("kelpie_curl", curl_c.mod);
     daemon.addImport("kelpie_sqlite", sqlite_c.mod);
     daemon.addImport("wire", wire);
+    daemon.addImport("signing", signing);
     daemon.addOptions("build_options", options);
     for ([_][]const u8{ "gio-2.0", "glib-2.0", "libcurl", "sqlite3" }) |lib|
         daemon.linkSystemLibrary(lib, .{ .use_pkg_config = .yes });
@@ -130,7 +138,7 @@ pub fn build(b: *std.Build) void {
     for ([_][]const u8{ "gio-2.0", "glib-2.0" }) |lib|
         ctl.linkSystemLibrary(lib, .{ .use_pkg_config = .yes });
 
-    enforceBoundaries(daemon, app, ctl, wire, dbus_client);
+    enforceBoundaries(daemon, app, ctl, wire, dbus_client, signing);
 
     const daemon_exe = b.addExecutable(.{ .name = "kelpied", .root_module = daemon });
     b.installArtifact(daemon_exe);
@@ -178,11 +186,13 @@ pub fn build(b: *std.Build) void {
 
     const support_tests = b.addTest(.{ .root_module = support_test_module });
     const wire_tests = b.addTest(.{ .root_module = wire });
+    const signing_tests = b.addTest(.{ .root_module = signing });
     const view_model_tests = b.addTest(.{ .root_module = view_model_test_module });
 
     const test_step = b.step("test", "Run daemon/shared unit tests and GTK-free view-model tests");
     test_step.dependOn(&b.addRunArtifact(support_tests).step);
     test_step.dependOn(&b.addRunArtifact(wire_tests).step);
+    test_step.dependOn(&b.addRunArtifact(signing_tests).step);
     test_step.dependOn(&b.addRunArtifact(view_model_tests).step);
 
     const integration = b.addSystemCommand(&.{ "python3", "tests/integration/run.py" });
@@ -200,19 +210,22 @@ fn enforceBoundaries(
     ctl: *std.Build.Module,
     wire: *std.Build.Module,
     dbus_client: *std.Build.Module,
+    signing: *std.Build.Module,
 ) void {
     forbidImports(daemon, &.{ "gtk4", "gdk4", "libpearl", "libpearl-i18n", "dbus_client" }, "kelpied");
-    requireImports(daemon, &.{ "gio2", "glib2", "kelpie_curl", "kelpie_sqlite", "wire" }, "kelpied");
+    requireImports(daemon, &.{ "gio2", "glib2", "kelpie_curl", "kelpie_sqlite", "wire", "signing" }, "kelpied");
 
-    forbidImports(app, &.{"kelpie_sqlite"}, "kelpie");
+    forbidImports(app, &.{ "kelpie_sqlite", "signing" }, "kelpie");
     requireImports(app, &.{ "gtk4", "libpearl", "libpearl-i18n", "kelpie_curl", "wire", "dbus_client" }, "kelpie");
 
-    forbidImports(ctl, &.{ "gtk4", "gdk4", "libpearl", "libpearl-i18n", "kelpie_curl", "kelpie_sqlite" }, "kelpictl");
+    forbidImports(ctl, &.{ "gtk4", "gdk4", "libpearl", "libpearl-i18n", "kelpie_curl", "kelpie_sqlite", "signing" }, "kelpictl");
     requireImports(ctl, &.{ "gio2", "glib2", "wire", "dbus_client" }, "kelpictl");
 
-    forbidImports(wire, &.{ "gio2", "glib2", "gobject2", "gtk4", "gdk4", "libpearl", "libpearl-i18n", "kelpie_curl", "kelpie_sqlite" }, "shared wire module");
-    forbidImports(dbus_client, &.{ "gtk4", "gdk4", "libpearl", "libpearl-i18n", "kelpie_curl", "kelpie_sqlite" }, "shared D-Bus client");
+    forbidImports(wire, &.{ "gio2", "glib2", "gobject2", "gtk4", "gdk4", "libpearl", "libpearl-i18n", "kelpie_curl", "kelpie_sqlite", "signing" }, "shared wire module");
+    forbidImports(dbus_client, &.{ "gtk4", "gdk4", "libpearl", "libpearl-i18n", "kelpie_curl", "kelpie_sqlite", "signing" }, "shared D-Bus client");
     requireImports(dbus_client, &.{ "gio2", "glib2", "gobject2", "wire" }, "shared D-Bus client");
+
+    forbidImports(signing, &.{ "gio2", "glib2", "gobject2", "gtk4", "gdk4", "libpearl", "libpearl-i18n", "kelpie_curl", "kelpie_sqlite" }, "signing module");
 }
 
 fn forbidImports(module: *std.Build.Module, names: []const []const u8, owner: []const u8) void {
