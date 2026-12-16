@@ -1,0 +1,2 @@
+# Integration harness dependencies are added with the fake-server and
+# private-bus harnesses.
