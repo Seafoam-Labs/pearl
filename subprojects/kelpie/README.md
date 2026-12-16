@@ -1,0 +1,62 @@
+# Kelpie
+
+Account-less support chat for Devario OS: a machine-wide support daemon, a
+standalone libpearl GTK4 client, and a GTK-free CLI. Identity is the machine
+(`/etc/machine-id` → Ed25519 keypair); chats are stored for 30 days from last
+activity. The system D-Bus service is `org.devario.Kelpie1` and daemon state
+lives under `/var/lib/kelpie`.
+
+This checkout currently contains the build scaffold and module boundaries for
+the three binaries:
+
+- `kelpied` — system daemon (GLib/GIO + libcurl + SQLite, no
+  GTK/libpearl).
+- `kelpie` — standalone libpearl app (GTK4 + libpearl + libcurl).
+- `kelpictl` — CLI over the system D-Bus interface (GIO only).
+
+The daemon, D-Bus service, HTTP/WebSocket transport, UI and packaging are
+implemented on top of this scaffold.
+
+## Build and test
+
+Requires Zig 0.17.1, `pkg-config`, and the development headers for GTK4, GLib,
+libcurl and SQLite. The sibling `libpearl` checkout is resolved through the
+path dependency in `build.zig.zon`.
+
+```sh
+cd subprojects/kelpie
+zig build
+zig build test
+```
+
+Opt-in harnesses:
+
+```sh
+zig build test-integration           # offline fake-server/private-bus suite
+KELPIE_DEV_E2E=1 zig build test-e2e  # real dev-stack run
+```
+
+`zig build` produces `zig-out/bin/kelpied`,
+`zig-out/bin/kelpie`, and `zig-out/bin/kelpictl`.
+
+## Build options
+
+| Option | Default | Purpose |
+| --- | --- | --- |
+| `-Dapi-url` | `https://yr19kot2yd.execute-api.us-east-1.amazonaws.com` | Build-time HTTP API base URL |
+| `-Dws-url` | `wss://75n0bdsj96.execute-api.us-east-1.amazonaws.com/prod` | Build-time WebSocket URL |
+| `-Dapp-version` | `0.1.0` | Version reported by binaries and registration |
+| `-Dsystem-core` | `false` | Link the installed `libpearl-1` core |
+| `-Dtest-hooks` | `false` | Enable test-only daemon overrides |
+| `-Di18n-prefix` | `/usr` | Installed locale catalog prefix |
+
+## Layout
+
+| Path | Role |
+| --- | --- |
+| `src/support/` | Shared wire model and GIO D-Bus client; daemon-only modules live here too |
+| `src/app/` | GTK-free app view-model and i18n seam; GTK widgets are added alongside |
+| `bindings/c/` | `translate-c` shims for libcurl (incl. native WebSocket API) and SQLite |
+| `src/supportd_main.zig`, `src/app_main.zig`, `src/ctl_main.zig` | Binary roots |
+| `src/support_tests.zig`, `src/app_viewmodel_tests.zig` | Unit-test roots |
+| `resources/`, `packaging/`, `tests/`, `docs/` | Asset, packaging, harness and documentation directories |

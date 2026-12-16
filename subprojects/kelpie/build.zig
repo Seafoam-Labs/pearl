@@ -1,0 +1,230 @@
+const std = @import("std");
+const builtin = @import("builtin");
+
+const default_api_url = "https://yr19kot2yd.execute-api.us-east-1.amazonaws.com";
+const default_ws_url = "wss://75n0bdsj96.execute-api.us-east-1.amazonaws.com/prod";
+const default_app_version = "0.1.0";
+
+pub fn build(b: *std.Build) void {
+    if (!std.mem.eql(u8, builtin.zig_version_string, "0.17.1"))
+        @panic("kelpie requires Zig 0.17.1; see .zigversion");
+
+    const target = b.standardTargetOptions(.{});
+    const optimize = b.standardOptimizeOption(.{});
+
+    const system_core = b.option(bool, "system-core", "Link the installed libpearl-1 core instead of building it in-tree") orelse false;
+    const test_hooks = b.option(bool, "test-hooks", "Enable test-only daemon overrides (--machine-id-file, clock injection)") orelse false;
+    const api_url = b.option([]const u8, "api-url", "Build-time support HTTP API base URL") orelse default_api_url;
+    const ws_url = b.option([]const u8, "ws-url", "Build-time support WebSocket URL") orelse default_ws_url;
+    const app_version = b.option([]const u8, "app-version", "Version reported by support binaries and device registration") orelse default_app_version;
+    const i18n_prefix = b.option([]const u8, "i18n-prefix", "Installed locale catalog prefix") orelse "/usr";
+
+    if (api_url.len == 0 or !(std.mem.startsWith(u8, api_url, "https://") or std.mem.startsWith(u8, api_url, "http://")))
+        @panic("-Dapi-url must be an http(s) URL");
+    if (ws_url.len == 0 or !(std.mem.startsWith(u8, ws_url, "wss://") or std.mem.startsWith(u8, ws_url, "ws://")))
+        @panic("-Dws-url must be a ws(s) URL");
+    if (app_version.len == 0 or app_version.len > 64)
+        @panic("-Dapp-version must be 1..64 bytes");
+    if (i18n_prefix.len == 0 or i18n_prefix[0] != '/')
+        @panic("-Di18n-prefix must be an absolute path");
+
+    const bindings = b.dependency("gobject", .{ .target = target, .optimize = optimize });
+    const translate_c = b.dependency("translate_c", .{});
+    const libpearl = b.dependency("libpearl", .{
+        .target = target,
+        .optimize = optimize,
+        .@"system-core" = system_core,
+        .@"test-hooks" = false,
+    });
+    const libpearl_i18n = b.dependency("libpearl_i18n", .{ .target = target, .optimize = optimize });
+
+    const options = b.addOptions();
+    options.addOption([]const u8, "api_url", api_url);
+    options.addOption([]const u8, "ws_url", ws_url);
+    options.addOption([]const u8, "app_version", app_version);
+    options.addOption(bool, "test_hooks", test_hooks);
+    options.addOption(bool, "system_core", system_core);
+    options.addOption([]const u8, "i18n_prefix", i18n_prefix);
+
+    const Translator = @import("translate_c").Translator;
+    const curl_c = Translator.init(translate_c, .{
+        .name = "kelpie_curl",
+        .c_source_file = b.path("bindings/c/curl.h"),
+        .target = target,
+        .optimize = optimize,
+        .link_system_libs = &.{.{ .name = "libcurl" }},
+    });
+    const sqlite_c = Translator.init(translate_c, .{
+        .name = "kelpie_sqlite",
+        .c_source_file = b.path("bindings/c/sqlite.h"),
+        .target = target,
+        .optimize = optimize,
+        .link_system_libs = &.{.{ .name = "sqlite3" }},
+    });
+
+    // Pure shared wire model: no GLib/GTK/daemon dependencies.
+    const wire = b.createModule(.{
+        .root_source_file = b.path("src/support/wire.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+
+    // GIO system-bus client shared by the app and CLI (never GTK/libpearl).
+    const dbus_client = b.createModule(.{
+        .root_source_file = b.path("src/support/dbus_client.zig"),
+        .target = target,
+        .optimize = optimize,
+        .link_libc = true,
+    });
+    for ([_][]const u8{ "gio2", "glib2", "gobject2" }) |name|
+        dbus_client.addImport(name, bindings.module(name));
+    dbus_client.addImport("wire", wire);
+    dbus_client.addOptions("build_options", options);
+
+    // Daemon: GLib/GIO + libcurl + SQLite; no GTK or libpearl.
+    const daemon = b.createModule(.{
+        .root_source_file = b.path("src/supportd_main.zig"),
+        .target = target,
+        .optimize = optimize,
+        .link_libc = true,
+    });
+    for ([_][]const u8{ "gio2", "glib2", "gobject2", "glibunix2" }) |name|
+        daemon.addImport(name, bindings.module(name));
+    daemon.addImport("kelpie_curl", curl_c.mod);
+    daemon.addImport("kelpie_sqlite", sqlite_c.mod);
+    daemon.addImport("wire", wire);
+    daemon.addOptions("build_options", options);
+    for ([_][]const u8{ "gio-2.0", "glib-2.0", "libcurl", "sqlite3" }) |lib|
+        daemon.linkSystemLibrary(lib, .{ .use_pkg_config = .yes });
+
+    // App: GTK4 + libpearl facade + libcurl; never daemon-only storage/crypto.
+    const app = b.createModule(.{
+        .root_source_file = b.path("src/app_main.zig"),
+        .target = target,
+        .optimize = optimize,
+        .link_libc = true,
+    });
+    for ([_][]const u8{ "gtk4", "gdk4", "gio2", "glib2", "gobject2" }) |name|
+        app.addImport(name, bindings.module(name));
+    app.addImport("libpearl", libpearl.module("libpearl"));
+    app.addImport("libpearl-i18n", libpearl_i18n.module("libpearl-i18n"));
+    app.addImport("kelpie_curl", curl_c.mod);
+    app.addImport("wire", wire);
+    app.addImport("dbus_client", dbus_client);
+    app.addOptions("build_options", options);
+    for ([_][]const u8{ "gtk4", "libcurl" }) |lib|
+        app.linkSystemLibrary(lib, .{ .use_pkg_config = .yes });
+
+    // CLI: GIO/GLib + shared wire/D-Bus client; no GTK, libpearl or libcurl.
+    const ctl = b.createModule(.{
+        .root_source_file = b.path("src/ctl_main.zig"),
+        .target = target,
+        .optimize = optimize,
+        .link_libc = true,
+    });
+    for ([_][]const u8{ "gio2", "glib2", "gobject2" }) |name|
+        ctl.addImport(name, bindings.module(name));
+    ctl.addImport("wire", wire);
+    ctl.addImport("dbus_client", dbus_client);
+    ctl.addOptions("build_options", options);
+    for ([_][]const u8{ "gio-2.0", "glib-2.0" }) |lib|
+        ctl.linkSystemLibrary(lib, .{ .use_pkg_config = .yes });
+
+    enforceBoundaries(daemon, app, ctl, wire, dbus_client);
+
+    const daemon_exe = b.addExecutable(.{ .name = "kelpied", .root_module = daemon });
+    b.installArtifact(daemon_exe);
+    const app_exe = b.addExecutable(.{ .name = "kelpie", .root_module = app });
+    b.installArtifact(app_exe);
+    const ctl_exe = b.addExecutable(.{ .name = "kelpictl", .root_module = ctl });
+    b.installArtifact(ctl_exe);
+
+    for ([_]struct { name: []const u8, description: []const u8, exe: *std.Build.Step.Compile }{
+        .{ .name = "run-daemon", .description = "Run kelpied", .exe = daemon_exe },
+        .{ .name = "run-app", .description = "Run kelpie", .exe = app_exe },
+    }) |entry| {
+        const run = b.addRunArtifact(entry.exe);
+        run.addPassthruArgs();
+        b.step(entry.name, entry.description).dependOn(&run.step);
+    }
+
+    // Shared/daemon unit tests: pure plus GIO/C-lib links, never GTK/libpearl.
+    const support_test_module = b.createModule(.{
+        .root_source_file = b.path("src/support_tests.zig"),
+        .target = target,
+        .optimize = optimize,
+        .link_libc = true,
+    });
+    for ([_][]const u8{ "gio2", "glib2", "gobject2" }) |name|
+        support_test_module.addImport(name, bindings.module(name));
+    support_test_module.addImport("kelpie_curl", curl_c.mod);
+    support_test_module.addImport("kelpie_sqlite", sqlite_c.mod);
+    support_test_module.addImport("wire", wire);
+    support_test_module.addImport("dbus_client", dbus_client);
+    support_test_module.addOptions("build_options", options);
+    for ([_][]const u8{ "gio-2.0", "glib-2.0", "libcurl", "sqlite3" }) |lib|
+        support_test_module.linkSystemLibrary(lib, .{ .use_pkg_config = .yes });
+
+    // GTK-free view-model tests: no GTK/libpearl/daemon-only bindings.
+    const view_model_test_module = b.createModule(.{
+        .root_source_file = b.path("src/app_viewmodel_tests.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    view_model_test_module.addImport("wire", wire);
+    view_model_test_module.addOptions("build_options", options);
+    forbidImports(view_model_test_module, &.{ "gtk4", "gdk4", "libpearl", "libpearl-i18n", "kelpie_curl", "kelpie_sqlite", "gio2" }, "view-model tests");
+    requireImports(view_model_test_module, &.{ "wire", "build_options" }, "view-model tests");
+
+    const support_tests = b.addTest(.{ .root_module = support_test_module });
+    const wire_tests = b.addTest(.{ .root_module = wire });
+    const view_model_tests = b.addTest(.{ .root_module = view_model_test_module });
+
+    const test_step = b.step("test", "Run daemon/shared unit tests and GTK-free view-model tests");
+    test_step.dependOn(&b.addRunArtifact(support_tests).step);
+    test_step.dependOn(&b.addRunArtifact(wire_tests).step);
+    test_step.dependOn(&b.addRunArtifact(view_model_tests).step);
+
+    const integration = b.addSystemCommand(&.{ "python3", "tests/integration/run.py" });
+    integration.setCwd(b.path("."));
+    b.step("test-integration", "Run the opt-in Python fake-server/private-bus harness").dependOn(&integration.step);
+
+    const e2e = b.addSystemCommand(&.{ "python3", "tests/e2e/run.py" });
+    e2e.setCwd(b.path("."));
+    b.step("test-e2e", "Run the opt-in dev-stack end-to-end harness (requires KELPIE_DEV_E2E=1)").dependOn(&e2e.step);
+}
+
+fn enforceBoundaries(
+    daemon: *std.Build.Module,
+    app: *std.Build.Module,
+    ctl: *std.Build.Module,
+    wire: *std.Build.Module,
+    dbus_client: *std.Build.Module,
+) void {
+    forbidImports(daemon, &.{ "gtk4", "gdk4", "libpearl", "libpearl-i18n", "dbus_client" }, "kelpied");
+    requireImports(daemon, &.{ "gio2", "glib2", "kelpie_curl", "kelpie_sqlite", "wire" }, "kelpied");
+
+    forbidImports(app, &.{"kelpie_sqlite"}, "kelpie");
+    requireImports(app, &.{ "gtk4", "libpearl", "libpearl-i18n", "kelpie_curl", "wire", "dbus_client" }, "kelpie");
+
+    forbidImports(ctl, &.{ "gtk4", "gdk4", "libpearl", "libpearl-i18n", "kelpie_curl", "kelpie_sqlite" }, "kelpictl");
+    requireImports(ctl, &.{ "gio2", "glib2", "wire", "dbus_client" }, "kelpictl");
+
+    forbidImports(wire, &.{ "gio2", "glib2", "gobject2", "gtk4", "gdk4", "libpearl", "libpearl-i18n", "kelpie_curl", "kelpie_sqlite" }, "shared wire module");
+    forbidImports(dbus_client, &.{ "gtk4", "gdk4", "libpearl", "libpearl-i18n", "kelpie_curl", "kelpie_sqlite" }, "shared D-Bus client");
+    requireImports(dbus_client, &.{ "gio2", "glib2", "gobject2", "wire" }, "shared D-Bus client");
+}
+
+fn forbidImports(module: *std.Build.Module, names: []const []const u8, owner: []const u8) void {
+    for (names) |name| if (module.import_table.contains(name)) {
+        std.debug.print("module boundary violation: {s} must not import '{s}'\n", .{ owner, name });
+        @panic("module boundary violation");
+    };
+}
+
+fn requireImports(module: *std.Build.Module, names: []const []const u8, owner: []const u8) void {
+    for (names) |name| if (!module.import_table.contains(name)) {
+        std.debug.print("module boundary violation: {s} must import '{s}'\n", .{ owner, name });
+        @panic("module boundary violation");
+    };
+}
