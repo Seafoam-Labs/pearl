@@ -586,32 +586,32 @@ pub fn sendArchive(owner: *Window, c: *const Context) void {
     defer dest.unref();
     const dest_path = dest.getPath() orelse return;
     defer glib.free(dest_path);
-    var args: std.ArrayList([*:0]const u8) = .empty;
-    defer args.deinit(a);
     var names: std.ArrayList([*:0]u8) = .empty;
     defer {
         for (names.items) |p| glib.free(p);
         names.deinit(a);
     }
-    var add_flag: ?[:0]u8 = null;
-    defer if (add_flag) |f| a.free(f);
     if (available("bsdtar") or (available("tar") and available("xz"))) {
-        args.appendSlice(a, &.{ if (available("bsdtar")) "bsdtar" else "tar", "-cJf", dest_path, "--" }) catch unreachable;
         for (c.items.items) |item| {
             const name = item.file.getBasename() orelse return;
             names.append(a, name) catch unreachable;
-            args.append(a, name) catch unreachable;
         }
+        const cwd = c.directory.getPath() orelse return;
+        defer glib.free(cwd);
+        @import("extract.zig").compress(owner, if (available("bsdtar")) .bsdtar else .tar, std.mem.span(dest_path), cwd, names.items);
     } else {
-        add_flag = u.format("--add-to={s}", .{dest_path});
-        args.appendSlice(a, &.{ "file-roller", add_flag.?, "--" }) catch unreachable;
+        const add_flag = u.format("--add-to={s}", .{dest_path});
+        defer a.free(add_flag);
+        var args: std.ArrayList([*:0]const u8) = .empty;
+        defer args.deinit(a);
+        args.appendSlice(a, &.{ "file-roller", add_flag, "--" }) catch unreachable;
         for (c.items.items) |item| {
             const path = item.file.getPath() orelse return;
             names.append(a, path) catch unreachable;
             args.append(a, path) catch unreachable;
         }
+        spawn(owner, args.items, c.directory);
     }
-    spawn(owner, args.items, c.directory);
     if (owner.findTab(c.tab_id)) |tab| tab.scheduleRefresh();
 }
 pub fn integration(owner: *Window, c: *const Context, cmd: Command) void {
