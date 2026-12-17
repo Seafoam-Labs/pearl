@@ -32,6 +32,8 @@ zig build test
 Opt-in harnesses:
 
 ```sh
+python3 -m venv tests/integration/.venv
+tests/integration/.venv/bin/pip install -r tests/integration/requirements.txt
 zig build test-integration           # offline fake-server/private-bus suite
 KELPIE_DEV_E2E=1 zig build test-e2e  # real dev-stack run
 ```
