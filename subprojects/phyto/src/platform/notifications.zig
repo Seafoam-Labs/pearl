@@ -69,6 +69,7 @@ pub const Reporter = struct {
     latest: ?Snapshot = null,
     sent: ?Snapshot = null,
     last_send: i64 = 0,
+    completed_at: i64 = 0,
 
     pub fn init(context: *anyopaque, action: *const fn (*anyopaque, u32, []const u8) void) Reporter {
         return .{ .context = context, .action = action };
@@ -112,7 +113,18 @@ pub const Reporter = struct {
         self.id = 0;
         self.inflight = false;
         self.probeCaps();
-        if (self.active and !self.detached) self.trySend(true, false);
+        if (self.active and !self.detached) {
+            // A final card queued while the daemon was down only makes sense
+            // shortly after completion; a much later appearance must not pop
+            // a stale result from an old batch.
+            if (self.latest) |s| {
+                if (s.final and glib.getMonotonicTime() - self.completed_at > 5_000_000) {
+                    self.reset();
+                    return;
+                }
+            }
+            self.trySend(true, false);
+        }
     }
     fn vanished(_: *gio.DBusConnection, _: [*:0]const u8, data: ?*anyopaque) callconv(.c) void {
         const self: *Reporter = @ptrCast(@alignCast(data.?));
@@ -184,12 +196,26 @@ pub const Reporter = struct {
     pub fn complete(self: *Reporter, summary: []const u8, body: []const u8) void {
         if (!self.active) return;
         // A dismissed card stays dismissed: no final notification either.
-        if (self.detached or !self.available or self.conn == null) {
+        if (self.detached) {
             self.reset();
             return;
         }
+        // A fast batch can finish before the name watch and capability probe
+        // have connected; keep the final card queued so appeared/capsDone
+        // deliver it instead of dropping the only visible result.
+        self.completed_at = glib.getMonotonicTime();
         self.setLatest(summary, body, null, true);
         self.trySend(true, false);
+    }
+    /// True when no async D-Bus call still references this reporter and no
+    /// final card is waiting for delivery, so a short-lived owner may deinit
+    /// it without straggler replies landing in freed memory.
+    pub fn idle(self: *Reporter) bool {
+        if (self.inflight or self.caps_pending) return false;
+        if (self.active and !self.detached) {
+            if (self.latest) |s| if (s.final) return false;
+        }
+        return true;
     }
     fn reset(self: *Reporter) void {
         self.active = false;
