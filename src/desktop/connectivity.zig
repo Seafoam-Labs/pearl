@@ -30,6 +30,7 @@ pub const View = struct {
     scan_stop: ?*gtk.Button = null,
     power: ?*gtk.Switch = null,
     search: ?*gtk.Button = null,
+    service: ?*gtk.Button = null,
     power_signal: c_ulong = 0,
     items: *gtk.Box,
     expander: *gtk.Expander,
@@ -80,6 +81,8 @@ pub const View = struct {
         } else {
             self.search = self.button(actions, @import("i18n").dtr("pearl", "Search for devices"), searchClicked);
             self.scan_stop = self.button(actions, @import("i18n").dtr("pearl", "Stop searching"), stopClicked);
+            self.service = self.button(actions, @import("i18n").dtr("pearl", "Turn on Bluetooth service"), serviceClicked);
+            self.service.?.as(gtk.Widget).setVisible(0);
             const power = gtk.Switch.new();
             power.as(gtk.Widget).setValign(.center);
             power.as(gtk.Widget).setHexpand(1);
@@ -220,8 +223,9 @@ pub const View = struct {
         } else {
             var powered = false;
             for (b.adapters[0..b.adapter_count]) |*candidate| powered = powered or candidate.powered;
-            t.set(b.err orelse b.peer.err orelse if (b.peer.owner.len == 0) "BlueZ unavailable" else if (b.adapter_count == 0) "No Bluetooth adapter" else if (!powered) "Bluetooth is off" else if (b.discovery_path.len != 0) "Searching for devices · up to 30 seconds" else if (b.device_count == 0) "No devices yet · search for devices" else "Ready to connect");
+            t.set(b.err orelse b.peer.err orelse b.unit.err orelse if (b.peer.owner.len == 0) (if (b.unit.isStarting()) "Starting Bluetooth service…" else if (b.unit.canStart()) "Bluetooth service is off" else "BlueZ unavailable") else if (b.adapter_count == 0) "No Bluetooth adapter" else if (!powered) "Bluetooth is off" else if (b.discovery_path.len != 0) "Searching for devices · up to 30 seconds" else if (b.device_count == 0) "No devices yet · search for devices" else "Ready to connect");
             self.status.setText(t.z());
+            self.service.?.as(gtk.Widget).setVisible(@intFromBool(b.peer.owner.len == 0 and b.unit.canStart()));
             self.cancel.as(gtk.Widget).setVisible(@intFromBool(b.ownsPrompt(self.owner) and b.pending));
             const searching = b.discovery_owner == self.owner and b.discovery_path.len != 0;
             self.scan_stop.?.as(gtk.Widget).setVisible(@intFromBool(searching));
@@ -382,6 +386,13 @@ pub const View = struct {
             b.err = "Bluetooth search is unavailable. Try again.";
             self.update();
         };
+    }
+    fn serviceClicked(_: *gtk.Button, self: *View) callconv(.c) void {
+        const b = self.bluetooth;
+        b.unit.request(self.owner, b.unit.peer.epoch, .service_on) catch {
+            b.unit.err = "The Bluetooth service could not be started. Try again.";
+        };
+        self.update();
     }
     fn powerChanged(_: *object.Object, _: *object.ParamSpec, self: *View) callconv(.c) void {
         const b = self.bluetooth;

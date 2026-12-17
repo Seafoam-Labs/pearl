@@ -2761,21 +2761,33 @@ pub const Manager = struct {
                         else => return error.InvalidRequest,
                     }
                 } else {
-                    if (request.generation.? != self.bluetooth.peer.epoch) return error.Unavailable;
-                    switch (request.action.?) {
-                        .discover => try self.bluetooth.discover(try self.connectivityOwner(.bluetooth), request.generation.?, request.path.?),
-                        .stop_discovery => self.bluetooth.stopDiscoveryOwned(try self.connectivityOwner(.bluetooth)),
-                        .cancel => self.bluetooth.cancelOwned(try self.connectivityOwner(.bluetooth)),
-                        else => try self.bluetooth.request(try self.connectivityOwner(.bluetooth), request.generation.?, request.path.?, switch (request.action.?) {
-                            .pair => .pair,
-                            .connect => .connect,
-                            .disconnect => .disconnect,
-                            .trust => .trust,
-                            .untrust => .untrust,
-                            .enable => .power_on,
-                            .disable => .power_off,
-                            else => return error.InvalidRequest,
-                        }),
+                    const unit_action: ?@import("../../services/bluetooth_unit_policy.zig").Action = switch (request.action.?) {
+                        .service_on => .service_on,
+                        .service_off => .service_off,
+                        .boot_on => .boot_on,
+                        .boot_off => .boot_off,
+                        else => null,
+                    };
+                    if (unit_action) |action| {
+                        if (request.generation.? != self.bluetooth.unit.peer.epoch) return error.Unavailable;
+                        try self.bluetooth.unit.request(try self.connectivityOwner(.bluetooth), request.generation.?, action);
+                    } else {
+                        if (request.generation.? != self.bluetooth.peer.epoch) return error.Unavailable;
+                        switch (request.action.?) {
+                            .discover => try self.bluetooth.discover(try self.connectivityOwner(.bluetooth), request.generation.?, request.path.?),
+                            .stop_discovery => self.bluetooth.stopDiscoveryOwned(try self.connectivityOwner(.bluetooth)),
+                            .cancel => self.bluetooth.cancelOwned(try self.connectivityOwner(.bluetooth)),
+                            else => try self.bluetooth.request(try self.connectivityOwner(.bluetooth), request.generation.?, request.path.?, switch (request.action.?) {
+                                .pair => .pair,
+                                .connect => .connect,
+                                .disconnect => .disconnect,
+                                .trust => .trust,
+                                .untrust => .untrust,
+                                .enable => .power_on,
+                                .disable => .power_off,
+                                else => return error.InvalidRequest,
+                            }),
+                        }
                     }
                 }
                 return "{\"queued\":true}";

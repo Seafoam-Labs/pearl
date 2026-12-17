@@ -251,6 +251,8 @@ pub const usage = @import("i18n").mark(
     \\
     \\       pearlctl connectivity status [--offset N]
     \\       pearlctl connectivity action --service network|bluetooth --action ACTION --generation N [--path PATH]
+    \\       Bluetooth unit actions service_on|service_off|boot_on|boot_off take no --path;
+    \\       their --generation is bluetooth.service.generation from connectivity status.
     \\       pearlctl services status [--offset N]
     \\       pearlctl audio set --kind sink|source|playback|recording [--generation N --device ID]
     \\                          [--volume 0..100] [--mute true|false] [--default true] [--target ID]
@@ -355,6 +357,14 @@ test "connectivity actions validate service, generation, object path and forbid 
     try t.expectError(error.Usage, parse(&.{ "connectivity", "action", "--service", "bluetooth", "--action", "pair", "--path", "/x" }));
     try t.expectError(error.Usage, parse(&.{ "connectivity", "action", "--service", "bluetooth", "--action", "pair", "--generation", "9", "--path", "/x/../y" }));
     try t.expectError(error.Usage, parse(&.{ "connectivity", "action", "--service", "bluetooth", "--action", "cancel", "--generation", "9", "--path", "/x" }));
+    try t.expectError(error.Usage, parse(&.{ "connectivity", "action", "--service", "bluetooth", "--action", "service_on", "--generation", "9", "--path", "/x" }));
+    try t.expectError(error.Usage, parse(&.{ "connectivity", "action", "--service", "network", "--action", "service_on", "--generation", "9" }));
+    try t.expectError(error.Usage, parse(&.{ "connectivity", "action", "--service", "bluetooth", "--action", "boot_off" }));
+    for ([_][]const u8{ "service_on", "service_off", "boot_on", "boot_off" }) |action| {
+        const unit = try parse(&.{ "connectivity", "action", "--service", "bluetooth", "--action", action, "--generation", "9" });
+        try t.expectEqual(protocol.Op.connectivity_action, unit.request.op);
+        try t.expect(unit.request.path == null);
+    }
     try t.expectError(error.Usage, parse(&.{ "connectivity", "status", "--password", "must-not-accept" }));
 }
 

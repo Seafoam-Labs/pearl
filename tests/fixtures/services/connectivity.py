@@ -4,12 +4,14 @@ import argparse, json, os, sys
 from pathlib import Path
 from gi.repository import Gio, GLib
 assert os.environ['DBUS_SYSTEM_BUS_ADDRESS'].startswith('unix:path=/tmp/pearl-dev-')
-parser=argparse.ArgumentParser(); parser.add_argument('service',choices=['network','bluetooth']); args=parser.parse_args()
+parser=argparse.ArgumentParser(); parser.add_argument('service',choices=['network','bluetooth','systemd']); args=parser.parse_args()
 bus=Gio.bus_get_sync(Gio.BusType.SYSTEM,None); loop=GLib.MainLoop()
 log=Path(os.environ['PEARL_TEST_CONNECTIVITY_LOG'])
 V=GLib.Variant
 NM='org.freedesktop.NetworkManager'; NR='/org/freedesktop/NetworkManager'; ND=NR+'/Devices/1'; AP=NR+'/AccessPoint/1'; SP=NR+'/Settings/1'; ACTIVE=NR+'/ActiveConnection/1'
 BA='/org/bluez/hci0'; BD=BA+'/dev_00_11_22_33_44_55'
+SD='org.freedesktop.systemd1'; SDP='/org/freedesktop/systemd1'; UNIT=SDP+'/unit/bluetooth_2eservice'
+unit_active=True; unit_file='enabled'; unit_present=True; unit_masked=False; job_id=0
 agent=None; delay=150; reject=False; prompt_kind='confirm'; activation_delay=0; attempt=0; pairing=None; saved_retry=False; fail_device=False
 objects={}; registrations={}; saved={}; available=[SP]; last_profile=None; next_profile=2
 def record(kind,**values):
@@ -77,7 +79,7 @@ def nm_auth(seq,ssid,profile,retry=False):
     last_profile=profile
     invoke_agent('GetSecrets',V('(a{sa{sv}}osasu)',(settings,profile,'802-11-wireless-security',[],3 if retry else 1)),'(a{sa{sv}})',answered)
 def method(connection,sender,path,iface,name,params,invocation):
-    global agent,attempt,pairing
+    global agent,attempt,pairing,unit_active,unit_file,job_id
     values=params.unpack()
     if iface=='org.freedesktop.DBus.ObjectManager':
         invocation.return_value(V('(a{oa{sa{sv}}})',(objects,))); return
@@ -91,6 +93,30 @@ def method(connection,sender,path,iface,name,params,invocation):
                 if reject: invocation.return_dbus_error('org.freedesktop.DBus.Error.AccessDenied','Denied by fixture'); record('property-denied'); return
                 changed(path,interface,{key:V('b',value)}); invocation.return_value(V('()',())); record('property',key=key,value=value)
             later(delay,apply); return
+    if iface==SD+'.Manager':
+        if name=='Subscribe': invocation.return_value(V('()',())); return
+        if name in ('LoadUnit','GetUnit'):
+            if not unit_present: invocation.return_dbus_error(SD+'.NoSuchUnit','No such unit'); return
+            invocation.return_value(V('(o)',(UNIT,))); return
+        if name in ('StartUnit','StopUnit'):
+            if reject: invocation.return_dbus_error('org.freedesktop.DBus.Error.AccessDenied','Denied by fixture'); record('service-denied',method=name); return
+            if name=='StartUnit' and unit_masked: invocation.return_dbus_error(SD+'.UnitMasked','Unit is masked'); return
+            job_id+=1; job=SDP+'/job/%d'%job_id; jid=job_id; record(name)
+            invocation.return_value(V('(o)',(job,)))
+            def apply():
+                global unit_active
+                unit_active=name=='StartUnit'
+                changed(UNIT,SD+'.Unit',{'ActiveState':V('s','active' if unit_active else 'inactive'),'SubState':V('s','running' if unit_active else 'dead')})
+                bus.emit_signal(None,SDP,SD+'.Manager','JobRemoved',V('(uoss)',(jid,job,'bluetooth.service','done')))
+            later(delay,apply); return
+        if name in ('EnableUnitFiles','DisableUnitFiles'):
+            if reject: invocation.return_dbus_error('org.freedesktop.DBus.Error.AccessDenied','Denied by fixture'); record('service-denied',method=name); return
+            if not unit_present: invocation.return_dbus_error(SD+'.NoSuchUnit','No such unit'); return
+            if name=='EnableUnitFiles' and unit_masked: invocation.return_dbus_error(SD+'.UnitMasked','Unit is masked'); return
+            unit_file='enabled' if name=='EnableUnitFiles' else 'disabled'
+            changed(UNIT,SD+'.Unit',{'UnitFileState':V('s',unit_file)}); record(name)
+            invocation.return_value(V('(ba(sss))',(True,[])) if name=='EnableUnitFiles' else V('(a(sss))',([],))); return
+        invocation.return_dbus_error('org.freedesktop.DBus.Error.UnknownMethod','Unknown method'); return
     if name in ('RegisterWithCapabilities','RegisterAgent'):
         agent=(sender, NR+'/SecretAgent' if args.service=='network' else values[0], NM+'.SecretAgent' if args.service=='network' else 'org.bluez.Agent1')
         record('agent-registered',destination=sender); invocation.return_value(V('()',())); return
@@ -165,14 +191,17 @@ if args.service=='network':
         register(path,NM+'.AccessPoint',{'Ssid':V('ay',ssid),'Flags':V('u',int(bits!=0)),'WpaFlags':V('u',0),'RsnFlags':V('u',bits),'Strength':V('y',78)})
     register(SP,NM+'.Settings.Connection',{},method_xml('GetSettings','','a{sa{sv}}'))
     saved[SP]={'connection':{'id':V('s','Saved secure network'),'type':V('s','802-11-wireless')},'802-11-wireless':{'ssid':V('ay',b'Fixture Secure')},'802-11-wireless-security':{'key-mgmt':V('s','wpa-psk')}}
-else:
+elif args.service=='bluetooth':
     register('/org/bluez','org.bluez.AgentManager1',{},method_xml('RegisterAgent','o s'))
     register(BA,'org.bluez.Adapter1',{'Alias':V('s','Desktop Bluetooth'),'Powered':V('b',True),'Discovering':V('b',False)},method_xml('StartDiscovery')+method_xml('StopDiscovery'))
     register(BD,'org.bluez.Device1',{'Adapter':V('o',BA),'Alias':V('s','Fixture headphones'),'Address':V('s','00:11:22:33:44:55'),'Paired':V('b',False),'Trusted':V('b',False),'Connected':V('b',False),'Blocked':V('b',False)},''.join(method_xml(x) for x in ('Pair','CancelPairing','Connect','Disconnect')))
-name=NM if args.service=='network' else 'org.bluez'
+if args.service=='systemd':
+    register(SDP,SD+'.Manager',{},method_xml('Subscribe')+method_xml('LoadUnit','s','o')+method_xml('GetUnit','s','o')+method_xml('StartUnit','s s','o')+method_xml('StopUnit','s s','o')+method_xml('EnableUnitFiles','as b b','b a(sss)')+method_xml('DisableUnitFiles','as b','a(sss)'))
+    register(UNIT,SD+'.Unit',{'ActiveState':V('s','active'),'SubState':V('s','running'),'UnitFileState':V('s','enabled')})
+name=NM if args.service=='network' else 'org.bluez' if args.service=='bluetooth' else SD
 bus.call_sync('org.freedesktop.DBus','/org/freedesktop/DBus','org.freedesktop.DBus','RequestName',V('(su)',(name,0)),GLib.VariantType.new('(u)'),Gio.DBusCallFlags.NONE,2000,None)
 def command(channel,condition):
-    global delay,reject,prompt_kind,activation_delay,agent,fail_device
+    global delay,reject,prompt_kind,activation_delay,agent,fail_device,unit_active,unit_file,unit_present,unit_masked
     line=sys.stdin.readline()
     if not line: loop.quit(); return False
     data=json.loads(line)
@@ -227,6 +256,18 @@ def command(channel,condition):
         changed(NR,NM,{'Connectivity':V('u',1)})
     if 'refresh' in data:
         changed(NR,NM,{'Connectivity':V('u',data['refresh'])})
+    if 'unit_active' in data:
+        unit_active=data['unit_active']
+        changed(UNIT,SD+'.Unit',{'ActiveState':V('s','active' if unit_active else 'inactive'),'SubState':V('s','running' if unit_active else 'dead')})
+    if 'unit_file' in data:
+        unit_file=data['unit_file']
+        changed(UNIT,SD+'.Unit',{'UnitFileState':V('s',unit_file)})
+    if 'unit_masked' in data:
+        unit_masked=data['unit_masked']
+        changed(UNIT,SD+'.Unit',{'UnitFileState':V('s','masked' if unit_masked else unit_file)})
+    if 'unit_present' in data:
+        unit_present=data['unit_present']
+        bus.emit_signal(None,SDP,SD+'.Manager','UnitNew' if unit_present else 'UnitRemoved',V('(so)',('bluetooth.service',UNIT)))
     print('command='+json.dumps(data,sort_keys=True),flush=True); return True
 GLib.io_add_watch(sys.stdin,GLib.IO_IN|GLib.IO_HUP,command)
 print('event=ready',flush=True); loop.run()

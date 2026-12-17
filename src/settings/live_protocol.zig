@@ -71,6 +71,9 @@ pub const SoundHide = struct { view: []const u8, operation: []const u8, revision
 pub const Profile = struct { view: []const u8, operation: []const u8, generation: []const u8, profile: []const u8 };
 pub const Network = struct { view: []const u8, operation: []const u8, generation: []const u8, path: []const u8, action: enum { scan, connect, connect_saved, disconnect, enable, disable, cancel } };
 pub const Bluetooth = struct { view: []const u8, operation: []const u8, generation: []const u8, path: []const u8, action: enum { pair, connect, disconnect, trust, untrust, power_on, power_off, discover, stop_discovery, cancel } };
+/// systemd unit control, separate from adapter power. Stopping the service is
+/// confirmed by the peer before it is performed, like power actions.
+pub const BluetoothService = struct { view: []const u8, operation: []const u8, generation: []const u8, action: enum { service_on, service_off, boot_on, boot_off }, confirmation: ?[]const u8 = null, cancel: bool = false };
 pub const Answer = struct { view: []const u8, operation: []const u8, service: enum { network, bluetooth }, prompt: []const u8, accept: bool, text: ?[]const u8 = null };
 pub const NetworkEditor = struct { view: []const u8, operation: []const u8 };
 pub const Notifications = struct { view: []const u8, operation: []const u8, action: enum { dnd_on, dnd_off, clear_history, dismiss, invoke }, notification: ?u32 = null, serial: ?[]const u8 = null, key: ?[]const u8 = null };

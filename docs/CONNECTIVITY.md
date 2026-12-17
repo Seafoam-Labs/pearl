@@ -110,6 +110,44 @@ CancelPairing on cancellation. Connect cancellation sends Disconnect and repeats
 it if a delayed successful Connect reply arrives afterward. Cancellation cannot
 undo a pairing that BlueZ already completed; trust remains a separate action.
 
+## Bluetooth service unit
+
+Adapter power (`org.bluez.Adapter1.Powered`) and the `bluetooth.service` systemd
+unit are separate controls. `src/services/bluetooth_unit.zig` watches
+`org.freedesktop.systemd1` on the system bus and resolves the unit with
+`LoadUnit`, so a disabled-but-installed service still reports its real
+`UnitFileState`. `ActiveState`, `SubState` and `UnitFileState` come from
+`Properties.GetAll` on the unit; `PropertiesChanged`, `JobRemoved`, `UnitNew`,
+`UnitRemoved` and manager `Reloading` schedule coalesced re-reads. Pearl calls
+`Subscribe` because systemd only delivers job and unit signals to subscribers.
+
+Runtime control uses `StartUnit`/`StopUnit` with mode `replace`; boot control
+uses `EnableUnitFiles`/`DisableUnitFiles` with `runtime=false, force=false`.
+One unit job is pending at a time, with a 15-second deadline; completion is
+confirmed only by a fresh property read showing the requested state, and a
+failed `JobRemoved` result fails the request. Requests share the Bluetooth view
+leases and generation, so only an open, allowed page may act and stale
+generations are rejected. polkit governs the systemd methods; `AccessDenied`,
+`NoSuchUnit` and masked units surface as explicit errors instead of silent
+failure. Static and masked units cannot change boot state; a masked or absent
+unit cannot be started. Non-systemd hosts report the service manager as
+unavailable and keep every unit control disabled.
+
+Settings shows a Bluetooth service row with the runtime action and a
+"Start at boot" toggle reflecting `UnitFileState`. Stopping the service
+disconnects every device, so the stop action is a two-step peer-scoped
+confirmation with a 20-second expiry, like power actions. When BlueZ is absent
+the compact flyout offers "Turn on Bluetooth service" as recovery and reports
+"Bluetooth service is off" or "Starting Bluetooth service…"; with no service
+manager it keeps the existing "BlueZ unavailable" state. Adapter power controls
+are unchanged.
+
+`pearlctl connectivity status` reports the unit under `bluetooth.service`
+(`available`, `generation`, `found`, `resolved`, `active_state`, `sub_state`,
+`file_state`, `pending`, `err`). The unit actions `service_on`, `service_off`,
+`boot_on` and `boot_off` take no `--path`; their `--generation` is
+`bluetooth.service.generation`, not the BlueZ generation.
+
 ## Ownership, limits and availability
 
 `src/services/dbus_peer.zig` is a shared asynchronous ObjectManager transport.
@@ -125,6 +163,9 @@ daemon. A disconnected system bus recreates proxies and agents. Reply signatures
 and property types are checked. The retained snapshot is capped at 512 objects
 and 2 MiB; exceeding the cap fails closed with a visible error. GDBus may allocate
 the incoming message before Pearl can enforce these application-level limits.
+The scheduler drops its systemd proxies when the name vanishes: stale proxies
+would keep a closed bus connection alive in GDBus's shared connection cache and
+poison every other system-bus peer's reconnect.
 
 Network state retains at most eight managed Ethernet/Wi-Fi devices, 64 access
 points and 32 saved profiles. A saved settings reply is capped at 64 KiB. BlueZ
@@ -169,8 +210,11 @@ Passwords and pairing confirmations are deliberately available only through GTK.
 Network actions: `scan`, `connect`, `connect_saved`, `disconnect`, `enable`,
 `disable`, `cancel`. Bluetooth actions: `discover`, `stop_discovery`, `pair`,
 `connect`, `disconnect`, `trust`, `untrust`, `enable`, `disable`, `cancel`.
-Device actions require `--path`; network radio/cancel and Bluetooth stop/cancel
-omit it. Accepted mutations return `queued:true`; status reports actual outcomes.
+Bluetooth unit actions: `service_on`, `service_off`, `boot_on`, `boot_off`
+(generation from `bluetooth.service.generation`).
+Device actions require `--path`; network radio/cancel, Bluetooth stop/cancel and
+the unit actions omit it. Accepted mutations return `queued:true`; status reports
+actual outcomes.
 
 ```sh
 ZIG_GLOBAL_CACHE_DIR="$PWD/.cache/zig" zig build test test-adapter-unit test-bindings -Doptimize=ReleaseSafe
@@ -179,7 +223,9 @@ python3 scripts/check-connectivity-hardware.py
 ```
 
 The integration test creates private NetworkManager/BlueZ peers and an independent
-private system bus under a private Aqueous compositor. Real GTK keyboard input
+private system bus under a private Aqueous compositor. A private systemd1 peer
+emulates `bluetooth.service` for the unit controls, including denial, masked and
+absent units. Real GTK keyboard input
 answers password and pairing prompts. It exercises rejection/retry, cancellation,
 late replies, deletion of abandoned created profiles, removed devices, hostile bus
 callers, owner replacement, bus restart and limits. It audits status/log/config
@@ -201,3 +247,4 @@ Physical scan acceptance is recorded separately from read-only enumeration.
 - [Wi-Fi security settings](https://networkmanager.dev/docs/api/latest/settings-802-11-wireless-security.html).
 - [BlueZ Agent1 and AgentManager1](https://bluez.readthedocs.io/en/latest/agent-api/).
 - [BlueZ Adapter1](https://bluez.readthedocs.io/en/latest/adapter-api/) and [Device1](https://bluez.readthedocs.io/en/latest/device-api/).
+- [systemd1 Manager](https://www.freedesktop.org/software/systemd/man/latest/org.freedesktop.systemd1.html) (`LoadUnit`, `StartUnit`, `StopUnit`, `EnableUnitFiles`, `DisableUnitFiles`, `Subscribe`).
