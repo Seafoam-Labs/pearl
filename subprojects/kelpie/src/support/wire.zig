@@ -148,6 +148,8 @@ pub const max_attachment_name_len: usize = 256;
 pub const max_content_type_len: usize = 128;
 pub const max_url_len: usize = 8192;
 pub const max_short_code_len: usize = 32;
+/// Chat ids are `dvr_` + 26 base32 characters; fixed-width by contract.
+pub const chat_id_len: usize = 30;
 pub const max_chat_list: usize = 100;
 pub const max_messages_per_page: usize = 100;
 pub const max_system_info_chars: usize = 200;
@@ -175,7 +177,7 @@ pub fn codepointCount(text: []const u8) ?usize {
 }
 
 pub fn validChatId(text: []const u8) bool {
-    if (text.len != 30 or !std.mem.startsWith(u8, text, "dvr_")) return false;
+    if (text.len != chat_id_len or !std.mem.startsWith(u8, text, "dvr_")) return false;
     for (text[4..]) |c| {
         if (!((c >= 'a' and c <= 'z') or (c >= '2' and c <= '7'))) return false;
     }
@@ -674,6 +676,57 @@ pub fn parsePushEvent(allocator: std.mem.Allocator, body: []const u8) ParseError
     return .{ .ignored = .{ .event_type = raw.type } };
 }
 
+/// Parse a daemon-serialized `Message` (including the local `state` and
+/// optional `error` fields) as sent by the `MessageReceived` signal or
+/// embedded in cache replies.
+pub fn parseMessageJson(allocator: std.mem.Allocator, body: []const u8) ParseError!Message {
+    const RawError = struct {
+        code: []const u8,
+        message: []const u8 = "",
+        retry_after: ?u32 = null,
+        server_time: ?i64 = null,
+    };
+    const raw = try parseJsonLeaky(struct {
+        id: []const u8,
+        chat_id: []const u8,
+        direction: []const u8,
+        author: []const u8,
+        body: []const u8,
+        attachments: []const RawAttachment,
+        created_at: []const u8,
+        client_msg_id: ?[]const u8 = null,
+        state: ?[]const u8 = null,
+        @"error": ?RawError = null,
+    }, allocator, body, max_json_value_len);
+    const pending_row = raw.id.len == 0;
+    var message = try parseRawMessage(allocator, .{
+        .id = if (pending_row) "0" else raw.id,
+        .chat_id = raw.chat_id,
+        .direction = raw.direction,
+        .author = raw.author,
+        .body = raw.body,
+        .attachments = raw.attachments,
+        .created_at = raw.created_at,
+        .client_msg_id = raw.client_msg_id,
+    });
+    if (pending_row) message.id = "";
+    if (raw.state) |state_text| {
+        if (state_text.len != 0) message.state = MessageState.parse(state_text) orelse return error.InvalidResponse;
+    }
+    if (raw.@"error") |err_raw| {
+        if (!validErrorCode(err_raw.code)) return error.InvalidResponse;
+        if (err_raw.message.len > max_error_message_len or !std.unicode.utf8ValidateSlice(err_raw.message))
+            return error.InvalidResponse;
+        message.@"error" = .{
+            .code = err_raw.code,
+            .message = err_raw.message,
+            .retry_after = err_raw.retry_after,
+            .server_time = err_raw.server_time,
+        };
+    }
+    return message;
+}
+
 pub fn parseHealthzResponse(allocator: std.mem.Allocator, body: []const u8) ParseError!HealthStatus {
     const raw = try parseJsonLeaky(struct { ok: bool }, allocator, body, max_json_value_len);
     return .{ .ok = raw.ok };
@@ -1065,6 +1118,30 @@ test "connection states and push events parse the contract shapes" {
     try std.testing.expectError(error.InvalidResponse, parsePushEvent(
         a,
         "{\"type\":\"message.new\",\"chat_id\":\"dvr_bbbbbbbbbbbbbbbbbbbbbbbbbb\",\"message\":" ++ message_json ++ "}",
+    ));
+}
+
+test "daemon message JSON parses state and failed error fields" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+
+    const parsed = try parseMessageJson(
+        a,
+        "{\"id\":\"\",\"chat_id\":\"dvr_abcdefghijklmnopqrstuvwxyz\",\"direction\":\"user\"," ++
+            "\"author\":\"You\",\"body\":\"oops\",\"attachments\":[]," ++
+            "\"created_at\":\"2026-11-19T15:06:05Z\",\"client_msg_id\":\"abcd1234\"," ++
+            "\"state\":\"failed\",\"error\":{\"code\":\"CHAT_CLOSED\",\"message\":\"closed\"}}",
+    );
+    try std.testing.expectEqual(MessageState.failed, parsed.state);
+    try std.testing.expectEqualStrings("CHAT_CLOSED", parsed.@"error".?.code);
+    try std.testing.expectEqualStrings("abcd1234", parsed.client_msg_id.?);
+
+    try std.testing.expectError(error.InvalidResponse, parseMessageJson(
+        a,
+        "{\"id\":\"10\",\"chat_id\":\"dvr_abcdefghijklmnopqrstuvwxyz\",\"direction\":\"staff\"," ++
+            "\"author\":\"Ada\",\"body\":\"hi\",\"attachments\":[]," ++
+            "\"created_at\":\"2026-11-19T15:06:05Z\",\"state\":\"bogus\"}",
     ));
 }
 
