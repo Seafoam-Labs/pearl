@@ -6,6 +6,7 @@ const gtk = @import("gtk4");
 const gobject = @import("gobject2");
 const wire = @import("wire");
 const w = @import("libpearl").widgets;
+const attachments_ui = @import("attachments_ui.zig");
 const ui = @import("ui.zig");
 const i18n = @import("i18n.zig");
 
@@ -13,6 +14,7 @@ pub const Actions = struct {
     context: ?*anyopaque = null,
     retry: ?*const fn (?*anyopaque) void = null,
     discard: ?*const fn (?*anyopaque) void = null,
+    open_attachment: ?attachments_ui.Action = null,
 };
 
 const ActionBinding = struct {
@@ -74,22 +76,13 @@ pub fn build(message: *const wire.Message, actions: Actions) *gtk.Widget {
 
     if (message.attachments.len != 0) {
         const chips = w.actionFlow(4);
-        for (message.attachments) |attachment| {
-            const chip = w.row(6);
-            chip.as(gtk.Widget).addCssClass("pearl-row-card");
-            const glyph = w.icon("pearl-document-symbolic");
-            glyph.setPixelSize(16);
-            chip.append(glyph.as(gtk.Widget));
-            var size_buf: [32]u8 = undefined;
-            const size_text = ui.formatBytes(&size_buf, attachment.size_bytes);
-            var detail_buf: [384]u8 = undefined;
-            const detail = std.fmt.bufPrint(
-                &detail_buf,
-                "{s} · {s}",
-                .{ attachment.name, size_text },
-            ) catch attachment.name;
-            chip.append(ui.label(detail, "pearl-secondary").as(gtk.Widget));
-            chips.insert(chip.as(gtk.Widget), -1);
+        for (message.attachments) |*attachment| {
+            const chip = attachments_ui.buildMessageChip(
+                attachment,
+                actions.context,
+                actions.open_attachment,
+            );
+            chips.insert(chip, -1);
         }
         outer.append(chips.as(gtk.Widget));
     }

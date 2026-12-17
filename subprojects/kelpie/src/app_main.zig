@@ -20,6 +20,8 @@ const chat_window = @import("app/chat_window.zig");
 const ui = @import("app/ui.zig");
 const prefs_mod = @import("app/prefs.zig");
 const variant = @import("app/variant.zig");
+const attachment_rules = @import("app/attachment_rules.zig");
+const s3_upload = @import("app/s3_upload.zig");
 
 const allocator = std.heap.c_allocator;
 
@@ -48,6 +50,60 @@ fn selectionChanged(self: *App, snapshot: SelectionSnapshot) bool {
     return current.len != snapshot.len or !std.mem.eql(u8, current, snapshot.buf[0..snapshot.len]);
 }
 
+fn transportInfo(kind: dbus_client.TransportError) wire.ErrorInfo {
+    return switch (kind) {
+        .unavailable => .{ .code = "OFFLINE", .message = "The support service is not running." },
+        .timeout => .{ .code = "NETWORK", .message = "The support service did not respond." },
+        .failed => .{ .code = "NETWORK", .message = "The support service request failed." },
+        .invalid_reply => .{ .code = "DB_ERROR", .message = "The support service returned an invalid response." },
+        .out_of_memory => .{ .code = "DB_ERROR", .message = "Out of memory." },
+    };
+}
+
+const UploadPhase = enum { creating, uploading };
+
+const UploadTransfer = struct {
+    token: u64,
+    key: []u8,
+    name: []u8,
+    content_type: []u8,
+    size_bytes: u64,
+    chat_id: []u8,
+    cancel: *s3_upload.CancelToken,
+    phase: UploadPhase = .creating,
+    retried: bool = false,
+    removed: bool = false,
+
+    fn destroy(self: *UploadTransfer) void {
+        allocator.free(self.key);
+        allocator.free(self.name);
+        allocator.free(self.content_type);
+        allocator.free(self.chat_id);
+        allocator.destroy(self.cancel);
+        allocator.destroy(self);
+    }
+};
+
+const DownloadKind = enum { own, staff };
+
+const DownloadTransfer = struct {
+    token: u64,
+    chat_id: []u8,
+    attachment_id: []u8,
+    name: []u8,
+    kind: DownloadKind,
+    cancel: *s3_upload.CancelToken,
+    refreshed: bool = false,
+
+    fn destroy(self: *DownloadTransfer) void {
+        allocator.free(self.chat_id);
+        allocator.free(self.attachment_id);
+        allocator.free(self.name);
+        allocator.destroy(self.cancel);
+        allocator.destroy(self);
+    }
+};
+
 const App = struct {
     gtk_app: *gtk.Application,
     style: *pearl.Style,
@@ -60,6 +116,12 @@ const App = struct {
     cache_path: ?[]u8 = null,
     prefs: prefs_mod.Prefs = .{},
     cache_bytes: u64 = 0,
+    s3_worker: s3_upload.Worker = undefined,
+    file_dialog: ?*gtk.FileDialog = null,
+    file_dialog_filters: ?*gio.ListStore = null,
+    uploads: std.ArrayList(*UploadTransfer) = .empty,
+    downloads: std.ArrayList(*DownloadTransfer) = .empty,
+    next_transfer_token: u64 = 1,
 
     // Appearance
     settings: ?*gtk.Settings = null,
@@ -77,6 +139,7 @@ const App = struct {
     rate_timer: c_uint = 0,
     new_chat_timer: c_uint = 0,
     status_timer: c_uint = 0,
+    cache_prune_timer: c_uint = 0,
 
     // Call state
     sync_after_token: ?u64 = null,
@@ -129,6 +192,734 @@ const App = struct {
         else
             0;
         if (self.window) |win| win.setCacheBytes(self.cache_bytes);
+    }
+
+    fn showCopyNotice(self: *App, copy: view_model.Copy) void {
+        var buf: [1024]u8 = undefined;
+        self.vm.setComposerNotice(copyText(&buf, copy)) catch return;
+        self.render();
+    }
+
+    fn showCopyToast(self: *App, copy: view_model.Copy) void {
+        var buf: [1024]u8 = undefined;
+        self.showToastText(copyText(&buf, copy));
+    }
+
+    fn showToastText(self: *App, text: []const u8) void {
+        self.vm.setToast(text) catch return;
+        self.render();
+    }
+
+    fn pruneAttachmentCache(self: *App) void {
+        const root = self.cache_path orelse return;
+        const now = @divTrunc(glib.getRealTime(), 1_000_000);
+        _ = attachment_rules.pruneCache(self.io, allocator, root, now, attachment_rules.cache_max_age_seconds);
+    }
+
+    fn cachePruneTimerFired(data: ?*anyopaque) callconv(.c) c_int {
+        const self: *App = @ptrCast(@alignCast(data.?));
+        self.cache_prune_timer = 0;
+        self.pruneAttachmentCache();
+        self.cache_prune_timer = glib.timeoutAdd(24 * 60 * 60 * 1000, cachePruneTimerFired, self);
+        return 0;
+    }
+
+    // ---------------------------------------------------------- attachments
+
+    fn nextToken(self: *App) u64 {
+        const value = self.next_transfer_token;
+        self.next_transfer_token +%= 1;
+        if (self.next_transfer_token == 0) self.next_transfer_token = 1;
+        return value;
+    }
+
+    fn findUploadByToken(self: *App, token: u64) ?usize {
+        for (self.uploads.items, 0..) |transfer, index| {
+            if (transfer.token == token) return index;
+        }
+        return null;
+    }
+
+    fn findUploadByKey(self: *App, key: []const u8) ?usize {
+        for (self.uploads.items, 0..) |transfer, index| {
+            if (std.mem.eql(u8, transfer.key, key)) return index;
+        }
+        return null;
+    }
+
+    fn destroyUploadAt(self: *App, index: usize) void {
+        const transfer = self.uploads.orderedRemove(index);
+        transfer.destroy();
+    }
+
+    fn findDownloadByToken(self: *App, token: u64) ?usize {
+        for (self.downloads.items, 0..) |transfer, index| {
+            if (transfer.token == token) return index;
+        }
+        return null;
+    }
+
+    fn findDownloadActive(self: *App, chat_id: []const u8, attachment_id: []const u8) ?usize {
+        for (self.downloads.items, 0..) |transfer, index| {
+            if (std.mem.eql(u8, transfer.chat_id, chat_id) and
+                std.mem.eql(u8, transfer.attachment_id, attachment_id)) return index;
+        }
+        return null;
+    }
+
+    fn destroyDownloadAt(self: *App, index: usize) void {
+        const transfer = self.downloads.orderedRemove(index);
+        transfer.destroy();
+    }
+
+    /// Allocate and enqueue an upload transfer; `key` is the picked file path,
+    /// which doubles as the upload source. Each field has its own errdefer so a
+    /// mid-allocation failure frees exactly what was allocated.
+    fn createUploadTransfer(
+        self: *App,
+        key: []const u8,
+        name: []const u8,
+        content_type: []const u8,
+        size_bytes: u64,
+        chat_id: []const u8,
+    ) error{OutOfMemory}!*UploadTransfer {
+        const transfer = try allocator.create(UploadTransfer);
+        errdefer allocator.destroy(transfer);
+        const cancel = try allocator.create(s3_upload.CancelToken);
+        errdefer allocator.destroy(cancel);
+        cancel.* = .{};
+        const key_copy = try allocator.dupe(u8, key);
+        errdefer allocator.free(key_copy);
+        const name_copy = try allocator.dupe(u8, name);
+        errdefer allocator.free(name_copy);
+        const type_copy = try allocator.dupe(u8, content_type);
+        errdefer allocator.free(type_copy);
+        const chat_copy = try allocator.dupe(u8, chat_id);
+        errdefer allocator.free(chat_copy);
+        transfer.* = .{
+            .token = self.nextToken(),
+            .key = key_copy,
+            .name = name_copy,
+            .content_type = type_copy,
+            .size_bytes = size_bytes,
+            .chat_id = chat_copy,
+            .cancel = cancel,
+        };
+        try self.uploads.append(allocator, transfer);
+        return transfer;
+    }
+
+    fn createDownloadTransfer(
+        self: *App,
+        chat_id: []const u8,
+        attachment_id: []const u8,
+        name: []const u8,
+        kind: DownloadKind,
+    ) error{OutOfMemory}!*DownloadTransfer {
+        const transfer = try allocator.create(DownloadTransfer);
+        errdefer allocator.destroy(transfer);
+        const cancel = try allocator.create(s3_upload.CancelToken);
+        errdefer allocator.destroy(cancel);
+        cancel.* = .{};
+        const chat_copy = try allocator.dupe(u8, chat_id);
+        errdefer allocator.free(chat_copy);
+        const id_copy = try allocator.dupe(u8, attachment_id);
+        errdefer allocator.free(id_copy);
+        const name_copy = try allocator.dupe(u8, name);
+        errdefer allocator.free(name_copy);
+        transfer.* = .{
+            .token = self.nextToken(),
+            .chat_id = chat_copy,
+            .attachment_id = id_copy,
+            .name = name_copy,
+            .kind = kind,
+            .cancel = cancel,
+        };
+        try self.downloads.append(allocator, transfer);
+        return transfer;
+    }
+
+    fn failUploadTransfer(self: *App, index: usize, info: wire.ErrorInfo) void {
+        const transfer = self.uploads.items[index];
+        const copy = view_model.errorCopy(.create_attachment, info);
+        self.vm.setAttachmentUploadFailed(transfer.key, copy.detail) catch {};
+        self.showCopyNotice(copy);
+        self.destroyUploadAt(index);
+        self.handleCallError(.create_attachment, info);
+    }
+
+    fn failUploadTransferCopy(self: *App, index: usize, copy: view_model.Copy) void {
+        const transfer = self.uploads.items[index];
+        self.vm.setAttachmentUploadFailed(transfer.key, copy.detail) catch {};
+        self.showCopyNotice(copy);
+        self.destroyUploadAt(index);
+        self.render();
+    }
+
+    fn requestCreateAttachment(self: *App, transfer: *UploadTransfer) void {
+        self.vm.setAttachmentUploading(transfer.key) catch return;
+        const chat_v = stringVariant(transfer.chat_id) orelse {
+            if (self.findUploadByToken(transfer.token)) |index|
+                self.failUploadTransfer(index, .{ .code = "DB_ERROR", .message = "Out of memory." });
+            return;
+        };
+        const name_v = stringVariant(transfer.name) orelse {
+            _ = chat_v.refSink();
+            chat_v.unref();
+            if (self.findUploadByToken(transfer.token)) |index|
+                self.failUploadTransfer(index, .{ .code = "DB_ERROR", .message = "Out of memory." });
+            return;
+        };
+        const size_v = glib.Variant.newUint64(transfer.size_bytes);
+        const type_v = stringVariant(transfer.content_type) orelse {
+            _ = chat_v.refSink();
+            chat_v.unref();
+            _ = name_v.refSink();
+            name_v.unref();
+            _ = size_v.refSink();
+            size_v.unref();
+            if (self.findUploadByToken(transfer.token)) |index|
+                self.failUploadTransfer(index, .{ .code = "DB_ERROR", .message = "Out of memory." });
+            return;
+        };
+        var children = [_]*glib.Variant{ chat_v, name_v, size_v, type_v };
+        const params = glib.Variant.newTuple(&children, 4);
+        if (!dbus_client.Client.callAsync(
+            wire.AttachmentCreatedResponse,
+            &self.client,
+            "CreateAttachment",
+            params,
+            dbus_client.default_timeouts.network_ms,
+            transfer.token,
+            self,
+            onCreateAttachmentDone,
+        )) {
+            discardParams(params);
+            if (self.findUploadByToken(transfer.token)) |index|
+                self.failUploadTransfer(index, .{ .code = "OFFLINE", .message = "Support service is offline." });
+        }
+    }
+
+    fn onCreateAttachmentDone(
+        context: ?*anyopaque,
+        token: u64,
+        outcome: dbus_client.Outcome(wire.AttachmentCreatedResponse),
+    ) void {
+        const self: *App = @ptrCast(@alignCast(context.?));
+        if (self.shutting_down) return;
+        const index = self.findUploadByToken(token) orelse return;
+        const transfer = self.uploads.items[index];
+        if (transfer.removed) {
+            self.destroyUploadAt(index);
+            return;
+        }
+        switch (outcome) {
+            .ok => |created| {
+                self.vm.setAttachmentCreated(transfer.key, created.attachment_id) catch {
+                    self.failUploadTransfer(index, .{ .code = "DB_ERROR", .message = "Could not store attachment metadata." });
+                    return;
+                };
+                transfer.phase = .uploading;
+                self.s3_worker.submit(.{ .upload = .{
+                    .url = created.upload_url,
+                    .file_path = transfer.key,
+                    .content_type = transfer.content_type,
+                    .size_bytes = transfer.size_bytes,
+                } }, .{
+                    .token = transfer.token,
+                    .cancel = transfer.cancel,
+                    .completion = .{ .context = self, .function = onUploadDone },
+                }) catch {
+                    self.failUploadTransfer(index, .{ .code = "BUSY", .message = "Could not start the upload." });
+                    return;
+                };
+                self.render();
+            },
+            .daemon_error => |info| self.failUploadTransfer(index, info),
+            .transport => |kind| self.failUploadTransfer(index, transportInfo(kind)),
+        }
+    }
+
+    fn onUploadDone(context: ?*anyopaque, token: u64, outcome: s3_upload.Outcome) void {
+        const self: *App = @ptrCast(@alignCast(context.?));
+        if (self.shutting_down) return;
+        const index = self.findUploadByToken(token) orelse return;
+        const transfer = self.uploads.items[index];
+        if (transfer.removed) {
+            self.destroyUploadAt(index);
+            return;
+        }
+        switch (outcome) {
+            .upload_ok => {
+                self.vm.setAttachmentUploaded(transfer.key) catch {};
+                self.vm.clearComposerNotice() catch {};
+                self.destroyUploadAt(index);
+                self.render();
+            },
+            .failure => |failure| {
+                if (failure.kind != .aborted and !transfer.retried) {
+                    transfer.retried = true;
+                    transfer.phase = .creating;
+                    transfer.cancel.reset();
+                    self.requestCreateAttachment(transfer);
+                    self.render();
+                    return;
+                }
+                self.failUploadTransferCopy(index, view_model.uploadDownloadCopy(true, false));
+            },
+            .download_ok => {
+                self.destroyUploadAt(index);
+            },
+        }
+    }
+
+    fn s3Progress(context: ?*anyopaque, token: u64, done: u64, total: u64) void {
+        const self: *App = @ptrCast(@alignCast(context.?));
+        if (self.shutting_down) return;
+        const index = self.findUploadByToken(token) orelse return;
+        const transfer = self.uploads.items[index];
+        if (transfer.removed or transfer.phase != .uploading) return;
+        self.vm.setAttachmentProgress(transfer.key, done, total) catch return;
+        self.render();
+    }
+
+    fn onAttachFile(context: ?*anyopaque) void {
+        const self: *App = @ptrCast(@alignCast(context.?));
+        if (self.shutting_down) return;
+        if (!view_model.canAttach(&self.vm.state)) {
+            self.render();
+            return;
+        }
+        self.setupFileDialog();
+        const dialog = self.file_dialog orelse return;
+        const win = if (self.window) |w| w.window else null;
+        gtk.FileDialog.open(dialog, win, null, attachDialogFinished, self);
+    }
+
+    fn setupFileDialog(self: *App) void {
+        if (self.file_dialog != null) return;
+        const filter = gtk.FileFilter.new();
+        filter.setName(i18n.tr("Supported attachments").ptr);
+        for (wire.allowed_content_types) |mime| {
+            if (ui.zstr(mime)) |z| {
+                defer ui.allocator.free(z);
+                filter.addMimeType(z.ptr);
+            }
+        }
+        for ([_][]const u8{ "txt", "log", "csv", "json", "pdf", "zip", "gz", "gzip", "tar", "png", "jpg", "jpeg", "webp" }) |suffix| {
+            if (ui.zstr(suffix)) |z| {
+                defer ui.allocator.free(z);
+                filter.addSuffix(z.ptr);
+            }
+        }
+        const store = gio.ListStore.new(gtk.FileFilter.getGObjectType());
+        store.append(filter.as(gobject.Object));
+        filter.unref();
+        const dialog = gtk.FileDialog.new();
+        dialog.setTitle(i18n.tr("Attach file").ptr);
+        dialog.setModal(1);
+        dialog.setFilters(store.as(gio.ListModel));
+        self.file_dialog = dialog;
+        self.file_dialog_filters = store;
+    }
+
+    fn attachDialogFinished(
+        _: ?*gobject.Object,
+        result: *gio.AsyncResult,
+        data: ?*anyopaque,
+    ) callconv(.c) void {
+        const self: *App = @ptrCast(@alignCast(data.?));
+        if (self.shutting_down) return;
+        const dialog = self.file_dialog orelse return;
+        var err: ?*glib.Error = null;
+        const file = gtk.FileDialog.openFinish(dialog, result, &err) orelse {
+            if (err) |e| e.free();
+            return;
+        };
+        if (err) |e| e.free();
+        defer file.unref();
+        const path_z = gio.File.getPath(file) orelse {
+            self.showCopyNotice(view_model.attachmentErrorCopy("INVALID_BODY"));
+            return;
+        };
+        defer glib.free(path_z);
+        const path = std.mem.span(path_z);
+
+        var info_err: ?*glib.Error = null;
+        const info = gio.File.queryInfo(
+            file,
+            "standard::type,standard::size,standard::content-type,standard::is-symlink",
+            gio.FileQueryInfoFlags.flags_nofollow_symlinks,
+            null,
+            &info_err,
+        ) orelse {
+            if (info_err) |e| e.free();
+            self.showCopyNotice(view_model.attachmentErrorCopy("INVALID_BODY"));
+            return;
+        };
+        if (info_err) |e| e.free();
+        defer info.unref();
+        if (gio.FileInfo.getFileType(info) != .regular or gio.FileInfo.getIsSymlink(info) != 0) {
+            self.showCopyNotice(view_model.attachmentErrorCopy("INVALID_BODY"));
+            return;
+        }
+        const size_signed = gio.FileInfo.getSize(info);
+        if (size_signed <= 0) {
+            self.showCopyNotice(view_model.attachmentErrorCopy("ATTACHMENT_TOO_LARGE"));
+            return;
+        }
+        const detected: ?[]const u8 = if (gio.FileInfo.getContentType(info)) |content_type|
+            std.mem.span(content_type)
+        else
+            null;
+        const picked = attachment_rules.validatePickedFile(path, @intCast(size_signed), detected) catch |pick_err| {
+            switch (pick_err) {
+                error.InvalidSize, error.InvalidContentType => self.showCopyNotice(view_model.attachmentErrorCopy("ATTACHMENT_TOO_LARGE")),
+                else => self.showCopyNotice(view_model.attachmentErrorCopy("INVALID_BODY")),
+            }
+            return;
+        };
+        self.startPickedAttachment(path, picked.name, @intCast(size_signed), picked.content_type);
+    }
+
+    fn startPickedAttachment(
+        self: *App,
+        path: []const u8,
+        name: []const u8,
+        size_bytes: u64,
+        content_type: []const u8,
+    ) void {
+        const chat_id = self.vm.state.selected_chat_id orelse return;
+        self.vm.addAttachment(path, name, size_bytes, content_type) catch |err| {
+            const copy: view_model.Copy = switch (err) {
+                error.TooManyAttachments => .{ .title = "Too many attachments", .detail = "You can attach up to 4 files per message." },
+                error.DuplicateAttachment => .{ .title = "Already attached", .detail = "That file is already attached." },
+                error.InvalidSize, error.InvalidContentType => view_model.attachmentErrorCopy("ATTACHMENT_TOO_LARGE"),
+                error.InvalidName => view_model.attachmentErrorCopy("INVALID_BODY"),
+                else => .{ .title = "Attachment could not be added", .detail = "Out of memory." },
+            };
+            self.showCopyNotice(copy);
+            return;
+        };
+
+        const transfer = self.createUploadTransfer(path, name, content_type, size_bytes, chat_id) catch {
+            self.vm.removeAttachment(path) catch {};
+            self.showCopyNotice(.{ .title = "Attachment could not be added", .detail = "Out of memory." });
+            return;
+        };
+        self.requestCreateAttachment(transfer);
+        self.render();
+    }
+
+    fn onRemoveAttachment(context: ?*anyopaque, key: []const u8) void {
+        const self: *App = @ptrCast(@alignCast(context.?));
+        if (self.shutting_down) return;
+        if (self.findUploadByKey(key)) |index| {
+            const transfer = self.uploads.items[index];
+            if (transfer.phase == .uploading) {
+                transfer.removed = true;
+                transfer.cancel.cancel();
+            } else {
+                self.destroyUploadAt(index);
+            }
+        }
+        self.vm.removeAttachment(key) catch return;
+        self.render();
+    }
+
+    fn onRetryAttachment(context: ?*anyopaque, key: []const u8) void {
+        const self: *App = @ptrCast(@alignCast(context.?));
+        if (self.shutting_down) return;
+        if (self.findUploadByKey(key) != null) return;
+        const attachment = view_model.ViewModel.pendingAttachment(&self.vm.state, key) orelse return;
+        if (!attachment.failed) return;
+        const chat_id = self.vm.state.selected_chat_id orelse return;
+        const transfer = self.createUploadTransfer(key, attachment.name, attachment.content_type, attachment.size_bytes, chat_id) catch return;
+        self.requestCreateAttachment(transfer);
+        self.render();
+    }
+
+    fn requestAttachmentDownload(self: *App, chat_id: []const u8, attachment_id: []const u8) void {
+        var found_direction: ?wire.Direction = null;
+        var found_attachment: ?wire.Attachment = null;
+        for (self.vm.state.messages) |message| {
+            if (!std.mem.eql(u8, message.chat_id, chat_id)) continue;
+            for (message.attachments) |attachment| {
+                if (std.mem.eql(u8, attachment.id, attachment_id)) {
+                    found_direction = message.direction;
+                    found_attachment = attachment;
+                    break;
+                }
+            }
+            if (found_attachment != null) break;
+        }
+        const attachment = found_attachment orelse {
+            self.showCopyToast(view_model.attachmentErrorCopy("UNKNOWN_ATTACHMENT"));
+            return;
+        };
+        const cache_root = self.cache_path orelse {
+            self.showCopyToast(view_model.uploadDownloadCopy(true, false));
+            return;
+        };
+        const paths = attachment_rules.cachePaths(allocator, cache_root, attachment.id, attachment.name) catch {
+            self.showCopyToast(view_model.attachmentErrorCopy("UNKNOWN_ATTACHMENT"));
+            return;
+        };
+        defer paths.deinit(allocator);
+        if (std.Io.Dir.cwd().statFile(self.io, paths.file, .{})) |stat| {
+            if (stat.kind == .file) {
+                self.openFileDefault(paths.file);
+                return;
+            }
+        } else |_| {}
+        if (self.findDownloadActive(chat_id, attachment_id) != null) return;
+
+        const kind: DownloadKind = if (found_direction.? == .user) .own else .staff;
+        const transfer = self.createDownloadTransfer(chat_id, attachment.id, attachment.name, kind) catch return;
+        if (kind == .own) {
+            self.requestAttachmentUrlFor(transfer.token);
+        } else if (attachment.url.len != 0) {
+            self.startS3Download(transfer.token, attachment.url);
+        } else {
+            transfer.refreshed = true;
+            self.requestStaffRefresh(transfer.token);
+        }
+    }
+
+    fn requestAttachmentUrlFor(self: *App, token: u64) void {
+        const index = self.findDownloadByToken(token) orelse return;
+        const transfer = self.downloads.items[index];
+        const chat_v = stringVariant(transfer.chat_id) orelse {
+            self.failDownloadWithToast(index, view_model.uploadDownloadCopy(true, false));
+            return;
+        };
+        const att_v = stringVariant(transfer.attachment_id) orelse {
+            _ = chat_v.refSink();
+            chat_v.unref();
+            self.failDownloadWithToast(index, view_model.uploadDownloadCopy(true, false));
+            return;
+        };
+        var children = [_]*glib.Variant{ chat_v, att_v };
+        const params = glib.Variant.newTuple(&children, 2);
+        if (!dbus_client.Client.callAsync(
+            wire.AttachmentUrlResponse,
+            &self.client,
+            "GetAttachmentUrl",
+            params,
+            dbus_client.default_timeouts.network_ms,
+            token,
+            self,
+            onAttachmentUrlForDownload,
+        )) {
+            discardParams(params);
+            self.failDownloadWithToast(index, view_model.uploadDownloadCopy(true, false));
+        }
+    }
+
+    fn onAttachmentUrlForDownload(
+        context: ?*anyopaque,
+        token: u64,
+        outcome: dbus_client.Outcome(wire.AttachmentUrlResponse),
+    ) void {
+        const self: *App = @ptrCast(@alignCast(context.?));
+        if (self.shutting_down) return;
+        const index = self.findDownloadByToken(token) orelse return;
+        switch (outcome) {
+            .ok => |result| self.startS3Download(token, result.url),
+            .daemon_error => |info| {
+                if (std.mem.eql(u8, info.code, "UNKNOWN_ATTACHMENT")) {
+                    self.failDownloadWithToast(index, view_model.attachmentErrorCopy("UNKNOWN_ATTACHMENT"));
+                } else if (std.mem.eql(u8, info.code, "CHAT_EXPIRED") or std.mem.eql(u8, info.code, "UNKNOWN_CHAT")) {
+                    self.failDownloadWithToast(index, view_model.errorCopy(.get_attachment_url, info));
+                } else {
+                    self.failDownloadWithToast(index, view_model.uploadDownloadCopy(true, false));
+                }
+            },
+            .transport => |kind| {
+                _ = kind;
+                self.failDownloadWithToast(index, view_model.uploadDownloadCopy(true, false));
+            },
+        }
+    }
+
+    fn startS3Download(self: *App, token: u64, url: []const u8) void {
+        const index = self.findDownloadByToken(token) orelse return;
+        const transfer = self.downloads.items[index];
+        const cache_root = self.cache_path orelse {
+            self.failDownloadWithToast(index, view_model.uploadDownloadCopy(true, false));
+            return;
+        };
+        self.s3_worker.submit(.{ .download = .{
+            .url = url,
+            .cache_root = cache_root,
+            .attachment_id = transfer.attachment_id,
+            .name = transfer.name,
+        } }, .{
+            .token = transfer.token,
+            .cancel = transfer.cancel,
+            .completion = .{ .context = self, .function = onDownloadDone },
+        }) catch {
+            self.failDownloadWithToast(index, view_model.uploadDownloadCopy(true, false));
+        };
+    }
+
+    fn onDownloadDone(context: ?*anyopaque, token: u64, outcome: s3_upload.Outcome) void {
+        const self: *App = @ptrCast(@alignCast(context.?));
+        if (self.shutting_down) return;
+        const index = self.findDownloadByToken(token) orelse return;
+        const transfer = self.downloads.items[index];
+        switch (outcome) {
+            .download_ok => |value| {
+                self.openFileDefault(value.path);
+                self.destroyDownloadAt(index);
+                if (self.vm.state.screen == .settings) self.refreshCacheBytes();
+            },
+            .upload_ok => self.destroyDownloadAt(index),
+            .failure => |failure| switch (failure.kind) {
+                .aborted => self.destroyDownloadAt(index),
+                .not_found => {
+                    if (transfer.kind == .staff and !transfer.refreshed) {
+                        transfer.refreshed = true;
+                        self.requestStaffRefresh(token);
+                        return;
+                    }
+                    if (transfer.kind == .own) {
+                        self.failDownloadWithToast(index, view_model.uploadDownloadCopy(false, true));
+                    } else {
+                        self.failDownloadWithToast(index, view_model.attachmentErrorCopy("UNKNOWN_ATTACHMENT"));
+                    }
+                },
+                .http => {
+                    if (failure.http_status == 403 and !transfer.refreshed) {
+                        transfer.refreshed = true;
+                        if (transfer.kind == .own) {
+                            self.requestAttachmentUrlFor(token);
+                        } else {
+                            self.requestStaffRefresh(token);
+                        }
+                        return;
+                    }
+                    self.failDownloadWithToast(index, view_model.uploadDownloadCopy(true, false));
+                },
+                else => self.failDownloadWithToast(index, view_model.uploadDownloadCopy(true, false)),
+            },
+        }
+    }
+
+    fn failDownloadWithToast(self: *App, index: usize, copy: view_model.Copy) void {
+        self.showCopyToast(copy);
+        self.destroyDownloadAt(index);
+    }
+
+    fn requestStaffRefresh(self: *App, token: u64) void {
+        const index = self.findDownloadByToken(token) orelse return;
+        const transfer = self.downloads.items[index];
+        const chat_v = stringVariant(transfer.chat_id) orelse {
+            self.failDownloadWithToast(index, view_model.attachmentErrorCopy("UNKNOWN_ATTACHMENT"));
+            return;
+        };
+        var children = [_]*glib.Variant{chat_v};
+        const params = glib.Variant.newTuple(&children, 1);
+        if (!dbus_client.Client.callAsync(
+            wire.SyncChatResult,
+            &self.client,
+            "SyncChat",
+            params,
+            dbus_client.default_timeouts.network_ms,
+            token,
+            self,
+            onDownloadSyncDone,
+        )) {
+            discardParams(params);
+            self.failDownloadWithToast(index, view_model.attachmentErrorCopy("UNKNOWN_ATTACHMENT"));
+        }
+    }
+
+    fn onDownloadSyncDone(
+        context: ?*anyopaque,
+        token: u64,
+        outcome: dbus_client.Outcome(wire.SyncChatResult),
+    ) void {
+        const self: *App = @ptrCast(@alignCast(context.?));
+        if (self.shutting_down) return;
+        const index = self.findDownloadByToken(token) orelse return;
+        switch (outcome) {
+            .ok => self.requestMessagesForDownload(token),
+            .daemon_error, .transport => self.failDownloadWithToast(
+                index,
+                view_model.attachmentErrorCopy("UNKNOWN_ATTACHMENT"),
+            ),
+        }
+    }
+
+    fn requestMessagesForDownload(self: *App, token: u64) void {
+        const index = self.findDownloadByToken(token) orelse return;
+        const transfer = self.downloads.items[index];
+        const chat_v = stringVariant(transfer.chat_id) orelse {
+            self.failDownloadWithToast(index, view_model.attachmentErrorCopy("UNKNOWN_ATTACHMENT"));
+            return;
+        };
+        const after_v = glib.Variant.newString("");
+        const limit_v = glib.Variant.newUint32(0);
+        var children = [_]*glib.Variant{ chat_v, after_v, limit_v };
+        const params = glib.Variant.newTuple(&children, 3);
+        if (!dbus_client.Client.callAsync(
+            wire.MessagesResult,
+            &self.client,
+            "GetMessages",
+            params,
+            dbus_client.default_timeouts.cache_ms,
+            token,
+            self,
+            onDownloadMessagesDone,
+        )) {
+            discardParams(params);
+            self.failDownloadWithToast(index, view_model.attachmentErrorCopy("UNKNOWN_ATTACHMENT"));
+        }
+    }
+
+    fn onDownloadMessagesDone(
+        context: ?*anyopaque,
+        token: u64,
+        outcome: dbus_client.Outcome(wire.MessagesResult),
+    ) void {
+        const self: *App = @ptrCast(@alignCast(context.?));
+        if (self.shutting_down) return;
+        const index = self.findDownloadByToken(token) orelse return;
+        const transfer = self.downloads.items[index];
+        switch (outcome) {
+            .ok => |result| {
+                for (result.messages) |message| {
+                    for (message.attachments) |attachment| {
+                        if (std.mem.eql(u8, attachment.id, transfer.attachment_id) and attachment.url.len != 0) {
+                            self.startS3Download(token, attachment.url);
+                            return;
+                        }
+                    }
+                }
+                self.failDownloadWithToast(index, view_model.attachmentErrorCopy("UNKNOWN_ATTACHMENT"));
+            },
+            .daemon_error, .transport => self.failDownloadWithToast(
+                index,
+                view_model.attachmentErrorCopy("UNKNOWN_ATTACHMENT"),
+            ),
+        }
+    }
+
+    fn openFileDefault(self: *App, path: []const u8) void {
+        const z = ui.zstr(path) orelse {
+            self.showCopyToast(view_model.uploadDownloadCopy(true, false));
+            return;
+        };
+        defer ui.allocator.free(z);
+        const file = gio.File.newForPath(z.ptr);
+        defer file.unref();
+        const uri = gio.File.getUri(file);
+        defer glib.free(uri);
+        var err: ?*glib.Error = null;
+        const launched = gio.AppInfo.launchDefaultForUri(uri, null, &err);
+        if (err) |e| e.free();
+        if (launched == 0) self.showCopyToast(view_model.uploadDownloadCopy(true, false));
     }
 
     // ---------------------------------------------------------- appearance
@@ -295,6 +1086,10 @@ const App = struct {
         cancelTimer(&self.rate_timer);
         cancelTimer(&self.new_chat_timer);
         cancelTimer(&self.status_timer);
+        cancelTimer(&self.cache_prune_timer);
+        for (self.uploads.items) |transfer| transfer.cancel.cancel();
+        for (self.downloads.items) |transfer| transfer.cancel.cancel();
+        self.s3_worker.deinit();
         self.client.stop();
         if (self.window) |win| {
             win.destroy();
@@ -304,6 +1099,18 @@ const App = struct {
         self.prefs_path = null;
         if (self.cache_path) |path| allocator.free(path);
         self.cache_path = null;
+        if (self.file_dialog) |dialog| {
+            dialog.unref();
+            self.file_dialog = null;
+        }
+        if (self.file_dialog_filters) |filters| {
+            filters.as(gobject.Object).unref();
+            self.file_dialog_filters = null;
+        }
+        for (self.uploads.items) |transfer| transfer.destroy();
+        self.uploads.deinit(allocator);
+        for (self.downloads.items) |transfer| transfer.destroy();
+        self.downloads.deinit(allocator);
         i18n.deinit();
         if (self.portal_conn) |conn| {
             if (self.portal_subscription != 0) conn.signalUnsubscribe(self.portal_subscription);
@@ -696,14 +1503,33 @@ const App = struct {
         }
         const chat_id = self.vm.state.selected_chat_id orelse return;
         const draft = self.vm.state.composer.draft;
+        const ids = self.vm.uploadedAttachmentIds(allocator) catch return;
+        defer allocator.free(ids);
+        var sentinel_ids: std.ArrayList([:0]const u8) = .empty;
+        defer {
+            for (sentinel_ids.items) |item| allocator.free(item);
+            sentinel_ids.deinit(allocator);
+        }
+        var id_strings: std.ArrayList(?[*:0]const u8) = .empty;
+        defer id_strings.deinit(allocator);
+        for (ids) |id| {
+            const z = ui.zstr(id) orelse return;
+            sentinel_ids.append(allocator, z) catch {
+                allocator.free(z);
+                return;
+            };
+            id_strings.append(allocator, z.ptr) catch return;
+        }
         const chat_v = stringVariant(chat_id) orelse return;
         const body_v = stringVariant(draft) orelse {
             _ = chat_v.refSink();
             chat_v.unref();
             return;
         };
-        var empty_ids = [_]?[*:0]const u8{null};
-        const ids_v = glib.Variant.newStrv(&empty_ids, 0);
+        const ids_v = if (id_strings.items.len == 0) blk: {
+            var empty_ids = [_]?[*:0]const u8{null};
+            break :blk glib.Variant.newStrv(&empty_ids, 0);
+        } else glib.Variant.newStrv(id_strings.items.ptr, @intCast(id_strings.items.len));
         var children = [_]*glib.Variant{ chat_v, body_v, ids_v };
         const params = glib.Variant.newTuple(&children, 3);
         if (!dbus_client.Client.callAsync(
@@ -1059,6 +1885,12 @@ const App = struct {
         self.render();
     }
 
+    fn onOpenAttachment(context: ?*anyopaque, chat_id: []const u8, attachment_id: []const u8) void {
+        const self: *App = @ptrCast(@alignCast(context.?));
+        if (self.shutting_down) return;
+        self.requestAttachmentDownload(chat_id, attachment_id);
+    }
+
     fn onBannerAction(context: ?*anyopaque, action: view_model.BannerAction) void {
         const self: *App = @ptrCast(@alignCast(context.?));
         switch (action) {
@@ -1091,6 +1923,10 @@ const App = struct {
             .retry_outbox = onRetryOutbox,
             .discard_outbox = onDiscardOutbox,
             .draft_changed = onDraftChanged,
+            .attach_file = onAttachFile,
+            .remove_attachment = onRemoveAttachment,
+            .retry_attachment = onRetryAttachment,
+            .open_attachment = onOpenAttachment,
             .banner_action = onBannerAction,
             .navigate = onNavigate,
             .subject_changed = onSubjectChanged,
@@ -1121,6 +1957,14 @@ fn discardParams(params: ?*glib.Variant) void {
         _ = value.refSink();
         value.unref();
     }
+}
+
+/// Join a copy title/detail into one line for a notice or toast.
+fn copyText(buf: *[1024]u8, copy: view_model.Copy) []const u8 {
+    if (copy.title.len != 0 and copy.detail.len != 0)
+        return std.fmt.bufPrint(buf, "{s}: {s}", .{ copy.title, copy.detail }) catch copy.detail;
+    if (copy.detail.len != 0) return copy.detail;
+    return copy.title;
 }
 
 fn childString(arena: std.mem.Allocator, params: *glib.Variant, index: usize) ?[]const u8 {
@@ -1178,7 +2022,18 @@ pub fn main(init: std.process.Init) void {
         .availability_changed = App.onAvailability,
         .signal_received = App.onSignal,
     });
+    state.s3_worker = s3_upload.Worker.init(.{
+        .io = init.io,
+        .allow_insecure_http = build_options.test_hooks,
+        .progress = .{ .context = &state, .function = App.s3Progress },
+    });
+    state.s3_worker.start() catch {
+        glib.printerr("kelpie: could not start attachment worker\n");
+        std.process.exit(1);
+    };
     defer state.cleanup();
+    state.pruneAttachmentCache();
+    state.cache_prune_timer = glib.timeoutAdd(24 * 60 * 60 * 1000, App.cachePruneTimerFired, &state);
 
     _ = gio.Application.signals.activate.connect(
         gtk_app.as(gio.Application),

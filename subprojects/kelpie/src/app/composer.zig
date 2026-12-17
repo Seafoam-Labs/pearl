@@ -7,6 +7,7 @@ const gdk = @import("gdk4");
 const glib = @import("glib2");
 const w = @import("libpearl").widgets;
 const view_model = @import("view_model.zig");
+const attachments_ui = @import("attachments_ui.zig");
 const ui = @import("ui.zig");
 const i18n = @import("i18n.zig");
 
@@ -14,6 +15,16 @@ pub const Callbacks = struct {
     context: ?*anyopaque = null,
     draft_changed: *const fn (?*anyopaque, []const u8) void = undefined,
     send: *const fn (?*anyopaque) void = undefined,
+    attach_file: *const fn (?*anyopaque) void = undefined,
+    remove_attachment: *const fn (?*anyopaque, []const u8) void = undefined,
+    retry_attachment: *const fn (?*anyopaque, []const u8) void = undefined,
+};
+
+/// An in-progress upload chip's progress bar, keyed by attachment key so
+/// progress ticks can update it in place instead of rebuilding every chip.
+const ChipBar = struct {
+    key: []u8,
+    bar: *gtk.ProgressBar,
 };
 
 pub const ComposerView = struct {
@@ -22,8 +33,13 @@ pub const ComposerView = struct {
     buffer: *gtk.TextBuffer,
     placeholder: *gtk.Label,
     counter: *gtk.Label,
+    attach_button: *gtk.Button,
     send_button: *gtk.Button,
     closed_notice: *gtk.Label,
+    attachments_area: *gtk.FlowBox,
+    attachments_digest: u64 = 0,
+    chip_bars: std.ArrayList(ChipBar) = .empty,
+    notice_label: *gtk.Label,
     callbacks: Callbacks,
     composing: bool = false,
     syncing: bool = false,
@@ -68,7 +84,18 @@ pub const ComposerView = struct {
         input_scroll.setChild(overlay.as(gtk.Widget));
         root.append(input_scroll.as(gtk.Widget));
 
+        const attachments_area = w.actionFlow(4);
+        attachments_area.as(gtk.Widget).setVisible(0);
+        root.append(attachments_area.as(gtk.Widget));
+
+        const notice_label = ui.label("", "pearl-secondary");
+        notice_label.setWrap(1);
+        notice_label.as(gtk.Widget).setVisible(0);
+        root.append(notice_label.as(gtk.Widget));
+
         const actions = w.row(8);
+        const attach_button = ui.iconButton("pearl-document-symbolic", i18n.tr("Attach file"));
+        actions.append(attach_button.as(gtk.Widget));
         const counter = ui.label("0/4000", "pearl-secondary");
         counter.as(gtk.Widget).setHexpand(1);
         counter.as(gtk.Widget).setValign(.center);
@@ -86,14 +113,18 @@ pub const ComposerView = struct {
             .buffer = buffer,
             .placeholder = placeholder,
             .counter = counter,
+            .attach_button = attach_button,
             .send_button = send_button,
             .closed_notice = closed_notice,
+            .attachments_area = attachments_area,
+            .notice_label = notice_label,
             .callbacks = callbacks,
         };
 
         _ = gtk.TextBuffer.signals.changed.connect(buffer, *ComposerView, bufferChanged, self, .{});
         _ = gtk.TextView.signals.preedit_changed.connect(text_view, *ComposerView, preeditChanged, self, .{});
         _ = gtk.Button.signals.clicked.connect(send_button, *ComposerView, sendClicked, self, .{});
+        _ = gtk.Button.signals.clicked.connect(attach_button, *ComposerView, attachClicked, self, .{});
 
         const keys = gtk.EventControllerKey.new();
         keys.as(gtk.EventController).setPropagationPhase(.capture);
@@ -103,10 +134,12 @@ pub const ComposerView = struct {
     }
 
     pub fn destroy(self: *ComposerView) void {
+        for (self.chip_bars.items) |chip| ui.allocator.free(chip.key);
+        self.chip_bars.deinit(ui.allocator);
         ui.allocator.destroy(self);
     }
 
-    pub fn render(self: *ComposerView, state: *const view_model.State, can_send: bool) void {
+    pub fn render(self: *ComposerView, state: *const view_model.State, can_send: bool, can_attach: bool) void {
         const draft = state.composer.draft;
         const current = readText(self.buffer);
         defer glib.free(current);
@@ -120,6 +153,60 @@ pub const ComposerView = struct {
         }
 
         self.placeholder.as(gtk.Widget).setVisible(@intFromBool(draft.len == 0));
+
+        var attachment_hash = std.hash.Wyhash.init(0x6174_7461_6368_0000);
+        for (state.composer.attachments) |attachment| {
+            attachment_hash.update(attachment.key);
+            attachment_hash.update(attachment.name);
+            attachment_hash.update(attachment.attachment_id);
+            attachment_hash.update(&[_]u8{
+                @intFromBool(attachment.uploaded),
+                @intFromBool(attachment.uploading),
+                @intFromBool(attachment.failed),
+            });
+            attachment_hash.update(attachment.error_message);
+        }
+        const attachment_digest = attachment_hash.final();
+        if (attachment_digest != self.attachments_digest) {
+            self.attachments_digest = attachment_digest;
+            for (self.chip_bars.items) |chip| ui.allocator.free(chip.key);
+            self.chip_bars.clearRetainingCapacity();
+            while (self.attachments_area.as(gtk.Widget).getFirstChild()) |child| {
+                self.attachments_area.remove(child);
+            }
+            for (state.composer.attachments) |*attachment| {
+                var bar: ?*gtk.ProgressBar = null;
+                const chip = attachments_ui.buildPendingChip(
+                    attachment,
+                    self,
+                    composerRemoveAttachment,
+                    composerRetryAttachment,
+                    &bar,
+                );
+                self.attachments_area.insert(chip, -1);
+                if (bar) |progress| {
+                    const key = ui.allocator.dupe(u8, attachment.key) catch continue;
+                    self.chip_bars.append(ui.allocator, .{ .key = key, .bar = progress }) catch {
+                        ui.allocator.free(key);
+                    };
+                }
+            }
+        } else {
+            // Structure unchanged: a progress tick only needs the bar fraction.
+            for (state.composer.attachments) |attachment| {
+                if (!attachment.uploading) continue;
+                for (self.chip_bars.items) |chip| {
+                    if (std.mem.eql(u8, chip.key, attachment.key)) {
+                        chip.bar.setFraction(@as(f64, @floatFromInt(attachment.progress)) / 100.0);
+                        break;
+                    }
+                }
+            }
+        }
+        self.attachments_area.as(gtk.Widget).setVisible(@intFromBool(state.composer.attachments.len != 0));
+
+        ui.setLabel(self.notice_label, state.composer.notice);
+        self.notice_label.as(gtk.Widget).setVisible(@intFromBool(state.composer.notice.len != 0));
 
         var counter_buf: [48]u8 = undefined;
         const counter_text = std.fmt.bufPrint(
@@ -137,6 +224,7 @@ pub const ComposerView = struct {
         self.text_view.setEditable(@intFromBool(enabled));
         self.text_view.setCursorVisible(@intFromBool(enabled));
         self.send_button.as(gtk.Widget).setSensitive(@intFromBool(can_send and enabled));
+        self.attach_button.as(gtk.Widget).setSensitive(@intFromBool(can_attach and enabled));
     }
 
     fn readText(buffer: *gtk.TextBuffer) [*:0]u8 {
@@ -168,5 +256,19 @@ pub const ComposerView = struct {
 
     fn sendClicked(_: *gtk.Button, self: *ComposerView) callconv(.c) void {
         self.callbacks.send(self.callbacks.context);
+    }
+
+    fn attachClicked(_: *gtk.Button, self: *ComposerView) callconv(.c) void {
+        self.callbacks.attach_file(self.callbacks.context);
+    }
+
+    fn composerRemoveAttachment(context: ?*anyopaque, key: []const u8) void {
+        const self: *ComposerView = @ptrCast(@alignCast(context.?));
+        self.callbacks.remove_attachment(self.callbacks.context, key);
+    }
+
+    fn composerRetryAttachment(context: ?*anyopaque, key: []const u8) void {
+        const self: *ComposerView = @ptrCast(@alignCast(context.?));
+        self.callbacks.retry_attachment(self.callbacks.context, key);
     }
 };

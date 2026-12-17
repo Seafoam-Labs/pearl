@@ -187,6 +187,28 @@ def require_ok(envelope: dict[str, Any], label: str) -> dict[str, Any]:
     return result
 
 
+def run_s3_driver(
+    driver: str, *args: str, timeout: float = 60.0
+) -> tuple[int, dict[str, Any]]:
+    proc = subprocess.run(
+        [driver, *args],
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+        check=False,
+    )
+    lines = [line for line in proc.stdout.splitlines() if line.strip()]
+    if not lines:
+        raise AssertionError(
+            f"s3 driver produced no JSON output: rc={proc.returncode} "
+            f"stdout={proc.stdout!r} stderr={proc.stderr!r}"
+        )
+    payload = json.loads(lines[-1])
+    if not isinstance(payload, dict):
+        raise TypeError(f"s3 driver output was not an object: {payload!r}")
+    return proc.returncode, payload
+
+
 def main() -> int:
     if os.environ.get("KELPIE_DEV_E2E") != "1":
         print(
@@ -203,7 +225,14 @@ def main() -> int:
     ctl_path = str(
         Path(sys.argv[2]) if len(sys.argv) >= 3 else default_bin / "kelpictl"
     )
-    for label, path in (("kelpied", daemon_path), ("kelpictl", ctl_path)):
+    s3_driver_path = str(
+        Path(sys.argv[3]) if len(sys.argv) >= 4 else default_bin / "kelpie-s3-driver"
+    )
+    for label, path in (
+        ("kelpied", daemon_path),
+        ("kelpictl", ctl_path),
+        ("kelpie-s3-driver", s3_driver_path),
+    ):
         if not Path(path).is_file():
             print(f"{label} binary not found: {path}", file=sys.stderr)
             return 2
@@ -387,6 +416,215 @@ def main() -> int:
         ):
             raise AssertionError(f"chat missing from list: {listed}")
 
+        # Attachment lifecycle against the real presigned S3 endpoints: upload,
+        # send, re-download, local validation, and never-uploaded rejection.
+        attachment_data = b"desktop client dev e2e attachment probe\n"
+        attachment_name = "dev-e2e-probe.txt"
+        attachment_file = root / attachment_name
+        attachment_file.write_bytes(attachment_data)
+        created_attachment = require_ok(
+            bus_call(
+                bus_address,
+                "CreateAttachment",
+                "ssts",
+                chat_id,
+                attachment_name,
+                str(len(attachment_data)),
+                "text/plain",
+            ),
+            "CreateAttachment",
+        )
+        attachment_id = str(created_attachment.get("attachment_id", ""))
+        if not attachment_id.startswith("att_"):
+            raise AssertionError(f"CreateAttachment id: {created_attachment}")
+        upload_url = str(created_attachment.get("upload_url", ""))
+        if not upload_url.startswith("https://"):
+            raise AssertionError(
+                f"presigned upload URL is not HTTPS: {created_attachment}"
+            )
+        rc, upload_out = run_s3_driver(
+            s3_driver_path,
+            "upload",
+            "--url",
+            upload_url,
+            "--file",
+            str(attachment_file),
+            "--content-type",
+            "text/plain",
+            "--size",
+            str(len(attachment_data)),
+        )
+        if rc != 0 or upload_out.get("ok") is not True:
+            raise AssertionError(f"attachment upload failed: {upload_out}")
+        attachment_body = "attachment e2e message"
+        sent_attachment = require_ok(
+            bus_call(
+                bus_address,
+                "SendMessage",
+                "ssas",
+                chat_id,
+                attachment_body,
+                "1",
+                attachment_id,
+            ),
+            "SendMessage with attachment",
+        )
+        attachment_cmid = str(sent_attachment["message"].get("client_msg_id", ""))
+        wait_until(
+            lambda: (
+                ctl_json(ctl_path, env, "status", "--json").get("outbox")
+                == {"pending": 0, "failed": 0}
+            ),
+            20,
+            "attachment send outbox drained",
+        )
+        attachment_page = require_ok(
+            bus_call(bus_address, "GetMessages", "ssu", chat_id, "", "100"),
+            "GetMessages after attachment send",
+        )
+        attachment_messages = [
+            item
+            for item in attachment_page.get("messages", [])
+            if isinstance(item, dict)
+            and item.get("client_msg_id") == attachment_cmid
+            and item.get("body") == attachment_body
+        ]
+        if len(attachment_messages) != 1:
+            raise AssertionError(
+                f"attachment message missing/duplicated: {attachment_page}"
+            )
+        sent_attachments = attachment_messages[0].get("attachments", [])
+        if len(sent_attachments) != 1 or not isinstance(sent_attachments[0], dict):
+            raise AssertionError(
+                f"attachment metadata missing: {attachment_messages[0]}"
+            )
+        if sent_attachments[0].get("id") != attachment_id:
+            raise AssertionError(f"attachment id mismatch: {sent_attachments[0]}")
+        if sent_attachments[0].get("size_bytes") != len(attachment_data):
+            raise AssertionError(f"attachment size mismatch: {sent_attachments[0]}")
+        if sent_attachments[0].get("url") != "":
+            raise AssertionError(
+                f"own attachment URL must be stripped: {sent_attachments[0]}"
+            )
+        own_url = require_ok(
+            bus_call(bus_address, "GetAttachmentUrl", "ss", chat_id, attachment_id),
+            "GetAttachmentUrl",
+        )
+        download_url = str(own_url.get("url", ""))
+        if not download_url.startswith("https://"):
+            raise AssertionError(f"presigned download URL is not HTTPS: {own_url}")
+        cache_root = root / "attachment-cache"
+        rc, download_out = run_s3_driver(
+            s3_driver_path,
+            "download",
+            "--url",
+            download_url,
+            "--cache-root",
+            str(cache_root),
+            "--attachment-id",
+            attachment_id,
+            "--name",
+            attachment_name,
+        )
+        if rc != 0 or download_out.get("outcome") != "download_ok":
+            raise AssertionError(f"attachment re-download failed: {download_out}")
+        downloaded_path = Path(str(download_out.get("path", "")))
+        if downloaded_path.read_bytes() != attachment_data:
+            raise AssertionError("re-downloaded attachment bytes differ")
+        print("attachment upload/send/re-download verified")
+
+        oversize = bus_call(
+            bus_address,
+            "CreateAttachment",
+            "ssts",
+            chat_id,
+            "oversize.txt",
+            str(10 * 1024 * 1024 + 1),
+            "text/plain",
+        )
+        if (
+            oversize.get("ok") is not False
+            or oversize.get("error", {}).get("code") != "ATTACHMENT_TOO_LARGE"
+        ):
+            raise AssertionError(f"oversize attachment accepted: {oversize}")
+        bad_type = bus_call(
+            bus_address, "CreateAttachment", "ssts", chat_id, "x.gif", "10", "image/gif"
+        )
+        if (
+            bad_type.get("ok") is not False
+            or bad_type.get("error", {}).get("code") != "INVALID_BODY"
+        ):
+            raise AssertionError(f"bad attachment type accepted: {bad_type}")
+
+        ghost = require_ok(
+            bus_call(
+                bus_address,
+                "CreateAttachment",
+                "ssts",
+                chat_id,
+                "ghost.txt",
+                "5",
+                "text/plain",
+            ),
+            "CreateAttachment ghost",
+        )
+        ghost_id = str(ghost.get("attachment_id", ""))
+        ghost_send = require_ok(
+            bus_call(
+                bus_address,
+                "SendMessage",
+                "ssas",
+                chat_id,
+                "ghost attachment",
+                "1",
+                ghost_id,
+            ),
+            "SendMessage ghost",
+        )
+        ghost_cmid = str(ghost_send["message"].get("client_msg_id", ""))
+        wait_until(
+            lambda: (
+                ctl_json(ctl_path, env, "status", "--json")
+                .get("outbox", {})
+                .get("failed")
+                == 1
+            ),
+            20,
+            "never-uploaded attachment send fails",
+        )
+        ghost_page = require_ok(
+            bus_call(bus_address, "GetMessages", "ssu", chat_id, "", "100"),
+            "GetMessages after ghost send",
+        )
+        ghost_rows = [
+            item
+            for item in ghost_page.get("messages", [])
+            if isinstance(item, dict) and item.get("client_msg_id") == ghost_cmid
+        ]
+        if len(ghost_rows) != 1 or ghost_rows[0].get("state") != "failed":
+            raise AssertionError(f"ghost attachment row not failed: {ghost_rows}")
+        if ghost_rows[0].get("error", {}).get("code") != "INVALID_BODY":
+            raise AssertionError(f"ghost attachment error code: {ghost_rows[0]}")
+        require_ok(
+            bus_call(
+                bus_address,
+                "DiscardOutboxItem",
+                "ss",
+                chat_id,
+                ghost_cmid,
+            ),
+            "DiscardOutboxItem ghost",
+        )
+        wait_until(
+            lambda: (
+                ctl_json(ctl_path, env, "status", "--json").get("outbox")
+                == {"pending": 0, "failed": 0}
+            ),
+            20,
+            "failed attachment outbox discarded",
+        )
+        print("attachment validation and incomplete-upload rejection verified")
+
         if not bot_token:
             raise AssertionError(
                 "FLUXER_BOT_TOKEN not found; expected ~/.config/kelpie/fluxer-bot.env"
@@ -550,7 +788,9 @@ def main() -> int:
         for forbidden in (
             opening_body,
             staff_body,
+            attachment_body,
             "X-Signature",
+            "X-Amz-Signature",
             "PRIVATE KEY",
             "app_attest.secret",
         ):

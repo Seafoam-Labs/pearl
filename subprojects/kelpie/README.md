@@ -12,8 +12,9 @@ The checkout builds three binaries:
   GTK/libpearl): identity, signed HTTP API, WebSocket push, SQLite cache and
   outbox, and the `org.devario.Kelpie1` system-bus service.
 - `kelpie` - standalone libpearl app (GTK4 + libpearl + libcurl): chat list
-  and thread, new chat form with first-run retention notice and per-app
-  preferences, and in-app settings/status.
+  and thread, attachment picking/upload progress/download cache, new chat form
+  with first-run retention notice and per-app preferences, and in-app
+  settings/status.
 - `kelpictl` - CLI over the system D-Bus interface (`status`, `list`, `open`,
   `close`; GIO only).
 
@@ -57,7 +58,7 @@ KELPIE_DEV_E2E=1 zig build -Dtest-hooks test-e2e  # real dev-stack run
 | Path | Role |
 | --- | --- |
 | `src/support/` | Shared wire model and GIO D-Bus client; daemon-only modules (signing, identity, config, paths, logging, outbox, store, HTTP API, WebSocket, controller, system-bus service) live here too |
-| `src/app/` | GTK-free view-model, preferences persistence, i18n seam and GTK widgets for the main chat, new chat and settings screens |
+| `src/app/` | GTK-free view-model, attachment rules/cache helpers, presigned S3 transfer worker, preferences persistence, i18n seam and GTK widgets for the main chat, attachment chips, new chat and settings screens |
 | `bindings/c/` | `translate-c` shims for libcurl (incl. native WebSocket API) and SQLite |
 | `src/supportd_main.zig`, `src/app_main.zig`, `src/ctl_main.zig` | Binary roots |
 | `src/support_tests.zig`, `src/app_viewmodel_tests.zig`, `src/app_aux_tests.zig` | Unit-test roots |
