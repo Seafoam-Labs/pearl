@@ -40,7 +40,7 @@ msgctxt "desktop.description"
 msgid "Browse files with Pearl"
 msgstr ""
 
-#: subprojects/phyto/src/dnd.zig:811 subprojects/phyto/src/network_ui.zig:100 subprojects/phyto/src/platform/notifications.zig:310 subprojects/phyto/src/window.zig:1581 subprojects/phyto/src/window.zig:1626
+#: subprojects/phyto/src/dnd.zig:811 subprojects/phyto/src/network_ui.zig:100 subprojects/phyto/src/platform/notifications.zig:336 subprojects/phyto/src/window.zig:1581 subprojects/phyto/src/window.zig:1626
 msgid "Cancel"
 msgstr ""
 
