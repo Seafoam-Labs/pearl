@@ -57,6 +57,24 @@ pub const MessageState = enum {
     }
 };
 
+pub const ConnectionState = enum {
+    unregistered,
+    registered,
+    connecting,
+    online,
+    offline,
+    revoked,
+    conflict,
+
+    pub fn text(self: ConnectionState) []const u8 {
+        return @tagName(self);
+    }
+
+    pub fn parse(raw: []const u8) ?ConnectionState {
+        return std.meta.stringToEnum(ConnectionState, raw);
+    }
+};
+
 /// Server message attachment metadata; slices borrow from the API response
 /// or a store result arena. Presigned URLs are short-lived bearer capabilities
 /// and are stripped before SQLite persistence.
@@ -74,6 +92,21 @@ pub const ErrorInfo = struct {
     retry_after: ?u32 = null,
     server_time: ?i64 = null,
 };
+
+pub const PushEvent = union(enum) {
+    message_new: struct {
+        chat_id: []const u8,
+        message: Message,
+    },
+    chat_closed: struct {
+        chat_id: []const u8,
+    },
+    ignored: struct {
+        event_type: []const u8,
+    },
+};
+
+pub const max_push_type_len: usize = 64;
 
 /// Server chat shape, with ISO-8601 timestamps kept verbatim so
 /// lexicographic comparison matches chronological order.
@@ -504,6 +537,33 @@ fn parseRawChat(raw: RawChat) ParseError!Chat {
     };
 }
 
+pub fn parsePushEvent(allocator: std.mem.Allocator, body: []const u8) ParseError!PushEvent {
+    const raw = try parseJsonLeaky(struct {
+        type: []const u8,
+        chat_id: ?[]const u8 = null,
+        message: ?RawMessage = null,
+    }, allocator, body, max_json_value_len);
+    if (raw.type.len == 0 or raw.type.len > max_push_type_len or !std.unicode.utf8ValidateSlice(raw.type))
+        return error.InvalidResponse;
+    for (raw.type) |byte| {
+        if (byte < 0x20 or byte == 0x7f) return error.InvalidResponse;
+    }
+    if (std.mem.eql(u8, raw.type, "message.new")) {
+        const chat_id = raw.chat_id orelse return error.InvalidResponse;
+        if (!validChatId(chat_id)) return error.InvalidResponse;
+        const raw_message = raw.message orelse return error.InvalidResponse;
+        const message = try parseRawMessage(allocator, raw_message);
+        if (!std.mem.eql(u8, message.chat_id, chat_id)) return error.InvalidResponse;
+        return .{ .message_new = .{ .chat_id = chat_id, .message = message } };
+    }
+    if (std.mem.eql(u8, raw.type, "chat.closed")) {
+        const chat_id = raw.chat_id orelse return error.InvalidResponse;
+        if (!validChatId(chat_id)) return error.InvalidResponse;
+        return .{ .chat_closed = .{ .chat_id = chat_id } };
+    }
+    return .{ .ignored = .{ .event_type = raw.type } };
+}
+
 pub fn parseHealthzResponse(allocator: std.mem.Allocator, body: []const u8) ParseError!HealthStatus {
     const raw = try parseJsonLeaky(struct { ok: bool }, allocator, body, max_json_value_len);
     return .{ .ok = raw.ok };
@@ -849,6 +909,53 @@ test "parsers reject invalid shapes and bounds strictly" {
     too_many[pos + 1] = '}';
     pos += 2;
     try std.testing.expectError(error.InvalidResponse, parseChatListResponse(a, too_many[0..pos]));
+}
+
+test "connection states and push events parse the contract shapes" {
+    try std.testing.expectEqual(ConnectionState.online, ConnectionState.parse("online").?);
+    try std.testing.expectEqual(ConnectionState.conflict, ConnectionState.parse("conflict").?);
+    try std.testing.expect(ConnectionState.parse("connected") == null);
+    try std.testing.expectEqualStrings("revoked", ConnectionState.revoked.text());
+
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+
+    const message_json =
+        "{\"id\":\"1700000000000000001\",\"chat_id\":\"dvr_abcdefghijklmnopqrstuvwxyz\"," ++
+        "\"direction\":\"staff\",\"author\":\"Support · Ada\",\"body\":\"hello\"," ++
+        "\"attachments\":[],\"created_at\":\"2026-11-19T15:06:05Z\"}";
+    const pushed = try parsePushEvent(
+        a,
+        "{\"type\":\"message.new\",\"chat_id\":\"dvr_abcdefghijklmnopqrstuvwxyz\",\"message\":" ++ message_json ++ ",\"extra\":1}",
+    );
+    try std.testing.expect(pushed == .message_new);
+    try std.testing.expectEqualStrings("dvr_abcdefghijklmnopqrstuvwxyz", pushed.message_new.chat_id);
+    try std.testing.expectEqualStrings("hello", pushed.message_new.message.body);
+    try std.testing.expectEqual(Direction.staff, pushed.message_new.message.direction);
+
+    const closed = try parsePushEvent(
+        a,
+        "{\"type\":\"chat.closed\",\"chat_id\":\"dvr_abcdefghijklmnopqrstuvwxyz\"}",
+    );
+    try std.testing.expect(closed == .chat_closed);
+    try std.testing.expectEqualStrings("dvr_abcdefghijklmnopqrstuvwxyz", closed.chat_closed.chat_id);
+
+    const future = try parsePushEvent(a, "{\"type\":\"chat.renamed\",\"chat_id\":\"x\"}");
+    try std.testing.expect(future == .ignored);
+    try std.testing.expectEqualStrings("chat.renamed", future.ignored.event_type);
+
+    try std.testing.expectError(error.InvalidResponse, parsePushEvent(a, "not json"));
+    try std.testing.expectError(error.InvalidResponse, parsePushEvent(a, "{}"));
+    try std.testing.expectError(error.InvalidResponse, parsePushEvent(a, "{\"type\":\"message.new\"}"));
+    try std.testing.expectError(error.InvalidResponse, parsePushEvent(
+        a,
+        "{\"type\":\"chat.closed\",\"chat_id\":\"bad\"}",
+    ));
+    try std.testing.expectError(error.InvalidResponse, parsePushEvent(
+        a,
+        "{\"type\":\"message.new\",\"chat_id\":\"dvr_bbbbbbbbbbbbbbbbbbbbbbbbbb\",\"message\":" ++ message_json ++ "}",
+    ));
 }
 
 test "error envelope parses nested fields and truncates oversized messages" {
