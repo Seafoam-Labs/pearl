@@ -382,8 +382,9 @@ pub fn formatTimestamp(buf: *[max_timestamp_len]u8, timestamp: i64) []const u8 {
 }
 
 /// Build the four signed-request header values with a fresh timestamp derived
-/// from `now_unix + clock_offset_seconds`. The nonce must be a fresh UUIDv4
-/// per attempt (never reused across retries).
+/// from `now_unix + clock_offset_seconds`. The device id and nonce shapes are
+/// validated; the nonce must be a fresh UUIDv4 per attempt (never reused
+/// across retries).
 pub fn buildAuthHeaders(
     allocator: std.mem.Allocator,
     key_pair: KeyPair,
@@ -397,6 +398,7 @@ pub fn buildAuthHeaders(
     nonce: Nonce,
 ) !AuthHeaders {
     if (!validDeviceId(device_id)) return error.InvalidDeviceId;
+    if (!validUuidV4(&nonce)) return error.InvalidNonce;
 
     const timestamp_value = effectiveTimestamp(now_unix, clock_offset_seconds);
     var timestamp_buf: [max_timestamp_len]u8 = undefined;
@@ -901,5 +903,19 @@ test "build auth headers applies offset and verifies against canonical string" {
         1763500000,
         0,
         nonce,
+    ));
+
+    const bad_nonce: Nonce = "01234567-89ab-3cde-8fab-0123456789ab".*;
+    try std.testing.expectError(error.InvalidNonce, buildAuthHeaders(
+        allocator,
+        key_pair,
+        &device_id,
+        "GET",
+        "/v1/chats",
+        &.{},
+        "",
+        1763500000,
+        0,
+        bad_nonce,
     ));
 }
