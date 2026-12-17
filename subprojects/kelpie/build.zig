@@ -246,6 +246,19 @@ pub fn build(b: *std.Build) void {
     for ([_][]const u8{ "gtk4", "libcurl" }) |lib|
         app.linkSystemLibrary(lib, .{ .use_pkg_config = .yes });
 
+    // Presigned S3 transfer worker (GTK-free; app and integration driver).
+    const s3_upload = b.createModule(.{
+        .root_source_file = b.path("src/app/s3_upload.zig"),
+        .target = target,
+        .optimize = optimize,
+        .link_libc = true,
+    });
+    s3_upload.addImport("glib2", bindings.module("glib2"));
+    s3_upload.addImport("kelpie_curl", curl_c.mod);
+    s3_upload.addImport("wire", wire);
+    s3_upload.linkSystemLibrary("libcurl", .{ .use_pkg_config = .yes });
+    s3_upload.linkSystemLibrary("glib-2.0", .{ .use_pkg_config = .yes });
+
     // CLI: GIO/GLib + shared wire/D-Bus client; no GTK, libpearl or libcurl.
     const ctl = b.createModule(.{
         .root_source_file = b.path("src/ctl_main.zig"),
@@ -331,6 +344,7 @@ pub fn build(b: *std.Build) void {
     const controller_tests = b.addTest(.{ .root_module = support_controller });
     const dbus_tests = b.addTest(.{ .root_module = support_dbus });
     const view_model_tests = b.addTest(.{ .root_module = view_model_test_module });
+    const s3_upload_tests = b.addTest(.{ .root_module = s3_upload });
 
     // App-local prefs/i18n tests: pure std + libpearl-i18n, no GTK/GIO.
     const app_aux_test_module = b.createModule(.{
@@ -340,6 +354,7 @@ pub fn build(b: *std.Build) void {
     });
     app_aux_test_module.addImport("libpearl-i18n", libpearl_i18n.module("libpearl-i18n"));
     app_aux_test_module.addImport("glib2", bindings.module("glib2"));
+    app_aux_test_module.addImport("wire", wire);
     app_aux_test_module.addImport("build_options", build_options_mod);
     forbidImports(app_aux_test_module, &.{ "gtk4", "gdk4", "libpearl", "kelpie_curl", "kelpie_sqlite", "gio2" }, "app auxiliary tests");
     requireImports(app_aux_test_module, &.{ "libpearl-i18n", "build_options" }, "app auxiliary tests");
@@ -360,6 +375,7 @@ pub fn build(b: *std.Build) void {
     test_step.dependOn(&b.addRunArtifact(controller_tests).step);
     test_step.dependOn(&b.addRunArtifact(dbus_tests).step);
     test_step.dependOn(&b.addRunArtifact(view_model_tests).step);
+    test_step.dependOn(&b.addRunArtifact(s3_upload_tests).step);
     test_step.dependOn(&b.addRunArtifact(app_aux_tests).step);
 
     // Headless test driver for the offline fake-server harness (not installed).
@@ -400,18 +416,32 @@ pub fn build(b: *std.Build) void {
     controller_driver_module.linkSystemLibrary("sqlite3", .{ .use_pkg_config = .yes });
     const controller_driver_exe = b.addExecutable(.{ .name = "kelpie-controller-driver", .root_module = controller_driver_module });
 
+    const s3_driver_module = b.createModule(.{
+        .root_source_file = b.path("tests/integration/s3_driver.zig"),
+        .target = target,
+        .optimize = optimize,
+        .link_libc = true,
+    });
+    s3_driver_module.addImport("glib2", bindings.module("glib2"));
+    s3_driver_module.addImport("s3_upload", s3_upload);
+    s3_driver_module.linkSystemLibrary("glib-2.0", .{ .use_pkg_config = .yes });
+    s3_driver_module.linkSystemLibrary("libcurl", .{ .use_pkg_config = .yes });
+    const s3_driver_exe = b.addExecutable(.{ .name = "kelpie-s3-driver", .root_module = s3_driver_module });
+
     const integration = b.addSystemCommand(&.{ "python3", "tests/integration/run.py" });
     integration.setCwd(b.path("."));
     integration.addArtifactArg(api_driver_exe);
     integration.addArtifactArg(controller_driver_exe);
     integration.addArtifactArg(daemon_exe);
     integration.addArtifactArg(ctl_exe);
+    integration.addArtifactArg(s3_driver_exe);
     b.step("test-integration", "Run the opt-in Python fake-server/private-bus harness").dependOn(&integration.step);
 
     const e2e = b.addSystemCommand(&.{ "python3", "tests/e2e/run.py" });
     e2e.setCwd(b.path("."));
     e2e.addArtifactArg(daemon_exe);
     e2e.addArtifactArg(ctl_exe);
+    e2e.addArtifactArg(s3_driver_exe);
     b.step("test-e2e", "Run the opt-in dev-stack end-to-end harness (requires KELPIE_DEV_E2E=1)").dependOn(&e2e.step);
 }
 

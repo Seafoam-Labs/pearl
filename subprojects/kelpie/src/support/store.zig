@@ -6,6 +6,7 @@
 
 const std = @import("std");
 const Io = std.Io;
+const testing = std.testing;
 const Dir = Io.Dir;
 
 const sqlite = @import("kelpie_sqlite");
@@ -201,6 +202,7 @@ pub const OutboxCounts = struct {
 
 pub const MergeResult = struct {
     inserted: u32 = 0,
+    updated: u32 = 0,
     seen: u32 = 0,
 };
 
@@ -475,9 +477,9 @@ pub const Store = struct {
     pub fn insertMessage(self: *Store, message: *const wire.Message) !bool {
         try self.begin();
         errdefer self.rollback();
-        const inserted = try self.insertMessageTx(message, null);
+        const result = try self.insertMessageTx(message, null);
         try self.commit();
-        return inserted;
+        return result.inserted;
     }
 
     pub fn mergeMessages(self: *Store, messages: []const wire.Message) !MergeResult {
@@ -486,15 +488,25 @@ pub const Store = struct {
         var result: MergeResult = .{};
         for (messages) |*message| {
             result.seen += 1;
-            if (try self.insertMessageTx(message, null)) result.inserted += 1;
+            const outcome = try self.insertMessageTx(message, null);
+            if (outcome.inserted) {
+                result.inserted += 1;
+            } else if (outcome.updated) {
+                result.updated += 1;
+            }
         }
         try self.commit();
         return result;
     }
 
-    fn insertMessageTx(self: *Store, message: *const wire.Message, fallback_client_msg_id: ?[]const u8) !bool {
+    const InsertOutcome = struct {
+        inserted: bool = false,
+        updated: bool = false,
+    };
+
+    fn insertMessageTx(self: *Store, message: *const wire.Message, fallback_client_msg_id: ?[]const u8) !InsertOutcome {
         const id_num = try parseMessageId(message.id);
-        const attachments_json = try self.attachmentsMetadataJson(message.attachments);
+        const attachments_json = try self.attachmentsMetadataJson(message.direction, message.attachments);
         defer self.allocator.free(attachments_json);
         const client_msg_id = message.client_msg_id orelse fallback_client_msg_id;
 
@@ -530,18 +542,36 @@ pub const Store = struct {
             try update_stmt.bindText(3, message.chat_id);
             try update_stmt.stepDone();
             if (sqlite.sqlite3_changes(self.conn()) == 0) return error.NotFound;
+            return .{ .inserted = true };
         }
-        return inserted;
+        // Existing confirmed messages can receive refreshed attachment URLs
+        // (e.g. Fluxer media-proxy URLs after SyncChat); update metadata only.
+        var update_attachments = try self.prepare(
+            \\UPDATE messages SET attachments = ?1
+            \\WHERE id = ?2 AND chat_id = ?3 AND attachments <> ?1;
+        );
+        defer update_attachments.finalize();
+        try update_attachments.bindText(1, attachments_json);
+        try update_attachments.bindText(2, message.id);
+        try update_attachments.bindText(3, message.chat_id);
+        try update_attachments.stepDone();
+        return .{ .updated = sqlite.sqlite3_changes(self.conn()) > 0 };
     }
 
-    /// Persist attachment metadata only: presigned URLs are short-lived bearer
-    /// capabilities and must never reach SQLite.
-    fn attachmentsMetadataJson(self: *Store, attachments: []const wire.Attachment) ![]u8 {
+    /// Persist attachment metadata only: own attachment URLs are presigned S3
+    /// bearer capabilities and must never reach SQLite. Staff attachments carry
+    /// Fluxer media-proxy URLs that the app fetches directly (and refreshes via
+    /// SyncChat if they expire), so staff URLs are kept.
+    fn attachmentsMetadataJson(
+        self: *Store,
+        direction: wire.Direction,
+        attachments: []const wire.Attachment,
+    ) ![]u8 {
         const sanitized = try self.allocator.alloc(wire.Attachment, attachments.len);
         defer self.allocator.free(sanitized);
         for (attachments, 0..) |attachment, index| {
             sanitized[index] = attachment;
-            sanitized[index].url = "";
+            if (direction == .user) sanitized[index].url = "";
         }
         return std.json.Stringify.valueAlloc(self.allocator, sanitized, .{});
     }
@@ -853,7 +883,7 @@ pub const Store = struct {
         defer self.allocator.free(row_chat_id);
         if (!std.mem.eql(u8, row_chat_id, message.chat_id)) return error.ChatMismatch;
 
-        const inserted = try self.insertMessageTx(message, client_msg_id);
+        const outcome = try self.insertMessageTx(message, client_msg_id);
         {
             var delete_stmt = try self.prepare("DELETE FROM outbox WHERE client_msg_id = ?1;");
             defer delete_stmt.finalize();
@@ -862,7 +892,7 @@ pub const Store = struct {
             if (sqlite.sqlite3_changes(self.conn()) == 0) return error.OutboxNotFound;
         }
         try self.commit();
-        return inserted;
+        return outcome.inserted;
     }
 
     /// Atomically delete the close row, mark the chat closed and fail any
@@ -949,6 +979,7 @@ fn parseAttachments(arena_alloc: std.mem.Allocator, json_text: []const u8) ![]wi
     if (json_text.len == 0) return &.{};
     return std.json.parseFromSliceLeaky([]wire.Attachment, arena_alloc, json_text, .{
         .ignore_unknown_fields = true,
+        .allocate = .alloc_always,
     }) catch return error.CorruptDatabase;
 }
 
@@ -1245,9 +1276,17 @@ test "message attachments roundtrip as metadata without presigned urls" {
     message.attachments = &attachments;
     try std.testing.expect(try store.insertMessage(&message));
 
+    const staff_attachments = [_]wire.Attachment{
+        .{ .id = "att_00000000000000000000000000000003", .name = "staff.png", .size_bytes = 456, .content_type = "image/png", .url = "https://media.example.invalid/staff.png" },
+    };
+    var staff_message = testMessage("43", test_chat_id_a, .staff, "staff shot", "2026-12-17T11:06:00Z", null);
+    staff_message.author = "Support · Ada";
+    staff_message.attachments = &staff_attachments;
+    try std.testing.expect(try store.insertMessage(&staff_message));
+
     var listed = try store.listMessages(allocator, test_chat_id_a, null, 0);
     defer listed.deinit();
-    try std.testing.expectEqual(@as(usize, 1), listed.items.len);
+    try std.testing.expectEqual(@as(usize, 2), listed.items.len);
     const got = listed.items[0];
     try std.testing.expectEqual(@as(usize, 2), got.attachments.len);
     try std.testing.expectEqualStrings("att_00000000000000000000000000000001", got.attachments[0].id);
@@ -1255,8 +1294,29 @@ test "message attachments roundtrip as metadata without presigned urls" {
     try std.testing.expectEqual(@as(u64, 1234), got.attachments[0].size_bytes);
     try std.testing.expectEqualStrings("text/plain", got.attachments[0].content_type);
     try std.testing.expectEqualStrings("", got.attachments[0].url);
-    // The presigned URL supplied by the server must not be persisted.
+    // Own attachment URLs are presigned S3 capabilities and must not be persisted.
     try std.testing.expectEqualStrings("", got.attachments[1].url);
+    // Staff media-proxy URLs are kept so attachments can be fetched directly.
+    const got_staff = listed.items[1];
+    try std.testing.expectEqual(@as(usize, 1), got_staff.attachments.len);
+    try testing.expectEqualStrings("https://media.example.invalid/staff.png", got_staff.attachments[0].url);
+
+    // Re-fetching the same staff message with a refreshed URL updates metadata
+    // without counting as a new message.
+    const refreshed_attachments = [_]wire.Attachment{
+        .{ .id = "att_00000000000000000000000000000003", .name = "staff.png", .size_bytes = 456, .content_type = "image/png", .url = "https://media.example.invalid/staff.png?refresh=2" },
+    };
+    var refreshed = staff_message;
+    refreshed.attachments = &refreshed_attachments;
+    const merge = try store.mergeMessages(&.{refreshed});
+    try std.testing.expectEqual(@as(u32, 0), merge.inserted);
+    try std.testing.expectEqual(@as(u32, 1), merge.updated);
+    var refreshed_list = try store.listMessages(allocator, test_chat_id_a, null, 0);
+    defer refreshed_list.deinit();
+    try std.testing.expectEqualStrings(
+        "https://media.example.invalid/staff.png?refresh=2",
+        refreshed_list.items[1].attachments[0].url,
+    );
 }
 
 test "outbox pending and failed rows persist across reopen, retry and discard" {

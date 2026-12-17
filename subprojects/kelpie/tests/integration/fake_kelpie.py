@@ -147,6 +147,7 @@ class RequestRecord:
     headers: dict[str, str]
     body: bytes
     json_body: dict[str, Any] | None
+    content_length: int = 0
     route: str | None = None
     signed: bool = False
     auth_ok: bool | None = None
@@ -193,6 +194,18 @@ ROUTES: list[tuple[str, re.Pattern[str], str, bool]] = [
         "attachment_url",
         True,
     ),
+    (
+        "PUT",
+        re.compile(r"^/s3/upload/(?P<att_id>att_[0-9a-f]{32})$"),
+        "s3_upload",
+        False,
+    ),
+    (
+        "GET",
+        re.compile(r"^/s3/object/(?P<att_id>att_[0-9a-f]{32})$"),
+        "s3_object",
+        False,
+    ),
     ("GET", re.compile(r"^/healthz$"), "healthz", False),
 ]
 
@@ -215,6 +228,12 @@ def default_chat(chat_id: str, subject: str, status: str = "open") -> dict[str, 
         "last_activity": FIXED_TIME,
         "expires_at": "2026-12-19T15:04:05Z",
     }
+
+
+def sanitize_filename(filename: str) -> str:
+    basename = filename.replace("\\", "/").rsplit("/", 1)[-1]
+    cleaned = re.sub(r"[^A-Za-z0-9._-]", "_", basename)
+    return cleaned[:100]
 
 
 def default_message(
@@ -268,6 +287,11 @@ class FakeKelpieServer:
         self.created_chats: dict[str, tuple[dict[str, Any], dict[str, Any]]] = {}
         self.sent_messages: dict[str, dict[str, Any]] = {}
         self.chat_messages: dict[str, list[dict[str, Any]]] = {}
+        self.attachment_meta: dict[str, dict[str, Any]] = {}
+        self.s3_objects: dict[str, bytes] = {}
+        self.s3_download_delay: float = 0.0
+        self.s3_upload_read_delay: float = 0.0
+        self._next_attachment_counter = 0
         self.expired_chats: set[str] = set()
         self.removed_chats: set[str] = set()
         self.revoked = False
@@ -328,6 +352,72 @@ class FakeKelpieServer:
             chars.append(alphabet[value % 32])
             value //= 32
         return "dvr_" + "".join(reversed(chars))
+
+    def next_attachment_id(self) -> str:
+        with self.lock:
+            index = self._next_attachment_counter
+            self._next_attachment_counter += 1
+        if index == 0:
+            return DEFAULT_ATT_ID
+        return f"att_{index:032x}"
+
+    def s3_upload_url(self, att_id: str) -> str:
+        return f"{self.base_url}/s3/upload/{att_id}?X-Amz-Signature=stub"
+
+    def s3_object_url(self, att_id: str) -> str:
+        return f"{self.base_url}/s3/object/{att_id}?X-Amz-Signature=stub"
+
+    def presign_attachment(
+        self,
+        *,
+        chat_id: str = DEFAULT_CHAT_ID,
+        filename: str = "probe.txt",
+        size_bytes: int,
+        content_type: str = "text/plain",
+        attachment_id: str | None = None,
+    ) -> dict[str, Any]:
+        att_id = attachment_id or self.next_attachment_id()
+        meta = {
+            "attachment_id": att_id,
+            "chat_id": chat_id,
+            "filename": filename,
+            "sanitized_filename": sanitize_filename(filename),
+            "size_bytes": size_bytes,
+            "content_type": content_type,
+        }
+        with self.lock:
+            self.attachment_meta[att_id] = meta
+        return {
+            "attachment_id": att_id,
+            "upload_url": self.s3_upload_url(att_id),
+            "expires_at": "2026-11-19T15:10:00Z",
+            "content_type": content_type,
+        }
+
+    def seed_uploaded_attachment(
+        self,
+        data: bytes,
+        *,
+        chat_id: str = DEFAULT_CHAT_ID,
+        filename: str = "probe.txt",
+        content_type: str = "text/plain",
+        attachment_id: str | None = None,
+    ) -> dict[str, Any]:
+        created = self.presign_attachment(
+            chat_id=chat_id,
+            filename=filename,
+            size_bytes=len(data),
+            content_type=content_type,
+            attachment_id=attachment_id,
+        )
+        att_id = created["attachment_id"]
+        with self.lock:
+            self.s3_objects[att_id] = data
+        return created
+
+    def delete_s3_object(self, att_id: str) -> None:
+        with self.lock:
+            self.s3_objects.pop(att_id, None)
 
     def find_chat(self, chat_id: str) -> dict[str, Any] | None:
         with self.lock:
@@ -468,6 +558,7 @@ class FakeKelpieServer:
             headers=headers,
             body=body,
             json_body=json_body,
+            content_length=int(headers.get("content-length", "0") or "0"),
         )
         self.requests.append(record)
         route, signed, params = match_route(method, path)
@@ -519,13 +610,11 @@ class FakeKelpieServer:
         elif route == "create_attachment":
             response = self.handle_create_attachment(record, params["chat_id"])
         elif route == "attachment_url":
-            response = FakeResponse(
-                200,
-                {
-                    "url": "https://s3.example.test/object?X-Amz-Signature=stub",
-                    "expires_at": "2026-11-19T15:10:00Z",
-                },
-            )
+            response = self.handle_attachment_url(params["chat_id"], params["att_id"])
+        elif route == "s3_upload":
+            response = self.handle_s3_upload(record, params["att_id"])
+        elif route == "s3_object":
+            response = self.handle_s3_object(params["att_id"])
         else:
             response = self.error_response(404, "NOT_FOUND", "Unknown route")
         self.respond(handler, record, response)
@@ -839,6 +928,34 @@ class FakeKelpieServer:
             chat = self.find_chat(chat_id)
             if chat is not None and chat.get("status") == "closed":
                 return self.error_response(409, "CHAT_CLOSED", "This chat is closed")
+            message_attachments: list[dict[str, Any]] = []
+            for item in attachment_list:
+                att_id = str(item)
+                meta = self.attachment_meta.get(att_id)
+                data = self.s3_objects.get(att_id)
+                if meta is None or data is None:
+                    return self.error_response(
+                        400,
+                        "INVALID_BODY",
+                        "attachment_ids must reference uploaded objects",
+                    )
+                if meta["chat_id"] != chat_id:
+                    return self.error_response(
+                        400, "INVALID_BODY", "attachment belongs to another chat"
+                    )
+                if len(data) != meta["size_bytes"]:
+                    return self.error_response(
+                        400, "INVALID_BODY", "attachment size does not match upload"
+                    )
+                message_attachments.append(
+                    {
+                        "id": att_id,
+                        "name": meta["sanitized_filename"],
+                        "size_bytes": meta["size_bytes"],
+                        "content_type": meta["content_type"],
+                        "url": "",
+                    }
+                )
             if client_msg_id in self.sent_messages:
                 return FakeResponse(
                     200,
@@ -852,6 +969,7 @@ class FakeKelpieServer:
                 text,
                 message_id=self.next_message_id(),
                 client_msg_id=client_msg_id,
+                attachments=message_attachments,
             )
             self.sent_messages[client_msg_id] = message
             if chat_id in self.chat_messages:
@@ -879,7 +997,6 @@ class FakeKelpieServer:
     def handle_create_attachment(
         self, record: RequestRecord, chat_id: str
     ) -> FakeResponse:
-        _ = chat_id
         body = record.json_body
         if body is None:
             return self.error_response(
@@ -905,12 +1022,60 @@ class FakeKelpieServer:
             )
         return FakeResponse(
             200,
+            self.presign_attachment(
+                chat_id=chat_id,
+                filename=filename,
+                size_bytes=size_bytes,
+                content_type=content_type,
+            ),
+        )
+
+    def handle_attachment_url(self, chat_id: str, att_id: str) -> FakeResponse:
+        with self.lock:
+            meta = self.attachment_meta.get(att_id)
+        if meta is None or meta["chat_id"] != chat_id:
+            return self.error_response(
+                404, "UNKNOWN_ATTACHMENT", "Attachment not found"
+            )
+        return FakeResponse(
+            200,
             {
-                "attachment_id": DEFAULT_ATT_ID,
-                "upload_url": "https://s3.example.test/upload?X-Amz-Signature=stub",
+                "url": self.s3_object_url(att_id),
                 "expires_at": "2026-11-19T15:10:00Z",
-                "content_type": content_type,
             },
+        )
+
+    def handle_s3_upload(self, record: RequestRecord, att_id: str) -> FakeResponse:
+        if not record.query.get("X-Amz-Signature"):
+            return FakeResponse(403, raw_body=b"")
+        with self.lock:
+            meta = self.attachment_meta.get(att_id)
+        if meta is None:
+            return FakeResponse(404, raw_body=b"")
+        if len(record.body) != record.content_length:
+            return FakeResponse(400, raw_body=b"")
+        content_type = record.headers.get("content-type", "")
+        if content_type != meta["content_type"]:
+            return FakeResponse(403, raw_body=b"")
+        with self.lock:
+            self.s3_objects[att_id] = record.body
+        return FakeResponse(200, raw_body=b"")
+
+    def handle_s3_object(self, att_id: str) -> FakeResponse:
+        with self.lock:
+            meta = self.attachment_meta.get(att_id)
+            data = self.s3_objects.get(att_id)
+        if meta is None or data is None:
+            return FakeResponse(
+                404,
+                raw_body=b"<Error><Code>NoSuchKey</Code></Error>",
+                headers={"Content-Type": "application/xml"},
+            )
+        return FakeResponse(
+            200,
+            raw_body=data,
+            headers={"Content-Type": meta["content_type"]},
+            delay_seconds=self.s3_download_delay,
         )
 
 
@@ -1441,6 +1606,9 @@ class _Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         self._handle("POST")
 
+    def do_PUT(self) -> None:
+        self._handle("PUT")
+
     def _handle(self, method: str) -> None:
         path, _, raw_query = self.path.partition("?")
         query = parse_query(raw_query)
@@ -1449,6 +1617,30 @@ class _Handler(BaseHTTPRequestHandler):
             content_length = int(headers.get("content-length", "0"))
         except ValueError:
             content_length = 0
-        body = self.rfile.read(content_length) if content_length > 0 else b""
+        slow_upload = (
+            method == "PUT" and path.startswith("/s3/upload/") and content_length > 0
+        )
+        if slow_upload:
+            fake = getattr(self.server, "fake", None)
+            delay = (
+                float(getattr(fake, "s3_upload_read_delay", 0.0))
+                if fake is not None
+                else 0.0
+            )
+            if delay > 0:
+                chunks: list[bytes] = []
+                remaining = content_length
+                while remaining > 0:
+                    chunk = self.rfile.read(min(16384, remaining))
+                    if not chunk:
+                        break
+                    chunks.append(chunk)
+                    remaining -= len(chunk)
+                    time.sleep(delay)
+                body = b"".join(chunks)
+            else:
+                body = self.rfile.read(content_length)
+        else:
+            body = self.rfile.read(content_length) if content_length > 0 else b""
         server = cast(_HTTPServer, self.server)
         server.fake.handle(self, method, path, query, headers, body)
