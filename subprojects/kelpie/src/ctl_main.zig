@@ -1,4 +1,4 @@
-//! kelpictl — GTK-free CLI over the daemon D-Bus interface.
+//! kelpictl - GTK-free CLI over the daemon D-Bus interface.
 
 const std = @import("std");
 const glib = @import("glib2");

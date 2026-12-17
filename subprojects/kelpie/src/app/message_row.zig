@@ -7,6 +7,7 @@ const gobject = @import("gobject2");
 const wire = @import("wire");
 const w = @import("libpearl").widgets;
 const ui = @import("ui.zig");
+const i18n = @import("i18n.zig");
 
 pub const Actions = struct {
     context: ?*anyopaque = null,
@@ -43,11 +44,11 @@ pub fn build(message: *const wire.Message, actions: Actions) *gtk.Widget {
 
     const meta = w.row(8);
     const author_text = if (message.direction == .user)
-        "You"
+        i18n.tr("You")
     else if (message.author.len != 0)
         message.author
     else
-        "Support";
+        i18n.tr("Support");
     const author = ui.label(author_text, "pearl-section-title");
     author.setWrap(0);
     author.setEllipsize(.end);
@@ -97,23 +98,23 @@ pub fn build(message: *const wire.Message, actions: Actions) *gtk.Widget {
         const state_row = w.row(8);
         state_row.as(gtk.Widget).setValign(.center);
         if (message.state == .pending) {
-            state_row.append(ui.pill("Sending…", false).as(gtk.Widget));
+            state_row.append(ui.pill(i18n.tr("Sending…"), false).as(gtk.Widget));
         } else {
-            state_row.append(ui.pill("Failed", false).as(gtk.Widget));
+            state_row.append(ui.pill(i18n.tr("Failed"), false).as(gtk.Widget));
             const detail_text = if (message.@"error") |info|
                 if (info.message.len != 0) info.message else info.code
             else
-                "Retry or discard this message.";
+                i18n.tr("Retry or discard this message.");
             const detail = ui.label(detail_text, "pearl-secondary");
             detail.as(gtk.Widget).setHexpand(1);
             state_row.append(detail.as(gtk.Widget));
             if (message.client_msg_id != null) {
                 if (actions.retry) |retry_fn| {
-                    if (actionButton("Retry", actions.context, retry_fn)) |button|
+                    if (actionButton(i18n.tr("Retry"), actions.context, retry_fn)) |button|
                         state_row.append(button.as(gtk.Widget));
                 }
                 if (actions.discard) |discard_fn| {
-                    if (actionButton("Discard", actions.context, discard_fn)) |button|
+                    if (actionButton(i18n.tr("Discard"), actions.context, discard_fn)) |button|
                         state_row.append(button.as(gtk.Widget));
                 }
             }
