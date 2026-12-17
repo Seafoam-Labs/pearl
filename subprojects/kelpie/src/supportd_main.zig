@@ -22,6 +22,7 @@ const store = @import("store");
 const api = @import("api");
 const ws = @import("ws");
 const controller = @import("controller");
+const dbus = @import("dbus");
 
 const allocator = std.heap.c_allocator;
 const timer_count = @backingInt(controller.TimerKind.purge) + 1;
@@ -62,6 +63,7 @@ const Daemon = struct {
     api_worker: *api.Worker = undefined,
     ws_worker: *ws.WsWorker = undefined,
     controller: ?*controller.Controller = null,
+    dbus_service: ?*dbus.Service = null,
     loop: *glib.MainLoop,
     timer_ids: [timer_count]c_uint = @splat(0),
     timer_contexts: [timer_count]TimerContext = undefined,
@@ -208,14 +210,36 @@ const Daemon = struct {
         d.cancelTimer(kind);
     }
 
-    fn messageReceivedCallback(context: ?*anyopaque, _: []const u8, _: *const wire.Message) void {
+    fn stateChangedCallback(context: ?*anyopaque, state: wire.ConnectionState) void {
         const d: *Daemon = @ptrCast(@alignCast(context.?));
-        d.logEvent(.info, "message.received", null);
+        if (d.dbus_service) |service| service.emitConnectionStateChanged(state);
     }
 
-    fn chatRemovedCallback(context: ?*anyopaque, _: []const u8, reason: []const u8) void {
+    fn messagesChangedCallback(context: ?*anyopaque, chat_id: []const u8) void {
+        const d: *Daemon = @ptrCast(@alignCast(context.?));
+        if (d.dbus_service) |service| service.emitMessagesChanged(chat_id);
+    }
+
+    fn chatListChangedCallback(context: ?*anyopaque) void {
+        const d: *Daemon = @ptrCast(@alignCast(context.?));
+        if (d.dbus_service) |service| service.emitChatListChanged();
+    }
+
+    fn chatClosedCallback(context: ?*anyopaque, chat_id: []const u8) void {
+        const d: *Daemon = @ptrCast(@alignCast(context.?));
+        if (d.dbus_service) |service| service.emitChatClosed(chat_id);
+    }
+
+    fn messageReceivedCallback(context: ?*anyopaque, chat_id: []const u8, message: *const wire.Message) void {
+        const d: *Daemon = @ptrCast(@alignCast(context.?));
+        d.logEvent(.info, "message.received", null);
+        if (d.dbus_service) |service| service.emitMessageReceived(chat_id, message);
+    }
+
+    fn chatRemovedCallback(context: ?*anyopaque, chat_id: []const u8, reason: []const u8) void {
         const d: *Daemon = @ptrCast(@alignCast(context.?));
         d.logEvent(.info, "chat.removed", reason);
+        if (d.dbus_service) |service| service.emitChatRemoved(chat_id, reason);
     }
 
     fn wsEventCallback(context: ?*anyopaque, delivery: *ws.Delivery) void {
@@ -353,7 +377,6 @@ fn run(init: std.process.Init, args: []const []const u8) !void {
     });
     errdefer api_worker.deinit();
     d.api_worker = &api_worker;
-    try api_worker.start();
 
     var ws_worker = try ws.WsWorker.init(.{
         .allow_insecure_http = cfg.allow_insecure_http,
@@ -361,7 +384,6 @@ fn run(init: std.process.Init, args: []const []const u8) !void {
     });
     errdefer ws_worker.deinit();
     d.ws_worker = &ws_worker;
-    try ws_worker.start();
 
     const host = controller.Host{
         .context = d,
@@ -377,7 +399,11 @@ fn run(init: std.process.Init, args: []const []const u8) !void {
         .log_event = Daemon.logCallback,
         .system_info = Daemon.systemInfoCallback,
         .listener = .{
+            .state_changed = Daemon.stateChangedCallback,
             .message_received = Daemon.messageReceivedCallback,
+            .messages_changed = Daemon.messagesChangedCallback,
+            .chat_list_changed = Daemon.chatListChangedCallback,
+            .chat_closed = Daemon.chatClosedCallback,
             .chat_removed = Daemon.chatRemovedCallback,
         },
     };
@@ -391,6 +417,30 @@ fn run(init: std.process.Init, args: []const []const u8) !void {
     });
     errdefer ctrl.deinit();
     d.controller = ctrl;
+
+    // Own the bus name and export the object before any network work so
+    // clients see cached state immediately and a second instance exits fast.
+    const service = try allocator.create(dbus.Service);
+    errdefer allocator.destroy(service);
+    service.* = dbus.Service.init(.{
+        .io = init.io,
+        .controller = ctrl,
+        .store = &db,
+        .identity = &loaded.identity,
+        .state_dir = state_dir,
+        .api_base = cfg.api_base,
+        .ws_url = cfg.ws_url,
+        .app_version = cfg.app_version,
+    });
+    errdefer service.stop();
+    service.start() catch |err| {
+        d.logEvent(.@"error", "dbus.start_failed", @errorName(err));
+        return err;
+    };
+    d.dbus_service = service;
+
+    try api_worker.start();
+    try ws_worker.start();
 
     const term_source = glibunix.signalAdd(15, Daemon.signalHandler, d);
     const int_source = glibunix.signalAdd(2, Daemon.signalHandler, d);
@@ -409,6 +459,11 @@ fn run(init: std.process.Init, args: []const []const u8) !void {
     api_worker.stop();
     while (glib.MainContext.pending(null) != 0) {
         _ = glib.MainContext.iteration(null, 0);
+    }
+    if (d.dbus_service) |svc| {
+        svc.stop();
+        allocator.destroy(svc);
+        d.dbus_service = null;
     }
     d.controller = null;
     ctrl.deinit();

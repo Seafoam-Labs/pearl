@@ -6,16 +6,15 @@ standalone libpearl GTK4 client, and a GTK-free CLI. Identity is the machine
 activity. The system D-Bus service is `org.devario.Kelpie1` and daemon state
 lives under `/var/lib/kelpie`.
 
-This checkout currently contains the build scaffold and module boundaries for
-the three binaries:
+The checkout builds three binaries:
 
 - `kelpied` — system daemon (GLib/GIO + libcurl + SQLite, no
-  GTK/libpearl).
-- `kelpie` — standalone libpearl app (GTK4 + libpearl + libcurl).
-- `kelpictl` — CLI over the system D-Bus interface (GIO only).
-
-The daemon, D-Bus service, HTTP/WebSocket transport, UI and packaging are
-implemented on top of this scaffold.
+  GTK/libpearl): identity, signed HTTP API, WebSocket push, SQLite cache and
+  outbox, and the `org.devario.Kelpie1` system-bus service.
+- `kelpie` — standalone libpearl app (GTK4 + libpearl + libcurl); UI work is
+  still scaffolded.
+- `kelpictl` — CLI over the system D-Bus interface (`status`, `list`, `open`,
+  `close`; GIO only).
 
 ## Build and test
 
@@ -35,7 +34,7 @@ Opt-in harnesses:
 python3 -m venv tests/integration/.venv
 tests/integration/.venv/bin/pip install -r tests/integration/requirements.txt
 zig build test-integration           # offline fake-server/private-bus suite
-KELPIE_DEV_E2E=1 zig build test-e2e  # real dev-stack run
+KELPIE_DEV_E2E=1 zig build -Dtest-hooks test-e2e  # real dev-stack run
 ```
 
 `zig build` produces `zig-out/bin/kelpied`,
@@ -56,7 +55,7 @@ KELPIE_DEV_E2E=1 zig build test-e2e  # real dev-stack run
 
 | Path | Role |
 | --- | --- |
-| `src/support/` | Shared wire model and GIO D-Bus client; daemon-only modules (signing, identity, config, paths, logging, outbox, store, HTTP API, WebSocket, controller) live here too |
+| `src/support/` | Shared wire model and GIO D-Bus client; daemon-only modules (signing, identity, config, paths, logging, outbox, store, HTTP API, WebSocket, controller, system-bus service) live here too |
 | `src/app/` | GTK-free app view-model and i18n seam; GTK widgets are added alongside |
 | `bindings/c/` | `translate-c` shims for libcurl (incl. native WebSocket API) and SQLite |
 | `src/supportd_main.zig`, `src/app_main.zig`, `src/ctl_main.zig` | Binary roots |

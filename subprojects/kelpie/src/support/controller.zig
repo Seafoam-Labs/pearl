@@ -122,6 +122,49 @@ pub const ActionOutcome = union(enum) {
     failure: wire.ErrorInfo,
 };
 
+pub const RegisterCompletion = struct {
+    context: ?*anyopaque = null,
+    function: ?*const fn (?*anyopaque, ActionOutcome) void = null,
+};
+
+pub const SyncChatOutcome = union(enum) {
+    ok: struct {
+        chat: wire.Chat,
+        new_messages: u32,
+    },
+    failure: wire.ErrorInfo,
+};
+
+pub const SyncChatCompletion = struct {
+    context: ?*anyopaque = null,
+    function: ?*const fn (?*anyopaque, SyncChatOutcome) void = null,
+};
+
+pub const AttachmentCreatedOutcome = union(enum) {
+    ok: wire.AttachmentCreatedResponse,
+    failure: wire.ErrorInfo,
+};
+
+pub const AttachmentCreatedCompletion = struct {
+    context: ?*anyopaque = null,
+    function: ?*const fn (?*anyopaque, AttachmentCreatedOutcome) void = null,
+};
+
+pub const AttachmentUrlOutcome = union(enum) {
+    ok: wire.AttachmentUrlResponse,
+    failure: wire.ErrorInfo,
+};
+
+pub const AttachmentUrlCompletion = struct {
+    context: ?*anyopaque = null,
+    function: ?*const fn (?*anyopaque, AttachmentUrlOutcome) void = null,
+};
+
+const RegistrationWaiter = struct {
+    context: ?*anyopaque = null,
+    function: *const fn (?*anyopaque, ActionOutcome) void,
+};
+
 const OwnedError = struct {
     code: []u8,
     message: []u8,
@@ -165,6 +208,21 @@ const OpenChatPending = struct {
     completion: OpenChatCompletion,
 };
 
+const SyncChatPending = struct {
+    chat_id: []u8,
+    new_messages: u32 = 0,
+    pages: u32 = 0,
+    completion: SyncChatCompletion,
+};
+
+const CreateAttachmentPending = struct {
+    completion: AttachmentCreatedCompletion,
+};
+
+const AttachmentUrlPending = struct {
+    completion: AttachmentUrlCompletion,
+};
+
 const ApiKind = union(enum) {
     register,
     handshake_probe: struct { epoch: u64 },
@@ -172,6 +230,9 @@ const ApiKind = union(enum) {
     catchup_messages: struct { epoch: u64 },
     outbox,
     open_chat: OpenChatPending,
+    sync_chat: SyncChatPending,
+    create_attachment: CreateAttachmentPending,
+    attachment_url: AttachmentUrlPending,
 };
 
 const PendingApi = struct {
@@ -186,6 +247,7 @@ const PendingApi = struct {
                 allocator.free(k.subject);
                 allocator.free(k.message);
             },
+            .sync_chat => |*k| allocator.free(k.chat_id),
             else => {},
         }
         allocator.destroy(self);
@@ -243,6 +305,7 @@ pub const Controller = struct {
     probe_in_flight: bool = false,
     last_sync_at: ?i64 = null,
     pending_api_count: usize = 0,
+    registration_waiters: std.ArrayList(RegistrationWaiter) = .empty,
 
     pub fn init(
         allocator: std.mem.Allocator,
@@ -277,6 +340,7 @@ pub const Controller = struct {
         self.clearCatchup();
         self.clearPendingCreate();
         self.clearOutboxFlight();
+        self.registration_waiters.deinit(self.allocator);
         self.setLastError(null);
         self.allocator.free(self.ws_origin);
         self.allocator.free(self.ws_path);
@@ -458,6 +522,7 @@ pub const Controller = struct {
         self.rollover_pending = false;
         self.ws_connected = false;
         self.host.ws_cancel(self.host.context);
+        self.finishRegistrationWaiters(.{ .failure = staticError("INVALID_STATE", "Support service is stopping") });
     }
 
     /// Explicit manual registration attempt (used after a rejected/unregistered
@@ -478,6 +543,53 @@ pub const Controller = struct {
         return .{ .ok = {} };
     }
 
+    /// Explicit registration request that reports the result of the attempt
+    /// (immediately when already registered/terminal, otherwise when the HTTP
+    /// registration response arrives).
+    pub fn register(self: *Controller, completion: RegisterCompletion) void {
+        const callback = completion.function orelse return;
+        if (self.stopping) {
+            callback(completion.context, .{ .failure = staticError("INVALID_STATE", "Support service is stopping") });
+            return;
+        }
+        switch (self.state) {
+            .revoked => {
+                callback(completion.context, .{ .failure = staticError("DEVICE_REVOKED", "Support access for this device has been revoked.") });
+                return;
+            },
+            .conflict => {
+                callback(completion.context, .{ .failure = staticError("DEVICE_KEY_CONFLICT", "This machine already has a support identity.") });
+                return;
+            },
+            .unregistered => {},
+            else => {
+                callback(completion.context, .{ .ok = {} });
+                return;
+            },
+        }
+        self.registration_waiters.append(self.allocator, .{
+            .context = completion.context,
+            .function = callback,
+        }) catch {
+            callback(completion.context, .{ .failure = staticError("DB_ERROR", "Out of memory") });
+            return;
+        };
+        if (!self.registration_in_flight) {
+            self.registration_halted = false;
+            self.registration_attempts = 0;
+            self.cancelTimer(.registration_retry);
+            self.beginRegistration();
+        }
+    }
+
+    fn finishRegistrationWaiters(self: *Controller, outcome: ActionOutcome) void {
+        if (self.registration_waiters.items.len == 0) return;
+        var waiters = self.registration_waiters;
+        self.registration_waiters = .empty;
+        defer waiters.deinit(self.allocator);
+        for (waiters.items) |waiter| waiter.function(waiter.context, outcome);
+    }
+
     fn beginRegistration(self: *Controller) void {
         if (self.stopping or self.registration_in_flight or self.registration_halted) return;
         if (self.state != .unregistered) return;
@@ -496,11 +608,13 @@ pub const Controller = struct {
 
     fn handleRegistrationSubmitFailure(self: *Controller) void {
         if (self.stopping) return;
-        self.setLastError(staticError("NETWORK", "Support service is unreachable"));
+        const failure = staticError("NETWORK", "Support service is unreachable");
+        self.setLastError(failure);
         self.registration_attempts +|= 1;
         const delay_s = outbox.jitteredBackoff(self.registration_attempts, self.jitter());
         self.armTimer(.registration_retry, delay_s * 1000);
         self.logEvent(.warn, "registration.retry", "NETWORK");
+        self.finishRegistrationWaiters(.{ .failure = failure });
     }
 
     fn handleRegistrationResponse(self: *Controller, response: ApiResponse) void {
@@ -511,18 +625,21 @@ pub const Controller = struct {
             self.logEvent(.warn, "registration.failed", info.code);
             if (sameText(info.code, "DEVICE_REVOKED")) {
                 self.handleRevoked(info);
+                self.finishRegistrationWaiters(.{ .failure = info });
                 return;
             }
             if (sameText(info.code, "DEVICE_KEY_CONFLICT")) {
                 self.setLastError(info);
                 self.cancelTimer(.registration_retry);
                 self.setState(.conflict);
+                self.finishRegistrationWaiters(.{ .failure = info });
                 return;
             }
             if (sameText(info.code, "INVALID_ATTESTATION") or sameText(info.code, "INVALID_BODY")) {
                 self.setLastError(info);
                 self.registration_halted = true;
                 self.cancelTimer(.registration_retry);
+                self.finishRegistrationWaiters(.{ .failure = info });
                 return;
             }
             self.setLastError(info);
@@ -532,6 +649,7 @@ pub const Controller = struct {
             const delay_s = @max(backoff_s, retry_after_s);
             self.armTimer(.registration_retry, delay_s * 1000);
             self.logEvent(.info, "registration.retry", info.code);
+            self.finishRegistrationWaiters(.{ .failure = info });
             return;
         }
 
@@ -544,6 +662,7 @@ pub const Controller = struct {
         self.logEvent(.info, "registration.ok", null);
         self.setState(.registered);
         self.beginConnecting();
+        self.finishRegistrationWaiters(.{ .ok = {} });
     }
 
     fn beginConnecting(self: *Controller) void {
@@ -850,6 +969,7 @@ pub const Controller = struct {
                 return;
             },
         };
+        self.logEvent(.info, "chat.closed", null);
         if (was_open) self.emitChatClosed(chat_id);
         if (was_open or failed > 0) {
             self.emitMessagesChanged(chat_id);
@@ -1584,6 +1704,304 @@ pub const Controller = struct {
         return .{ .ok = {} };
     }
 
+    /// Fetch history for one cached chat now (`after=last_seen_id` paging),
+    /// merge/dedupe into the store and report the number of new messages.
+    pub fn syncChat(self: *Controller, chat_id: []const u8, completion: SyncChatCompletion) void {
+        const callback = completion.function orelse return;
+        if (self.stopping) {
+            callback(completion.context, .{ .failure = staticError("INVALID_STATE", "Support service is stopping") });
+            return;
+        }
+        switch (self.state) {
+            .revoked => {
+                callback(completion.context, .{ .failure = staticError("DEVICE_REVOKED", "Support access for this device has been revoked.") });
+                return;
+            },
+            .unregistered, .conflict => {
+                callback(completion.context, .{ .failure = staticError("INVALID_STATE", "Support is not available") });
+                return;
+            },
+            .online => {},
+            else => {
+                callback(completion.context, .{ .failure = staticError("OFFLINE", "Support service is offline") });
+                return;
+            },
+        }
+        if (!wire.validChatId(chat_id)) {
+            callback(completion.context, .{ .failure = staticError("INVALID_BODY", "chat_id is invalid") });
+            return;
+        }
+        const chat_info = self.store.getChat(self.allocator, chat_id) catch |err| {
+            self.logEvent(.warn, "db.error", @errorName(err));
+            callback(completion.context, .{ .failure = staticError("DB_ERROR", "Could not read chat") });
+            return;
+        };
+        if (chat_info == null) {
+            callback(completion.context, .{ .failure = staticError("UNKNOWN_CHAT", "Chat not found") });
+            return;
+        }
+        var info_owned = chat_info.?;
+        defer info_owned.deinit();
+
+        const chat_copy = self.allocator.dupe(u8, chat_id) catch {
+            callback(completion.context, .{ .failure = staticError("DB_ERROR", "Out of memory") });
+            return;
+        };
+        const pending = self.allocPending(.{ .sync_chat = .{
+            .chat_id = chat_copy,
+            .completion = completion,
+        } }) catch {
+            self.allocator.free(chat_copy);
+            callback(completion.context, .{ .failure = staticError("DB_ERROR", "Out of memory") });
+            return;
+        };
+        const job: api.Job = .{ .get_messages = .{
+            .chat_id = chat_id,
+            .after = info_owned.last_seen_id,
+            .limit = catchup_page_limit,
+        } };
+        if (!self.submitPending(pending, job, .interactive)) {
+            pending.deinit();
+            callback(completion.context, .{ .failure = staticError("NETWORK", "Support service is unreachable") });
+        }
+    }
+
+    fn handleSyncChatResponse(self: *Controller, pending: *PendingApi, response: ApiResponse) bool {
+        const k = &pending.kind.sync_chat;
+        if (self.stopping) return false;
+        if (response.outcome == .failure) {
+            const info = response.outcome.failure.error_info;
+            if (sameText(info.code, "DEVICE_REVOKED")) {
+                self.handleRevoked(info);
+            } else if (sameText(info.code, "CHAT_EXPIRED") or sameText(info.code, "UNKNOWN_CHAT")) {
+                _ = self.store.removeChat(k.chat_id) catch false;
+                const reason = if (sameText(info.code, "CHAT_EXPIRED")) "expired" else "unknown";
+                self.emitChatRemoved(k.chat_id, reason);
+                self.emitChatListChanged();
+            } else if (sameText(info.code, "CHAT_CLOSED")) {
+                self.handleChatClosedFromServer(k.chat_id);
+            }
+            notifySyncChat(k.completion, .{ .failure = info });
+            return false;
+        }
+        if (response.outcome != .get_messages) {
+            notifySyncChat(k.completion, .{ .failure = staticError("INVALID_RESPONSE", "Unexpected response from support service") });
+            return false;
+        }
+        const page = response.outcome.get_messages;
+        if (!std.mem.eql(u8, page.chat_id, k.chat_id)) {
+            notifySyncChat(k.completion, .{ .failure = staticError("INVALID_RESPONSE", "Unexpected response from support service") });
+            return false;
+        }
+        const merged = self.store.mergeMessages(page.messages) catch |err| switch (err) {
+            error.NotFound => {
+                notifySyncChat(k.completion, .{ .failure = staticError("UNKNOWN_CHAT", "Chat not found") });
+                return false;
+            },
+            else => {
+                self.logEvent(.warn, "db.error", @errorName(err));
+                notifySyncChat(k.completion, .{ .failure = staticError("DB_ERROR", "Could not store messages") });
+                return false;
+            },
+        };
+        self.store.setChatLastSynced(k.chat_id, self.nowUnix()) catch {};
+        k.new_messages +|= merged.inserted;
+        if (merged.inserted > 0) {
+            self.emitMessagesChanged(k.chat_id);
+            self.emitChatListChanged();
+        }
+        k.pages +|= 1;
+        if (page.messages.len == 0 or !page.has_more) {
+            self.finishSyncChat(k, true);
+            return false;
+        }
+        if (k.pages >= max_catchup_pages) {
+            self.logEvent(.warn, "sync.page_cap", null);
+            self.finishSyncChat(k, true);
+            return false;
+        }
+        const updated = self.store.getChat(self.allocator, k.chat_id) catch |err| {
+            self.logEvent(.warn, "db.error", @errorName(err));
+            notifySyncChat(k.completion, .{ .failure = staticError("DB_ERROR", "Could not read chat") });
+            return false;
+        };
+        if (updated == null) {
+            notifySyncChat(k.completion, .{ .failure = staticError("UNKNOWN_CHAT", "Chat not found") });
+            return false;
+        }
+        var updated_owned = updated.?;
+        defer updated_owned.deinit();
+        if (updated_owned.last_seen_id == null) {
+            self.finishSyncChat(k, true);
+            return false;
+        }
+        const job: api.Job = .{ .get_messages = .{
+            .chat_id = k.chat_id,
+            .after = updated_owned.last_seen_id,
+            .limit = catchup_page_limit,
+        } };
+        if (!self.submitPending(pending, job, .interactive)) {
+            notifySyncChat(k.completion, .{ .failure = staticError("NETWORK", "Support service is unreachable") });
+            return false;
+        }
+        return true;
+    }
+
+    fn finishSyncChat(self: *Controller, k: *SyncChatPending, ok: bool) void {
+        if (!ok) {
+            notifySyncChat(k.completion, .{ .failure = staticError("INVALID_STATE", "Sync failed") });
+            return;
+        }
+        const chat_info = self.store.getChat(self.allocator, k.chat_id) catch |err| {
+            self.logEvent(.warn, "db.error", @errorName(err));
+            notifySyncChat(k.completion, .{ .failure = staticError("DB_ERROR", "Could not read chat") });
+            return;
+        };
+        if (chat_info == null) {
+            notifySyncChat(k.completion, .{ .failure = staticError("UNKNOWN_CHAT", "Chat not found") });
+            return;
+        }
+        var owned = chat_info.?;
+        defer owned.deinit();
+        notifySyncChat(k.completion, .{ .ok = .{ .chat = owned.chat, .new_messages = k.new_messages } });
+    }
+
+    pub fn createAttachment(
+        self: *Controller,
+        chat_id: []const u8,
+        filename: []const u8,
+        size_bytes: u64,
+        content_type: []const u8,
+        completion: AttachmentCreatedCompletion,
+    ) void {
+        const callback = completion.function orelse return;
+        if (self.stopping) {
+            callback(completion.context, .{ .failure = staticError("INVALID_STATE", "Support service is stopping") });
+            return;
+        }
+        switch (self.state) {
+            .revoked => {
+                callback(completion.context, .{ .failure = staticError("DEVICE_REVOKED", "Support access for this device has been revoked.") });
+                return;
+            },
+            .unregistered, .conflict => {
+                callback(completion.context, .{ .failure = staticError("INVALID_STATE", "Support is not available") });
+                return;
+            },
+            else => {},
+        }
+        if (!wire.validChatId(chat_id)) {
+            callback(completion.context, .{ .failure = staticError("INVALID_BODY", "chat_id is invalid") });
+            return;
+        }
+        if (filename.len == 0 or filename.len > 255 or !std.unicode.utf8ValidateSlice(filename)) {
+            callback(completion.context, .{ .failure = staticError("INVALID_BODY", "filename is required") });
+            return;
+        }
+        for (filename) |byte| {
+            if (byte < 0x20 or byte == 0x7f) {
+                callback(completion.context, .{ .failure = staticError("INVALID_BODY", "filename is required") });
+                return;
+            }
+        }
+        if (size_bytes == 0 or size_bytes > wire.default_limits.max_attachment_bytes) {
+            callback(completion.context, .{ .failure = staticError("ATTACHMENT_TOO_LARGE", "Attachments must be 1-10485760 bytes") });
+            return;
+        }
+        if (!wire.validContentType(content_type)) {
+            callback(completion.context, .{ .failure = staticError("INVALID_BODY", "content_type not allowed") });
+            return;
+        }
+        const pending = self.allocPending(.{ .create_attachment = .{ .completion = completion } }) catch {
+            callback(completion.context, .{ .failure = staticError("DB_ERROR", "Out of memory") });
+            return;
+        };
+        const job: api.Job = .{ .create_attachment = .{
+            .chat_id = chat_id,
+            .filename = filename,
+            .size_bytes = size_bytes,
+            .content_type = content_type,
+        } };
+        if (!self.submitPending(pending, job, .interactive)) {
+            pending.deinit();
+            callback(completion.context, .{ .failure = staticError("NETWORK", "Support service is unreachable") });
+        }
+    }
+
+    pub fn attachmentUrl(
+        self: *Controller,
+        chat_id: []const u8,
+        attachment_id: []const u8,
+        completion: AttachmentUrlCompletion,
+    ) void {
+        const callback = completion.function orelse return;
+        if (self.stopping) {
+            callback(completion.context, .{ .failure = staticError("INVALID_STATE", "Support service is stopping") });
+            return;
+        }
+        switch (self.state) {
+            .revoked => {
+                callback(completion.context, .{ .failure = staticError("DEVICE_REVOKED", "Support access for this device has been revoked.") });
+                return;
+            },
+            .unregistered, .conflict => {
+                callback(completion.context, .{ .failure = staticError("INVALID_STATE", "Support is not available") });
+                return;
+            },
+            else => {},
+        }
+        if (!wire.validChatId(chat_id)) {
+            callback(completion.context, .{ .failure = staticError("INVALID_BODY", "chat_id is invalid") });
+            return;
+        }
+        if (!wire.validAttachmentId(attachment_id)) {
+            callback(completion.context, .{ .failure = staticError("INVALID_BODY", "attachment_id is invalid") });
+            return;
+        }
+        const pending = self.allocPending(.{ .attachment_url = .{ .completion = completion } }) catch {
+            callback(completion.context, .{ .failure = staticError("DB_ERROR", "Out of memory") });
+            return;
+        };
+        const job: api.Job = .{ .attachment_url = .{
+            .chat_id = chat_id,
+            .attachment_id = attachment_id,
+        } };
+        if (!self.submitPending(pending, job, .interactive)) {
+            pending.deinit();
+            callback(completion.context, .{ .failure = staticError("NETWORK", "Support service is unreachable") });
+        }
+    }
+
+    fn handleCreateAttachmentResponse(self: *Controller, pending: *PendingApi, response: ApiResponse) void {
+        const completion = pending.kind.create_attachment.completion;
+        if (response.outcome == .failure) {
+            const info = response.outcome.failure.error_info;
+            if (sameText(info.code, "DEVICE_REVOKED")) self.handleRevoked(info);
+            notifyAttachmentCreated(completion, .{ .failure = info });
+            return;
+        }
+        if (response.outcome != .create_attachment) {
+            notifyAttachmentCreated(completion, .{ .failure = staticError("INVALID_RESPONSE", "Unexpected response from support service") });
+            return;
+        }
+        notifyAttachmentCreated(completion, .{ .ok = response.outcome.create_attachment });
+    }
+
+    fn handleAttachmentUrlResponse(self: *Controller, pending: *PendingApi, response: ApiResponse) void {
+        const completion = pending.kind.attachment_url.completion;
+        if (response.outcome == .failure) {
+            const info = response.outcome.failure.error_info;
+            if (sameText(info.code, "DEVICE_REVOKED")) self.handleRevoked(info);
+            notifyAttachmentUrl(completion, .{ .failure = info });
+            return;
+        }
+        if (response.outcome != .attachment_url) {
+            notifyAttachmentUrl(completion, .{ .failure = staticError("INVALID_RESPONSE", "Unexpected response from support service") });
+            return;
+        }
+        notifyAttachmentUrl(completion, .{ .ok = response.outcome.attachment_url });
+    }
+
     pub fn openChat(
         self: *Controller,
         subject: []const u8,
@@ -1778,6 +2196,7 @@ pub const Controller = struct {
 
     fn handleApiResponse(self: *Controller, pending: *PendingApi, response: ApiResponse) void {
         if (self.stopping) {
+            notifyPendingStopping(pending);
             pending.deinit();
             return;
         }
@@ -1807,6 +2226,18 @@ pub const Controller = struct {
                 const keep = self.handleOpenChatResponse(pending, response);
                 if (!keep) pending.deinit();
             },
+            .sync_chat => {
+                const keep = self.handleSyncChatResponse(pending, response);
+                if (!keep) pending.deinit();
+            },
+            .create_attachment => {
+                self.handleCreateAttachmentResponse(pending, response);
+                pending.deinit();
+            },
+            .attachment_url => {
+                self.handleAttachmentUrlResponse(pending, response);
+                pending.deinit();
+            },
         }
     }
 };
@@ -1815,7 +2246,32 @@ fn finishOpenChatFailure(k: *const OpenChatPending, info: wire.ErrorInfo) void {
     notifyOpen(k.completion, .{ .failure = info });
 }
 
+/// The shutdown drain delivers a failure for every in-flight job; forward it
+/// to interactive callers so no D-Bus invocation is left unanswered.
+fn notifyPendingStopping(pending: *PendingApi) void {
+    const failure = staticError("INVALID_STATE", "Support service is stopping");
+    switch (pending.kind) {
+        .open_chat => |k| notifyOpen(k.completion, .{ .failure = failure }),
+        .sync_chat => |k| notifySyncChat(k.completion, .{ .failure = failure }),
+        .create_attachment => |k| notifyAttachmentCreated(k.completion, .{ .failure = failure }),
+        .attachment_url => |k| notifyAttachmentUrl(k.completion, .{ .failure = failure }),
+        else => {},
+    }
+}
+
 fn notifyOpen(completion: OpenChatCompletion, outcome: OpenChatOutcome) void {
+    if (completion.function) |cb| cb(completion.context, outcome);
+}
+
+fn notifySyncChat(completion: SyncChatCompletion, outcome: SyncChatOutcome) void {
+    if (completion.function) |cb| cb(completion.context, outcome);
+}
+
+fn notifyAttachmentCreated(completion: AttachmentCreatedCompletion, outcome: AttachmentCreatedOutcome) void {
+    if (completion.function) |cb| cb(completion.context, outcome);
+}
+
+fn notifyAttachmentUrl(completion: AttachmentUrlCompletion, outcome: AttachmentUrlOutcome) void {
     if (completion.function) |cb| cb(completion.context, outcome);
 }
 
@@ -2914,4 +3370,82 @@ test "clock offset updates persist and feed the next websocket URL, purge emits 
     try std.testing.expectEqual(@as(usize, 2), env.fake.ws_urls.items.len);
     const last_url = env.fake.ws_urls.items[env.fake.ws_urls.items.len - 1];
     try std.testing.expect(std.mem.indexOf(u8, last_url, "timestamp=1797509400") != null);
+}
+
+test "stopping answers in-flight interactive callers instead of stranding them" {
+    var tmp = std.testing.tmpDir(.{});
+    defer tmp.cleanup();
+    var env: TestEnv = undefined;
+    try env.init(&tmp, true);
+    defer env.deinit();
+    try env.startOnline();
+    try env.addOpenChat(test_chat_a);
+
+    const Captures = struct {
+        sync: ?SyncChatOutcome = null,
+        created: ?AttachmentCreatedOutcome = null,
+        url: ?AttachmentUrlOutcome = null,
+
+        fn onSync(ctx: ?*anyopaque, outcome: SyncChatOutcome) void {
+            const self: *@This() = @ptrCast(@alignCast(ctx.?));
+            self.sync = outcome;
+        }
+        fn onCreated(ctx: ?*anyopaque, outcome: AttachmentCreatedOutcome) void {
+            const self: *@This() = @ptrCast(@alignCast(ctx.?));
+            self.created = outcome;
+        }
+        fn onUrl(ctx: ?*anyopaque, outcome: AttachmentUrlOutcome) void {
+            const self: *@This() = @ptrCast(@alignCast(ctx.?));
+            self.url = outcome;
+        }
+    };
+    var captures: Captures = .{};
+    env.controller.syncChat(test_chat_a, .{ .context = &captures, .function = Captures.onSync });
+    env.controller.createAttachment(test_chat_a, "crash.log", 16, "text/plain", .{ .context = &captures, .function = Captures.onCreated });
+    env.controller.attachmentUrl(test_chat_a, test_att_id, .{ .context = &captures, .function = Captures.onUrl });
+    try std.testing.expectEqual(@as(usize, 3), env.fake.jobCount());
+    try std.testing.expect(captures.sync == null);
+
+    env.controller.stop();
+    while (env.fake.jobCount() > 0) {
+        env.fake.deliver(0, failureOutcome("BUSY", "Support service is stopping", null, 0, false));
+    }
+
+    try std.testing.expect(captures.sync != null and captures.sync.? == .failure);
+    try std.testing.expectEqualStrings("INVALID_STATE", captures.sync.?.failure.code);
+    try std.testing.expect(captures.created != null and captures.created.? == .failure);
+    try std.testing.expectEqualStrings("INVALID_STATE", captures.created.?.failure.code);
+    try std.testing.expect(captures.url != null and captures.url.? == .failure);
+    try std.testing.expectEqualStrings("INVALID_STATE", captures.url.?.failure.code);
+}
+
+test "stopping flushes pending registration waiters" {
+    var tmp = std.testing.tmpDir(.{});
+    defer tmp.cleanup();
+    var env: TestEnv = undefined;
+    try env.init(&tmp, false);
+    defer env.deinit();
+
+    try env.controller.start();
+    try std.testing.expect(env.fake.findJob(.register) != null);
+
+    const Capture = struct {
+        outcome: ?ActionOutcome = null,
+
+        fn onRegister(ctx: ?*anyopaque, outcome: ActionOutcome) void {
+            const self: *@This() = @ptrCast(@alignCast(ctx.?));
+            self.outcome = outcome;
+        }
+    };
+    var capture: Capture = .{};
+    env.controller.register(.{ .context = &capture, .function = Capture.onRegister });
+    try std.testing.expect(capture.outcome == null);
+
+    env.controller.stop();
+    try std.testing.expect(capture.outcome != null and capture.outcome.? == .failure);
+    try std.testing.expectEqualStrings("INVALID_STATE", capture.outcome.?.failure.code);
+
+    // The shutdown drain still delivers a failure for the in-flight job.
+    const index = env.fake.findJob(.register).?;
+    env.fake.deliver(index, failureOutcome("BUSY", "Support service is stopping", null, 0, false));
 }

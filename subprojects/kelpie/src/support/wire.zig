@@ -422,6 +422,116 @@ pub const AttachmentUrlResponse = struct {
     expires_at: []const u8,
 };
 
+// --------------------------------------------------------------- D-Bus model
+
+pub const OutboxStatus = struct {
+    pending: u32 = 0,
+    failed: u32 = 0,
+};
+
+pub const SyncStatus = struct {
+    catching_up: bool = false,
+    last_sync_at: ?i64 = null,
+};
+
+pub const Status = struct {
+    version: u32 = 1,
+    state: ConnectionState,
+    device_id: []const u8,
+    registered_at: []const u8,
+    app_version: []const u8,
+    last_error: ?ErrorInfo = null,
+    outbox: OutboxStatus,
+    limits: Limits = .{},
+    server_offset_seconds: i64 = 0,
+    sync: SyncStatus,
+    storage_bytes: u64 = 0,
+    api_base: []const u8,
+    ws_url: []const u8,
+    open_chats: u32 = 0,
+};
+
+pub const EmptyResult = struct {};
+
+pub const OpenChatResult = struct {
+    chat: Chat,
+    message: Message,
+};
+
+pub const MessagesResult = struct {
+    messages: []const Message,
+};
+
+pub const SyncChatResult = struct {
+    chat: Chat,
+    new_messages: u32,
+};
+
+pub const SendMessageResult = struct {
+    message: Message,
+};
+
+pub const CloseChatResult = struct {
+    chat: Chat,
+};
+
+pub fn DbusReply(comptime T: type) type {
+    return union(enum) {
+        ok: T,
+        failure: ErrorInfo,
+    };
+}
+
+const dbus_json_options: std.json.Stringify.Options = .{
+    .whitespace = .minified,
+    .emit_null_optional_fields = false,
+};
+
+pub fn serializeDbusOk(allocator: std.mem.Allocator, result: anytype) ![]u8 {
+    return std.json.Stringify.valueAlloc(allocator, struct {
+        ok: bool = true,
+        result: @TypeOf(result),
+    }{ .result = result }, dbus_json_options);
+}
+
+pub fn serializeDbusError(allocator: std.mem.Allocator, info: ErrorInfo) ![]u8 {
+    return std.json.Stringify.valueAlloc(allocator, struct {
+        ok: bool = false,
+        @"error": ErrorInfo,
+    }{ .@"error" = info }, dbus_json_options);
+}
+
+pub fn serializeMessageJson(allocator: std.mem.Allocator, message: *const Message) ![]u8 {
+    return std.json.Stringify.valueAlloc(allocator, message.*, dbus_json_options);
+}
+
+fn validErrorEnvelopeInfo(info: ErrorInfo) bool {
+    if (info.code.len == 0 or info.code.len > max_error_code_len) return false;
+    for (info.code) |byte| {
+        if (!(std.ascii.isAlphanumeric(byte) or byte == '_' or byte == '-')) return false;
+    }
+    if (info.message.len > max_error_message_len) return false;
+    return std.unicode.utf8ValidateSlice(info.message);
+}
+
+/// Parse the daemon's single-string JSON envelope into a typed result or a
+/// structured error. Unknown result fields are ignored for forward compatibility.
+pub fn parseDbusReply(comptime T: type, allocator: std.mem.Allocator, text: []const u8) ParseError!DbusReply(T) {
+    const Raw = struct {
+        ok: bool,
+        result: ?T = null,
+        @"error": ?ErrorInfo = null,
+    };
+    const raw = try parseJsonLeaky(Raw, allocator, text, max_json_value_len);
+    if (raw.ok) {
+        const value = raw.result orelse return error.InvalidResponse;
+        return .{ .ok = value };
+    }
+    const info = raw.@"error" orelse return error.InvalidResponse;
+    if (!validErrorEnvelopeInfo(info)) return error.InvalidResponse;
+    return .{ .failure = info };
+}
+
 const RawAttachment = struct {
     id: []const u8,
     name: []const u8,
