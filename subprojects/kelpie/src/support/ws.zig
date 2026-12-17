@@ -482,15 +482,15 @@ pub const WsWorker = struct {
 
     pub fn deinit(self: *WsWorker) void {
         self.stop();
-        glib.Mutex.lock(&self.mutex);
-        if (self.pending_url) |url| std.heap.c_allocator.free(url);
-        self.pending_url = null;
-        if (self.reserved_connected) |delivery| delivery.deinit();
-        self.reserved_connected = null;
-        if (self.reserved_closed) |delivery| delivery.deinit();
-        self.reserved_closed = null;
-        glib.Mutex.unlock(&self.mutex);
         if (self.initialized) {
+            glib.Mutex.lock(&self.mutex);
+            if (self.pending_url) |url| std.heap.c_allocator.free(url);
+            self.pending_url = null;
+            if (self.reserved_connected) |delivery| delivery.deinit();
+            self.reserved_connected = null;
+            if (self.reserved_closed) |delivery| delivery.deinit();
+            self.reserved_closed = null;
+            glib.Mutex.unlock(&self.mutex);
             glib.Cond.clear(&self.cond);
             glib.Mutex.clear(&self.mutex);
             self.initialized = false;
