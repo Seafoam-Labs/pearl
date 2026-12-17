@@ -4,4 +4,5 @@ test {
     _ = @import("app/prefs.zig");
     _ = @import("app/i18n.zig");
     _ = @import("app/variant.zig");
+    _ = @import("app/attachment_rules.zig");
 }

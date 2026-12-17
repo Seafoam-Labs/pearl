@@ -28,6 +28,7 @@ pub const PendingAttachment = struct {
     name: []const u8,
     size_bytes: u64,
     content_type: []const u8,
+    attachment_id: []const u8 = "",
     uploaded: bool = false,
     uploading: bool = false,
     failed: bool = false,
@@ -40,6 +41,7 @@ pub const Composer = struct {
     char_count: usize = 0,
     attachments: []PendingAttachment = &.{},
     uploading: bool = false,
+    notice: []const u8 = "",
 };
 
 pub const NewChat = struct {
@@ -227,6 +229,7 @@ fn dupeAttachments(a: std.mem.Allocator, items: []const PendingAttachment) ![]Pe
         .name = try dupe(a, item.name),
         .size_bytes = item.size_bytes,
         .content_type = try dupe(a, item.content_type),
+        .attachment_id = try dupe(a, item.attachment_id),
         .uploaded = item.uploaded,
         .uploading = item.uploading,
         .failed = item.failed,
@@ -256,6 +259,7 @@ fn cloneState(a: std.mem.Allocator, state: *const State) !State {
         .char_count = state.composer.char_count,
         .attachments = try dupeAttachments(a, state.composer.attachments),
         .uploading = state.composer.uploading,
+        .notice = try dupe(a, state.composer.notice),
     };
     next.banner = null;
     next.new_chat = .{
@@ -447,7 +451,7 @@ fn effectiveConnection(state: *const State) ?wire.ConnectionState {
     return state.connection;
 }
 
-const Copy = struct {
+pub const Copy = struct {
     title: []const u8,
     detail: []const u8 = "",
     action: BannerAction = .none,
@@ -502,6 +506,15 @@ pub fn errorCopy(call: CallKind, info: wire.ErrorInfo) Copy {
     };
     if (std.mem.eql(u8, info.code, "UNKNOWN_ATTACHMENT") or
         std.mem.eql(u8, info.code, "ATTACHMENT_TOO_LARGE")) return attachmentErrorCopy(info.code);
+    if (call == .create_attachment and std.mem.eql(u8, info.code, "INVALID_BODY")) {
+        return .{
+            .title = "Attachment could not be added",
+            .detail = if (info.message.len != 0)
+                info.message
+            else
+                "Choose another file and try again.",
+        };
+    }
     if (std.mem.eql(u8, info.code, "INVALID_BODY")) return .{
         .title = if (call == .open_chat) "Could not open the chat" else "Message could not be sent",
         .detail = if (info.message.len != 0) info.message else "Check the message and try again.",
@@ -930,9 +943,24 @@ pub const ViewModel = struct {
         var next = try self.begin();
         errdefer next.arena.deinit();
         const a = next.arena.allocator();
+        const outgoing = if (message.attachments.len == 0 and next.state.composer.attachments.len != 0) blk: {
+            const items = try a.alloc(wire.Attachment, next.state.composer.attachments.len);
+            for (next.state.composer.attachments, 0..) |attachment, index| {
+                items[index] = .{
+                    .id = attachment.attachment_id,
+                    .name = attachment.name,
+                    .size_bytes = attachment.size_bytes,
+                    .content_type = attachment.content_type,
+                    .url = "",
+                };
+            }
+            break :blk items;
+        } else message.attachments;
         if (next.state.selected_chat_id) |selected| {
             if (std.mem.eql(u8, selected, message.chat_id)) {
-                const incoming = [_]wire.Message{message};
+                var enriched = message;
+                enriched.attachments = outgoing;
+                const incoming = [_]wire.Message{enriched};
                 next.state.messages = try mergeMessages(a, next.state.messages, &incoming);
                 next.state.messages_dirty = false;
             }
@@ -941,6 +969,7 @@ pub const ViewModel = struct {
         next.state.composer.char_count = 0;
         next.state.composer.attachments = &.{};
         next.state.composer.uploading = false;
+        next.state.composer.notice = "";
         clearCallError(&next.state, .send_message);
         try self.finish(&next);
     }
@@ -1277,6 +1306,53 @@ pub const ViewModel = struct {
         try self.finish(&next);
     }
 
+    pub fn setToast(self: *ViewModel, text: []const u8) !void {
+        var next = try self.begin();
+        errdefer next.arena.deinit();
+        next.state.toast = try dupe(next.arena.allocator(), text);
+        try self.finish(&next);
+    }
+
+    pub fn setComposerNotice(self: *ViewModel, text: []const u8) !void {
+        var next = try self.begin();
+        errdefer next.arena.deinit();
+        next.state.composer.notice = try dupe(next.arena.allocator(), text);
+        try self.finish(&next);
+    }
+
+    pub fn clearComposerNotice(self: *ViewModel) !void {
+        if (self.state.composer.notice.len == 0) return;
+        var next = try self.begin();
+        errdefer next.arena.deinit();
+        next.state.composer.notice = "";
+        try self.finish(&next);
+    }
+
+    pub fn pendingAttachment(state: *const State, key: []const u8) ?PendingAttachment {
+        for (state.composer.attachments) |item| {
+            if (std.mem.eql(u8, item.key, key)) return item;
+        }
+        return null;
+    }
+
+    /// Build the ordered attachment-id list for SendMessage; only fully
+    /// uploaded attachments with a daemon-issued id are eligible.
+    pub fn uploadedAttachmentIds(self: *const ViewModel, allocator: std.mem.Allocator) ![][]const u8 {
+        var count: usize = 0;
+        for (self.state.composer.attachments) |item| {
+            if (item.uploaded and !item.uploading and !item.failed and wire.validAttachmentId(item.attachment_id)) count += 1;
+        }
+        const ids = try allocator.alloc([]const u8, count);
+        var index: usize = 0;
+        for (self.state.composer.attachments) |item| {
+            if (item.uploaded and !item.uploading and !item.failed and wire.validAttachmentId(item.attachment_id)) {
+                ids[index] = item.attachment_id;
+                index += 1;
+            }
+        }
+        return ids;
+    }
+
     pub fn canSend(self: *const ViewModel) bool {
         return canSendState(&self.state);
     }
@@ -1309,7 +1385,18 @@ pub const ViewModel = struct {
             .content_type = a.dupe(u8, content_type) catch return error.OutOfMemory,
         };
         next.state.composer.attachments = items;
+        next.state.composer.notice = "";
         self.finish(&next) catch return error.OutOfMemory;
+    }
+
+    pub fn setAttachmentCreated(self: *ViewModel, key: []const u8, attachment_id: []const u8) !void {
+        if (!wire.validAttachmentId(attachment_id)) return error.InvalidAttachmentId;
+        var next = try self.begin();
+        errdefer next.arena.deinit();
+        const a = next.arena.allocator();
+        const item = attachmentSlot(&next.state, key) orelse return error.NotFound;
+        item.attachment_id = try dupe(a, attachment_id);
+        try self.finish(&next);
     }
 
     /// Keys are unique (addAttachment rejects duplicates), so the first match
@@ -1328,6 +1415,7 @@ pub const ViewModel = struct {
         item.uploading = true;
         item.uploaded = false;
         item.failed = false;
+        item.progress = 0;
         item.error_message = "";
         next.state.composer.uploading = anyUploading(next.state.composer.attachments);
         try self.finish(&next);
@@ -1353,6 +1441,7 @@ pub const ViewModel = struct {
         item.uploading = false;
         item.uploaded = false;
         item.failed = true;
+        item.progress = 0;
         item.error_message = try dupe(next.arena.allocator(), message);
         next.state.composer.uploading = anyUploading(next.state.composer.attachments);
         try self.finish(&next);
@@ -1383,6 +1472,7 @@ pub const ViewModel = struct {
         if (!removed) return error.NotFound;
         next.state.composer.attachments = try a.dupe(PendingAttachment, kept.items);
         next.state.composer.uploading = anyUploading(next.state.composer.attachments);
+        next.state.composer.notice = "";
         try self.finish(&next);
     }
 
@@ -1416,6 +1506,14 @@ pub fn composerEnabled(state: *const State) bool {
     return connection != .unregistered and connection != .revoked and connection != .conflict;
 }
 
+pub fn canAttach(state: *const State) bool {
+    if (!composerEnabled(state)) return false;
+    const connection = effectiveConnection(state) orelse return false;
+    if (connection != .online) return false;
+    if (state.composer.attachments.len >= max_attachments) return false;
+    return true;
+}
+
 pub fn canSendState(state: *const State) bool {
     if (!composerEnabled(state)) return false;
     if (state.composer.uploading) return false;
@@ -1426,6 +1524,7 @@ pub fn canSendState(state: *const State) bool {
     if (state.composer.attachments.len > max_attachments) return false;
     for (state.composer.attachments) |attachment| {
         if (attachment.uploading or attachment.failed or !attachment.uploaded) return false;
+        if (!wire.validAttachmentId(attachment.attachment_id)) return false;
     }
     return true;
 }
@@ -1758,10 +1857,24 @@ test "attachments validate limits, lifecycle and allow empty bodies" {
     try vm.addAttachment("d", "doc.pdf", 40, "application/pdf");
     try testing.expectError(error.TooManyAttachments, vm.addAttachment("e", "x.csv", 50, "text/csv"));
 
+    const att_ids = [_][]const u8{
+        "att_0000000000000000000000000000000a",
+        "att_0000000000000000000000000000000b",
+        "att_0000000000000000000000000000000c",
+        "att_0000000000000000000000000000000d",
+    };
+    try vm.setAttachmentCreated("a", att_ids[0]);
+    try vm.setAttachmentCreated("b", att_ids[1]);
+    try vm.setAttachmentCreated("c", att_ids[2]);
+    try vm.setAttachmentCreated("d", att_ids[3]);
+    try testing.expectError(error.InvalidAttachmentId, vm.setAttachmentCreated("a", "att_bad"));
+    try testing.expect(canAttach(&vm.state) == false); // 4 already selected
+
     try vm.updateDraft("   ");
     try testing.expect(!vm.canSend()); // no uploaded attachment yet
     try vm.setAttachmentUploading("a");
     try testing.expect(!vm.canSend());
+    try testing.expectEqual(@as(u8, 0), vm.state.composer.attachments[0].progress);
     try vm.setAttachmentProgress("a", 5, 10);
     try testing.expectEqual(@as(u8, 50), vm.state.composer.attachments[0].progress);
     try vm.setAttachmentUploaded("a");
@@ -1769,15 +1882,28 @@ test "attachments validate limits, lifecycle and allow empty bodies" {
     try vm.setAttachmentUploaded("c");
     try vm.setAttachmentUploaded("d");
     try testing.expect(vm.canSend()); // whitespace body allowed with attachments
+    const ids = try vm.uploadedAttachmentIds(testing.allocator);
+    defer testing.allocator.free(ids);
+    try testing.expectEqual(@as(usize, 4), ids.len);
+    try testing.expectEqualStrings(att_ids[3], ids[3]);
     try vm.setAttachmentUploadFailed("d", "network");
     try testing.expect(!vm.canSend());
     try testing.expectEqualStrings("network", vm.state.composer.attachments[3].error_message);
+    try vm.setAttachmentUploading("d");
+    try testing.expect(vm.state.composer.uploading);
     try vm.setAttachmentUploaded("d");
     try testing.expect(vm.canSend());
 
     try vm.removeAttachment("d");
     try testing.expectEqual(@as(usize, 3), vm.state.composer.attachments.len);
     try testing.expectError(error.NotFound, vm.removeAttachment("nope"));
+    try testing.expect(canAttach(&vm.state));
+
+    // Offline disables picking new attachments but still allows queued sends.
+    try vm.statusLoaded(testStatus(.offline));
+    try testing.expect(!canAttach(&vm.state));
+    try testing.expect(vm.canSend());
+    try vm.statusLoaded(testStatus(.online));
 
     try vm.updateDraft("");
     try testing.expect(vm.canSend());
@@ -1798,6 +1924,36 @@ test "attachments validate limits, lifecycle and allow empty bodies" {
     try testing.expectEqual(@as(usize, 0), vm.state.composer.attachments.len);
     try testing.expectEqual(@as(usize, 1), vm.state.messages.len);
     try testing.expectEqualStrings("client-sent", vm.state.messages[0].client_msg_id.?);
+    try testing.expectEqual(@as(usize, 3), vm.state.messages[0].attachments.len);
+    try testing.expectEqualStrings(att_ids[0], vm.state.messages[0].attachments[0].id);
+    try testing.expectEqualStrings(att_ids[2], vm.state.messages[0].attachments[2].id);
+}
+
+test "composer notice, attachment errors and download copy mapping" {
+    var vm = ViewModel.init(testing.allocator);
+    defer vm.deinit();
+    try vm.setComposerNotice("Attachments must be 10 MB or smaller");
+    try testing.expectEqualStrings("Attachments must be 10 MB or smaller", vm.state.composer.notice);
+    try vm.clearComposerNotice();
+    try testing.expectEqualStrings("", vm.state.composer.notice);
+
+    try vm.statusLoaded(testStatus(.online));
+    _ = try vm.chatsLoaded(vm.beginChatsLoad(), &.{testChat(chat_a, "Help", "2026-11-19T15:05:05Z", "2026-11-19T15:04:05Z")});
+    _ = try vm.selectChat(chat_a);
+    try vm.updateDraft("hi");
+    try vm.callFailed(.create_attachment, .{ .code = "ATTACHMENT_TOO_LARGE", .message = "too big" });
+    try testing.expectEqualStrings(
+        "Attachments must be 10 MB or smaller and one of: text, log, CSV, JSON, PDF, zip/gzip/tar, PNG, JPEG, WEBP.",
+        vm.state.banner.?.detail,
+    );
+    try vm.callFailed(.create_attachment, .{ .code = "INVALID_BODY", .message = "content_type not allowed" });
+    try testing.expectEqualStrings("Attachment could not be added", vm.state.banner.?.title);
+    try testing.expectEqualStrings("content_type not allowed", vm.state.banner.?.detail);
+
+    const expired = uploadDownloadCopy(false, true);
+    try testing.expectEqualStrings("Attachment expired", expired.title);
+    const failed = uploadDownloadCopy(true, false);
+    try testing.expectEqualStrings("Attachment transfer failed", failed.title);
 }
 
 test "call failures map copy, side effects and inline new-chat errors" {

@@ -27,6 +27,10 @@ pub const Handlers = struct {
     retry_outbox: *const fn (?*anyopaque, []const u8, []const u8) void = undefined,
     discard_outbox: *const fn (?*anyopaque, []const u8, []const u8) void = undefined,
     draft_changed: *const fn (?*anyopaque, []const u8) void = undefined,
+    attach_file: *const fn (?*anyopaque) void = undefined,
+    remove_attachment: *const fn (?*anyopaque, []const u8) void = undefined,
+    retry_attachment: *const fn (?*anyopaque, []const u8) void = undefined,
+    open_attachment: *const fn (?*anyopaque, []const u8, []const u8) void = undefined,
     banner_action: *const fn (?*anyopaque, view_model.BannerAction) void = undefined,
     navigate: *const fn (?*anyopaque, view_model.Screen) void = undefined,
     subject_changed: *const fn (?*anyopaque, []const u8) void = undefined,
@@ -59,6 +63,15 @@ const RowCtx = struct {
             self.window.handlers.context,
             self.chat_id,
             self.client_msg_id,
+        );
+    }
+
+    fn openAttachment(context: ?*anyopaque, attachment_id: []const u8) void {
+        const self: *RowCtx = @ptrCast(@alignCast(context.?));
+        self.window.handlers.open_attachment(
+            self.window.handlers.context,
+            self.chat_id,
+            attachment_id,
         );
     }
 
@@ -219,6 +232,9 @@ pub const ChatWindow = struct {
             .context = self,
             .draft_changed = composerDraftChanged,
             .send = composerSend,
+            .attach_file = composerAttachFile,
+            .remove_attachment = composerRemoveAttachment,
+            .retry_attachment = composerRetryAttachment,
         });
         thread_content.append(composer.root.as(gtk.Widget));
 
@@ -363,7 +379,7 @@ pub const ChatWindow = struct {
                 ui.setLabel(self.thread_empty_detail, i18n.tr("Choose a chat from the list to read messages."));
             }
         }
-        self.composer.render(state, view_model.canSendState(state));
+        self.composer.render(state, view_model.canSendState(state), view_model.canAttach(state));
     }
 
     fn renderHeader(self: *ChatWindow, state: *const view_model.State) void {
@@ -476,7 +492,10 @@ pub const ChatWindow = struct {
             for (message.attachments) |attachment| {
                 hash.update(attachment.id);
                 hash.update(attachment.name);
+                hash.update(attachment.content_type);
                 hash.update(attachment.url);
+                const size_bytes = std.mem.asBytes(&attachment.size_bytes);
+                hash.update(size_bytes);
             }
         }
         const digest = hash.final();
@@ -513,6 +532,7 @@ pub const ChatWindow = struct {
                 .context = ctx,
                 .retry = RowCtx.retry,
                 .discard = RowCtx.discard,
+                .open_attachment = RowCtx.openAttachment,
             });
             self.messages_box.append(row);
         }
@@ -565,6 +585,21 @@ pub const ChatWindow = struct {
     fn composerSend(context: ?*anyopaque) void {
         const self: *ChatWindow = @ptrCast(@alignCast(context.?));
         self.handlers.send(self.handlers.context);
+    }
+
+    fn composerAttachFile(context: ?*anyopaque) void {
+        const self: *ChatWindow = @ptrCast(@alignCast(context.?));
+        self.handlers.attach_file(self.handlers.context);
+    }
+
+    fn composerRemoveAttachment(context: ?*anyopaque, key: []const u8) void {
+        const self: *ChatWindow = @ptrCast(@alignCast(context.?));
+        self.handlers.remove_attachment(self.handlers.context, key);
+    }
+
+    fn composerRetryAttachment(context: ?*anyopaque, key: []const u8) void {
+        const self: *ChatWindow = @ptrCast(@alignCast(context.?));
+        self.handlers.retry_attachment(self.handlers.context, key);
     }
 
     fn refreshClicked(_: *gtk.Button, self: *ChatWindow) callconv(.c) void {

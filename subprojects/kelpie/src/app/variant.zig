@@ -24,30 +24,37 @@ pub fn uint32(wrapped: *glib.Variant) ?u32 {
 
 test "variant uint32 unwraps nested portal variants and rejects other payloads" {
     const base = glib.Variant.newUint32(1);
+    _ = base.refSink();
     defer base.unref();
     try std.testing.expectEqual(@as(?u32, 1), uint32(base));
 
     const one = glib.Variant.newVariant(base);
+    _ = one.refSink();
     defer one.unref();
     try std.testing.expectEqual(@as(?u32, 1), uint32(one));
 
     // The double-wrapped shape returned by the aqueous portal backend.
     const two = glib.Variant.newVariant(one);
+    _ = two.refSink();
     defer two.unref();
     try std.testing.expectEqual(@as(?u32, 1), uint32(two));
 
     const three = glib.Variant.newVariant(two);
+    _ = three.refSink();
     defer three.unref();
     try std.testing.expectEqual(@as(?u32, 1), uint32(three));
 
     // Beyond the unwrap bound the value is rejected, not chased forever.
     const four = glib.Variant.newVariant(three);
+    _ = four.refSink();
     defer four.unref();
     try std.testing.expectEqual(@as(?u32, null), uint32(four));
 
     const text = glib.Variant.newString("dark");
+    _ = text.refSink();
     defer text.unref();
     const wrapped_text = glib.Variant.newVariant(text);
+    _ = wrapped_text.refSink();
     defer wrapped_text.unref();
     try std.testing.expectEqual(@as(?u32, null), uint32(wrapped_text));
 }

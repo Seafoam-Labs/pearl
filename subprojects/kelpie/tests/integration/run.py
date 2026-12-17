@@ -14,6 +14,7 @@ import os
 import re
 import signal
 import sqlite3
+import stat
 import subprocess
 import sys
 import tempfile
@@ -22,7 +23,7 @@ import time
 from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Self
+from typing import Any, Self, cast
 
 SEED_HEX = "".join(f"{value:02x}" for value in range(32))
 MACHINE_ID = "0123456789abcdef0123456789abcdef"
@@ -115,6 +116,33 @@ def run_driver(
         raise AssertionError(
             f"driver output was not JSON for {command}: {lines[-1]!r} stderr={proc.stderr!r}"
         ) from error
+    return proc.returncode, payload
+
+
+def run_s3_driver(
+    driver: str, *args: str, timeout: float = 20.0
+) -> tuple[int, dict[str, Any]]:
+    proc = subprocess.run(
+        [driver, *args],
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+        check=False,
+    )
+    lines = [line for line in proc.stdout.splitlines() if line.strip()]
+    if not lines:
+        raise AssertionError(
+            f"s3 driver produced no JSON output for {args}: rc={proc.returncode} "
+            f"stdout={proc.stdout!r} stderr={proc.stderr!r}"
+        )
+    try:
+        payload = json.loads(lines[-1])
+    except json.JSONDecodeError as error:
+        raise AssertionError(
+            f"s3 driver output was not JSON: {lines[-1]!r} stderr={proc.stderr!r}"
+        ) from error
+    if not isinstance(payload, dict):
+        raise TypeError(f"s3 driver output was not an object: {payload!r}")
     return proc.returncode, payload
 
 
@@ -400,6 +428,11 @@ def test_get_messages_query_signing(driver: str) -> None:
 
 def test_send_message_and_close_chat(driver: str) -> None:
     with FakeKelpieServer(seed_hex=SEED_HEX, machine_id=MACHINE_ID) as server:
+        server.seed_uploaded_attachment(
+            b"attachment body",
+            filename="probe.txt",
+            attachment_id=DEFAULT_ATT_ID,
+        )
         payload = expect_ok(
             driver,
             server,
@@ -1730,6 +1763,692 @@ def test_controller_create_policy_no_blind_retry(driver_path: str) -> None:
             )
 
 
+def test_b9_s3_worker_upload_download_cancel_and_expired(s3_driver: str) -> None:
+    with tempfile.TemporaryDirectory() as temp_dir:
+        root = Path(temp_dir)
+        with FakeKelpieServer(seed_hex=SEED_HEX, machine_id=MACHINE_ID) as server:
+            payload_bytes = b"kelpie attachment probe\n" * 12000
+            upload_file = root / "probe file.txt"
+            upload_file.write_bytes(payload_bytes)
+            presigned = server.presign_attachment(
+                filename="probe file.txt",
+                size_bytes=len(payload_bytes),
+                content_type="text/plain",
+            )
+            att_id = presigned["attachment_id"]
+            upload_url = presigned["upload_url"]
+
+            # Plain HTTP must be rejected unless the localhost test override is on.
+            rc, out = run_s3_driver(
+                s3_driver,
+                "upload",
+                "--url",
+                upload_url,
+                "--file",
+                str(upload_file),
+                "--content-type",
+                "text/plain",
+                "--size",
+                str(len(payload_bytes)),
+            )
+            check(rc == 1 and out["kind"] == "invalid_url", f"http rejected: {out}")
+            check(not server.requests, "rejected URL must not touch the server")
+
+            rc, out = run_s3_driver(
+                s3_driver,
+                "upload",
+                "--url",
+                upload_url,
+                "--file",
+                str(upload_file),
+                "--content-type",
+                "text/plain",
+                "--size",
+                str(len(payload_bytes)),
+                "--allow-insecure-http",
+            )
+            check(rc == 0 and out["ok"] is True, f"upload ok: {out}")
+            check(out["bytes"] == len(payload_bytes), f"upload bytes: {out}")
+            check(out["progress_events"] >= 1, f"upload progress: {out}")
+            check(
+                server.s3_objects.get(att_id) == payload_bytes, "uploaded bytes stored"
+            )
+            upload_records = [r for r in server.requests if r.route == "s3_upload"]
+            check(
+                len(upload_records) == 1, f"s3 upload requests: {len(upload_records)}"
+            )
+            record = upload_records[0]
+            check(record.method == "PUT", "s3 upload uses PUT")
+            check(
+                record.headers.get("content-type") == "text/plain",
+                f"exact content type: {record.headers}",
+            )
+            for forbidden in (
+                "x-device-id",
+                "x-signature",
+                "x-nonce",
+                "x-timestamp",
+                "authorization",
+                "cookie",
+            ):
+                check(
+                    forbidden not in record.headers,
+                    f"no {forbidden} header on S3 upload",
+                )
+
+            # Wrong Content-Type must be rejected by the presigned endpoint.
+            wrong = server.presign_attachment(
+                filename="wrong.txt",
+                size_bytes=len(payload_bytes),
+                content_type="text/plain",
+            )
+            rc, out = run_s3_driver(
+                s3_driver,
+                "upload",
+                "--url",
+                wrong["upload_url"],
+                "--file",
+                str(upload_file),
+                "--content-type",
+                "text/x-log",
+                "--size",
+                str(len(payload_bytes)),
+                "--allow-insecure-http",
+            )
+            check(
+                rc == 1 and out["kind"] == "http" and out["http_status"] == 403,
+                f"wrong type rejected: {out}",
+            )
+            check(
+                wrong["attachment_id"] not in server.s3_objects, "wrong type not stored"
+            )
+
+            # Download to a sanitized cache path with 0700/0600 modes and .part rename.
+            server.s3_download_delay = 0.4
+            cache_root = root / "cache"
+            download_args = [
+                "download",
+                "--url",
+                server.s3_object_url(att_id),
+                "--cache-root",
+                str(cache_root),
+                "--attachment-id",
+                att_id,
+                "--name",
+                "weird name?.txt",
+                "--allow-insecure-http",
+            ]
+            proc = subprocess.Popen(
+                [s3_driver, *download_args],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+            )
+            part_path = cache_root / att_id / "weird_name_.txt.part"
+            wait_until(lambda: part_path.exists(), 5, "download .part file appears")
+            check(
+                stat.S_IMODE(part_path.stat().st_mode) == 0o600, "part file mode 0600"
+            )
+            stdout, stderr = proc.communicate(timeout=15)
+            check(proc.returncode == 0, f"download rc: {stdout} {stderr}")
+            out = json.loads(stdout.strip().splitlines()[-1])
+            check(
+                out["ok"] is True and out["outcome"] == "download_ok",
+                f"download outcome: {out}",
+            )
+            final_path = cache_root / att_id / "weird_name_.txt"
+            check(Path(out["path"]) == final_path, f"download path: {out}")
+            check(final_path.read_bytes() == payload_bytes, "downloaded bytes match")
+            check(not part_path.exists(), "part file renamed away")
+            check(
+                stat.S_IMODE(final_path.stat().st_mode) == 0o600,
+                "cached file mode 0600",
+            )
+            check(
+                stat.S_IMODE((cache_root / att_id).stat().st_mode) == 0o700,
+                "attachment dir mode 0700",
+            )
+            check(
+                stat.S_IMODE(cache_root.stat().st_mode) == 0o700, "cache root mode 0700"
+            )
+            server.s3_download_delay = 0.0
+            download_records = [r for r in server.requests if r.route == "s3_object"]
+            check(len(download_records) == 1, "one S3 object GET")
+            for forbidden in (
+                "x-device-id",
+                "x-signature",
+                "x-nonce",
+                "x-timestamp",
+                "authorization",
+                "cookie",
+            ):
+                check(
+                    forbidden not in download_records[0].headers,
+                    f"no {forbidden} header on S3 GET",
+                )
+
+            # Deleted object -> 404 not_found, no stale temp file left behind.
+            server.delete_s3_object(att_id)
+            missing_root = root / "missing-cache"
+            rc, out = run_s3_driver(
+                s3_driver,
+                "download",
+                "--url",
+                server.s3_object_url(att_id),
+                "--cache-root",
+                str(missing_root),
+                "--attachment-id",
+                att_id,
+                "--name",
+                "probe.txt",
+                "--allow-insecure-http",
+            )
+            check(
+                rc == 1 and out["kind"] == "not_found" and out["http_status"] == 404,
+                f"404 download: {out}",
+            )
+            check(
+                not (missing_root / att_id / "probe.txt").exists(),
+                "404 leaves no final file",
+            )
+            check(
+                not (missing_root / att_id / "probe.txt.part").exists(),
+                "404 leaves no part file",
+            )
+
+            # Cancel before/during transfer aborts without any cleanup call.
+            big_bytes = b"z" * (512 * 1024)
+            big_file = root / "big.txt"
+            big_file.write_bytes(big_bytes)
+            big = server.presign_attachment(
+                filename="big.txt", size_bytes=len(big_bytes), content_type="text/plain"
+            )
+            before = len(server.requests)
+            rc, out = run_s3_driver(
+                s3_driver,
+                "upload",
+                "--url",
+                big["upload_url"],
+                "--file",
+                str(big_file),
+                "--content-type",
+                "text/plain",
+                "--size",
+                str(len(big_bytes)),
+                "--allow-insecure-http",
+                "--cancel-immediately",
+            )
+            check(rc == 1 and out["kind"] == "aborted", f"cancel aborted: {out}")
+            check(
+                big["attachment_id"] not in server.s3_objects,
+                "cancelled upload stored nothing",
+            )
+            cancel_requests = server.requests[before:]
+            check(
+                all(r.method != "DELETE" for r in cancel_requests),
+                "no cleanup call on cancel",
+            )
+            check(
+                not any(r.route == "s3_upload" for r in cancel_requests),
+                "cancelled before network",
+            )
+
+            # Cancel during a slow upload aborts mid-transfer; the partial object
+            # is dropped as an orphan with no cleanup request.
+            server.s3_upload_read_delay = 0.02
+            slow = server.presign_attachment(
+                filename="slow.txt",
+                size_bytes=len(big_bytes),
+                content_type="text/plain",
+            )
+            before = len(server.requests)
+            rc, out = run_s3_driver(
+                s3_driver,
+                "upload",
+                "--url",
+                slow["upload_url"],
+                "--file",
+                str(big_file),
+                "--content-type",
+                "text/plain",
+                "--size",
+                str(len(big_bytes)),
+                "--allow-insecure-http",
+                "--cancel-on-progress",
+            )
+            server.s3_upload_read_delay = 0.0
+            check(rc == 1 and out["kind"] == "aborted", f"mid-upload cancel: {out}")
+            check(out["progress_events"] >= 1, f"cancel saw progress: {out}")
+            check(
+                slow["attachment_id"] not in server.s3_objects,
+                "aborted upload stored no object",
+            )
+            cancel_requests = server.requests[before:]
+            check(
+                all(r.method != "DELETE" for r in cancel_requests),
+                "no cleanup call on mid-upload cancel",
+            )
+
+
+def test_b9_dbus_attachment_lifecycle(
+    daemon_path: str, ctl_path: str, s3_driver: str
+) -> None:
+    if find_machine_id() is None:
+        return
+
+    def configure(server: FakeKelpieServer, _ws_server: FakeWsServer) -> None:
+        opening = default_message(
+            DEFAULT_CHAT_ID,
+            "attachment lifecycle chat",
+            message_id=server.next_message_id(),
+        )
+        server.add_chat(default_chat(DEFAULT_CHAT_ID, "Attachments"), [opening])
+
+    with DaemonHarness(daemon_path, configure=configure) as h:
+        h.wait_online(ctl_path)
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            data = b"attachment lifecycle payload\n" * 200
+            file_path = root / "life cycle?.log"
+            file_path.write_bytes(data)
+
+            created = require_ok(
+                bus_call(
+                    h.address,
+                    "CreateAttachment",
+                    "ssts",
+                    DEFAULT_CHAT_ID,
+                    "life cycle?.log",
+                    str(len(data)),
+                    "text/x-log",
+                ),
+                "CreateAttachment",
+            )
+            att_id = str(created.get("attachment_id", ""))
+            check(att_id.startswith("att_"), f"created attachment id: {created}")
+            check(created.get("content_type") == "text/x-log", "created content type")
+            upload_url = str(created.get("upload_url", ""))
+            check(upload_url.startswith(h.server.base_url), f"upload url: {upload_url}")
+            rc, out = run_s3_driver(
+                s3_driver,
+                "upload",
+                "--url",
+                upload_url,
+                "--file",
+                str(file_path),
+                "--content-type",
+                "text/x-log",
+                "--size",
+                str(len(data)),
+                "--allow-insecure-http",
+            )
+            check(rc == 0 and out["ok"] is True, f"daemon upload: {out}")
+
+            sent = require_ok(
+                bus_call(
+                    h.address,
+                    "SendMessage",
+                    "ssas",
+                    DEFAULT_CHAT_ID,
+                    "",
+                    "1",
+                    att_id,
+                ),
+                "SendMessage with attachment",
+            )
+            check(
+                sent["message"].get("state") == "pending",
+                f"pending attachment send: {sent}",
+            )
+            wait_until(
+                lambda: (
+                    json.loads(ctl(ctl_path, h.env, "status", "--json").stdout).get(
+                        "outbox"
+                    )
+                    == {"pending": 0, "failed": 0}
+                ),
+                5,
+                "attachment send drained",
+            )
+
+            def confirmed_attachment_message() -> dict[str, Any] | None:
+                result = bus_call(
+                    h.address, "GetMessages", "ssu", DEFAULT_CHAT_ID, "", "0"
+                )
+                for message in result.get("result", {}).get("messages", []):
+                    if message.get("direction") == "user" and message.get(
+                        "attachments"
+                    ):
+                        return cast(dict[str, Any], message)
+                return None
+
+            message = confirmed_attachment_message()
+            if message is None:
+                raise AssertionError("confirmed message with attachment appears")
+            attachments = message.get("attachments", [])
+            check(len(attachments) == 1, f"message attachments: {attachments}")
+            check(attachments[0].get("id") == att_id, "message attachment id")
+            check(
+                attachments[0].get("name") == "life_cycle_.log",
+                f"sanitized name: {attachments[0]}",
+            )
+            check(
+                attachments[0].get("size_bytes") == len(data), "message attachment size"
+            )
+            check(
+                attachments[0].get("content_type") == "text/x-log",
+                "message attachment type",
+            )
+            check(attachments[0].get("url") == "", "own attachment url stripped")
+            send_record = next(
+                r
+                for r in h.server.requests
+                if r.route == "send_message"
+                and r.json_body
+                and r.json_body.get("attachment_ids") == [att_id]
+            )
+            if send_record.json_body is None:
+                raise AssertionError("send record missing JSON body")
+            check(
+                send_record.json_body.get("body") == "",
+                "empty body with attachment allowed",
+            )
+            check(h.server.s3_objects.get(att_id) == data, "foreign upload bytes match")
+
+            own_url = require_ok(
+                bus_call(h.address, "GetAttachmentUrl", "ss", DEFAULT_CHAT_ID, att_id),
+                "GetAttachmentUrl",
+            )
+            own_download_url = str(own_url.get("url", ""))
+            check(own_download_url.startswith(h.server.base_url), f"own url: {own_url}")
+            cache_root = root / "cache"
+            rc, out = run_s3_driver(
+                s3_driver,
+                "download",
+                "--url",
+                own_download_url,
+                "--cache-root",
+                str(cache_root),
+                "--attachment-id",
+                att_id,
+                "--name",
+                "life_cycle_.log",
+                "--allow-insecure-http",
+            )
+            check(
+                rc == 0 and out["outcome"] == "download_ok", f"own re-download: {out}"
+            )
+            check(Path(out["path"]).read_bytes() == data, "re-download bytes match")
+
+            # Never-uploaded attachment id: message fails terminally, no retry loop.
+            ghost = require_ok(
+                bus_call(
+                    h.address,
+                    "CreateAttachment",
+                    "ssts",
+                    DEFAULT_CHAT_ID,
+                    "ghost.txt",
+                    "5",
+                    "text/plain",
+                ),
+                "CreateAttachment ghost",
+            )
+            ghost_id = str(ghost["attachment_id"])
+            before_sends = len(h.server.requests)
+            ghost_send = require_ok(
+                bus_call(
+                    h.address,
+                    "SendMessage",
+                    "ssas",
+                    DEFAULT_CHAT_ID,
+                    "ghost",
+                    "1",
+                    ghost_id,
+                ),
+                "SendMessage ghost",
+            )
+            check(ghost_send["message"].get("state") == "pending", "ghost queued")
+            wait_until(
+                lambda: (
+                    json.loads(ctl(ctl_path, h.env, "status", "--json").stdout)
+                    .get("outbox", {})
+                    .get("failed")
+                    == 1
+                ),
+                5,
+                "ghost outbox failed",
+            )
+            ghost_messages = bus_call(
+                h.address, "GetMessages", "ssu", DEFAULT_CHAT_ID, "", "0"
+            )
+            failed_rows = [
+                m
+                for m in ghost_messages["result"]["messages"]
+                if m.get("client_msg_id") == ghost_send["message"].get("client_msg_id")
+            ]
+            check(
+                len(failed_rows) == 1 and failed_rows[0].get("state") == "failed",
+                f"ghost failed row: {failed_rows}",
+            )
+            check(
+                failed_rows[0].get("error", {}).get("code") == "INVALID_BODY",
+                f"ghost error code: {failed_rows[0]}",
+            )
+            time.sleep(0.3)
+            ghost_sends = [
+                r
+                for r in h.server.requests[before_sends:]
+                if r.route == "send_message"
+                and r.json_body
+                and r.json_body.get("attachment_ids") == [ghost_id]
+            ]
+            check(
+                len(ghost_sends) == 1,
+                f"no retry loop for failed attachment send: {len(ghost_sends)}",
+            )
+
+            # Local validation rejects oversize and bad content types before network.
+            requests_before = len(h.server.requests)
+            oversize = bus_call(
+                h.address,
+                "CreateAttachment",
+                "ssts",
+                DEFAULT_CHAT_ID,
+                "big.txt",
+                str(10 * 1024 * 1024 + 1),
+                "text/plain",
+            )
+            check(oversize.get("ok") is False, f"oversize error: {oversize}")
+            check(
+                oversize["error"]["code"] == "ATTACHMENT_TOO_LARGE",
+                f"oversize code: {oversize}",
+            )
+            bad_type = bus_call(
+                h.address,
+                "CreateAttachment",
+                "ssts",
+                DEFAULT_CHAT_ID,
+                "x.gif",
+                "10",
+                "image/gif",
+            )
+            check(
+                bad_type.get("ok") is False
+                and bad_type["error"]["code"] == "INVALID_BODY",
+                f"bad type: {bad_type}",
+            )
+            check(
+                len(h.server.requests) == requests_before,
+                "local attachment validation makes no HTTP requests",
+            )
+
+            # Server-side 413 and 400 are surfaced through the D-Bus envelope.
+            h.server.override(
+                "POST",
+                rf"/v1/chats/{DEFAULT_CHAT_ID}/attachments",
+                h.server.error_response(413, "ATTACHMENT_TOO_LARGE", "too large"),
+            )
+            server_413 = bus_call(
+                h.address,
+                "CreateAttachment",
+                "ssts",
+                DEFAULT_CHAT_ID,
+                "x.txt",
+                "10",
+                "text/plain",
+            )
+            check(
+                server_413.get("ok") is False
+                and server_413["error"]["code"] == "ATTACHMENT_TOO_LARGE",
+                f"server 413: {server_413}",
+            )
+            h.server.override(
+                "POST",
+                rf"/v1/chats/{DEFAULT_CHAT_ID}/attachments",
+                h.server.error_response(400, "INVALID_BODY", "bad attachment"),
+            )
+            server_400 = bus_call(
+                h.address,
+                "CreateAttachment",
+                "ssts",
+                DEFAULT_CHAT_ID,
+                "x.txt",
+                "10",
+                "text/plain",
+            )
+            check(
+                server_400.get("ok") is False
+                and server_400["error"]["code"] == "INVALID_BODY",
+                f"server 400: {server_400}",
+            )
+
+            # Expired object: presign still succeeds, download gets 404 -> expired.
+            h.server.delete_s3_object(att_id)
+            expired_url = require_ok(
+                bus_call(h.address, "GetAttachmentUrl", "ss", DEFAULT_CHAT_ID, att_id),
+                "GetAttachmentUrl expired",
+            )
+            expired_cache = root / "expired-cache"
+            rc, out = run_s3_driver(
+                s3_driver,
+                "download",
+                "--url",
+                str(expired_url.get("url", "")),
+                "--cache-root",
+                str(expired_cache),
+                "--attachment-id",
+                att_id,
+                "--name",
+                "life_cycle_.log",
+                "--allow-insecure-http",
+            )
+            check(
+                rc == 1 and out["kind"] == "not_found" and out["http_status"] == 404,
+                f"expired download: {out}",
+            )
+
+            # Staff attachment metadata keeps its Fluxer media-proxy URL through SQLite.
+            staff_data = b"staff attachment payload"
+            staff_att_id = "att_" + "b" * 32
+            h.server.presign_attachment(
+                filename="staff.log",
+                size_bytes=len(staff_data),
+                content_type="text/plain",
+                attachment_id=staff_att_id,
+            )
+            h.server.s3_objects[staff_att_id] = staff_data
+            initial_staff_url = (
+                f"{h.server.base_url}/s3/object/{staff_att_id}?X-Amz-Signature=old"
+            )
+            staff_message = default_message(
+                DEFAULT_CHAT_ID,
+                "staff file attached",
+                direction="staff",
+                author="Support · Ada",
+                message_id=h.server.next_message_id(),
+                attachments=[
+                    {
+                        "id": staff_att_id,
+                        "name": "staff.log",
+                        "size_bytes": len(staff_data),
+                        "content_type": "text/plain",
+                        "url": initial_staff_url,
+                    }
+                ],
+            )
+            h.server.add_message(DEFAULT_CHAT_ID, staff_message)
+            synced = require_ok(
+                bus_call(h.address, "SyncChat", "s", DEFAULT_CHAT_ID),
+                "SyncChat staff attachment",
+            )
+            check(synced["new_messages"] == 1, f"staff attachment sync: {synced}")
+            staff_page = bus_call(
+                h.address, "GetMessages", "ssu", DEFAULT_CHAT_ID, "", "0"
+            )
+            staff_rows = [
+                m
+                for m in staff_page["result"]["messages"]
+                if m.get("id") == staff_message["id"]
+            ]
+            check(len(staff_rows) == 1, "staff message cached")
+            staff_attachments = staff_rows[0].get("attachments", [])
+            check(
+                len(staff_attachments) == 1, f"staff attachments: {staff_attachments}"
+            )
+            staff_url = str(staff_attachments[0].get("url", ""))
+            check(
+                staff_url == initial_staff_url,
+                f"staff url preserved across SQLite: {staff_attachments[0]}",
+            )
+
+            # Refreshing history via SyncChat must pick up a changed staff URL
+            # without counting the existing message as new.
+            refreshed_staff_url = (
+                f"{h.server.s3_object_url(staff_att_id)}&X-Amz-Date=refresh"
+            )
+            staff_message["attachments"][0]["url"] = refreshed_staff_url
+            resynced = require_ok(
+                bus_call(h.address, "SyncChat", "s", DEFAULT_CHAT_ID),
+                "SyncChat refreshed staff URL",
+            )
+            check(
+                resynced["new_messages"] == 0,
+                f"URL refresh is not a new message: {resynced}",
+            )
+            staff_page_after = bus_call(
+                h.address, "GetMessages", "ssu", DEFAULT_CHAT_ID, "", "0"
+            )
+            staff_rows_after = [
+                m
+                for m in staff_page_after["result"]["messages"]
+                if m.get("id") == staff_message["id"]
+            ]
+            check(len(staff_rows_after) == 1, "staff message still cached once")
+            staff_url = str(staff_rows_after[0]["attachments"][0].get("url", ""))
+            check(
+                staff_url == refreshed_staff_url,
+                f"staff url refreshed in cache: {staff_rows_after[0]}",
+            )
+            rc, out = run_s3_driver(
+                s3_driver,
+                "download",
+                "--url",
+                staff_url,
+                "--cache-root",
+                str(root / "staff-cache"),
+                "--attachment-id",
+                staff_att_id,
+                "--name",
+                "staff.log",
+                "--allow-insecure-http",
+            )
+            check(rc == 0 and out["outcome"] == "download_ok", f"staff download: {out}")
+            check(
+                Path(out["path"]).read_bytes() == staff_data,
+                "staff download bytes match",
+            )
+
+
 def find_machine_id() -> str | None:
     machine_id_path = Path("/etc/machine-id")
     if not machine_id_path.is_file():
@@ -1789,6 +2508,14 @@ def ctl(
         timeout=15,
         check=False,
     )
+
+
+def require_ok(envelope: dict[str, Any], label: str) -> dict[str, Any]:
+    check(envelope.get("ok") is True, f"{label}: {envelope}")
+    result = envelope.get("result")
+    if not isinstance(result, dict):
+        raise TypeError(f"{label} missing result object: {envelope}")
+    return result
 
 
 def bus_call(
@@ -2173,7 +2900,9 @@ def test_b6_dbus_cli_methods_signals_and_errors(
             )
             check(att_url.get("ok") is True, f"GetAttachmentUrl: {att_url}")
             check(
-                str(att_url["result"].get("url", "")).startswith("https://"),
+                str(att_url["result"].get("url", "")).startswith(
+                    f"{h.server.base_url}/s3/object/"
+                ),
                 f"attachment url: {att_url}",
             )
 
@@ -2661,6 +3390,26 @@ def main() -> int:
             ),
         ]
         ctl_path = sys.argv[4] if len(sys.argv) >= 5 else None
+        s3_driver = sys.argv[5] if len(sys.argv) >= 6 else None
+        if s3_driver is not None:
+            if not Path(s3_driver).is_file():
+                print(f"s3 driver binary not found: {s3_driver}", file=sys.stderr)
+                return 2
+            for test_name, test_fn in [
+                (
+                    "test_b9_s3_worker_upload_download_cancel_and_expired",
+                    lambda: test_b9_s3_worker_upload_download_cancel_and_expired(
+                        s3_driver
+                    ),
+                )
+            ]:
+                total += 1
+                try:
+                    test_fn()
+                    print(f"PASS {test_name}")
+                except Exception as error:  # noqa: BLE001
+                    failed += 1
+                    print(f"FAIL {test_name}: {error}", file=sys.stderr)
         if ctl_path is not None:
             if not Path(ctl_path).is_file():
                 print(f"ctl binary not found: {ctl_path}", file=sys.stderr)
@@ -2685,6 +3434,15 @@ def main() -> int:
                     ),
                 ]
             )
+            if s3_driver is not None:
+                daemon_tests.append(
+                    (
+                        "test_b9_dbus_attachment_lifecycle",
+                        lambda: test_b9_dbus_attachment_lifecycle(
+                            daemon, ctl_path, s3_driver
+                        ),
+                    )
+                )
         for name, test in daemon_tests:
             total += 1
             try:

@@ -212,6 +212,7 @@ const SyncChatPending = struct {
     chat_id: []u8,
     new_messages: u32 = 0,
     pages: u32 = 0,
+    cursor: ?[]u8 = null,
     completion: SyncChatCompletion,
 };
 
@@ -247,7 +248,10 @@ const PendingApi = struct {
                 allocator.free(k.subject);
                 allocator.free(k.message);
             },
-            .sync_chat => |*k| allocator.free(k.chat_id),
+            .sync_chat => |*k| {
+                allocator.free(k.chat_id);
+                if (k.cursor) |cursor| allocator.free(cursor);
+            },
             else => {},
         }
         allocator.destroy(self);
@@ -264,6 +268,22 @@ fn staticError(code: []const u8, message: []const u8) wire.ErrorInfo {
 
 fn isBlank(text: []const u8) bool {
     return std.mem.trim(u8, text, std.ascii.whitespace[0..]).len == 0;
+}
+
+/// Derive a fresh 32-hex `client_msg_id` from the UUIDv4 nonce. The contract
+/// allows `[A-Za-z0-9-]{8,64}`, but the deployed backend forwards this value
+/// as the Fluxer webhook nonce, which only accepts 32 hex characters.
+fn clientMsgIdFromNonce(nonce: signing.Nonce) error{NonceUnavailable}![32]u8 {
+    var out: [32]u8 = undefined;
+    var index: usize = 0;
+    for (nonce) |byte| {
+        if (byte == '-') continue;
+        if (index >= out.len or !std.ascii.isHex(byte)) return error.NonceUnavailable;
+        out[index] = std.ascii.toLower(byte);
+        index += 1;
+    }
+    if (index != out.len) return error.NonceUnavailable;
+    return out;
 }
 
 /// Rollover delay for a jitter sample in 0..=1000, bounded to [min, max].
@@ -1195,9 +1215,9 @@ pub const Controller = struct {
         };
         const now = self.nowUnix();
         self.store.setChatLastSynced(chat_id, now) catch {};
-        if (merged.inserted > 0) {
+        if (merged.inserted > 0 or merged.updated > 0) {
             self.emitMessagesChanged(chat_id);
-            self.emitChatListChanged();
+            if (merged.inserted > 0) self.emitChatListChanged();
         }
 
         self.catchup.page += 1;
@@ -1582,7 +1602,10 @@ pub const Controller = struct {
         const nonce = self.host.new_nonce(self.host.context) catch {
             return .{ .arena = arena, .outcome = .{ .failure = staticError("BUSY", "Could not generate a message id") } };
         };
-        const client_msg_id = try out.dupe(u8, &nonce);
+        const client_id_bytes = clientMsgIdFromNonce(nonce) catch {
+            return .{ .arena = arena, .outcome = .{ .failure = staticError("BUSY", "Could not generate a message id") } };
+        };
+        const client_msg_id = try out.dupe(u8, &client_id_bytes);
         const attachment_json = std.json.Stringify.valueAlloc(out, attachment_ids, .{ .whitespace = .minified }) catch |err| switch (err) {
             error.OutOfMemory => return error.OutOfMemory,
         };
@@ -1704,8 +1727,9 @@ pub const Controller = struct {
         return .{ .ok = {} };
     }
 
-    /// Fetch history for one cached chat now (`after=last_seen_id` paging),
-    /// merge/dedupe into the store and report the number of new messages.
+    /// Fetch full history for one cached chat now (paged from the beginning so
+    /// refreshed staff attachment URLs are picked up), merge/dedupe into the
+    /// store and report the number of new messages.
     pub fn syncChat(self: *Controller, chat_id: []const u8, completion: SyncChatCompletion) void {
         const callback = completion.function orelse return;
         if (self.stopping) {
@@ -1757,7 +1781,7 @@ pub const Controller = struct {
         };
         const job: api.Job = .{ .get_messages = .{
             .chat_id = chat_id,
-            .after = info_owned.last_seen_id,
+            .after = null,
             .limit = catchup_page_limit,
         } };
         if (!self.submitPending(pending, job, .interactive)) {
@@ -1806,9 +1830,9 @@ pub const Controller = struct {
         };
         self.store.setChatLastSynced(k.chat_id, self.nowUnix()) catch {};
         k.new_messages +|= merged.inserted;
-        if (merged.inserted > 0) {
+        if (merged.inserted > 0 or merged.updated > 0) {
             self.emitMessagesChanged(k.chat_id);
-            self.emitChatListChanged();
+            if (merged.inserted > 0) self.emitChatListChanged();
         }
         k.pages +|= 1;
         if (page.messages.len == 0 or !page.has_more) {
@@ -1820,24 +1844,16 @@ pub const Controller = struct {
             self.finishSyncChat(k, true);
             return false;
         }
-        const updated = self.store.getChat(self.allocator, k.chat_id) catch |err| {
-            self.logEvent(.warn, "db.error", @errorName(err));
-            notifySyncChat(k.completion, .{ .failure = staticError("DB_ERROR", "Could not read chat") });
+        const last_id = page.messages[page.messages.len - 1].id;
+        const cursor = self.allocator.dupe(u8, last_id) catch {
+            notifySyncChat(k.completion, .{ .failure = staticError("DB_ERROR", "Out of memory") });
             return false;
         };
-        if (updated == null) {
-            notifySyncChat(k.completion, .{ .failure = staticError("UNKNOWN_CHAT", "Chat not found") });
-            return false;
-        }
-        var updated_owned = updated.?;
-        defer updated_owned.deinit();
-        if (updated_owned.last_seen_id == null) {
-            self.finishSyncChat(k, true);
-            return false;
-        }
+        if (k.cursor) |old| self.allocator.free(old);
+        k.cursor = cursor;
         const job: api.Job = .{ .get_messages = .{
             .chat_id = k.chat_id,
-            .after = updated_owned.last_seen_id,
+            .after = k.cursor,
             .limit = catchup_page_limit,
         } };
         if (!self.submitPending(pending, job, .interactive)) {
@@ -3036,6 +3052,9 @@ test "outbox flushes FIFO per chat, retries with the same client_msg_id and resp
     var a1 = try env.controller.sendMessage(std.testing.allocator, test_chat_a, "a1", &.{});
     defer a1.deinit();
     try std.testing.expect(a1.outcome == .ok and a1.outcome.ok.state == .pending);
+    try std.testing.expectEqual(@as(usize, 32), a1.outcome.ok.client_msg_id.?.len);
+    try std.testing.expect(wire.validClientMsgId(a1.outcome.ok.client_msg_id.?));
+    for (a1.outcome.ok.client_msg_id.?) |byte| try std.testing.expect(std.ascii.isHex(byte));
     env.fake.now += 1;
     var a2 = try env.controller.sendMessage(std.testing.allocator, test_chat_a, "a2", &.{});
     defer a2.deinit();
