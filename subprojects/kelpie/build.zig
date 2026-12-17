@@ -129,6 +129,20 @@ pub fn build(b: *std.Build) void {
     support_store.addImport("paths", support_paths);
     support_store.linkSystemLibrary("sqlite3", .{ .use_pkg_config = .yes });
 
+    // Signed HTTP API client and worker thread (daemon-only).
+    const support_api = b.createModule(.{
+        .root_source_file = b.path("src/support/api.zig"),
+        .target = target,
+        .optimize = optimize,
+        .link_libc = true,
+    });
+    support_api.addImport("glib2", bindings.module("glib2"));
+    support_api.addImport("kelpie_curl", curl_c.mod);
+    support_api.addImport("wire", wire);
+    support_api.addImport("signing", signing);
+    support_api.linkSystemLibrary("libcurl", .{ .use_pkg_config = .yes });
+    support_api.linkSystemLibrary("glib-2.0", .{ .use_pkg_config = .yes });
+
     // GIO system-bus client shared by the app and CLI (never GTK/libpearl).
     const dbus_client = b.createModule(.{
         .root_source_file = b.path("src/support/dbus_client.zig"),
@@ -160,6 +174,7 @@ pub fn build(b: *std.Build) void {
     daemon.addImport("config", config);
     daemon.addImport("outbox", support_outbox);
     daemon.addImport("store", support_store);
+    daemon.addImport("api", support_api);
     daemon.addOptions("build_options", options);
     for ([_][]const u8{ "gio-2.0", "glib-2.0", "libcurl", "sqlite3" }) |lib|
         daemon.linkSystemLibrary(lib, .{ .use_pkg_config = .yes });
@@ -197,7 +212,7 @@ pub fn build(b: *std.Build) void {
     for ([_][]const u8{ "gio-2.0", "glib-2.0" }) |lib|
         ctl.linkSystemLibrary(lib, .{ .use_pkg_config = .yes });
 
-    enforceBoundaries(daemon, app, ctl, wire, dbus_client, signing, support_paths, support_log, identity, config, support_outbox, support_store);
+    enforceBoundaries(daemon, app, ctl, wire, dbus_client, signing, support_paths, support_log, identity, config, support_outbox, support_store, support_api);
 
     const daemon_exe = b.addExecutable(.{ .name = "kelpied", .root_module = daemon });
     b.installArtifact(daemon_exe);
@@ -245,6 +260,7 @@ pub fn build(b: *std.Build) void {
 
     const support_tests = b.addTest(.{ .root_module = support_test_module });
     const wire_tests = b.addTest(.{ .root_module = wire });
+    const api_tests = b.addTest(.{ .root_module = support_api });
     const signing_tests = b.addTest(.{ .root_module = signing });
     const paths_tests = b.addTest(.{ .root_module = support_paths });
     const log_tests = b.addTest(.{ .root_module = support_log });
@@ -257,6 +273,7 @@ pub fn build(b: *std.Build) void {
     const test_step = b.step("test", "Run daemon/shared unit tests and GTK-free view-model tests");
     test_step.dependOn(&b.addRunArtifact(support_tests).step);
     test_step.dependOn(&b.addRunArtifact(wire_tests).step);
+    test_step.dependOn(&b.addRunArtifact(api_tests).step);
     test_step.dependOn(&b.addRunArtifact(signing_tests).step);
     test_step.dependOn(&b.addRunArtifact(paths_tests).step);
     test_step.dependOn(&b.addRunArtifact(log_tests).step);
@@ -266,8 +283,25 @@ pub fn build(b: *std.Build) void {
     test_step.dependOn(&b.addRunArtifact(store_tests).step);
     test_step.dependOn(&b.addRunArtifact(view_model_tests).step);
 
+    // Headless test driver for the offline fake-server harness (not installed).
+    const api_driver_module = b.createModule(.{
+        .root_source_file = b.path("tests/integration/api_driver.zig"),
+        .target = target,
+        .optimize = optimize,
+        .link_libc = true,
+    });
+    api_driver_module.addImport("glib2", bindings.module("glib2"));
+    api_driver_module.addImport("api", support_api);
+    api_driver_module.addImport("wire", wire);
+    api_driver_module.addImport("signing", signing);
+    api_driver_module.addOptions("build_options", options);
+    api_driver_module.linkSystemLibrary("glib-2.0", .{ .use_pkg_config = .yes });
+    api_driver_module.linkSystemLibrary("libcurl", .{ .use_pkg_config = .yes });
+    const api_driver_exe = b.addExecutable(.{ .name = "kelpie-api-driver", .root_module = api_driver_module });
+
     const integration = b.addSystemCommand(&.{ "python3", "tests/integration/run.py" });
     integration.setCwd(b.path("."));
+    integration.addArtifactArg(api_driver_exe);
     b.step("test-integration", "Run the opt-in Python fake-server/private-bus harness").dependOn(&integration.step);
 
     const e2e = b.addSystemCommand(&.{ "python3", "tests/e2e/run.py" });
@@ -288,17 +322,18 @@ fn enforceBoundaries(
     config: *std.Build.Module,
     support_outbox: *std.Build.Module,
     support_store: *std.Build.Module,
+    support_api: *std.Build.Module,
 ) void {
     forbidImports(daemon, &.{ "gtk4", "gdk4", "libpearl", "libpearl-i18n", "dbus_client" }, "kelpied");
-    requireImports(daemon, &.{ "gio2", "glib2", "kelpie_curl", "kelpie_sqlite", "wire", "signing", "paths", "log", "identity", "config", "outbox", "store" }, "kelpied");
+    requireImports(daemon, &.{ "gio2", "glib2", "kelpie_curl", "kelpie_sqlite", "wire", "signing", "paths", "log", "identity", "config", "outbox", "store", "api" }, "kelpied");
 
-    forbidImports(app, &.{ "kelpie_sqlite", "signing" }, "kelpie");
+    forbidImports(app, &.{ "kelpie_sqlite", "signing", "api" }, "kelpie");
     requireImports(app, &.{ "gtk4", "libpearl", "libpearl-i18n", "kelpie_curl", "wire", "dbus_client" }, "kelpie");
 
-    forbidImports(ctl, &.{ "gtk4", "gdk4", "libpearl", "libpearl-i18n", "kelpie_curl", "kelpie_sqlite", "signing" }, "kelpictl");
+    forbidImports(ctl, &.{ "gtk4", "gdk4", "libpearl", "libpearl-i18n", "kelpie_curl", "kelpie_sqlite", "signing", "api" }, "kelpictl");
     requireImports(ctl, &.{ "gio2", "glib2", "wire", "dbus_client" }, "kelpictl");
 
-    forbidImports(wire, &.{ "gio2", "glib2", "gobject2", "gtk4", "gdk4", "libpearl", "libpearl-i18n", "kelpie_curl", "kelpie_sqlite", "signing" }, "shared wire module");
+    forbidImports(wire, &.{ "gio2", "glib2", "gobject2", "gtk4", "gdk4", "libpearl", "libpearl-i18n", "kelpie_curl", "kelpie_sqlite", "signing", "api" }, "shared wire module");
     forbidImports(dbus_client, &.{ "gtk4", "gdk4", "libpearl", "libpearl-i18n", "kelpie_curl", "kelpie_sqlite", "signing" }, "shared D-Bus client");
     requireImports(dbus_client, &.{ "gio2", "glib2", "gobject2", "wire" }, "shared D-Bus client");
 
@@ -314,6 +349,9 @@ fn enforceBoundaries(
     forbidImports(support_outbox, &.{ "gio2", "glib2", "gobject2", "gtk4", "gdk4", "libpearl", "libpearl-i18n", "kelpie_curl", "kelpie_sqlite", "signing", "wire", "paths" }, "outbox module");
     forbidImports(support_store, &.{ "gio2", "glib2", "gobject2", "gtk4", "gdk4", "libpearl", "libpearl-i18n", "kelpie_curl", "signing" }, "store module");
     requireImports(support_store, &.{ "kelpie_sqlite", "wire", "outbox", "paths" }, "store module");
+
+    forbidImports(support_api, &.{ "gio2", "gobject2", "gtk4", "gdk4", "libpearl", "libpearl-i18n", "kelpie_sqlite", "store", "outbox", "identity", "config", "paths" }, "api module");
+    requireImports(support_api, &.{ "glib2", "kelpie_curl", "wire", "signing" }, "api module");
 }
 
 fn forbidImports(module: *std.Build.Module, names: []const []const u8, owner: []const u8) void {
