@@ -1,4 +1,4 @@
-//! kelpie — standalone libpearl GTK4 support client.
+//! kelpie - standalone libpearl GTK4 support client.
 //!
 //! Bootstraps GTK4 + libpearl, selects the dark/light palette from GTK settings
 //! and the XDG appearance portal (live), and binds the D-Bus daemon client to
@@ -18,6 +18,8 @@ const i18n = @import("app/i18n.zig");
 const view_model = @import("app/view_model.zig");
 const chat_window = @import("app/chat_window.zig");
 const ui = @import("app/ui.zig");
+const prefs_mod = @import("app/prefs.zig");
+const variant = @import("app/variant.zig");
 
 const allocator = std.heap.c_allocator;
 
@@ -49,10 +51,15 @@ fn selectionChanged(self: *App, snapshot: SelectionSnapshot) bool {
 const App = struct {
     gtk_app: *gtk.Application,
     style: *pearl.Style,
+    io: std.Io,
     vm: view_model.ViewModel,
     client: dbus_client.Client,
     window: ?*chat_window.ChatWindow = null,
     shutting_down: bool = false,
+    prefs_path: ?[]u8 = null,
+    cache_path: ?[]u8 = null,
+    prefs: prefs_mod.Prefs = .{},
+    cache_bytes: u64 = 0,
 
     // Appearance
     settings: ?*gtk.Settings = null,
@@ -68,6 +75,8 @@ const App = struct {
     toast_timer: c_uint = 0,
     probe_timer: c_uint = 0,
     rate_timer: c_uint = 0,
+    new_chat_timer: c_uint = 0,
+    status_timer: c_uint = 0,
 
     // Call state
     sync_after_token: ?u64 = null,
@@ -99,8 +108,27 @@ const App = struct {
     fn handleDaemonUnavailable(self: *App) void {
         cancelTimer(&self.chats_timer);
         cancelTimer(&self.messages_timer);
+        cancelTimer(&self.new_chat_timer);
+        cancelTimer(&self.status_timer);
         self.vm.daemonUnavailable() catch return;
         self.render();
+    }
+
+    fn savePrefs(self: *App) void {
+        const path = self.prefs_path orelse return;
+        prefs_mod.save(self.io, allocator, path, self.prefs) catch {};
+    }
+
+    /// Walk the attachment cache only when the settings page is entered or
+    /// refreshed; render() also runs on countdown/poll timers and must not
+    /// do filesystem IO.
+    fn refreshCacheBytes(self: *App) void {
+        const cache_path = self.cache_path orelse "";
+        self.cache_bytes = if (cache_path.len != 0)
+            prefs_mod.directoryBytes(self.io, allocator, cache_path)
+        else
+            0;
+        if (self.window) |win| win.setCacheBytes(self.cache_bytes);
     }
 
     // ---------------------------------------------------------- appearance
@@ -190,7 +218,7 @@ const App = struct {
         }
         const wrapped = reply_v.getChildValue(0);
         defer wrapped.unref();
-        self.portal_scheme = variantUint32(wrapped);
+        self.portal_scheme = variant.uint32(wrapped);
         self.applyPalette();
     }
 
@@ -253,7 +281,7 @@ const App = struct {
             !std.mem.eql(u8, key, "color-scheme")) return;
         const wrapped = params.getChildValue(2);
         defer wrapped.unref();
-        self.portal_scheme = variantUint32(wrapped);
+        self.portal_scheme = variant.uint32(wrapped);
         self.applyPalette();
     }
 
@@ -265,11 +293,18 @@ const App = struct {
         cancelTimer(&self.toast_timer);
         cancelTimer(&self.probe_timer);
         cancelTimer(&self.rate_timer);
+        cancelTimer(&self.new_chat_timer);
+        cancelTimer(&self.status_timer);
         self.client.stop();
         if (self.window) |win| {
             win.destroy();
             self.window = null;
         }
+        if (self.prefs_path) |path| allocator.free(path);
+        self.prefs_path = null;
+        if (self.cache_path) |path| allocator.free(path);
+        self.cache_path = null;
+        i18n.deinit();
         if (self.portal_conn) |conn| {
             if (self.portal_subscription != 0) conn.signalUnsubscribe(self.portal_subscription);
             if (self.portal_watch != 0) gio.busUnwatchName(self.portal_watch);
@@ -331,6 +366,7 @@ const App = struct {
         if (std.mem.eql(u8, name, "ChatListChanged")) {
             self.vm.chatListChanged();
             self.scheduleChatsReload();
+            self.requestStatus();
             return;
         }
         if (std.mem.eql(u8, name, "ChatClosed")) {
@@ -402,7 +438,11 @@ const App = struct {
         switch (outcome) {
             .ok => |status| {
                 self.vm.statusLoaded(status) catch return;
+                if (self.vm.state.screen == .settings) self.refreshCacheBytes();
                 self.render();
+                if (status.sync.catching_up and self.status_timer == 0) {
+                    self.status_timer = glib.timeoutAdd(500, statusTimerFired, self);
+                }
             },
             .daemon_error => |info| self.handleCallError(.status, info),
             .transport => |kind| self.handleTransportError(.status, kind),
@@ -558,6 +598,66 @@ const App = struct {
             },
             .daemon_error => |info| self.handleCallError(.sync_chat, info),
             .transport => |kind| self.handleTransportError(.sync_chat, kind),
+        }
+    }
+
+    fn requestOpenChat(self: *App) void {
+        if (!view_model.ViewModel.canOpenNewChat(&self.vm.state)) {
+            self.render();
+            return;
+        }
+        self.vm.startOpenChat() catch return;
+        cancelTimer(&self.new_chat_timer);
+        self.render();
+
+        const subject_v = stringVariant(self.vm.state.new_chat.subject) orelse {
+            self.handleCallError(.open_chat, .{ .code = "DB_ERROR", .message = "Out of memory." });
+            return;
+        };
+        const body_v = stringVariant(self.vm.state.new_chat.body) orelse {
+            _ = subject_v.refSink();
+            subject_v.unref();
+            self.handleCallError(.open_chat, .{ .code = "DB_ERROR", .message = "Out of memory." });
+            return;
+        };
+        const include_v = glib.Variant.newBoolean(@intFromBool(self.vm.state.new_chat.include_system_info));
+        var children = [_]*glib.Variant{ subject_v, body_v, include_v };
+        const params = glib.Variant.newTuple(&children, 3);
+        if (!dbus_client.Client.callAsync(
+            wire.OpenChatResult,
+            &self.client,
+            "OpenChat",
+            params,
+            dbus_client.default_timeouts.network_ms,
+            0,
+            self,
+            onOpenChatDone,
+        )) {
+            discardParams(params);
+            self.handleDaemonUnavailable();
+        }
+    }
+
+    fn onOpenChatDone(context: ?*anyopaque, _: u64, outcome: dbus_client.Outcome(wire.OpenChatResult)) void {
+        const self: *App = @ptrCast(@alignCast(context.?));
+        if (self.shutting_down) return;
+        switch (outcome) {
+            .ok => |result| {
+                const before = captureSelection(&self.vm.state);
+                self.vm.openChatSucceeded(result.chat, result.message) catch return;
+                if (!self.prefs.notice_acknowledged) {
+                    self.prefs.notice_acknowledged = true;
+                    self.savePrefs();
+                }
+                self.render();
+                if (selectionChanged(self, before)) {
+                    if (self.vm.state.selected_chat_id != null) self.loadSelected(true);
+                }
+                self.scheduleChatsReload();
+                self.requestStatus();
+            },
+            .daemon_error => |info| self.handleCallError(.open_chat, info),
+            .transport => |kind| self.handleTransportError(.open_chat, kind),
         }
     }
 
@@ -745,6 +845,7 @@ const App = struct {
         switch (outcome) {
             .ok => |status| {
                 self.vm.statusLoaded(status) catch return;
+                if (self.vm.state.screen == .settings) self.refreshCacheBytes();
                 self.render();
                 self.requestChats();
             },
@@ -759,7 +860,12 @@ const App = struct {
     fn handleCallError(self: *App, call: view_model.CallKind, info: wire.ErrorInfo) void {
         const before = captureSelection(&self.vm.state);
         self.vm.callFailed(call, info) catch return;
-        if (std.mem.eql(u8, info.code, "RATE_LIMITED") and call != .open_chat and
+        if (std.mem.eql(u8, info.code, "RATE_LIMITED") and call == .open_chat and
+            (info.retry_after orelse 0) > 0)
+        {
+            cancelTimer(&self.new_chat_timer);
+            self.new_chat_timer = glib.timeoutAdd(1000, newChatRateTimerFired, self);
+        } else if (std.mem.eql(u8, info.code, "RATE_LIMITED") and call != .open_chat and
             self.vm.state.rate_limit_seconds != null)
         {
             cancelTimer(&self.rate_timer);
@@ -803,11 +909,27 @@ const App = struct {
         }
     }
 
+    fn statusTimerFired(data: ?*anyopaque) callconv(.c) c_int {
+        const self: *App = @ptrCast(@alignCast(data.?));
+        self.status_timer = 0;
+        if (self.client.isAvailable()) self.requestStatus();
+        return 0;
+    }
+
     fn rateTimerFired(data: ?*anyopaque) callconv(.c) c_int {
         const self: *App = @ptrCast(@alignCast(data.?));
         self.rate_timer = 0;
         self.vm.clearRateLimit() catch return 0;
         self.render();
+        return 0;
+    }
+
+    fn newChatRateTimerFired(data: ?*anyopaque) callconv(.c) c_int {
+        const self: *App = @ptrCast(@alignCast(data.?));
+        self.new_chat_timer = 0;
+        const keep = self.vm.tickNewChatRateLimit() catch false;
+        self.render();
+        if (keep) self.new_chat_timer = glib.timeoutAdd(1000, newChatRateTimerFired, self);
         return 0;
     }
 
@@ -845,6 +967,70 @@ const App = struct {
     fn onRefresh(context: ?*anyopaque) void {
         const self: *App = @ptrCast(@alignCast(context.?));
         self.requestRefresh();
+        self.requestStatus();
+    }
+
+    fn onNavigate(context: ?*anyopaque, screen: view_model.Screen) void {
+        const self: *App = @ptrCast(@alignCast(context.?));
+        switch (screen) {
+            .main => self.vm.goMain() catch return,
+            .new_chat => self.vm.goNewChat() catch return,
+            .settings => self.vm.goSettings() catch return,
+        }
+        if (screen == .settings) self.refreshCacheBytes();
+        self.render();
+    }
+
+    fn onSubjectChanged(context: ?*anyopaque, text: []const u8) void {
+        const self: *App = @ptrCast(@alignCast(context.?));
+        self.vm.updateNewChatSubject(text) catch return;
+        self.render();
+    }
+
+    fn onBodyChanged(context: ?*anyopaque, text: []const u8) void {
+        const self: *App = @ptrCast(@alignCast(context.?));
+        self.vm.updateNewChatBody(text) catch return;
+        self.render();
+    }
+
+    fn onSystemInfoChanged(context: ?*anyopaque, enabled: bool) void {
+        const self: *App = @ptrCast(@alignCast(context.?));
+        self.vm.setIncludeSystemInfo(enabled) catch return;
+        self.render();
+    }
+
+    fn onAcknowledgeNotice(context: ?*anyopaque) void {
+        const self: *App = @ptrCast(@alignCast(context.?));
+        self.vm.ackNotice() catch return;
+        if (!self.prefs.notice_acknowledged) {
+            self.prefs.notice_acknowledged = true;
+            self.savePrefs();
+        }
+        self.render();
+    }
+
+    fn onShowNotice(context: ?*anyopaque) void {
+        const self: *App = @ptrCast(@alignCast(context.?));
+        self.vm.showRetentionNotice() catch return;
+        self.render();
+    }
+
+    fn onDiagnosticsDefaultChanged(context: ?*anyopaque, enabled: bool) void {
+        const self: *App = @ptrCast(@alignCast(context.?));
+        self.vm.setDiagnosticsDefault(enabled) catch return;
+        self.prefs.diagnostics_default = enabled;
+        self.savePrefs();
+        self.render();
+    }
+
+    fn onRetryRegistration(context: ?*anyopaque) void {
+        const self: *App = @ptrCast(@alignCast(context.?));
+        self.requestRegister();
+    }
+
+    fn onOpenChat(context: ?*anyopaque) void {
+        const self: *App = @ptrCast(@alignCast(context.?));
+        self.requestOpenChat();
     }
 
     fn onSend(context: ?*anyopaque) void {
@@ -906,6 +1092,15 @@ const App = struct {
             .discard_outbox = onDiscardOutbox,
             .draft_changed = onDraftChanged,
             .banner_action = onBannerAction,
+            .navigate = onNavigate,
+            .subject_changed = onSubjectChanged,
+            .body_changed = onBodyChanged,
+            .system_info_changed = onSystemInfoChanged,
+            .acknowledge_notice = onAcknowledgeNotice,
+            .open_chat = onOpenChat,
+            .retry_registration = onRetryRegistration,
+            .diagnostics_default_changed = onDiagnosticsDefaultChanged,
+            .show_notice = onShowNotice,
         });
         self.client.start();
         self.probe_timer = glib.timeoutAdd(300, probeAvailability, self);
@@ -942,18 +1137,6 @@ fn childValue(params: *glib.Variant, index: usize) ?*glib.Variant {
     return params.getChildValue(index);
 }
 
-fn variantUint32(wrapped: *glib.Variant) ?u32 {
-    const type_str = std.mem.span(wrapped.getTypeString());
-    if (std.mem.eql(u8, type_str, "v")) {
-        const inner = wrapped.getVariant();
-        defer inner.unref();
-        if (!std.mem.eql(u8, std.mem.span(inner.getTypeString()), "u")) return null;
-        return inner.getUint32();
-    }
-    if (std.mem.eql(u8, type_str, "u")) return wrapped.getUint32();
-    return null;
-}
-
 pub fn main(init: std.process.Init) void {
     const args = init.minimal.args.toSlice(init.arena.allocator()) catch std.process.exit(2);
     if (args.len == 2 and std.mem.eql(u8, args[1], "--version")) {
@@ -961,6 +1144,7 @@ pub fn main(init: std.process.Init) void {
         return;
     }
 
+    i18n.init(init.io, init.environ_map);
     gtk.init();
     pearl.init();
     const display = gdk.Display.getDefault() orelse {
@@ -978,9 +1162,17 @@ pub fn main(init: std.process.Init) void {
     var state: App = .{
         .gtk_app = gtk_app,
         .style = &style,
+        .io = init.io,
         .vm = view_model.ViewModel.init(allocator),
         .client = undefined,
     };
+    state.prefs_path = prefs_mod.configPath(allocator, init.environ_map) catch null;
+    state.cache_path = prefs_mod.cacheDirPath(allocator, init.environ_map) catch null;
+    if (state.prefs_path) |path| state.prefs = prefs_mod.load(init.io, allocator, path);
+    state.vm.prefsLoaded(.{
+        .notice_acknowledged = state.prefs.notice_acknowledged,
+        .diagnostics_default = state.prefs.diagnostics_default,
+    }) catch {};
     state.client = dbus_client.Client.init(allocator, .{
         .context = &state,
         .availability_changed = App.onAvailability,

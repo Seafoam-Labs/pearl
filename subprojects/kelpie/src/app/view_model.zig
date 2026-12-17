@@ -54,6 +54,11 @@ pub const Prefs = struct {
     diagnostics_default: bool = false,
 };
 
+pub const PersistedPrefs = struct {
+    notice_acknowledged: bool = false,
+    diagnostics_default: bool = false,
+};
+
 pub const CallKind = enum {
     unknown,
     status,
@@ -94,6 +99,7 @@ pub const State = struct {
     banner: ?Banner = null,
     new_chat: NewChat = .{},
     notice_required: bool = true,
+    notice_forced: bool = false,
     prefs: Prefs = .{},
     toast: ?[]const u8 = null,
     chats_dirty: bool = false,
@@ -124,6 +130,8 @@ pub const AttachmentError = error{
 };
 
 pub const app_version = build_options.app_version;
+pub const api_url = build_options.api_url;
+pub const ws_url = build_options.ws_url;
 
 // --------------------------------------------------------------- ownership
 
@@ -464,6 +472,10 @@ pub fn callTitle(call: CallKind) []const u8 {
 
 /// Fixed copy/action mapping for a daemon or API error code (contract §7.3).
 pub fn errorCopy(call: CallKind, info: wire.ErrorInfo) Copy {
+    if (std.mem.eql(u8, info.code, "RATE_LIMITED")) return .{
+        .title = "Rate limit reached",
+        .detail = "Too many requests. Try again after the countdown.",
+    };
     if (std.mem.eql(u8, info.code, "QUOTA_EXCEEDED")) return .{
         .title = "Open chat limit reached",
         .detail = "You can have up to 3 open chats. Close one before opening another.",
@@ -494,10 +506,16 @@ pub fn errorCopy(call: CallKind, info: wire.ErrorInfo) Copy {
         .title = if (call == .open_chat) "Could not open the chat" else "Message could not be sent",
         .detail = if (info.message.len != 0) info.message else "Check the message and try again.",
     };
-    if (std.mem.eql(u8, info.code, "OFFLINE")) return .{
-        .title = "Offline — messages will send when the connection returns.",
-        .detail = "The support service will reconnect automatically.",
-    };
+    if (std.mem.eql(u8, info.code, "OFFLINE")) {
+        if (call == .open_chat) return .{
+            .title = "Offline - could not open the chat.",
+            .detail = "New chats require a connection. Try again when the support service is online.",
+        };
+        return .{
+            .title = "Offline - messages will send when the connection returns.",
+            .detail = "The support service will reconnect automatically.",
+        };
+    }
     if (std.mem.eql(u8, info.code, "DEVICE_REVOKED")) return .{
         .title = "Support access for this device has been revoked.",
         .detail = "Contact Devario support through another channel.",
@@ -539,9 +557,19 @@ pub fn uploadDownloadCopy(failed: bool, expired: bool) Copy {
     return .{ .title = "" };
 }
 
+pub fn rateLimitMinutes(seconds: u32) u32 {
+    return @max(@as(u32, 1), (seconds + 59) / 60);
+}
+
+pub fn formatRateLimitDetail(buffer: []u8, seconds: u32) []const u8 {
+    if (seconds == 0) return "You can try again now.";
+    return std.fmt.bufPrint(buffer, "Try again in {d} min.", .{rateLimitMinutes(seconds)}) catch
+        "Try again after the countdown.";
+}
+
 fn rateLimitTitle(a: std.mem.Allocator, seconds: u32) ![]const u8 {
-    const minutes = @max(@as(u32, 1), (seconds + 59) / 60);
-    return std.fmt.allocPrint(a, "Rate limit reached — messages will resume in {d} min.", .{minutes});
+    const minutes = rateLimitMinutes(seconds);
+    return std.fmt.allocPrint(a, "Rate limit reached - messages will resume in {d} min.", .{minutes});
 }
 
 /// Countdown for the rate-limit banner timer: at least 1 s, at most 1 h.
@@ -598,7 +626,7 @@ fn computeBanner(a: std.mem.Allocator, state: *const State) !?Banner {
         }
         if (value == .offline) return .{
             .kind = .failure,
-            .title = "Offline — messages will send when the connection returns.",
+            .title = "Offline - messages will send when the connection returns.",
             .detail = if (state.status) |status|
                 if (status.last_error) |info|
                     if (info.message.len != 0) info.message else ""
@@ -975,6 +1003,9 @@ pub const ViewModel = struct {
             } else if (std.mem.eql(u8, info.code, "DEVICE_KEY_CONFLICT")) {
                 next.state.connection = .conflict;
                 if (next.state.status) |*status| status.state = .conflict;
+            } else if (std.mem.eql(u8, info.code, "OFFLINE")) {
+                next.state.connection = .offline;
+                if (next.state.status) |*status| status.state = .offline;
             }
             try self.finish(&next);
             return;
@@ -1061,6 +1092,8 @@ pub const ViewModel = struct {
         errdefer next.arena.deinit();
         next.state.screen = .new_chat;
         next.state.new_chat.@"error" = null;
+        next.state.new_chat.include_system_info = next.state.prefs.diagnostics_default;
+        next.state.notice_forced = false;
         try self.finish(&next);
     }
 
@@ -1068,6 +1101,7 @@ pub const ViewModel = struct {
         var next = try self.begin();
         errdefer next.arena.deinit();
         next.state.screen = .settings;
+        next.state.notice_forced = false;
         try self.finish(&next);
     }
 
@@ -1075,6 +1109,19 @@ pub const ViewModel = struct {
         var next = try self.begin();
         errdefer next.arena.deinit();
         next.state.screen = .main;
+        next.state.notice_forced = false;
+        try self.finish(&next);
+    }
+
+    /// Navigate to the new-chat page with the retention notice shown again
+    /// even when first-run acknowledgement was already persisted.
+    pub fn showRetentionNotice(self: *ViewModel) !void {
+        var next = try self.begin();
+        errdefer next.arena.deinit();
+        next.state.screen = .new_chat;
+        next.state.notice_forced = true;
+        next.state.new_chat.@"error" = null;
+        next.state.new_chat.include_system_info = next.state.prefs.diagnostics_default;
         try self.finish(&next);
     }
 
@@ -1129,11 +1176,13 @@ pub const ViewModel = struct {
         next.state.new_chat = .{
             .subject = "",
             .body = "",
-            .include_system_info = next.state.new_chat.include_system_info,
+            .include_system_info = next.state.prefs.diagnostics_default,
             .busy = false,
             .@"error" = null,
         };
         next.state.notice_required = false;
+        next.state.notice_forced = false;
+        next.state.toast = try std.fmt.allocPrint(a, "Quote this code to support: {s}", .{chat.short_code});
         clearCallError(&next.state, .open_chat);
         try self.finish(&next);
     }
@@ -1160,15 +1209,37 @@ pub const ViewModel = struct {
         if (state.daemon != .ready) return false;
         if (state.screen != .new_chat) return false;
         if (state.new_chat.busy) return false;
+        if (state.new_chat.@"error") |info| {
+            if (std.mem.eql(u8, info.code, "RATE_LIMITED") and (info.retry_after orelse 0) > 0) return false;
+        }
         const connection = effectiveConnection(state) orelse return false;
         if (connection != .online) return false;
         return subjectValid(state.new_chat.subject) and newChatBodyValid(state.new_chat.body);
+    }
+
+    /// Header action availability: opening a new chat requires an online
+    /// connection; terminal and unregistered states keep it disabled.
+    pub fn canStartNewChat(state: *const State) bool {
+        if (state.daemon != .ready) return false;
+        const connection = effectiveConnection(state) orelse return false;
+        return connection == .online;
     }
 
     pub fn ackNotice(self: *ViewModel) !void {
         var next = try self.begin();
         errdefer next.arena.deinit();
         next.state.notice_required = false;
+        next.state.notice_forced = false;
+        try self.finish(&next);
+    }
+
+    pub fn prefsLoaded(self: *ViewModel, persisted: PersistedPrefs) !void {
+        var next = try self.begin();
+        errdefer next.arena.deinit();
+        next.state.notice_required = !persisted.notice_acknowledged;
+        if (persisted.notice_acknowledged) next.state.notice_forced = false;
+        next.state.prefs.diagnostics_default = persisted.diagnostics_default;
+        next.state.new_chat.include_system_info = persisted.diagnostics_default;
         try self.finish(&next);
     }
 
@@ -1177,6 +1248,22 @@ pub const ViewModel = struct {
         errdefer next.arena.deinit();
         next.state.prefs.diagnostics_default = enabled;
         try self.finish(&next);
+    }
+
+    /// Decrement the inline new-chat rate-limit countdown; returns whether a
+    /// timer should stay armed for the next second.
+    pub fn tickNewChatRateLimit(self: *ViewModel) !bool {
+        const info = self.state.new_chat.@"error" orelse return false;
+        if (!std.mem.eql(u8, info.code, "RATE_LIMITED")) return false;
+        const remaining = info.retry_after orelse 0;
+        if (remaining == 0) return false;
+        var next = try self.begin();
+        errdefer next.arena.deinit();
+        if (next.state.new_chat.@"error") |*error_info| {
+            error_info.retry_after = if (remaining > 1) remaining - 1 else 0;
+        }
+        try self.finish(&next);
+        return remaining > 1;
     }
 
     // ----------------------------------------------------------- composer
@@ -1446,7 +1533,7 @@ test "banner precedence: unavailable > revoked/conflict > offline/catch-up > rat
     );
 
     try vm.statusLoaded(testStatus(.offline));
-    try testing.expectEqualStrings("Offline — messages will send when the connection returns.", vm.state.banner.?.title);
+    try testing.expectEqualStrings("Offline - messages will send when the connection returns.", vm.state.banner.?.title);
 
     status = testStatus(.connecting);
     status.sync.catching_up = true;
@@ -1456,7 +1543,7 @@ test "banner precedence: unavailable > revoked/conflict > offline/catch-up > rat
 
     try vm.statusLoaded(testStatus(.online));
     try vm.callFailed(.send_message, .{ .code = "RATE_LIMITED", .message = "slow", .retry_after = 300 });
-    try testing.expectEqualStrings("Rate limit reached — messages will resume in 5 min.", vm.state.banner.?.title);
+    try testing.expectEqualStrings("Rate limit reached - messages will resume in 5 min.", vm.state.banner.?.title);
     try vm.clearRateLimit();
     try testing.expect(vm.state.banner == null);
 
@@ -1804,4 +1891,100 @@ test "notice acknowledgement, preferences, new-chat validation and notifications
     try testing.expect(!ViewModel.shouldNotify(&vm.state, &staff));
     try vm.daemonUnavailable();
     try testing.expect(!ViewModel.shouldNotify(&vm.state, &staff));
+}
+
+test "persisted prefs drive notice, diagnostics default and re-show notice" {
+    var vm = ViewModel.init(testing.allocator);
+    defer vm.deinit();
+    try vm.prefsLoaded(.{ .notice_acknowledged = true, .diagnostics_default = true });
+    try testing.expect(!vm.state.notice_required);
+    try testing.expect(vm.state.prefs.diagnostics_default);
+    try testing.expect(vm.state.new_chat.include_system_info);
+
+    try vm.statusLoaded(testStatus(.online));
+    try vm.goNewChat();
+    try testing.expect(vm.state.new_chat.include_system_info);
+    try vm.setIncludeSystemInfo(false);
+    try testing.expect(!vm.state.new_chat.include_system_info);
+
+    try vm.goMain();
+    try vm.goSettings();
+    try vm.showRetentionNotice();
+    try testing.expectEqual(Screen.new_chat, vm.state.screen);
+    try testing.expect(vm.state.notice_forced);
+    try testing.expect(!vm.state.notice_required);
+    try vm.ackNotice();
+    try testing.expect(!vm.state.notice_forced);
+
+    // Unacknowledged prefs show the notice and leave the default off.
+    var fresh = ViewModel.init(testing.allocator);
+    defer fresh.deinit();
+    try fresh.prefsLoaded(.{ .notice_acknowledged = false, .diagnostics_default = false });
+    try testing.expect(fresh.state.notice_required);
+    try testing.expect(!fresh.state.new_chat.include_system_info);
+}
+
+test "new chat success shows short code hint and rate limit countdown gates retry" {
+    var vm = ViewModel.init(testing.allocator);
+    defer vm.deinit();
+    try vm.statusLoaded(testStatus(.online));
+    try testing.expect(ViewModel.canStartNewChat(&vm.state));
+    try vm.goNewChat();
+    try vm.updateNewChatSubject("Subject");
+    try vm.updateNewChatBody("Body");
+    try vm.startOpenChat();
+    try vm.callFailed(.open_chat, .{ .code = "RATE_LIMITED", .message = "slow", .retry_after = 3 });
+    try testing.expect(!ViewModel.canOpenNewChat(&vm.state));
+    const rate_banner = ViewModel.newChatErrorBanner(&vm.state).?;
+    try testing.expectEqualStrings("Rate limit reached", rate_banner.title);
+    var detail_buf: [64]u8 = undefined;
+    try testing.expectEqualStrings("Try again in 1 min.", formatRateLimitDetail(&detail_buf, 3));
+    try testing.expectEqualStrings("You can try again now.", formatRateLimitDetail(&detail_buf, 0));
+    try testing.expect(try vm.tickNewChatRateLimit());
+    try testing.expectEqual(@as(?u32, 2), vm.state.new_chat.@"error".?.retry_after);
+    try testing.expect(try vm.tickNewChatRateLimit());
+    try testing.expect(!(try vm.tickNewChatRateLimit()));
+    try testing.expectEqual(@as(?u32, 0), vm.state.new_chat.@"error".?.retry_after);
+    try testing.expect(!(try vm.tickNewChatRateLimit()));
+    try testing.expect(ViewModel.canOpenNewChat(&vm.state));
+
+    try vm.callFailed(.open_chat, .{ .code = "OFFLINE", .message = "offline" });
+    try testing.expectEqual(wire.ConnectionState.offline, vm.state.connection.?);
+    try testing.expectEqualStrings("Offline - could not open the chat.", ViewModel.newChatErrorBanner(&vm.state).?.title);
+    try testing.expect(!ViewModel.canStartNewChat(&vm.state));
+
+    try vm.statusLoaded(testStatus(.online));
+    try vm.goNewChat();
+    try vm.updateNewChatSubject("Subject");
+    try vm.updateNewChatBody("Body");
+    try vm.openChatSucceeded(
+        testChat(chat_a, "Subject", "2026-11-19T15:05:05Z", "2026-11-19T15:04:05Z"),
+        testMessage("10", chat_a, "Body"),
+    );
+    try testing.expectEqual(Screen.main, vm.state.screen);
+    try testing.expect(std.mem.indexOf(u8, vm.state.toast.?, "ABCD1234") != null);
+    try testing.expect(std.mem.indexOf(u8, vm.state.toast.?, "Quote this code to support") != null);
+    try testing.expect(vm.state.toast != null);
+}
+
+test "conflict and revoked copy remain terminal on new chat and settings state" {
+    var vm = ViewModel.init(testing.allocator);
+    defer vm.deinit();
+    try vm.statusLoaded(testStatus(.online));
+    try vm.goNewChat();
+    try vm.updateNewChatSubject("Subject");
+    try vm.updateNewChatBody("Body");
+    try vm.callFailed(.open_chat, .{ .code = "DEVICE_KEY_CONFLICT", .message = "conflict" });
+    try testing.expectEqual(wire.ConnectionState.conflict, vm.state.connection.?);
+    try testing.expectEqualStrings(
+        "This machine already has a support identity. Previous chats are only available from the original installation.",
+        ViewModel.newChatErrorBanner(&vm.state).?.detail,
+    );
+    try testing.expect(!ViewModel.canStartNewChat(&vm.state));
+    try vm.callFailed(.open_chat, .{ .code = "DEVICE_REVOKED", .message = "revoked" });
+    try testing.expectEqual(wire.ConnectionState.revoked, vm.state.connection.?);
+    try testing.expectEqualStrings(
+        "Support access for this device has been revoked.",
+        ViewModel.newChatErrorBanner(&vm.state).?.title,
+    );
 }

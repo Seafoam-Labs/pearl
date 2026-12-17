@@ -270,6 +270,16 @@ pub fn build(b: *std.Build) void {
     const ctl_exe = b.addExecutable(.{ .name = "kelpictl", .root_module = ctl });
     b.installArtifact(ctl_exe);
 
+    // Desktop surface resources: launcher entry, AppStream metadata and icon.
+    for ([_]struct { source: []const u8, dest: []const u8 }{
+        .{ .source = "resources/org.devario.Kelpie.desktop", .dest = "share/applications/org.devario.Kelpie.desktop" },
+        .{ .source = "resources/org.devario.Kelpie.metainfo.xml", .dest = "share/metainfo/org.devario.Kelpie.metainfo.xml" },
+        .{ .source = "resources/org.devario.Kelpie.svg", .dest = "share/icons/hicolor/scalable/apps/org.devario.Kelpie.svg" },
+    }) |asset| {
+        const install = b.addInstallFile(b.path(asset.source), asset.dest);
+        b.getInstallStep().dependOn(&install.step);
+    }
+
     for ([_]struct { name: []const u8, description: []const u8, exe: *std.Build.Step.Compile }{
         .{ .name = "run-daemon", .description = "Run kelpied", .exe = daemon_exe },
         .{ .name = "run-app", .description = "Run kelpie", .exe = app_exe },
@@ -322,6 +332,19 @@ pub fn build(b: *std.Build) void {
     const dbus_tests = b.addTest(.{ .root_module = support_dbus });
     const view_model_tests = b.addTest(.{ .root_module = view_model_test_module });
 
+    // App-local prefs/i18n tests: pure std + libpearl-i18n, no GTK/GIO.
+    const app_aux_test_module = b.createModule(.{
+        .root_source_file = b.path("src/app_aux_tests.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    app_aux_test_module.addImport("libpearl-i18n", libpearl_i18n.module("libpearl-i18n"));
+    app_aux_test_module.addImport("glib2", bindings.module("glib2"));
+    app_aux_test_module.addImport("build_options", build_options_mod);
+    forbidImports(app_aux_test_module, &.{ "gtk4", "gdk4", "libpearl", "kelpie_curl", "kelpie_sqlite", "gio2" }, "app auxiliary tests");
+    requireImports(app_aux_test_module, &.{ "libpearl-i18n", "build_options" }, "app auxiliary tests");
+    const app_aux_tests = b.addTest(.{ .root_module = app_aux_test_module });
+
     const test_step = b.step("test", "Run daemon/shared unit tests and GTK-free view-model tests");
     test_step.dependOn(&b.addRunArtifact(support_tests).step);
     test_step.dependOn(&b.addRunArtifact(wire_tests).step);
@@ -337,6 +360,7 @@ pub fn build(b: *std.Build) void {
     test_step.dependOn(&b.addRunArtifact(controller_tests).step);
     test_step.dependOn(&b.addRunArtifact(dbus_tests).step);
     test_step.dependOn(&b.addRunArtifact(view_model_tests).step);
+    test_step.dependOn(&b.addRunArtifact(app_aux_tests).step);
 
     // Headless test driver for the offline fake-server harness (not installed).
     const api_driver_module = b.createModule(.{

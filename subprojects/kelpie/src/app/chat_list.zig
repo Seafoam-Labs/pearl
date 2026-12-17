@@ -6,6 +6,7 @@ const gtk = @import("gtk4");
 const wire = @import("wire");
 const w = @import("libpearl").widgets;
 const ui = @import("ui.zig");
+const i18n = @import("i18n.zig");
 
 pub const SelectCallback = struct {
     context: ?*anyopaque = null,
@@ -35,7 +36,7 @@ pub const ChatList = struct {
         root.as(gtk.Widget).setVexpand(1);
         root.setSpacing(12);
 
-        const heading = ui.label("Conversations", "pearl-section-title");
+        const heading = ui.label(i18n.tr("Conversations"), "pearl-section-title");
         root.append(heading.as(gtk.Widget));
 
         const list = gtk.ListBox.new();
@@ -49,8 +50,8 @@ pub const ChatList = struct {
         scroll.setChild(list.as(gtk.Widget));
         root.append(scroll.as(gtk.Widget));
 
-        const empty_title = ui.label("No conversations yet", "pearl-card-title");
-        const empty_detail = ui.label("Chats opened through Support appear here.", "pearl-secondary");
+        const empty_title = ui.label(i18n.tr("No conversations yet"), "pearl-card-title");
+        const empty_detail = ui.label(i18n.tr("Chats opened through Support appear here."), "pearl-secondary");
         const empty = w.status(.empty, empty_title, empty_detail);
         root.append(empty.as(gtk.Widget));
 
@@ -124,7 +125,7 @@ pub const ChatList = struct {
             subject.as(gtk.Widget).setHexpand(1);
             top.append(subject.as(gtk.Widget));
             const open = chat.status == .open;
-            top.append(ui.pill(if (open) "Open" else "Closed", open).as(gtk.Widget));
+            top.append(ui.pill(if (open) i18n.tr("Open") else i18n.tr("Closed"), open).as(gtk.Widget));
             row.append(top.as(gtk.Widget));
 
             var time_buf: [64]u8 = undefined;

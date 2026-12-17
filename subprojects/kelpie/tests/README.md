@@ -1,10 +1,11 @@
 # Tests
 
-- `zig build test` runs the daemon/shared unit tests (`src/support_tests.zig`)
-  and the GTK-free view-model tests (`src/app_viewmodel_tests.zig`), plus the
-  per-module unit tests (wire, signing, identity, config, store, outbox, API,
-  WebSocket framing/URLs, controller, D-Bus service XML). It stays offline and
-  never touches the dev stack.
+- `zig build test` runs the daemon/shared unit tests (`src/support_tests.zig`),
+  the GTK-free view-model tests (`src/app_viewmodel_tests.zig`) and the app
+  prefs/i18n tests (`src/app_aux_tests.zig`), plus the per-module unit tests
+  (wire, signing, identity, config, store, outbox, API, WebSocket framing/URLs,
+  controller, D-Bus service XML). It stays offline and never touches the dev
+  stack.
 - `zig build test-integration` runs the opt-in Python harness under
   `tests/integration/` against the fake Kelpie HTTP and raw WebSocket servers.
   It needs PyNaCl: create `tests/integration/.venv` and install

@@ -1,4 +1,4 @@
-//! kelpied — machine-wide support daemon entry point.
+//! kelpied - machine-wide support daemon entry point.
 //!
 //! Startup order: config + logging, state dir, machine-id, identity, SQLite
 //! store, HTTP/WS worker threads, then the controller state machine. Shutdown

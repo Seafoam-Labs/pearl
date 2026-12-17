@@ -8,6 +8,7 @@ const glib = @import("glib2");
 const w = @import("libpearl").widgets;
 const view_model = @import("view_model.zig");
 const ui = @import("ui.zig");
+const i18n = @import("i18n.zig");
 
 pub const Callbacks = struct {
     context: ?*anyopaque = null,
@@ -33,7 +34,7 @@ pub const ComposerView = struct {
         root.as(gtk.Widget).setValign(.end);
         root.setSpacing(8);
 
-        const closed_notice = ui.label("This chat is closed. Open a new chat to continue.", "pearl-secondary");
+        const closed_notice = ui.label(i18n.tr("This chat is closed. Open a new chat to continue."), "pearl-secondary");
         closed_notice.setWrap(1);
         closed_notice.as(gtk.Widget).setVisible(0);
         root.append(closed_notice.as(gtk.Widget));
@@ -46,10 +47,10 @@ pub const ComposerView = struct {
         text_view.setLeftMargin(6);
         text_view.setRightMargin(6);
         text_view.as(gtk.Widget).setSizeRequest(-1, 64);
-        ui.name(text_view.as(gtk.Widget), "Write a message; Enter sends, Shift+Enter adds a line");
+        ui.name(text_view.as(gtk.Widget), i18n.tr("Write a message; Enter sends, Shift+Enter adds a line"));
 
         const buffer = text_view.getBuffer();
-        const placeholder = ui.label("Write a message…", "pearl-secondary");
+        const placeholder = ui.label(i18n.tr("Write a message…"), "pearl-secondary");
         placeholder.as(gtk.Widget).setHalign(.start);
         placeholder.as(gtk.Widget).setValign(.start);
         placeholder.as(gtk.Widget).setMarginStart(10);
@@ -72,10 +73,10 @@ pub const ComposerView = struct {
         counter.as(gtk.Widget).setHexpand(1);
         counter.as(gtk.Widget).setValign(.center);
         actions.append(counter.as(gtk.Widget));
-        const send_button = ui.wrappingButton("Send");
+        const send_button = ui.wrappingButton(i18n.tr("Send"));
         send_button.as(gtk.Widget).addCssClass("pearl-primary");
         send_button.as(gtk.Widget).setValign(.center);
-        ui.name(send_button.as(gtk.Widget), "Send message");
+        ui.name(send_button.as(gtk.Widget), i18n.tr("Send message"));
         actions.append(send_button.as(gtk.Widget));
         root.append(actions.as(gtk.Widget));
 

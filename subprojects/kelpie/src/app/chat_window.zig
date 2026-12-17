@@ -13,7 +13,10 @@ const view_model = @import("view_model.zig");
 const ui = @import("ui.zig");
 const ChatList = @import("chat_list.zig").ChatList;
 const ComposerView = @import("composer.zig").ComposerView;
+const NewChatView = @import("new_chat_view.zig").NewChatView;
+const SettingsView = @import("settings_view.zig").SettingsView;
 const message_row = @import("message_row.zig");
+const i18n = @import("i18n.zig");
 
 pub const Handlers = struct {
     context: ?*anyopaque = null,
@@ -25,6 +28,15 @@ pub const Handlers = struct {
     discard_outbox: *const fn (?*anyopaque, []const u8, []const u8) void = undefined,
     draft_changed: *const fn (?*anyopaque, []const u8) void = undefined,
     banner_action: *const fn (?*anyopaque, view_model.BannerAction) void = undefined,
+    navigate: *const fn (?*anyopaque, view_model.Screen) void = undefined,
+    subject_changed: *const fn (?*anyopaque, []const u8) void = undefined,
+    body_changed: *const fn (?*anyopaque, []const u8) void = undefined,
+    system_info_changed: *const fn (?*anyopaque, bool) void = undefined,
+    acknowledge_notice: *const fn (?*anyopaque) void = undefined,
+    open_chat: *const fn (?*anyopaque) void = undefined,
+    retry_registration: *const fn (?*anyopaque) void = undefined,
+    diagnostics_default_changed: *const fn (?*anyopaque, bool) void = undefined,
+    show_notice: *const fn (?*anyopaque) void = undefined,
 };
 
 const RowCtx = struct {
@@ -62,6 +74,11 @@ pub const ChatWindow = struct {
     root: *gtk.Box,
     connection_pill: *gtk.ToggleButton,
     refresh_button: *gtk.Button,
+    settings_button: *gtk.Button,
+    new_chat_button: *gtk.Button,
+    stack: *gtk.Stack,
+    new_chat_view: *NewChatView,
+    settings_view: *SettingsView,
     banner_slot: *gtk.Box,
     banner_digest: u64 = 0,
     banner_action: view_model.BannerAction = .none,
@@ -97,9 +114,11 @@ pub const ChatWindow = struct {
         const self = ui.allocator.create(ChatWindow) catch @panic("out of memory");
 
         const win = gtk.ApplicationWindow.new(app).as(gtk.Window);
-        win.setTitle("Support");
+        win.setTitle(i18n.tr("Support").ptr);
         win.setDefaultSize(960, 640);
         win.as(gtk.Widget).setSizeRequest(680, 480);
+        gtk.Window.setDefaultIconName("org.devario.Kelpie");
+        win.setIconName("org.devario.Kelpie");
 
         const root = w.column(12);
         root.as(gtk.Widget).setMarginTop(16);
@@ -110,14 +129,20 @@ pub const ChatWindow = struct {
         root.as(gtk.Widget).setVexpand(1);
 
         const header = w.row(8);
-        const heading = ui.label("Support", "pearl-title");
+        const heading = ui.label(i18n.tr("Support"), "pearl-title");
         heading.setWrap(0);
         heading.as(gtk.Widget).setHexpand(1);
         header.append(heading.as(gtk.Widget));
         const connection_pill = ui.pill("Connecting", false);
         header.append(connection_pill.as(gtk.Widget));
-        const refresh_button = ui.iconButton("pearl-view-refresh-symbolic", "Refresh");
+        const refresh_button = ui.iconButton("pearl-view-refresh-symbolic", i18n.tr("Refresh"));
         header.append(refresh_button.as(gtk.Widget));
+        const settings_button = ui.iconButton("pearl-emblem-system-symbolic", i18n.tr("Settings"));
+        header.append(settings_button.as(gtk.Widget));
+        const new_chat_button = ui.wrappingButton(i18n.tr("New chat"));
+        new_chat_button.as(gtk.Widget).addCssClass("pearl-primary");
+        new_chat_button.as(gtk.Widget).setValign(.center);
+        header.append(new_chat_button.as(gtk.Widget));
         root.append(header.as(gtk.Widget));
 
         const banner_slot = w.row(8);
@@ -141,32 +166,37 @@ pub const ChatWindow = struct {
         thread_host.as(gtk.Widget).setHexpand(1);
         thread_host.as(gtk.Widget).setVexpand(1);
         main.append(thread_host.as(gtk.Widget));
-        root.append(main.as(gtk.Widget));
 
         // Thread pane: header, messages/empty state, composer.
         const thread_content = w.column(8);
         thread_content.as(gtk.Widget).setHexpand(1);
         thread_content.as(gtk.Widget).setVexpand(1);
 
-        const thread_header = w.row(8);
+        // Two header rows: the code/pill/actions chrome needs ~300px, which
+        // at the minimum window width would leave a single row almost no
+        // space for the subject.
+        const thread_header = w.column(4);
         const subject_label = ui.label("", "pearl-title");
         subject_label.setWrap(0);
         subject_label.setEllipsize(.end);
         subject_label.setMaxWidthChars(36);
         subject_label.as(gtk.Widget).setHexpand(1);
         thread_header.append(subject_label.as(gtk.Widget));
+        const thread_meta = w.row(8);
         const short_code_label = ui.label("", "pearl-secondary");
         short_code_label.setWrap(0);
-        thread_header.append(short_code_label.as(gtk.Widget));
-        const copy_button = ui.iconButton("pearl-edit-copy-symbolic", "Copy code to quote support");
-        thread_header.append(copy_button.as(gtk.Widget));
+        short_code_label.as(gtk.Widget).setHexpand(1);
+        thread_meta.append(short_code_label.as(gtk.Widget));
+        const copy_button = ui.iconButton("pearl-edit-copy-symbolic", i18n.tr("Copy code to quote support"));
+        thread_meta.append(copy_button.as(gtk.Widget));
         const open_pill = ui.pill("Open", true);
-        thread_header.append(open_pill.as(gtk.Widget));
+        thread_meta.append(open_pill.as(gtk.Widget));
         const closed_pill = ui.pill("Closed", false);
         closed_pill.as(gtk.Widget).setVisible(0);
-        thread_header.append(closed_pill.as(gtk.Widget));
-        const close_button = ui.wrappingButton("Close chat");
-        thread_header.append(close_button.as(gtk.Widget));
+        thread_meta.append(closed_pill.as(gtk.Widget));
+        const close_button = ui.wrappingButton(i18n.tr("Close chat"));
+        thread_meta.append(close_button.as(gtk.Widget));
+        thread_header.append(thread_meta.as(gtk.Widget));
         thread_content.append(thread_header.as(gtk.Widget));
 
         const messages_scroll = gtk.ScrolledWindow.new();
@@ -179,8 +209,8 @@ pub const ChatWindow = struct {
         messages_scroll.setChild(messages_box.as(gtk.Widget));
         thread_content.append(messages_scroll.as(gtk.Widget));
 
-        const messages_empty_title = ui.label("No messages yet", "pearl-card-title");
-        const messages_empty_detail = ui.label("Write a message to start the conversation.", "pearl-secondary");
+        const messages_empty_title = ui.label(i18n.tr("No messages yet"), "pearl-card-title");
+        const messages_empty_detail = ui.label(i18n.tr("Write a message to start the conversation."), "pearl-secondary");
         const messages_empty = w.status(.empty, messages_empty_title, messages_empty_detail);
         messages_empty.as(gtk.Widget).setVisible(0);
         thread_content.append(messages_empty.as(gtk.Widget));
@@ -192,13 +222,47 @@ pub const ChatWindow = struct {
         });
         thread_content.append(composer.root.as(gtk.Widget));
 
-        const thread_empty_title = ui.label("Select a conversation", "pearl-card-title");
-        const thread_empty_detail = ui.label("Choose a chat from the list to read messages.", "pearl-secondary");
+        const thread_empty_title = ui.label(i18n.tr("Select a conversation"), "pearl-card-title");
+        const thread_empty_detail = ui.label(i18n.tr("Choose a chat from the list to read messages."), "pearl-secondary");
         const thread_empty = w.status(.empty, thread_empty_title, thread_empty_detail);
         thread_empty.as(gtk.Widget).setVexpand(1);
+        thread_empty.as(gtk.Widget).setHalign(.center);
 
-        thread_host.append(thread_content.as(gtk.Widget));
+        // Keep the conversation column at a readable width on wide/fullscreen
+        // windows, like the clamped new-chat and settings pages.
+        const thread_clamp = w.clamp(760, thread_content.as(gtk.Widget));
+        thread_clamp.as(gtk.Widget).setHexpand(1);
+        thread_clamp.as(gtk.Widget).setVexpand(1);
+        thread_host.append(thread_clamp);
         thread_host.append(thread_empty.as(gtk.Widget));
+
+        const stack = gtk.Stack.new();
+        stack.as(gtk.Widget).setHexpand(1);
+        stack.as(gtk.Widget).setVexpand(1);
+        stack.setHhomogeneous(0);
+        stack.setVhomogeneous(0);
+        _ = stack.addNamed(main.as(gtk.Widget), "main");
+        root.append(stack.as(gtk.Widget));
+
+        const new_chat_view = NewChatView.create(.{
+            .context = self,
+            .back = newChatBack,
+            .subject_changed = newChatSubjectChanged,
+            .body_changed = newChatBodyChanged,
+            .system_info_changed = newChatSystemInfoChanged,
+            .acknowledge_notice = newChatAckNotice,
+            .open_chat = newChatOpen,
+        });
+        _ = stack.addNamed(new_chat_view.root.as(gtk.Widget), "new_chat");
+        const settings_view = SettingsView.create(.{
+            .context = self,
+            .back = settingsBack,
+            .refresh = settingsRefresh,
+            .retry_registration = settingsRetryRegistration,
+            .diagnostics_default_changed = settingsDiagnosticsDefaultChanged,
+            .show_notice = settingsShowNotice,
+        });
+        _ = stack.addNamed(settings_view.root.as(gtk.Widget), "settings");
 
         win.setChild(root.as(gtk.Widget));
         style.apply(win.as(gtk.Widget));
@@ -208,6 +272,11 @@ pub const ChatWindow = struct {
             .root = root,
             .connection_pill = connection_pill,
             .refresh_button = refresh_button,
+            .settings_button = settings_button,
+            .new_chat_button = new_chat_button,
+            .stack = stack,
+            .new_chat_view = new_chat_view,
+            .settings_view = settings_view,
             .banner_slot = banner_slot,
             .toast_label = toast_label,
             .chat_list = chat_list,
@@ -233,6 +302,8 @@ pub const ChatWindow = struct {
         _ = gtk.Button.signals.clicked.connect(refresh_button, *ChatWindow, refreshClicked, self, .{});
         _ = gtk.Button.signals.clicked.connect(copy_button, *ChatWindow, copyClicked, self, .{});
         _ = gtk.Button.signals.clicked.connect(close_button, *ChatWindow, closeClicked, self, .{});
+        _ = gtk.Button.signals.clicked.connect(settings_button, *ChatWindow, settingsClicked, self, .{});
+        _ = gtk.Button.signals.clicked.connect(new_chat_button, *ChatWindow, newChatClicked, self, .{});
         _ = gtk.Window.signals.close_request.connect(win, *ChatWindow, closeRequest, self, .{});
         win.present();
         return self;
@@ -245,7 +316,13 @@ pub const ChatWindow = struct {
         self.row_contexts.deinit(ui.allocator);
         self.chat_list.destroy();
         self.composer.destroy();
+        self.new_chat_view.destroy();
+        self.settings_view.destroy();
         ui.allocator.destroy(self);
+    }
+
+    pub fn setCacheBytes(self: *ChatWindow, bytes: u64) void {
+        self.settings_view.setCacheBytes(bytes);
     }
 
     pub fn render(self: *ChatWindow, state: *const view_model.State) void {
@@ -255,6 +332,14 @@ pub const ChatWindow = struct {
         self.renderHeader(state);
         self.renderBanner(state.banner);
         self.renderToast(state.toast);
+        const page_name: [*:0]const u8 = switch (state.screen) {
+            .main => "main",
+            .new_chat => "new_chat",
+            .settings => "settings",
+        };
+        self.stack.setVisibleChildName(page_name);
+        self.new_chat_view.render(state);
+        self.settings_view.render(state);
         self.chat_list.render(state.chats, state.selected_chat_id);
 
         const chat = view_model.selectedChat(state);
@@ -271,11 +356,11 @@ pub const ChatWindow = struct {
             self.thread_content.as(gtk.Widget).setVisible(0);
             self.thread_empty.as(gtk.Widget).setVisible(1);
             if (state.chats.len == 0) {
-                ui.setLabel(self.thread_empty_title, "No support chats");
-                ui.setLabel(self.thread_empty_detail, "Chats you open with Support appear here.");
+                ui.setLabel(self.thread_empty_title, i18n.tr("No support chats"));
+                ui.setLabel(self.thread_empty_detail, i18n.tr("Chats you open with Support appear here."));
             } else {
-                ui.setLabel(self.thread_empty_title, "Select a conversation");
-                ui.setLabel(self.thread_empty_detail, "Choose a chat from the list to read messages.");
+                ui.setLabel(self.thread_empty_title, i18n.tr("Select a conversation"));
+                ui.setLabel(self.thread_empty_detail, i18n.tr("Choose a chat from the list to read messages."));
             }
         }
         self.composer.render(state, view_model.canSendState(state));
@@ -285,32 +370,34 @@ pub const ChatWindow = struct {
         const connection = view_model.effectiveConnectionState(state);
         const online = state.daemon == .ready and connection != null and connection.? == .online;
         const text = if (state.daemon == .unavailable)
-            "Service unavailable"
+            i18n.tr("Service unavailable")
         else if (connection) |value|
             switch (value) {
-                .online => "Online",
-                .offline => "Offline",
-                .revoked => "Revoked",
-                .conflict => "Conflict",
-                .unregistered => "Unregistered",
-                .registered => "Registered",
-                .connecting => "Connecting",
+                .online => i18n.tr("Online"),
+                .offline => i18n.tr("Offline"),
+                .revoked => i18n.tr("Revoked"),
+                .conflict => i18n.tr("Conflict"),
+                .unregistered => i18n.tr("Unregistered"),
+                .registered => i18n.tr("Registered"),
+                .connecting => i18n.tr("Connecting"),
             }
         else
-            "Connecting";
+            i18n.tr("Connecting");
         ui.setPillText(self.connection_pill, text);
         self.connection_pill.setActive(@intFromBool(online));
         self.refresh_button.as(gtk.Widget).setSensitive(@intFromBool(state.daemon == .ready));
+        self.new_chat_button.as(gtk.Widget).setSensitive(@intFromBool(view_model.ViewModel.canStartNewChat(state)));
+        self.settings_button.as(gtk.Widget).setSensitive(1);
     }
 
     fn renderBanner(self: *ChatWindow, banner: ?view_model.Banner) void {
         var hash = std.hash.Wyhash.init(0x6261_6e6e_6572_0000);
         var digest: u64 = 0;
         if (banner) |value| {
-            hash.update(&[_]u8{@intFromEnum(value.kind)});
+            hash.update(&[_]u8{@backingInt(value.kind)});
             hash.update(value.title);
             hash.update(value.detail);
-            hash.update(&[_]u8{@intFromEnum(value.action)});
+            hash.update(&[_]u8{@backingInt(value.action)});
             digest = hash.final();
         }
         if (digest == self.banner_digest) return;
@@ -331,10 +418,10 @@ pub const ChatWindow = struct {
         self.banner_action = value.action;
         if (value.action != .none) {
             const label = switch (value.action) {
-                .retry => "Retry",
-                .refresh => "Refresh",
-                .retry_registration => "Retry registration",
-                .open_new_chat => "New chat",
+                .retry => i18n.tr("Retry"),
+                .refresh => i18n.tr("Refresh"),
+                .retry_registration => i18n.tr("Retry registration"),
+                .open_new_chat => i18n.tr("New chat"),
                 .none => "",
             };
             const action_button = ui.wrappingButton(label);
@@ -377,7 +464,7 @@ pub const ChatWindow = struct {
         hash.update(chat.subject);
         for (state.messages) |message| {
             hash.update(message.id);
-            hash.update(&[_]u8{ @intFromEnum(message.state), @intFromEnum(message.direction) });
+            hash.update(&[_]u8{ @backingInt(message.state), @backingInt(message.direction) });
             hash.update(message.body);
             hash.update(message.author);
             hash.update(message.created_at);
@@ -434,13 +521,13 @@ pub const ChatWindow = struct {
         self.messages_scroll.as(gtk.Widget).setVisible(@intFromBool(!empty));
         self.messages_empty.as(gtk.Widget).setVisible(@intFromBool(empty));
         if (empty) {
-            ui.setLabel(self.messages_empty_title, "No messages yet");
+            ui.setLabel(self.messages_empty_title, i18n.tr("No messages yet"));
             ui.setLabel(
                 self.messages_empty_detail,
                 if (chat.status == .open)
-                    "Write a message to start the conversation."
+                    i18n.tr("Write a message to start the conversation.")
                 else
-                    "There are no messages in this conversation.",
+                    i18n.tr("There are no messages in this conversation."),
             );
         }
 
@@ -496,6 +583,69 @@ pub const ChatWindow = struct {
 
     fn bannerActionClicked(_: *gtk.Button, self: *ChatWindow) callconv(.c) void {
         self.handlers.banner_action(self.handlers.context, self.banner_action);
+    }
+
+    fn settingsClicked(_: *gtk.Button, self: *ChatWindow) callconv(.c) void {
+        self.handlers.navigate(self.handlers.context, .settings);
+    }
+
+    fn newChatClicked(_: *gtk.Button, self: *ChatWindow) callconv(.c) void {
+        self.handlers.navigate(self.handlers.context, .new_chat);
+    }
+
+    fn newChatBack(context: ?*anyopaque) void {
+        const self: *ChatWindow = @ptrCast(@alignCast(context.?));
+        self.handlers.navigate(self.handlers.context, .main);
+    }
+
+    fn newChatSubjectChanged(context: ?*anyopaque, text: []const u8) void {
+        const self: *ChatWindow = @ptrCast(@alignCast(context.?));
+        self.handlers.subject_changed(self.handlers.context, text);
+    }
+
+    fn newChatBodyChanged(context: ?*anyopaque, text: []const u8) void {
+        const self: *ChatWindow = @ptrCast(@alignCast(context.?));
+        self.handlers.body_changed(self.handlers.context, text);
+    }
+
+    fn newChatSystemInfoChanged(context: ?*anyopaque, enabled: bool) void {
+        const self: *ChatWindow = @ptrCast(@alignCast(context.?));
+        self.handlers.system_info_changed(self.handlers.context, enabled);
+    }
+
+    fn newChatAckNotice(context: ?*anyopaque) void {
+        const self: *ChatWindow = @ptrCast(@alignCast(context.?));
+        self.handlers.acknowledge_notice(self.handlers.context);
+    }
+
+    fn newChatOpen(context: ?*anyopaque) void {
+        const self: *ChatWindow = @ptrCast(@alignCast(context.?));
+        self.handlers.open_chat(self.handlers.context);
+    }
+
+    fn settingsBack(context: ?*anyopaque) void {
+        const self: *ChatWindow = @ptrCast(@alignCast(context.?));
+        self.handlers.navigate(self.handlers.context, .main);
+    }
+
+    fn settingsRefresh(context: ?*anyopaque) void {
+        const self: *ChatWindow = @ptrCast(@alignCast(context.?));
+        self.handlers.refresh(self.handlers.context);
+    }
+
+    fn settingsRetryRegistration(context: ?*anyopaque) void {
+        const self: *ChatWindow = @ptrCast(@alignCast(context.?));
+        self.handlers.retry_registration(self.handlers.context);
+    }
+
+    fn settingsDiagnosticsDefaultChanged(context: ?*anyopaque, enabled: bool) void {
+        const self: *ChatWindow = @ptrCast(@alignCast(context.?));
+        self.handlers.diagnostics_default_changed(self.handlers.context, enabled);
+    }
+
+    fn settingsShowNotice(context: ?*anyopaque) void {
+        const self: *ChatWindow = @ptrCast(@alignCast(context.?));
+        self.handlers.show_notice(self.handlers.context);
     }
 
     fn closeRequest(_: *gtk.Window, self: *ChatWindow) callconv(.c) c_int {

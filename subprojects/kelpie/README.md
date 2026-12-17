@@ -8,12 +8,13 @@ lives under `/var/lib/kelpie`.
 
 The checkout builds three binaries:
 
-- `kelpied` — system daemon (GLib/GIO + libcurl + SQLite, no
+- `kelpied` - system daemon (GLib/GIO + libcurl + SQLite, no
   GTK/libpearl): identity, signed HTTP API, WebSocket push, SQLite cache and
   outbox, and the `org.devario.Kelpie1` system-bus service.
-- `kelpie` — standalone libpearl app (GTK4 + libpearl + libcurl); UI work is
-  still scaffolded.
-- `kelpictl` — CLI over the system D-Bus interface (`status`, `list`, `open`,
+- `kelpie` - standalone libpearl app (GTK4 + libpearl + libcurl): chat list
+  and thread, new chat form with first-run retention notice and per-app
+  preferences, and in-app settings/status.
+- `kelpictl` - CLI over the system D-Bus interface (`status`, `list`, `open`,
   `close`; GIO only).
 
 ## Build and test
@@ -56,8 +57,8 @@ KELPIE_DEV_E2E=1 zig build -Dtest-hooks test-e2e  # real dev-stack run
 | Path | Role |
 | --- | --- |
 | `src/support/` | Shared wire model and GIO D-Bus client; daemon-only modules (signing, identity, config, paths, logging, outbox, store, HTTP API, WebSocket, controller, system-bus service) live here too |
-| `src/app/` | GTK-free app view-model and i18n seam; GTK widgets are added alongside |
+| `src/app/` | GTK-free view-model, preferences persistence, i18n seam and GTK widgets for the main chat, new chat and settings screens |
 | `bindings/c/` | `translate-c` shims for libcurl (incl. native WebSocket API) and SQLite |
 | `src/supportd_main.zig`, `src/app_main.zig`, `src/ctl_main.zig` | Binary roots |
-| `src/support_tests.zig`, `src/app_viewmodel_tests.zig` | Unit-test roots |
+| `src/support_tests.zig`, `src/app_viewmodel_tests.zig`, `src/app_aux_tests.zig` | Unit-test roots |
 | `resources/`, `packaging/`, `tests/`, `docs/` | Asset, packaging, harness and documentation directories |
