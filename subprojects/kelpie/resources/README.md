@@ -1,5 +1,10 @@
 # Resources
 
-Application assets (the scalable icon and any bundled resources) are added
-with the app UI. This directory is intentionally CSS-free for the stock
-libpearl palette.
+Desktop surface assets installed by `zig build` under the install prefix:
+
+- `org.devario.Kelpie.desktop` - launcher entry (`Share > Support`).
+- `org.devario.Kelpie.metainfo.xml` - AppStream metadata.
+- `org.devario.Kelpie.svg` - scalable application icon installed into the
+  hicolor icon theme.
+
+The directory is intentionally CSS-free for the stock libpearl palette.
