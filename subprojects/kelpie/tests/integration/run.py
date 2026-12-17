@@ -22,7 +22,7 @@ import time
 from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any
+from typing import Any, Self
 
 SEED_HEX = "".join(f"{value:02x}" for value in range(32))
 MACHINE_ID = "0123456789abcdef0123456789abcdef"
@@ -1730,13 +1730,655 @@ def test_controller_create_policy_no_blind_retry(driver_path: str) -> None:
             )
 
 
-def test_daemon_smoke_against_fake_stack(daemon_path: str) -> None:
+def find_machine_id() -> str | None:
     machine_id_path = Path("/etc/machine-id")
     if not machine_id_path.is_file():
-        return
+        return None
     machine_id = machine_id_path.read_text(encoding="ascii").strip().lower()
-    if re.fullmatch(r"[0-9a-f]{32}", machine_id) is None:
+    return machine_id if re.fullmatch(r"[0-9a-f]{32}", machine_id) else None
+
+
+@contextmanager
+def private_bus() -> Generator[
+    tuple[subprocess.Popen[str], dict[str, str], str], None, None
+]:
+    with tempfile.TemporaryDirectory() as directory:
+        address = f"unix:path={Path(directory) / 'system-bus'}"
+        env = os.environ.copy()
+        env["DBUS_SYSTEM_BUS_ADDRESS"] = address
+        proc = subprocess.Popen(
+            ["dbus-daemon", "--session", "--nofork", f"--address={address}"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            text=True,
+        )
+        try:
+            wait_until(
+                lambda: (
+                    subprocess.run(
+                        ["busctl", f"--address={address}", "list"],
+                        capture_output=True,
+                        timeout=2,
+                        check=False,
+                    ).returncode
+                    == 0
+                ),
+                5,
+                "private bus ready",
+            )
+            yield proc, env, address
+        finally:
+            if proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=3)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait(timeout=3)
+
+
+def ctl(
+    ctl_path: str, env: dict[str, str], *args: str, stdin: str | None = None
+) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [ctl_path, *args],
+        input=stdin,
+        capture_output=True,
+        text=True,
+        env=env,
+        timeout=15,
+        check=False,
+    )
+
+
+def bus_call(
+    address: str,
+    method: str,
+    signature: str | None = None,
+    *args: str,
+) -> dict[str, Any]:
+    cmd = [
+        "busctl",
+        f"--address={address}",
+        "--json=short",
+        "call",
+        "org.devario.Kelpie1",
+        "/org/devario/Kelpie1",
+        "org.devario.Kelpie1",
+        method,
+    ]
+    if signature is not None:
+        cmd.append(signature)
+        cmd.extend(args)
+    result = subprocess.run(
+        cmd, capture_output=True, text=True, timeout=10, check=False
+    )
+    check(result.returncode == 0, f"busctl {method} failed: {result.stderr}")
+    payload = json.loads(result.stdout)
+    check(
+        isinstance(payload, dict) and payload.get("type") == "s",
+        f"busctl {method} reply shape: {result.stdout}",
+    )
+    data = payload.get("data", [])
+    check(isinstance(data, list) and len(data) == 1, f"busctl {method} data: {payload}")
+    envelope = json.loads(data[0])
+    check(isinstance(envelope, dict), f"busctl {method} envelope: {envelope}")
+    return envelope
+
+
+class SignalMonitor:
+    def __init__(self, env: dict[str, str]) -> None:
+        self.lines: list[str] = []
+        self.condition = threading.Condition()
+        self.proc = subprocess.Popen(
+            [
+                "stdbuf",
+                "-oL",
+                "gdbus",
+                "monitor",
+                "--system",
+                "--dest",
+                "org.devario.Kelpie1",
+                "--object-path",
+                "/org/devario/Kelpie1",
+            ],
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        self.thread = threading.Thread(target=self._read, daemon=True)
+        self.thread.start()
+
+    def _read(self) -> None:
+        assert self.proc.stdout is not None
+        for line in self.proc.stdout:
+            with self.condition:
+                self.lines.append(line.rstrip("\n"))
+                self.condition.notify_all()
+
+    def wait_for(
+        self,
+        predicate: Callable[[str], bool],
+        timeout: float = 5.0,
+        description: str = "",
+    ) -> str:
+        deadline = time.monotonic() + timeout
+        with self.condition:
+            while True:
+                for line in self.lines:
+                    if predicate(line):
+                        return line
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise AssertionError(
+                        f"timed out waiting for {description or 'signal'}; lines={self.lines}"
+                    )
+                self.condition.wait(remaining)
+
+    def stop(self) -> None:
+        if self.proc.poll() is None:
+            self.proc.terminate()
+            try:
+                self.proc.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                self.proc.kill()
+                self.proc.wait(timeout=3)
+        self.thread.join(timeout=2)
+
+
+class DaemonHarness:
+    def __init__(
+        self,
+        daemon_path: str,
+        *,
+        configure: Callable[[FakeKelpieServer, FakeWsServer], None] | None = None,
+        dynamic_chat_ids: bool = True,
+        attestation_secret: str | None = None,
+        extra_config: str = "",
+    ) -> None:
+        machine_id = find_machine_id()
+        if machine_id is None:
+            raise AssertionError("fixture requires /etc/machine-id")
+        self.machine_id = machine_id
+        self.server = FakeKelpieServer(
+            seed_hex=SEED_HEX,
+            machine_id=machine_id,
+            attestation_secret=attestation_secret,
+        )
+        self.server.dynamic_chat_ids = dynamic_chat_ids
+        self.ws_server = FakeWsServer(seed_hex=SEED_HEX, machine_id=machine_id).start()
+        self.ws_server.http_server = self.server
+        self.server.ws_server = self.ws_server
+        if configure is not None:
+            configure(self.server, self.ws_server)
+        self.server.start()
+        self.tempdir = tempfile.TemporaryDirectory()
+        root = Path(self.tempdir.name)
+        self.root = root
+        self.state_dir = root / "state"
+        self._bus_cm = private_bus()
+        self._bus_proc, self.env, self.address = self._bus_cm.__enter__()
+        self.config_path = root / "kelpie.conf"
+        self.config_path.write_text(
+            f"api_base={self.server.base_url}\n"
+            f"ws_url={self.ws_server.url}\n"
+            "allow_insecure_http=true\n"
+            "log_level=debug\n"
+            f"{extra_config}",
+            encoding="utf-8",
+        )
+        self.proc = subprocess.Popen(
+            [
+                daemon_path,
+                "--config",
+                str(self.config_path),
+                "--state-dir",
+                str(self.state_dir),
+            ],
+            env=self.env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        self._stopped = False
+
+    def stop_daemon(self) -> tuple[int, str]:
+        if self._stopped:
+            raise AssertionError("daemon already stopped")
+        self._stopped = True
+        if self.proc.poll() is None:
+            self.proc.send_signal(signal.SIGTERM)
+            try:
+                _, stderr = self.proc.communicate(timeout=5)
+            except subprocess.TimeoutExpired:
+                self.proc.kill()
+                _, stderr = self.proc.communicate(timeout=3)
+        else:
+            _, stderr = self.proc.communicate(timeout=1)
+        return self.proc.returncode, stderr
+
+    def close(self) -> None:
+        if not self._stopped:
+            self.stop_daemon()
+        self._bus_cm.__exit__(None, None, None)
+        self.tempdir.cleanup()
+        self.server.stop()
+        self.ws_server.stop()
+
+    def wait_online(self, ctl_path: str, timeout: float = 10.0) -> dict[str, Any]:
+        final: dict[str, Any] = {}
+
+        def ready() -> bool:
+            nonlocal final
+            result = ctl(ctl_path, self.env, "status", "--json")
+            if result.returncode != 0:
+                return False
+            parsed = json.loads(result.stdout)
+            final = parsed
+            return parsed.get("state") == "online"
+
+        wait_until(ready, timeout, "daemon online")
+        return final
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.close()
+
+
+def test_b6_dbus_cli_methods_signals_and_errors(
+    daemon_path: str, ctl_path: str
+) -> None:
+    if find_machine_id() is None:
         return
+
+    def configure(server: FakeKelpieServer, _ws_server: FakeWsServer) -> None:
+        initial = default_message(
+            DEFAULT_CHAT_ID,
+            "initial history",
+            direction="staff",
+            author="Support · Ada",
+            message_id=server.next_message_id(),
+        )
+        server.add_chat(default_chat(DEFAULT_CHAT_ID, "Existing thread"), [initial])
+
+    with DaemonHarness(daemon_path, configure=configure) as h:
+        status = h.wait_online(ctl_path)
+        check(status.get("version") == 1, f"status version: {status}")
+        check(status.get("state") == "online", f"status state: {status}")
+        check(
+            status.get("device_id") == h.server.device_id,
+            f"status device_id: {status}",
+        )
+        check(status.get("outbox") == {"pending": 0, "failed": 0}, f"outbox: {status}")
+        check(status.get("limits", {}).get("max_open_chats") == 3, "limits in status")
+        check(
+            status.get("api_base") == h.server.base_url,
+            f"api_base: {status}",
+        )
+        check(
+            status.get("ws_url") == h.ws_server.url,
+            f"ws_url: {status}",
+        )
+        check(isinstance(status.get("storage_bytes"), int), "storage bytes")
+
+        human = ctl(ctl_path, h.env, "status")
+        check(human.returncode == 0, f"status human rc: {human.stderr}")
+        check("connection: online" in human.stdout, f"human connection: {human.stdout}")
+        check(
+            h.server.device_id in human.stdout,
+            f"human device id: {human.stdout}",
+        )
+        check("open chats: 1" in human.stdout, f"human open chats: {human.stdout}")
+        check("last_error: none" in human.stdout, f"human error: {human.stdout}")
+
+        listed = ctl(ctl_path, h.env, "list", "--json")
+        check(listed.returncode == 0, f"list rc: {listed.stderr}")
+        chats = json.loads(listed.stdout).get("chats", [])
+        check(
+            any(
+                item.get("chat_id") == DEFAULT_CHAT_ID
+                and item.get("subject") == "Existing thread"
+                for item in chats
+            ),
+            f"cached chat listed: {chats}",
+        )
+        human_list = ctl(ctl_path, h.env, "list")
+        check(DEFAULT_CHAT_ID in human_list.stdout, f"list human: {human_list.stdout}")
+        check("Existing thread" in human_list.stdout, "list human subject")
+
+        messages = bus_call(h.address, "GetMessages", "ssu", DEFAULT_CHAT_ID, "", "0")
+        check(messages.get("ok") is True, f"GetMessages: {messages}")
+        bodies = [m.get("body") for m in messages["result"]["messages"]]
+        check("initial history" in bodies, f"cached history: {bodies}")
+
+        monitor = SignalMonitor(h.env)
+        try:
+            monitor.wait_for(
+                lambda line: "Monitoring signals" in line,
+                5,
+                "signal monitor ready",
+            )
+
+            opened = ctl(
+                ctl_path,
+                h.env,
+                "open",
+                "--subject",
+                "CLI signal test",
+                "--json",
+                stdin="first message",
+            )
+            check(opened.returncode == 0, f"open rc: {opened.stderr}")
+            created = json.loads(opened.stdout)
+            chat_id = created["chat"]["chat_id"]
+            check(created["message"]["body"] == "first message", "open message body")
+            monitor.wait_for(
+                lambda line: "org.devario.Kelpie1.ChatListChanged" in line,
+                5,
+                "ChatListChanged signal",
+            )
+            monitor.wait_for(
+                lambda line: (
+                    "org.devario.Kelpie1.MessagesChanged" in line and chat_id in line
+                ),
+                5,
+                "MessagesChanged signal",
+            )
+
+            sent = bus_call(
+                h.address,
+                "SendMessage",
+                "ssas",
+                chat_id,
+                "hello via dbus",
+                "0",
+            )
+            check(sent.get("ok") is True, f"SendMessage: {sent}")
+            check(
+                sent["result"]["message"].get("state") == "pending",
+                f"pending send: {sent}",
+            )
+            wait_until(
+                lambda: any(
+                    record.route == "send_message" for record in h.server.requests
+                ),
+                5,
+                "send reaches fake server",
+            )
+            wait_until(
+                lambda: (
+                    json.loads(ctl(ctl_path, h.env, "status", "--json").stdout).get(
+                        "outbox"
+                    )
+                    == {"pending": 0, "failed": 0}
+                ),
+                5,
+                "outbox drained",
+            )
+
+            staff = h.server.add_staff_message(chat_id, "staff pushed reply", push=True)
+            line = monitor.wait_for(
+                lambda item: (
+                    "org.devario.Kelpie1.MessageReceived" in item
+                    and chat_id in item
+                    and "staff pushed reply" in item
+                ),
+                5,
+                "MessageReceived signal",
+            )
+            check("staff" in line, f"staff direction in signal: {line}")
+            messages = bus_call(h.address, "GetMessages", "ssu", chat_id, "", "0")
+            check(
+                any(
+                    message.get("body") == "staff pushed reply"
+                    for message in messages["result"]["messages"]
+                ),
+                f"push stored in cache: {messages}",
+            )
+            check(staff["body"] == "staff pushed reply", "server staff fixture")
+
+            h.server.add_staff_message(chat_id, "catch-up only reply", push=False)
+            synced = bus_call(h.address, "SyncChat", "s", chat_id)
+            check(synced.get("ok") is True, f"SyncChat: {synced}")
+            check(
+                synced["result"].get("new_messages") == 1,
+                f"SyncChat new_messages: {synced}",
+            )
+            check(
+                synced["result"]["chat"].get("chat_id") == chat_id,
+                "SyncChat chat",
+            )
+
+            attachment = bus_call(
+                h.address,
+                "CreateAttachment",
+                "ssts",
+                chat_id,
+                "crash.log",
+                "123",
+                "text/plain",
+            )
+            check(attachment.get("ok") is True, f"CreateAttachment: {attachment}")
+            att_id = attachment["result"].get("attachment_id")
+            check(isinstance(att_id, str) and att_id.startswith("att_"), "att id")
+            check(
+                attachment["result"].get("expires_at") == "2026-11-19T15:10:00Z",
+                "attachment expires_at",
+            )
+            att_url = bus_call(
+                h.address, "GetAttachmentUrl", "ss", chat_id, str(att_id)
+            )
+            check(att_url.get("ok") is True, f"GetAttachmentUrl: {att_url}")
+            check(
+                str(att_url["result"].get("url", "")).startswith("https://"),
+                f"attachment url: {att_url}",
+            )
+
+            h.server.override(
+                "POST",
+                rf"/v1/chats/{chat_id}/attachments",
+                h.server.error_response(
+                    429, "RATE_LIMITED", "slow down", retry_after=7
+                ),
+            )
+            limited = bus_call(
+                h.address,
+                "CreateAttachment",
+                "ssts",
+                chat_id,
+                "crash.log",
+                "123",
+                "text/plain",
+            )
+            check(limited.get("ok") is False, f"429 envelope: {limited}")
+            check(
+                limited["error"].get("code") == "RATE_LIMITED", f"429 code: {limited}"
+            )
+            check(limited["error"].get("retry_after") == 7, f"429 retry: {limited}")
+
+            invalid = bus_call(h.address, "GetMessages", "ssu", "bad", "", "0")
+            check(invalid.get("ok") is False, f"invalid args: {invalid}")
+            check(invalid["error"].get("code") == "INVALID_BODY", "invalid args code")
+            unknown = bus_call(
+                h.address,
+                "SyncChat",
+                "s",
+                "dvr_bbbbbbbbbbbbbbbbbbbbbbbbbb",
+            )
+            check(unknown.get("ok") is False, f"unknown chat: {unknown}")
+            check(
+                unknown["error"].get("code") == "UNKNOWN_CHAT",
+                f"unknown chat code: {unknown}",
+            )
+
+            refresh = bus_call(h.address, "Refresh")
+            check(refresh.get("ok") is True, f"Refresh: {refresh}")
+            check(refresh.get("result") == {}, f"Refresh result: {refresh}")
+            registered = bus_call(h.address, "Register")
+            check(registered.get("ok") is True, f"Register: {registered}")
+            check(
+                registered["result"].get("device_id") == h.server.device_id,
+                "Register status",
+            )
+
+            closed = ctl(ctl_path, h.env, "close", chat_id)
+            check(closed.returncode == 0, f"close rc: {closed.stderr}")
+            check("status: closed" in closed.stdout, f"close human: {closed.stdout}")
+            monitor.wait_for(
+                lambda line: (
+                    "org.devario.Kelpie1.ChatClosed" in line and chat_id in line
+                ),
+                5,
+                "ChatClosed signal",
+            )
+            closed_again = bus_call(h.address, "CloseChat", "s", chat_id)
+            check(closed_again.get("ok") is True, "CloseChat idempotent")
+            check(
+                closed_again["result"]["chat"].get("status") == "closed",
+                "closed status",
+            )
+            after_close = bus_call(
+                h.address, "SendMessage", "ssas", chat_id, "too late", "0"
+            )
+            check(after_close.get("ok") is False, f"closed send: {after_close}")
+            check(after_close["error"].get("code") == "CHAT_CLOSED", "closed send code")
+
+            h.server.expired_chats.add(chat_id)
+            expired = bus_call(h.address, "SyncChat", "s", chat_id)
+            check(expired.get("ok") is False, f"expired sync: {expired}")
+            check(
+                expired["error"].get("code") == "CHAT_EXPIRED",
+                f"expired code: {expired}",
+            )
+            monitor.wait_for(
+                lambda line: (
+                    "org.devario.Kelpie1.ChatRemoved" in line
+                    and chat_id in line
+                    and "expired" in line
+                ),
+                5,
+                "ChatRemoved signal",
+            )
+
+            usage = ctl(ctl_path, h.env, "bogus")
+            check(usage.returncode == 2, f"usage exit code: {usage.returncode}")
+            missing = ctl(ctl_path, h.env, "open")
+            check(
+                missing.returncode == 2,
+                f"missing subject exit code: {missing.returncode}",
+            )
+            too_long = ctl(
+                ctl_path,
+                h.env,
+                "open",
+                "--subject",
+                "Overflow",
+                stdin="x" * 4001,
+            )
+            check(too_long.returncode == 2, f"stdin overflow rc: {too_long.returncode}")
+            check("4000" in too_long.stderr, f"stdin overflow msg: {too_long.stderr}")
+        finally:
+            monitor.stop()
+
+        second = subprocess.run(
+            [
+                daemon_path,
+                "--config",
+                str(h.config_path),
+                "--state-dir",
+                str(h.state_dir),
+            ],
+            env=h.env,
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=False,
+        )
+        check(second.returncode != 0, "second daemon must exit non-zero")
+        check(
+            "dbus.start_failed" in second.stderr, f"second daemon log: {second.stderr}"
+        )
+
+        code, stderr = h.stop_daemon()
+        check(code == 0, f"daemon exit code {code}: {stderr}")
+        check("event=daemon.ready" in stderr, f"daemon ready: {stderr}")
+        check("event=daemon.stopped" in stderr, "daemon stopped log")
+        check("GLib-CRITICAL" not in stderr, f"d-bus shutdown warnings: {stderr}")
+        check("staff pushed reply" not in stderr, "logs must not contain bodies")
+
+
+def test_b6_register_error_envelope_and_retry(daemon_path: str, ctl_path: str) -> None:
+    if find_machine_id() is None:
+        return
+    with DaemonHarness(daemon_path, attestation_secret="dev-secret") as h:
+        wait_until(
+            lambda: (
+                ctl(ctl_path, h.env, "status", "--json").returncode == 0
+                and json.loads(ctl(ctl_path, h.env, "status", "--json").stdout).get(
+                    "state"
+                )
+                == "unregistered"
+            ),
+            5,
+            "daemon unregistered after rejected attestation",
+        )
+        status = json.loads(ctl(ctl_path, h.env, "status", "--json").stdout)
+        last_error = status.get("last_error") or {}
+        check(
+            last_error.get("code") == "INVALID_ATTESTATION",
+            f"last error: {status}",
+        )
+        check(status.get("device_id", "") == "", f"unregistered device_id: {status}")
+        failed = bus_call(h.address, "Register")
+        check(failed.get("ok") is False, f"Register failure envelope: {failed}")
+        check(
+            failed["error"].get("code") == "INVALID_ATTESTATION",
+            f"Register failure code: {failed}",
+        )
+        h.server.attestation_secret = None
+        retried = bus_call(h.address, "Register")
+        check(retried.get("ok") is True, f"Register retry: {retried}")
+        check(
+            retried["result"].get("device_id") == h.server.device_id,
+            f"Register retry status: {retried}",
+        )
+        wait_until(
+            lambda: (
+                json.loads(ctl(ctl_path, h.env, "status", "--json").stdout).get("state")
+                == "online"
+            ),
+            5,
+            "daemon online after retry",
+        )
+        check(h.stop_daemon()[0] == 0, "daemon clean shutdown after retry")
+
+
+def test_b6_cli_service_unavailable(ctl_path: str) -> None:
+    with tempfile.TemporaryDirectory() as directory:
+        env = os.environ.copy()
+        env["DBUS_SYSTEM_BUS_ADDRESS"] = f"unix:path={Path(directory) / 'missing-bus'}"
+        result = subprocess.run(
+            [ctl_path, "status"],
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+        check(result.returncode != 0, "absent service must fail")
+        check(
+            "not available" in result.stderr, f"absent service error: {result.stderr}"
+        )
+
+
+def test_daemon_smoke_against_fake_stack(daemon_path: str) -> None:
+    if find_machine_id() is None:
+        return
+    machine_id = find_machine_id()
+    assert machine_id is not None
 
     server = FakeKelpieServer(seed_hex=SEED_HEX, machine_id=machine_id)
     ws_server = FakeWsServer(seed_hex=SEED_HEX, machine_id=machine_id).start()
@@ -1753,7 +2395,10 @@ def test_daemon_smoke_against_fake_stack(daemon_path: str) -> None:
     server.start()
     proc: subprocess.Popen[str] | None = None
     try:
-        with tempfile.TemporaryDirectory() as directory:
+        with (
+            private_bus() as (_bus_proc, env, _address),
+            tempfile.TemporaryDirectory() as directory,
+        ):
             state_dir = Path(directory) / "state"
             config_path = Path(directory) / "kelpie.conf"
             config_path.write_text(
@@ -1771,6 +2416,7 @@ def test_daemon_smoke_against_fake_stack(daemon_path: str) -> None:
                     "--state-dir",
                     str(state_dir),
                 ],
+                env=env,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 text=True,
@@ -1969,7 +2615,7 @@ B5_TESTS: list[tuple[str, Callable[[str], None]]] = [
 def main() -> int:
     if len(sys.argv) < 2:
         print(
-            "usage: run.py /path/to/kelpie-api-driver [/path/to/kelpie-controller-driver /path/to/kelpied]",
+            "usage: run.py /path/to/kelpie-api-driver [/path/to/kelpie-controller-driver /path/to/kelpied /path/to/kelpictl]",
             file=sys.stderr,
         )
         return 2
@@ -2008,15 +2654,45 @@ def main() -> int:
         if not Path(daemon).is_file():
             print(f"daemon binary not found: {daemon}", file=sys.stderr)
             return 2
-        total += 1
-        try:
-            test_daemon_smoke_against_fake_stack(daemon)
-            print("PASS test_daemon_smoke_against_fake_stack")
-        except Exception as error:  # noqa: BLE001
-            failed += 1
-            print(
-                f"FAIL test_daemon_smoke_against_fake_stack: {error}", file=sys.stderr
+        daemon_tests: list[tuple[str, Callable[[], None]]] = [
+            (
+                "test_daemon_smoke_against_fake_stack",
+                lambda: test_daemon_smoke_against_fake_stack(daemon),
+            ),
+        ]
+        ctl_path = sys.argv[4] if len(sys.argv) >= 5 else None
+        if ctl_path is not None:
+            if not Path(ctl_path).is_file():
+                print(f"ctl binary not found: {ctl_path}", file=sys.stderr)
+                return 2
+            daemon_tests.extend(
+                [
+                    (
+                        "test_b6_dbus_cli_methods_signals_and_errors",
+                        lambda: test_b6_dbus_cli_methods_signals_and_errors(
+                            daemon, ctl_path
+                        ),
+                    ),
+                    (
+                        "test_b6_register_error_envelope_and_retry",
+                        lambda: test_b6_register_error_envelope_and_retry(
+                            daemon, ctl_path
+                        ),
+                    ),
+                    (
+                        "test_b6_cli_service_unavailable",
+                        lambda: test_b6_cli_service_unavailable(ctl_path),
+                    ),
+                ]
             )
+        for name, test in daemon_tests:
+            total += 1
+            try:
+                test()
+                print(f"PASS {name}")
+            except Exception as error:  # noqa: BLE001
+                failed += 1
+                print(f"FAIL {name}: {error}", file=sys.stderr)
     if failed:
         print(f"{failed} of {total} integration tests failed", file=sys.stderr)
         return 1
