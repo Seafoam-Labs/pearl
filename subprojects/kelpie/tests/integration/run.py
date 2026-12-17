@@ -11,9 +11,14 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
+import re
+import signal
+import sqlite3
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from pathlib import Path
@@ -49,6 +54,7 @@ from fake_kelpie import (
     DEFAULT_CHAT_ID,
     FakeKelpieServer,
     FakeResponse,
+    FakeWsServer,
     default_chat,
     default_message,
     string_to_sign,
@@ -738,6 +744,1160 @@ def test_signed_request_verification_self_check(driver: str) -> None:
         )
 
 
+# ---------------------------------------------------------- B5 controller harness
+
+
+class DriverProcess:
+    def __init__(
+        self,
+        executable: str,
+        server: FakeKelpieServer,
+        ws_server: FakeWsServer,
+        *,
+        state_dir: str,
+        pre_registered: bool = False,
+        ping_interval_ms: int | None = None,
+        rollover_ms: int | None = None,
+        timeout_ms: int | None = None,
+        attestation_secret_file: str | None = None,
+    ) -> None:
+        args = [
+            executable,
+            "--api-url",
+            server.base_url,
+            "--ws-url",
+            ws_server.url,
+            "--machine-id",
+            MACHINE_ID,
+            "--seed-hex",
+            SEED_HEX,
+            "--state-dir",
+            state_dir,
+            "--app-version",
+            APP_VERSION,
+            "--allow-insecure-http",
+        ]
+        if pre_registered:
+            args.append("--pre-registered")
+        if ping_interval_ms is not None:
+            args += ["--ping-interval-ms", str(ping_interval_ms)]
+        if rollover_ms is not None:
+            args += ["--rollover-ms", str(rollover_ms)]
+        if timeout_ms is not None:
+            args += ["--timeout-ms", str(timeout_ms)]
+        if attestation_secret_file is not None:
+            args += ["--attestation-secret-file", attestation_secret_file]
+        self.proc = subprocess.Popen(
+            args,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            bufsize=1,
+        )
+        self._events: list[dict[str, Any]] = []
+        self._condition = threading.Condition()
+        self._stderr_lines: list[str] = []
+        self._request_counter = 0
+        self._stdout_thread = threading.Thread(target=self._read_stdout, daemon=True)
+        self._stderr_thread = threading.Thread(target=self._read_stderr, daemon=True)
+        self._stdout_thread.start()
+        self._stderr_thread.start()
+
+    def _read_stdout(self) -> None:
+        assert self.proc.stdout is not None
+        for line in self.proc.stdout:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                event = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if not isinstance(event, dict):
+                continue
+            with self._condition:
+                self._events.append(event)
+                self._condition.notify_all()
+
+    def _read_stderr(self) -> None:
+        assert self.proc.stderr is not None
+        for line in self.proc.stderr:
+            self._stderr_lines.append(line.rstrip("\n"))
+
+    def stderr_text(self) -> str:
+        return "\n".join(self._stderr_lines)
+
+    def send(self, payload: dict[str, Any]) -> None:
+        assert self.proc.stdin is not None
+        self.proc.stdin.write(json.dumps(payload, separators=(",", ":")) + "\n")
+        self.proc.stdin.flush()
+
+    def request(
+        self,
+        cmd: str,
+        *,
+        expected_type: str | None = None,
+        timeout: float = 5.0,
+        **fields: Any,
+    ) -> dict[str, Any]:
+        self._request_counter += 1
+        request_id = f"r{self._request_counter}"
+        payload: dict[str, Any] = {"cmd": cmd, "id": request_id}
+        payload.update(fields)
+        self.send(payload)
+        if expected_type is None:
+            expected_type = {
+                "status": "status",
+                "chats": "chats",
+                "messages": "messages",
+                "outbox": "outbox",
+                "open": "open_result",
+                "send": "send_result",
+                "close": "close_result",
+                "retry": "action_result",
+                "discard": "action_result",
+                "refresh": "action_result",
+                "register": "action_result",
+            }.get(cmd)
+        return self.wait_event(
+            lambda event: (
+                event.get("id") == request_id
+                and (expected_type is None or event.get("type") == expected_type)
+            ),
+            timeout,
+            f"{cmd} result",
+        )
+
+    def wait_event(
+        self,
+        predicate: Callable[[dict[str, Any]], bool],
+        timeout: float = 5.0,
+        description: str = "",
+    ) -> dict[str, Any]:
+        deadline = time.monotonic() + timeout
+        with self._condition:
+            while True:
+                for index, event in enumerate(self._events):
+                    if predicate(event):
+                        return self._events.pop(index)
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise AssertionError(
+                        f"timed out waiting for {description or 'event'}; pending={self._events}; stderr={self.stderr_text()}"
+                    )
+                self._condition.wait(remaining)
+
+    def wait_state(self, state: str, timeout: float = 5.0) -> dict[str, Any]:
+        return self.wait_event(
+            lambda event: event.get("type") == "state" and event.get("state") == state,
+            timeout,
+            f"state {state}",
+        )
+
+    def close(self) -> str:
+        if self.proc.poll() is None:
+            try:
+                self.send({"cmd": "quit"})
+                self.proc.wait(timeout=3)
+            except Exception:  # noqa: BLE001
+                self.proc.kill()
+                self.proc.wait(timeout=3)
+        self._stdout_thread.join(timeout=2)
+        self._stderr_thread.join(timeout=2)
+        return self.stderr_text()
+
+
+def wait_until(
+    predicate: Callable[[], bool], timeout: float = 5.0, description: str = ""
+) -> None:
+    deadline = time.monotonic() + timeout
+    last_error: Exception | None = None
+    while time.monotonic() < deadline:
+        try:
+            if predicate():
+                return
+        except Exception as error:  # noqa: BLE001
+            last_error = error
+        time.sleep(0.02)
+    raise AssertionError(
+        f"timed out waiting for {description}; last_error={last_error}"
+    )
+
+
+@contextmanager
+def controller_context(
+    driver_path: str,
+    *,
+    pre_registered: bool = False,
+    dynamic_chat_ids: bool = False,
+    ping_interval_ms: int | None = None,
+    rollover_ms: int | None = None,
+    timeout_ms: int | None = None,
+    configure: Callable[[FakeKelpieServer, FakeWsServer], None] | None = None,
+) -> Generator[tuple[FakeKelpieServer, FakeWsServer, DriverProcess], None, None]:
+    server = FakeKelpieServer(seed_hex=SEED_HEX, machine_id=MACHINE_ID)
+    ws_server = FakeWsServer(seed_hex=SEED_HEX, machine_id=MACHINE_ID).start()
+    ws_server.http_server = server
+    server.ws_server = ws_server
+    server.dynamic_chat_ids = dynamic_chat_ids
+    if configure is not None:
+        configure(server, ws_server)
+    server.start()
+    with tempfile.TemporaryDirectory() as directory:
+        driver = DriverProcess(
+            driver_path,
+            server,
+            ws_server,
+            state_dir=directory,
+            pre_registered=pre_registered,
+            ping_interval_ms=ping_interval_ms,
+            rollover_ms=rollover_ms,
+            timeout_ms=timeout_ms,
+        )
+        try:
+            driver.wait_event(
+                lambda event: event.get("type") == "ready", 5, "driver ready"
+            )
+            yield server, ws_server, driver
+        finally:
+            driver.close()
+            server.stop()
+            ws_server.stop()
+
+
+def wait_online(driver: DriverProcess, timeout: float = 5.0) -> None:
+    driver.wait_state("online", timeout)
+
+
+def get_status(driver: DriverProcess) -> dict[str, Any]:
+    return driver.request("status", timeout=3)
+
+
+def wait_outbox_empty(
+    driver: DriverProcess,
+    *,
+    timeout: float = 5.0,
+    allow_failed: bool = False,
+) -> dict[str, Any]:
+    final: dict[str, Any] = {}
+
+    def check() -> bool:
+        nonlocal final
+        final = get_status(driver)
+        if final["outbox_pending"] != 0:
+            return False
+        return allow_failed or final["outbox_failed"] == 0
+
+    wait_until(check, timeout, "outbox empty")
+    return final
+
+
+def get_messages(driver: DriverProcess, chat_id: str) -> list[dict[str, Any]]:
+    result = driver.request("messages", chat_id=chat_id, timeout=3)
+    messages = result.get("messages", [])
+    assert isinstance(messages, list)
+    return messages
+
+
+def messages_for_route(server: FakeKelpieServer, route: str) -> list[Any]:
+    return [record for record in server.requests if record.route == route]
+
+
+def test_controller_register_connect_push_send_close(driver_path: str) -> None:
+    with controller_context(driver_path, dynamic_chat_ids=True) as (
+        server,
+        ws_server,
+        driver,
+    ):
+        wait_online(driver)
+        routes = [record.route for record in server.requests]
+        check(routes[0] == "register", f"first HTTP request must be register: {routes}")
+        check("list_chats" in routes, "catch-up must list chats")
+        handshake = ws_server.handshake_requests[0]
+        check(handshake["status"] == 101, f"WS handshake failed: {handshake}")
+        check(handshake["nonce_reused"] is False, "WS connect nonce must be fresh")
+        check(handshake["device_id"] == server.device_id, "WS connect device id")
+
+        opened = driver.request("open", subject="Printer", body="first message")
+        check(opened["ok"] is True, f"open failed: {opened}")
+        chat_id = opened["chat"]["chat_id"]
+        check(re.fullmatch(r"dvr_[a-z2-7]{26}", chat_id) is not None, "chat id shape")
+        check(opened["message"]["state"] == "sent", "created message state")
+        check(server.find_chat(chat_id) is not None, "server stored the created chat")
+
+        staff = server.add_staff_message(chat_id, "staff reply", push=True)
+        pushed = driver.wait_event(
+            lambda event: (
+                event.get("type") == "message_received"
+                and event.get("chat_id") == chat_id
+            ),
+            3,
+            "live staff push",
+        )
+        check(pushed["message"]["id"] == staff["id"], "pushed id")
+        check(pushed["message"]["direction"] == "staff", "pushed direction")
+        check(pushed["message"]["body"] == "staff reply", "pushed body")
+
+        messages = get_messages(driver, chat_id)
+        check(len(messages) == 2, f"expected two messages after push: {messages}")
+        check(
+            [item["body"] for item in messages] == ["first message", "staff reply"],
+            "message ordering",
+        )
+
+        sent = driver.request("send", chat_id=chat_id, body="user reply")
+        check(sent["ok"] is True, f"send failed: {sent}")
+        client_msg_id = sent["message"]["client_msg_id"]
+        check(sent["message"]["state"] == "pending", "queued message is pending")
+        wait_outbox_empty(driver)
+        messages = get_messages(driver, chat_id)
+        check(len(messages) == 3, f"expected three messages after ack: {messages}")
+        reply = messages[2]
+        check(reply["body"] == "user reply", "user reply body")
+        check(reply["state"] == "sent", "user reply acked")
+        check(reply["id"].isdigit(), "confirmed message has server id")
+        send_records = [
+            record for record in server.requests if record.route == "send_message"
+        ]
+        check(len(send_records) == 1, "one send request")
+        check(send_records[0].auth_ok is True, "send signature verified")
+        assert send_records[0].json_body is not None
+        check(
+            send_records[0].json_body.get("client_msg_id") == client_msg_id,
+            "send client_msg_id matches",
+        )
+
+        # A duplicate echo push of the already-confirmed message must not duplicate.
+        server_message = server.sent_messages[client_msg_id]
+        server.push_message(chat_id, server_message)
+        time.sleep(0.2)
+        messages = get_messages(driver, chat_id)
+        check(
+            len([item for item in messages if item["id"] == server_message["id"]]) == 1,
+            "echo push must be deduplicated",
+        )
+
+        closed = driver.request("close", chat_id=chat_id)
+        check(closed["ok"] is True, f"close failed: {closed}")
+        check(closed["chat"]["status"] == "closed", "close returns closed chat")
+        wait_outbox_empty(driver)
+        close_records = [
+            record for record in server.requests if record.route == "close_chat"
+        ]
+        check(len(close_records) == 1, "one close request")
+        check(close_records[0].auth_ok is True, "close signature verified")
+        chats = driver.request("chats")["chats"]
+        check(
+            len(chats) == 1 and chats[0]["status"] == "closed",
+            f"chat list closed: {chats}",
+        )
+        check(get_status(driver)["state"] == "online", "connection stays online")
+        check(len(ws_server.live_connections()) == 1, "WS stays connected")
+
+
+def test_controller_ws_fragmentation_ping_malformed_and_oversize(
+    driver_path: str,
+) -> None:
+    def configure(server: FakeKelpieServer, _ws_server: FakeWsServer) -> None:
+        initial = default_message(
+            DEFAULT_CHAT_ID,
+            "initial history",
+            direction="staff",
+            author="Support · Ada",
+            message_id="1700000000000001001",
+        )
+        server.add_chat(default_chat(DEFAULT_CHAT_ID, "Help"), [initial])
+
+    with controller_context(
+        driver_path,
+        pre_registered=True,
+        ping_interval_ms=150,
+        configure=configure,
+    ) as (server, ws_server, driver):
+        wait_online(driver)
+        messages = get_messages(driver, DEFAULT_CHAT_ID)
+        check(
+            len(messages) == 1 and messages[0]["body"] == "initial history",
+            f"history catch-up: {messages}",
+        )
+        connection = ws_server.wait_for_connection(1)
+        check(connection.query.get("nonce") is not None, "WS handshake query")
+
+        fragmented = default_message(
+            DEFAULT_CHAT_ID,
+            "fragmented reply",
+            direction="staff",
+            author="Support · Ada",
+            message_id=server.next_message_id(),
+        )
+        raw = json.dumps(
+            {"type": "message.new", "chat_id": DEFAULT_CHAT_ID, "message": fragmented},
+            separators=(",", ":"),
+        )
+        third = len(raw) // 3
+        check(
+            connection.send_fragmented_text(
+                [raw[:third], raw[third : 2 * third], raw[2 * third :]]
+            ),
+            "fragmented push sent",
+        )
+        pushed = driver.wait_event(
+            lambda event: (
+                event.get("type") == "message_received"
+                and event.get("chat_id") == DEFAULT_CHAT_ID
+            ),
+            3,
+            "fragmented push",
+        )
+        check(
+            pushed["message"]["body"] == "fragmented reply",
+            "fragmented push reassembled",
+        )
+
+        check(connection.send_text("{not json"), "malformed push sent")
+        check(
+            connection.send_text(
+                json.dumps(
+                    {"type": "future.event", "chat_id": DEFAULT_CHAT_ID},
+                    separators=(",", ":"),
+                )
+            ),
+            "unknown event sent",
+        )
+        check(connection.send_binary(b"\x00\x01binary"), "binary frame sent")
+        check(connection.send_ping(b"probe"), "server ping sent")
+        wait_until(
+            lambda: connection.pong_received >= 1, 2, "client pong to server ping"
+        )
+
+        server.add_message(
+            DEFAULT_CHAT_ID,
+            default_message(
+                DEFAULT_CHAT_ID,
+                "after noise",
+                direction="staff",
+                author="Support · Ada",
+                message_id=server.next_message_id(),
+            ),
+        )
+        second = server.chat_messages[DEFAULT_CHAT_ID][-1]
+        check(
+            connection.send_json(
+                {"type": "message.new", "chat_id": DEFAULT_CHAT_ID, "message": second}
+            ),
+            "second push sent",
+        )
+        pushed2 = driver.wait_event(
+            lambda event: (
+                event.get("type") == "message_received"
+                and event.get("chat_id") == DEFAULT_CHAT_ID
+            ),
+            3,
+            "second push",
+        )
+        check(pushed2["message"]["body"] == "after noise", "valid push after noise")
+        messages = get_messages(driver, DEFAULT_CHAT_ID)
+        check(len(messages) == 3, f"noise must not add messages: {messages}")
+
+        check(ws_server.wait_for_ping_count(2, timeout=2) >= 2, "client ping cadence")
+        check(
+            driver.request("status")["state"] == "online",
+            "still online before oversize",
+        )
+
+        handshakes_before = len(ws_server.handshake_requests)
+        overlong = b"x" * (70 * 1024)
+        check(connection.send_frame(0x1, overlong), "oversized frame sent")
+        driver.wait_state("online", timeout=6)
+        wait_until(
+            lambda: len(ws_server.handshake_requests) > handshakes_before,
+            5,
+            "reconnect handshake after oversized frame",
+        )
+        check(
+            driver.request("status")["state"] == "online",
+            "online after oversized reconnect",
+        )
+
+
+def test_controller_rollover_reconnects_with_fresh_url(driver_path: str) -> None:
+    with controller_context(
+        driver_path,
+        pre_registered=True,
+        rollover_ms=200,
+    ) as (_server, ws_server, driver):
+        wait_online(driver)
+        wait_until(
+            lambda: len(ws_server.handshake_requests) >= 2, 5, "rollover reconnect"
+        )
+        driver.wait_state("online", 5)
+        handshakes = ws_server.handshake_requests
+        check(len(handshakes) >= 2, f"rollover handshakes: {len(handshakes)}")
+        check(
+            handshakes[0]["status"] == 101 and handshakes[1]["status"] == 101,
+            "both handshakes 101",
+        )
+        check(
+            handshakes[0]["nonce"] != handshakes[1]["nonce"],
+            "rollover uses a fresh nonce",
+        )
+        check(
+            all(item["nonce_reused"] is False for item in handshakes), "no nonce reuse"
+        )
+
+
+def test_controller_reconnect_catchup_pages_zero_loss_dupes(driver_path: str) -> None:
+    initial_list: list[dict[str, Any]] = []
+
+    def configure(server: FakeKelpieServer, _ws_server: FakeWsServer) -> None:
+        initial = default_message(
+            DEFAULT_CHAT_ID,
+            "initial staff message",
+            direction="staff",
+            author="Support · Ada",
+            message_id=server.next_message_id(),
+        )
+        initial_list.append(initial)
+        server.max_page_size = 2
+        server.add_chat(default_chat(DEFAULT_CHAT_ID, "Catch-up"), [initial])
+
+    with controller_context(driver_path, pre_registered=True, configure=configure) as (
+        server,
+        ws_server,
+        driver,
+    ):
+        wait_online(driver)
+        messages = get_messages(driver, DEFAULT_CHAT_ID)
+        check(len(messages) == 1, f"initial catch-up: {messages}")
+        initial_id = initial_list[0]["id"]
+        check(messages[0]["id"] == initial_id, "initial message id")
+        request_mark = len(server.requests)
+
+        ws_server.drop_all()
+        driver.wait_state("offline", 3)
+        added_ids: list[str] = []
+        for index in range(5):
+            message = default_message(
+                DEFAULT_CHAT_ID,
+                f"missed {index}",
+                direction="staff",
+                author="Support · Ada",
+                message_id=server.next_message_id(),
+            )
+            added_ids.append(message["id"])
+            server.add_message(DEFAULT_CHAT_ID, message)
+
+        wait_until(
+            lambda: (
+                len(ws_server.live_connections()) >= 1
+                and len(ws_server.handshake_requests) >= 2
+            ),
+            5,
+            "reconnect",
+        )
+        driver.wait_state("online", 6)
+        wait_until(
+            lambda: len(get_messages(driver, DEFAULT_CHAT_ID)) == 6,
+            5,
+            "catch-up pages complete",
+        )
+        messages = get_messages(driver, DEFAULT_CHAT_ID)
+        ids = [item["id"] for item in messages]
+        check(len(set(ids)) == 6, f"deduplicated ids: {ids}")
+        body_set = {item["body"] for item in messages}
+        check(len(body_set) == 6, f"distinct message bodies: {body_set}")
+        check(
+            all(f"missed {index}" in body_set for index in range(5)),
+            f"missed messages recovered: {body_set}",
+        )
+        catchup_requests = [
+            record
+            for record in server.requests[request_mark:]
+            if record.route == "get_messages"
+        ]
+        check(len(catchup_requests) == 3, f"expected 3 pages: {len(catchup_requests)}")
+        check(
+            [record.query.get("after") for record in catchup_requests]
+            == [initial_id, added_ids[1], added_ids[3]],
+            f"cursor sequence: {[record.query for record in catchup_requests]}",
+        )
+        check(
+            all(record.auth_ok is True for record in catchup_requests),
+            "catch-up signatures verified",
+        )
+
+
+def test_controller_send_retry_dedupe_and_429_pause(driver_path: str) -> None:
+    with controller_context(driver_path, dynamic_chat_ids=True) as (
+        server,
+        _ws_server,
+        driver,
+    ):
+        wait_online(driver)
+        chat_a = driver.request("open", subject="Retry", body="first")["chat"][
+            "chat_id"
+        ]
+        server.override(
+            "POST",
+            rf"/v1/chats/{chat_a}/messages",
+            FakeResponse(
+                502, {"error": {"code": "FLUXER_ERROR", "message": "upstream"}}
+            ),
+        )
+        sent = driver.request("send", chat_id=chat_a, body="retry me")
+        check(sent["ok"] is True, f"send enqueue failed: {sent}")
+        client_id = sent["message"]["client_msg_id"]
+        wait_outbox_empty(driver, timeout=6)
+        records = [
+            record
+            for record in server.requests
+            if record.route == "send_message"
+            and record.raw_path == f"/v1/chats/{chat_a}/messages"
+        ]
+        check(
+            len(records) == 2,
+            f"expected one retry: {[(r.status, r.nonce) for r in records]}",
+        )
+        check(records[0].status == 502 and records[1].status == 201, "retry statuses")
+        check(records[0].nonce != records[1].nonce, "retries use fresh nonces")
+        assert records[0].json_body is not None and records[1].json_body is not None
+        check(
+            records[0].json_body.get("client_msg_id") == client_id
+            and records[1].json_body.get("client_msg_id") == client_id,
+            "retries reuse client_msg_id",
+        )
+        check(len(server.sent_messages) == 1, "server dedupe leaves one message")
+        messages = get_messages(driver, chat_a)
+        check(len(messages) == 2, f"one initial + one reply: {messages}")
+        check(messages[1]["state"] == "sent", "reply acked after retry")
+
+        server.push_message(chat_a, server.sent_messages[client_id])
+        time.sleep(0.2)
+        messages = get_messages(driver, chat_a)
+        check(len(messages) == 2, "echo push does not duplicate confirmed reply")
+
+        chat_b = driver.request("open", subject="Paused", body="b first")["chat"][
+            "chat_id"
+        ]
+        chat_c = driver.request("open", subject="Other", body="c first")["chat"][
+            "chat_id"
+        ]
+        server.override(
+            "POST",
+            rf"/v1/chats/{chat_b}/messages",
+            FakeResponse(
+                429,
+                {
+                    "error": {
+                        "code": "RATE_LIMITED",
+                        "message": "slow",
+                        "retry_after": 2,
+                    }
+                },
+                headers={"Retry-After": "2"},
+            ),
+        )
+        sent_b = driver.request("send", chat_id=chat_b, body="paused message")
+        check(sent_b["ok"] is True, "paused send enqueue")
+        wait_until(
+            lambda: get_status(driver)["paused_message"] > 0,
+            3,
+            "429 pause recorded",
+        )
+        status = get_status(driver)
+        check(status["outbox_pending"] >= 1, "paused item remains pending")
+        sent_c = driver.request("send", chat_id=chat_c, body="other chat message")
+        check(sent_c["ok"] is True, "other chat send enqueue")
+        count_c_before = len(
+            [
+                r
+                for r in server.requests
+                if r.raw_path == f"/v1/chats/{chat_c}/messages" and r.method == "POST"
+            ]
+        )
+        time.sleep(0.4)
+        count_c_during = len(
+            [
+                r
+                for r in server.requests
+                if r.raw_path == f"/v1/chats/{chat_c}/messages" and r.method == "POST"
+            ]
+        )
+        check(count_c_during == count_c_before, "message kind pause blocks other chats")
+        wait_outbox_empty(driver, timeout=6)
+        count_c_after = len(
+            [
+                r
+                for r in server.requests
+                if r.raw_path == f"/v1/chats/{chat_c}/messages" and r.method == "POST"
+            ]
+        )
+        check(
+            count_c_after == count_c_before + 1,
+            "queued other-chat message sent after pause",
+        )
+        b_records = [
+            record
+            for record in server.requests
+            if record.route == "send_message"
+            and record.raw_path == f"/v1/chats/{chat_b}/messages"
+        ]
+        check(len(b_records) == 2, f"paused send retried once: {len(b_records)}")
+        check(
+            b_records[0].status == 429 and b_records[1].status == 201,
+            "429 then success",
+        )
+
+
+def test_controller_terminal_chat_paths(driver_path: str) -> None:
+    with controller_context(driver_path, dynamic_chat_ids=True) as (
+        server,
+        _ws_server,
+        driver,
+    ):
+        wait_online(driver)
+
+        expired = driver.request("open", subject="Expired", body="hello")["chat"][
+            "chat_id"
+        ]
+        server.expired_chats.add(expired)
+        sent = driver.request("send", chat_id=expired, body="expires")
+        check(sent["ok"] is True, "enqueue before expiry")
+        removed = driver.wait_event(
+            lambda event: (
+                event.get("type") == "chat_removed" and event.get("chat_id") == expired
+            ),
+            3,
+            "expired removal",
+        )
+        check(removed["reason"] == "expired", "expired reason")
+        check(
+            all(
+                chat["chat_id"] != expired for chat in driver.request("chats")["chats"]
+            ),
+            "expired chat removed",
+        )
+        status = wait_outbox_empty(driver)
+        check(status["state"] == "online", "chat error keeps connection online")
+
+        closed = driver.request("open", subject="Closed", body="hello")["chat"][
+            "chat_id"
+        ]
+        server.mark_chat_closed(closed)
+        sent_closed = driver.request("send", chat_id=closed, body="too late")
+        client_closed = sent_closed["message"]["client_msg_id"]
+        closed_event = driver.wait_event(
+            lambda event: (
+                event.get("type") == "chat_closed" and event.get("chat_id") == closed
+            ),
+            3,
+            "chat closed transition",
+        )
+        check(closed_event["chat_id"] == closed, "chat closed signal")
+        chats = {chat["chat_id"]: chat for chat in driver.request("chats")["chats"]}
+        check(chats[closed]["status"] == "closed", "closed chat local state")
+        wait_outbox_empty(driver, allow_failed=True)
+        messages = get_messages(driver, closed)
+        failed = [
+            item for item in messages if item.get("client_msg_id") == client_closed
+        ]
+        check(
+            len(failed) == 1 and failed[0]["state"] == "failed",
+            f"failed row surfaced: {failed}",
+        )
+        check(
+            failed[0]["error"]["code"] == "CHAT_CLOSED", f"failed error code: {failed}"
+        )
+        discarded = driver.request(
+            "discard", chat_id=closed, client_msg_id=client_closed
+        )
+        check(discarded["ok"] is True, f"discard failed item: {discarded}")
+        wait_outbox_empty(driver)
+
+        unknown = driver.request("open", subject="Unknown", body="hello")["chat"][
+            "chat_id"
+        ]
+        server.removed_chats.add(unknown)
+        sent_unknown = driver.request("send", chat_id=unknown, body="gone")
+        check(sent_unknown["ok"] is True, "enqueue before unknown removal")
+        removed_unknown = driver.wait_event(
+            lambda event: (
+                event.get("type") == "chat_removed" and event.get("chat_id") == unknown
+            ),
+            3,
+            "unknown removal",
+        )
+        check(removed_unknown["reason"] == "unknown", "unknown reason")
+        check(
+            all(
+                chat["chat_id"] != unknown for chat in driver.request("chats")["chats"]
+            ),
+            "unknown chat removed",
+        )
+
+
+def test_controller_conflict_paths(driver_path: str) -> None:
+    def configure_conflict(server: FakeKelpieServer, _ws_server: FakeWsServer) -> None:
+        server.override(
+            "POST",
+            r"/v1/devices/register",
+            FakeResponse(
+                409, {"error": {"code": "DEVICE_KEY_CONFLICT", "message": "conflict"}}
+            ),
+        )
+
+    with controller_context(driver_path, configure=configure_conflict) as (
+        server,
+        ws_server,
+        driver,
+    ):
+        driver.wait_state("conflict", 5)
+        status = get_status(driver)
+        check(status["state"] == "conflict", "conflict state")
+        check(
+            status["last_error"]["code"] == "DEVICE_KEY_CONFLICT", "conflict last error"
+        )
+        registers = [record for record in server.requests if record.route == "register"]
+        check(len(registers) == 1, "conflict does not retry registration")
+        check(len(ws_server.handshake_requests) == 0, "conflict never connects WS")
+        time.sleep(0.3)
+        check(
+            len([record for record in server.requests if record.route == "register"])
+            == 1,
+            "no registration retry loop",
+        )
+        retry = driver.request("register")
+        check(
+            retry["ok"] is False and retry["error"]["code"] == "DEVICE_KEY_CONFLICT",
+            "conflict stays terminal",
+        )
+
+
+def test_controller_revoked_http_and_wss_terminal_paths(driver_path: str) -> None:
+    # HTTP 403 DEVICE_REVOKED fails the outbox item and stops all traffic.
+    with controller_context(
+        driver_path, pre_registered=True, dynamic_chat_ids=True
+    ) as (
+        server,
+        ws_server,
+        driver,
+    ):
+        wait_online(driver)
+        chat_id = driver.request("open", subject="Revoke", body="hello")["chat"][
+            "chat_id"
+        ]
+        sent = driver.request("send", chat_id=chat_id, body="will be revoked")
+        client_id = sent["message"]["client_msg_id"]
+        server.revoked = True
+        driver.wait_state("revoked", 3)
+        status = get_status(driver)
+        check(status["state"] == "revoked", "revoked state")
+        check(status["last_error"]["code"] == "DEVICE_REVOKED", "revoked last error")
+        wait_until(
+            lambda: len(ws_server.live_connections()) == 0, 3, "socket closed on revoke"
+        )
+        outbox = driver.request("outbox")["items"]
+        check(
+            len(outbox) == 1 and outbox[0]["state"] == "failed",
+            f"outbox failed on revoke: {outbox}",
+        )
+        check(outbox[0]["client_msg_id"] == client_id, "revoked outbox item id")
+        check(outbox[0]["last_error_code"] == "DEVICE_REVOKED", "revoked outbox code")
+        request_count = len(server.requests)
+        time.sleep(0.3)
+        check(len(server.requests) == request_count, "no traffic after revocation")
+        rejected = driver.request("send", chat_id=chat_id, body="again")
+        check(rejected["ok"] is False, "send rejected after revoke")
+        check(rejected["error"]["code"] == "DEVICE_REVOKED", "local revoked error")
+
+    # WSS handshake 403 falls back to one signed probe and is terminal when revoked.
+    def configure_revoked(server: FakeKelpieServer, ws_server: FakeWsServer) -> None:
+        server.revoked = True
+        ws_server.revoked = True
+
+    with controller_context(
+        driver_path, pre_registered=True, configure=configure_revoked
+    ) as (
+        server,
+        ws_server,
+        driver,
+    ):
+        driver.wait_state("revoked", 5)
+        status = get_status(driver)
+        check(
+            status["last_error"]["code"] == "DEVICE_REVOKED",
+            f"WSS revoked error: {status}",
+        )
+        check(len(ws_server.handshake_requests) == 1, "one WS handshake attempt")
+        check(
+            ws_server.handshake_requests[0]["status"] == 403, "WSS handshake status 403"
+        )
+        probes = [record for record in server.requests if record.route == "list_chats"]
+        check(len(probes) == 1, f"one signed probe: {len(probes)}")
+        check(probes[0].status == 403, "probe status 403")
+        time.sleep(0.3)
+        check(len(ws_server.handshake_requests) == 1, "no WS reconnect after revoked")
+        check(
+            len([record for record in server.requests if record.route == "list_chats"])
+            == 1,
+            "no extra HTTP probes",
+        )
+
+
+def test_controller_create_policy_no_blind_retry(driver_path: str) -> None:
+    with controller_context(driver_path, dynamic_chat_ids=True, timeout_ms=400) as (
+        server,
+        _ws_server,
+        driver,
+    ):
+        wait_online(driver)
+        server.override(
+            "POST",
+            r"/v1/chats",
+            FakeResponse(
+                201,
+                {
+                    "chat": default_chat(DEFAULT_CHAT_ID, "slow"),
+                    "message": default_message(DEFAULT_CHAT_ID, "first"),
+                },
+                delay_seconds=1.0,
+            ),
+        )
+        first = driver.request("open", subject="Slow", body="create once", timeout=3)
+        check(first["ok"] is False, f"slow create must error: {first}")
+        check(first["error"]["code"] == "AMBIGUOUS_CREATE", f"ambiguous code: {first}")
+        creates = [
+            record for record in server.requests if record.route == "create_chat"
+        ]
+        check(len(creates) == 1, "no blind create retry after timeout")
+        assert creates[0].json_body is not None
+        first_client_id = str(creates[0].json_body.get("client_msg_id"))
+        first_nonce = creates[0].nonce
+
+        second = driver.request("open", subject="Slow", body="create once", timeout=5)
+        check(second["ok"] is True, f"manual retry succeeds: {second}")
+        creates = [
+            record for record in server.requests if record.route == "create_chat"
+        ]
+        check(len(creates) == 2, "manual retry sends one more request")
+        assert creates[1].json_body is not None
+        check(
+            creates[1].json_body.get("client_msg_id") == first_client_id,
+            "manual retry reuses pending create key",
+        )
+        check(creates[1].nonce != first_nonce, "manual retry uses fresh nonce")
+
+        server.override(
+            "POST",
+            r"/v1/chats",
+            FakeResponse(
+                502, {"error": {"code": "FLUXER_ERROR", "message": "upstream"}}
+            ),
+        )
+        third = driver.request(
+            "open",
+            subject="Safe",
+            body="retry once",
+            include_system_info=True,
+            timeout=5,
+        )
+        check(third["ok"] is True, f"safe create retries once: {third}")
+        creates = [
+            record for record in server.requests if record.route == "create_chat"
+        ]
+        check(len(creates) == 4, f"expected safe retry pair: {len(creates)}")
+        assert creates[2].json_body is not None and creates[3].json_body is not None
+        check(
+            creates[2].status == 502 and creates[3].status == 201, "safe retry statuses"
+        )
+        check(
+            creates[2].json_body.get("client_msg_id")
+            == creates[3].json_body.get("client_msg_id"),
+            "safe retry reuses client_msg_id",
+        )
+        check(creates[2].nonce != creates[3].nonce, "safe retry uses fresh nonce")
+        system_info = creates[3].json_body.get("system_info")
+        check(isinstance(system_info, dict), f"system_info included: {system_info}")
+        if isinstance(system_info, dict):
+            check(
+                system_info.get("os_version") == "Devario OS test",
+                "system_info os_version",
+            )
+            check(system_info.get("kernel") == "6.12-test", "system_info kernel")
+            check(
+                system_info.get("app_version") == APP_VERSION, "system_info app_version"
+            )
+
+
+def test_daemon_smoke_against_fake_stack(daemon_path: str) -> None:
+    machine_id_path = Path("/etc/machine-id")
+    if not machine_id_path.is_file():
+        return
+    machine_id = machine_id_path.read_text(encoding="ascii").strip().lower()
+    if re.fullmatch(r"[0-9a-f]{32}", machine_id) is None:
+        return
+
+    server = FakeKelpieServer(seed_hex=SEED_HEX, machine_id=machine_id)
+    ws_server = FakeWsServer(seed_hex=SEED_HEX, machine_id=machine_id).start()
+    ws_server.http_server = server
+    server.ws_server = ws_server
+    initial = default_message(
+        DEFAULT_CHAT_ID,
+        "daemon initial history",
+        direction="staff",
+        author="Support · Ada",
+        message_id=server.next_message_id(),
+    )
+    server.add_chat(default_chat(DEFAULT_CHAT_ID, "Daemon"), [initial])
+    server.start()
+    proc: subprocess.Popen[str] | None = None
+    try:
+        with tempfile.TemporaryDirectory() as directory:
+            state_dir = Path(directory) / "state"
+            config_path = Path(directory) / "kelpie.conf"
+            config_path.write_text(
+                f"api_base={server.base_url}\n"
+                f"ws_url={ws_server.url}\n"
+                "allow_insecure_http=true\n"
+                "log_level=debug\n",
+                encoding="utf-8",
+            )
+            proc = subprocess.Popen(
+                [
+                    daemon_path,
+                    "--config",
+                    str(config_path),
+                    "--state-dir",
+                    str(state_dir),
+                ],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+            )
+            ws_server.wait_for_connection(1, timeout=10)
+            wait_until(
+                lambda: any(
+                    record.route == "get_messages" for record in server.requests
+                ),
+                5,
+                "daemon catch-up request",
+            )
+            db_path = state_dir / "state.db"
+            wait_until(
+                lambda: (
+                    sqlite_query(
+                        db_path,
+                        "SELECT COUNT(*) FROM messages WHERE body = ?",
+                        ("daemon initial history",),
+                    )
+                    >= 1
+                ),
+                5,
+                "daemon initial history stored",
+            )
+            staff = default_message(
+                DEFAULT_CHAT_ID,
+                "daemon pushed reply",
+                direction="staff",
+                author="Support · Ada",
+                message_id=server.next_message_id(),
+            )
+            server.add_message(DEFAULT_CHAT_ID, staff)
+            ws_server.broadcast_json(
+                {"type": "message.new", "chat_id": DEFAULT_CHAT_ID, "message": staff}
+            )
+            wait_until(
+                lambda: (
+                    sqlite_query(
+                        db_path,
+                        "SELECT COUNT(*) FROM messages WHERE body = ?",
+                        ("daemon pushed reply",),
+                    )
+                    == 1
+                ),
+                5,
+                "daemon live push stored",
+            )
+            proc.send_signal(signal.SIGTERM)
+            _, stderr = proc.communicate(timeout=5)
+            check(proc.returncode == 0, f"daemon exit code {proc.returncode}: {stderr}")
+            check("event=daemon.ready" in stderr, f"daemon ready log: {stderr}")
+            check("event=daemon.stopped" in stderr, "daemon stopped log")
+            check(
+                "GLib-CRITICAL" not in stderr,
+                f"shutdown must not warn about removed sources: {stderr}",
+            )
+            check(
+                "daemon pushed reply" not in stderr,
+                "logs must not contain message bodies",
+            )
+            check(
+                "daemon initial history" not in stderr,
+                "logs must not contain history bodies",
+            )
+            check("event=registration.ok" in stderr, "registration log")
+            check("event=connection.online" in stderr, "online log")
+
+            identity_path = state_dir / "identity.json"
+            key_path = state_dir / "device.key"
+            identity_json = json.loads(identity_path.read_text(encoding="utf-8"))
+            check(
+                identity_json.get("registered_at") == "2026-11-19T15:04:05Z",
+                f"identity registered_at: {identity_json}",
+            )
+            check(
+                identity_json.get("device_id") == server.device_id,
+                f"identity device_id: {identity_json}",
+            )
+            check(
+                (key_path.stat().st_mode & 0o777) == 0o600,
+                f"device.key mode: {oct(key_path.stat().st_mode & 0o777)}",
+            )
+            check(
+                (identity_path.stat().st_mode & 0o777) == 0o644,
+                f"identity.json mode: {oct(identity_path.stat().st_mode & 0o777)}",
+            )
+            check(
+                sqlite_query(
+                    state_dir / "state.db",
+                    "SELECT COUNT(*) FROM messages WHERE body = ?",
+                    ("daemon pushed reply",),
+                )
+                == 1,
+                "pushed reply persisted after shutdown",
+            )
+            check(
+                sqlite_query(state_dir / "state.db", "SELECT COUNT(*) FROM outbox")
+                == 0,
+                "outbox empty after shutdown",
+            )
+            check(len(ws_server.handshake_requests) >= 1, "daemon connected to WS")
+            check(
+                ws_server.handshake_requests[0]["status"] == 101,
+                "daemon WS handshake ok",
+            )
+    finally:
+        if proc is not None and proc.poll() is None:
+            proc.kill()
+            proc.wait(timeout=3)
+        server.stop()
+        ws_server.stop()
+
+
+def sqlite_query(db_path: Path, query: str, params: tuple[Any, ...] = ()) -> int:
+    if not db_path.exists():
+        return 0
+    connection = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, timeout=2)
+    try:
+        row = connection.execute(query, params).fetchone()
+        return int(row[0]) if row is not None else 0
+    except sqlite3.Error:
+        return 0
+    finally:
+        connection.close()
+
+
 TESTS: list[tuple[str, Callable[[str], None]]] = [
     ("test_healthz", test_healthz),
     (
@@ -772,26 +1932,95 @@ TESTS: list[tuple[str, Callable[[str], None]]] = [
 ]
 
 
+B5_TESTS: list[tuple[str, Callable[[str], None]]] = [
+    (
+        "test_controller_register_connect_push_send_close",
+        test_controller_register_connect_push_send_close,
+    ),
+    (
+        "test_controller_ws_fragmentation_ping_malformed_and_oversize",
+        test_controller_ws_fragmentation_ping_malformed_and_oversize,
+    ),
+    (
+        "test_controller_rollover_reconnects_with_fresh_url",
+        test_controller_rollover_reconnects_with_fresh_url,
+    ),
+    (
+        "test_controller_reconnect_catchup_pages_zero_loss_dupes",
+        test_controller_reconnect_catchup_pages_zero_loss_dupes,
+    ),
+    (
+        "test_controller_send_retry_dedupe_and_429_pause",
+        test_controller_send_retry_dedupe_and_429_pause,
+    ),
+    ("test_controller_terminal_chat_paths", test_controller_terminal_chat_paths),
+    ("test_controller_conflict_paths", test_controller_conflict_paths),
+    (
+        "test_controller_revoked_http_and_wss_terminal_paths",
+        test_controller_revoked_http_and_wss_terminal_paths,
+    ),
+    (
+        "test_controller_create_policy_no_blind_retry",
+        test_controller_create_policy_no_blind_retry,
+    ),
+]
+
+
 def main() -> int:
     if len(sys.argv) < 2:
-        print("usage: run.py /path/to/kelpie-api-driver", file=sys.stderr)
+        print(
+            "usage: run.py /path/to/kelpie-api-driver [/path/to/kelpie-controller-driver /path/to/kelpied]",
+            file=sys.stderr,
+        )
         return 2
     driver = sys.argv[1]
     if not Path(driver).is_file():
         print(f"driver binary not found: {driver}", file=sys.stderr)
         return 2
     failed = 0
+    total = 0
     for name, test in TESTS:
+        total += 1
         try:
             test(driver)
             print(f"PASS {name}")
         except Exception as error:  # noqa: BLE001
             failed += 1
             print(f"FAIL {name}: {error}", file=sys.stderr)
+    if len(sys.argv) >= 3:
+        controller_driver = sys.argv[2]
+        if not Path(controller_driver).is_file():
+            print(
+                f"controller driver binary not found: {controller_driver}",
+                file=sys.stderr,
+            )
+            return 2
+        for name, test in B5_TESTS:
+            total += 1
+            try:
+                test(controller_driver)
+                print(f"PASS {name}")
+            except Exception as error:  # noqa: BLE001
+                failed += 1
+                print(f"FAIL {name}: {error}", file=sys.stderr)
+    if len(sys.argv) >= 4:
+        daemon = sys.argv[3]
+        if not Path(daemon).is_file():
+            print(f"daemon binary not found: {daemon}", file=sys.stderr)
+            return 2
+        total += 1
+        try:
+            test_daemon_smoke_against_fake_stack(daemon)
+            print("PASS test_daemon_smoke_against_fake_stack")
+        except Exception as error:  # noqa: BLE001
+            failed += 1
+            print(
+                f"FAIL test_daemon_smoke_against_fake_stack: {error}", file=sys.stderr
+            )
     if failed:
-        print(f"{failed} of {len(TESTS)} integration tests failed", file=sys.stderr)
+        print(f"{failed} of {total} integration tests failed", file=sys.stderr)
         return 1
-    print(f"{len(TESTS)} integration tests passed")
+    print(f"{total} integration tests passed")
     return 0
 
 

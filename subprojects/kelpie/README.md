@@ -56,7 +56,7 @@ KELPIE_DEV_E2E=1 zig build test-e2e  # real dev-stack run
 
 | Path | Role |
 | --- | --- |
-| `src/support/` | Shared wire model and GIO D-Bus client; daemon-only modules (signing, identity, config, paths, logging, outbox, store) live here too |
+| `src/support/` | Shared wire model and GIO D-Bus client; daemon-only modules (signing, identity, config, paths, logging, outbox, store, HTTP API, WebSocket, controller) live here too |
 | `src/app/` | GTK-free app view-model and i18n seam; GTK widgets are added alongside |
 | `bindings/c/` | `translate-c` shims for libcurl (incl. native WebSocket API) and SQLite |
 | `src/supportd_main.zig`, `src/app_main.zig`, `src/ctl_main.zig` | Binary roots |
