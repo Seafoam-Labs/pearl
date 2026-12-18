@@ -113,19 +113,28 @@ pub const ChatList = struct {
                 ui.allocator.free(id_copy);
                 continue;
             };
-            const row = w.column(4);
-            row.as(gtk.Widget).addCssClass("pearl-list-row");
+            const row = w.column(2);
             row.as(gtk.Widget).setHexpand(1);
 
             const top = w.row(8);
             const subject = ui.label(chat.subject, "pearl-card-title");
             subject.setWrap(0);
             subject.setEllipsize(.end);
-            subject.setMaxWidthChars(24);
             subject.as(gtk.Widget).setHexpand(1);
+            if (ui.zstr(chat.subject)) |z| {
+                defer ui.allocator.free(z);
+                subject.as(gtk.Widget).setTooltipText(z.ptr);
+            }
             top.append(subject.as(gtk.Widget));
             const open = chat.status == .open;
-            top.append(ui.pill(if (open) i18n.tr("Open") else i18n.tr("Closed"), open).as(gtk.Widget));
+            const status = subject_status: {
+                const text = if (open) i18n.tr("Open") else i18n.tr("Closed");
+                const label = ui.label(text, if (open) "pearl-badge" else "pearl-secondary");
+                label.setWrap(0);
+                label.as(gtk.Widget).setValign(.center);
+                break :subject_status label.as(gtk.Widget);
+            };
+            top.append(status);
             row.append(top.as(gtk.Widget));
 
             var time_buf: [64]u8 = undefined;
