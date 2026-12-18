@@ -111,8 +111,10 @@ pub const Service = struct {
         };
     }
 
-    /// Connect to the system bus, acquire the well-known name with
-    /// `do_not_queue` (single-instance) and export the object.
+    /// Connect to the system bus, export the object and acquire the
+    /// well-known name with `do_not_queue` (single-instance). The object must
+    /// be exported before name acquisition: D-Bus activation delivers queued
+    /// calls as soon as the name is owned.
     pub fn start(self: *Service) !void {
         if (self.started) return;
 
@@ -125,14 +127,15 @@ pub const Service = struct {
         if (err) |e| e.free();
         conn.setExitOnClose(0);
 
-        try requestNameDoNotQueue(conn);
-
         const node = gio.DBusNodeInfo.newForXml(interface_xml, null) orelse return error.InvalidXml;
         errdefer node.unref();
         const info_ptr = if (node.f_interfaces) |interfaces| interfaces[0] else null;
         const info = info_ptr orelse return error.InvalidXml;
         const reg_id = conn.registerObject(object_path, info, &vtable, self, noFree, null);
         if (reg_id == 0) return error.RegisterFailed;
+        errdefer _ = conn.unregisterObject(reg_id);
+
+        try requestNameDoNotQueue(conn);
 
         self.connection = conn;
         self.node = node;
@@ -678,11 +681,11 @@ fn attachmentUrlDone(context: ?*anyopaque, outcome: controller.AttachmentUrlOutc
 test "interface XML matches the contract method and signal names" {
     try std.testing.expect(std.mem.indexOf(u8, interface_xml, "org.devario.Kelpie1") != null);
     for ([_][]const u8{
-        "GetStatus",          "Register",        "Refresh",          "ListChats",
-        "OpenChat",           "GetMessages",     "SyncChat",         "SendMessage",
-        "RetryOutboxItem",    "DiscardOutboxItem", "CloseChat",      "CreateAttachment",
-        "GetAttachmentUrl",   "MessageReceived", "MessagesChanged",  "ChatListChanged",
-        "ChatClosed",         "ChatRemoved",     "ConnectionStateChanged",
+        "GetStatus",        "Register",          "Refresh",                "ListChats",
+        "OpenChat",         "GetMessages",       "SyncChat",               "SendMessage",
+        "RetryOutboxItem",  "DiscardOutboxItem", "CloseChat",              "CreateAttachment",
+        "GetAttachmentUrl", "MessageReceived",   "MessagesChanged",        "ChatListChanged",
+        "ChatClosed",       "ChatRemoved",       "ConnectionStateChanged",
     }) |name| {
         try std.testing.expect(std.mem.indexOf(u8, interface_xml, name) != null);
     }
