@@ -34,3 +34,12 @@
   post a community reply with the dev session token, wait for the live push, and
   close the chat. It requires the dev stack,
   `~/.config/kelpie/app_attest.secret`, and the dev Fluxer token files.
+- `KELPIE_DEV_DRILLS=1 python3 tests/e2e/drills.py COMMAND` runs the opt-in
+  live drills (`wss-rollover`, `network-kill`, `revocation`, `bot-restart`)
+  with the same throwaway state and dev files. `network-kill` runs the daemon
+  inside a `pasta` network namespace and cuts connectivity with `nft`/`ss`
+  without touching the host network. `revocation` and `bot-restart` also
+  mutate DynamoDB/ECS through the AWS CLI and need workstation credentials.
+- `zig build test-package` runs the offline staging check under
+  `tests/packaging/run.py`: clean-tree install with `DESTDIR`, manifest
+  validation, installed binary linkage, D-Bus activation and installed CLI.

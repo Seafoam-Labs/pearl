@@ -297,11 +297,17 @@ pub fn build(b: *std.Build) void {
     const ctl_exe = b.addExecutable(.{ .name = "kelpictl", .root_module = ctl });
     b.installArtifact(ctl_exe);
 
-    // Desktop surface resources: launcher entry, AppStream metadata and icon.
+    // Desktop surface, system integration and reference configuration.
     for ([_]struct { source: []const u8, dest: []const u8 }{
         .{ .source = "resources/org.devario.Kelpie.desktop", .dest = "share/applications/org.devario.Kelpie.desktop" },
         .{ .source = "resources/org.devario.Kelpie.metainfo.xml", .dest = "share/metainfo/org.devario.Kelpie.metainfo.xml" },
         .{ .source = "resources/org.devario.Kelpie.svg", .dest = "share/icons/hicolor/scalable/apps/org.devario.Kelpie.svg" },
+        .{ .source = "packaging/systemd/kelpied.service", .dest = "lib/systemd/system/kelpied.service" },
+        .{ .source = "packaging/sysusers/kelpie.conf", .dest = "lib/sysusers.d/kelpie.conf" },
+        .{ .source = "packaging/tmpfiles/kelpie.conf", .dest = "lib/tmpfiles.d/kelpie.conf" },
+        .{ .source = "packaging/dbus-1/system.d/org.devario.Kelpie1.conf", .dest = "share/dbus-1/system.d/org.devario.Kelpie1.conf" },
+        .{ .source = "packaging/dbus-1/system-services/org.devario.Kelpie1.service", .dest = "share/dbus-1/system-services/org.devario.Kelpie1.service" },
+        .{ .source = "packaging/kelpie.conf.example", .dest = "share/doc/kelpie/kelpie.conf.example" },
     }) |asset| {
         const install = b.addInstallFile(b.path(asset.source), asset.dest);
         b.getInstallStep().dependOn(&install.step);
@@ -472,6 +478,10 @@ pub fn build(b: *std.Build) void {
     e2e.addArtifactArg(ctl_exe);
     e2e.addArtifactArg(s3_driver_exe);
     b.step("test-e2e", "Run the opt-in dev-stack end-to-end harness (requires KELPIE_DEV_E2E=1)").dependOn(&e2e.step);
+
+    const staging = b.addSystemCommand(&.{ "python3", "tests/packaging/run.py" });
+    staging.setCwd(b.path("."));
+    b.step("test-package", "Stage-install and validate packaging manifests (opt-in, offline)").dependOn(&staging.step);
 }
 
 fn enforceBoundaries(

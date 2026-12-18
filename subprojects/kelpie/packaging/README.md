@@ -1,6 +1,36 @@
 # Packaging
 
-Packaging manifests (systemd unit, sysusers, tmpfiles, system-bus policy,
-D-Bus activation, desktop entry, AppStream metadata, PKGBUILD and the config
-example) are installed with the packaging work. This directory is a
-placeholder for those manifests; no service files are installed yet.
+Manifests for the single `kelpie` package (daemon, app, CLI and desktop
+surface). `zig build install` installs the binaries, desktop entry, AppStream
+metadata, icon and these manifests under the install prefix:
+
+| Source | Installed path |
+| --- | --- |
+| `systemd/kelpied.service` | `/usr/lib/systemd/system/kelpied.service` |
+| `sysusers/kelpie.conf` | `/usr/lib/sysusers.d/kelpie.conf` |
+| `tmpfiles/kelpie.conf` | `/usr/lib/tmpfiles.d/kelpie.conf` |
+| `dbus-1/system.d/org.devario.Kelpie1.conf` | `/usr/share/dbus-1/system.d/org.devario.Kelpie1.conf` |
+| `dbus-1/system-services/org.devario.Kelpie1.service` | `/usr/share/dbus-1/system-services/org.devario.Kelpie1.service` |
+| `kelpie.conf.example` | `/usr/share/doc/kelpie/kelpie.conf.example` |
+| `PKGBUILD` | package recipe (not installed) |
+
+`/etc/kelpie.conf` is not created by the package; the example is reference
+documentation only. No secret, development or test files are installed.
+
+## Staging install
+
+```sh
+cd subprojects/kelpie
+DESTDIR=/tmp/kelpie-stage zig build install --prefix /usr \
+  -Dsystem-core=true -Doptimize=safe -Dcpu=baseline
+```
+
+The staged tree is under `/tmp/kelpie-stage/usr`. `zig build test-package` runs
+the offline staging check: it builds from a clean copy against the installed
+libpearl source layout (`LIBPEARL_PREFIX`, default `/usr/share/zig/libpearl`),
+installs into a temporary `DESTDIR`, validates the manifests and exercises the
+installed daemon through D-Bus activation plus the installed CLI.
+
+The PKGBUILD builds `subprojects/kelpie` from the Pearl source archive and
+links the packaged `libpearl-1` core with `-Dsystem-core=true`. It does not
+enable services or install configuration at `/etc`.

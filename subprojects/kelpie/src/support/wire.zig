@@ -208,9 +208,19 @@ pub fn validContentType(text: []const u8) bool {
 }
 
 pub fn validIsoTimestamp(text: []const u8) bool {
-    if (text.len != 20) return false;
-    if (text[4] != '-' or text[7] != '-' or text[10] != 'T' or text[13] != ':' or text[16] != ':' or text[19] != 'Z')
+    if (text.len < 20) return false;
+    if (text[4] != '-' or text[7] != '-' or text[10] != 'T' or text[13] != ':' or text[16] != ':')
         return false;
+    if (text.len == 20) {
+        if (text[19] != 'Z') return false;
+    } else {
+        // Lazy-synced Fluxer messages carry fractional seconds; accept 1-9
+        // digits before the trailing Z (the regular server shape has none).
+        if (text.len < 22 or text.len > 30 or text[19] != '.' or text[text.len - 1] != 'Z') return false;
+        for (text[20 .. text.len - 1]) |digit| {
+            if (!std.ascii.isDigit(digit)) return false;
+        }
+    }
     for ([_]usize{ 0, 1, 2, 3, 5, 6, 8, 9, 11, 12, 14, 15, 17, 18 }) |index| {
         if (!std.ascii.isDigit(text[index])) return false;
     }
@@ -917,6 +927,12 @@ test "chat, attachment, client id and timestamp validators match the contract" {
     try std.testing.expect(validContentType("image/webp"));
     try std.testing.expect(!validContentType("image/gif"));
     try std.testing.expect(validIsoTimestamp("2026-11-19T15:04:05Z"));
+    try std.testing.expect(validIsoTimestamp("2026-12-18T18:30:18.781Z"));
+    try std.testing.expect(validIsoTimestamp("2026-12-18T18:30:18.1Z"));
+    try std.testing.expect(validIsoTimestamp("2026-12-18T18:30:18.123456789Z"));
+    try std.testing.expect(!validIsoTimestamp("2026-12-18T18:30:18.Z"));
+    try std.testing.expect(!validIsoTimestamp("2026-12-18T18:30:18.1234567890Z"));
+    try std.testing.expect(!validIsoTimestamp("2026-12-18T18:30:18.78"));
     try std.testing.expect(!validIsoTimestamp("2026-13-19T15:04:05Z"));
     try std.testing.expect(!validIsoTimestamp("2026-11-19 15:04:05Z"));
     try std.testing.expect(validMessageId("1700000000000000001"));
@@ -1015,6 +1031,14 @@ test "response parsers accept contract shapes and ignore unknown fields" {
     );
     try std.testing.expect(page.has_more);
     try std.testing.expectEqual(@as(usize, 1), page.messages.len);
+    const fractional_page = try parseGetMessagesResponse(
+        a,
+        "{\"chat_id\":\"dvr_abcdefghijklmnopqrstuvwxyz\",\"messages\":[" ++
+            "{\"id\":\"1700000000000000002\",\"chat_id\":\"dvr_abcdefghijklmnopqrstuvwxyz\"," ++
+            "\"direction\":\"staff\",\"author\":\"Support · Ada\",\"body\":\"sync\",\"attachments\":[]," ++
+            "\"created_at\":\"2026-12-18T18:30:18.781Z\"}],\"has_more\":false}",
+    );
+    try std.testing.expectEqualStrings("2026-12-18T18:30:18.781Z", fractional_page.messages[0].created_at);
 
     const sent = try parseSendMessageResponse(a, "{\"message\":" ++ message_json ++ ",\"deduplicated\":true}");
     try std.testing.expect(sent.deduplicated);
