@@ -36,6 +36,13 @@ pub fn wrappingButton(text: []const u8) *gtk.Button {
     return w.wrappingButton(z.ptr);
 }
 
+/// Single-line action button whose label keeps its natural width.
+pub fn button(text: []const u8) *gtk.Button {
+    const z = zstr(text) orelse return gtk.Button.new();
+    defer allocator.free(z);
+    return gtk.Button.newWithLabel(z.ptr);
+}
+
 pub fn iconButton(symbol: [*:0]const u8, tooltip: []const u8) *gtk.Button {
     const z = zstr(tooltip) orelse return w.iconButton(symbol, "");
     defer allocator.free(z);
@@ -70,12 +77,6 @@ pub fn name(widget: *gtk.Widget, text: []const u8) void {
     const z = zstr(text) orelse return;
     defer allocator.free(z);
     w.name(widget, z.ptr);
-}
-
-pub fn copyText(widget: *gtk.Widget, text: []const u8) void {
-    const z = zstr(text) orelse return;
-    defer allocator.free(z);
-    widget.getClipboard().setText(z.ptr);
 }
 
 pub fn addClass(widget: *gtk.Widget, class: [*:0]const u8) void {

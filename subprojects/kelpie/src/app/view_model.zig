@@ -106,6 +106,7 @@ pub const State = struct {
     toast: ?[]const u8 = null,
     chats_dirty: bool = false,
     messages_dirty: bool = false,
+    messages_pending: bool = false,
     initial_load_complete: bool = false,
     transient_error: ?TransientError = null,
     rate_limit_seconds: ?u32 = null,
@@ -861,6 +862,7 @@ pub const ViewModel = struct {
         next.state.selected_chat_id = try dupe(a, chat_id);
         next.state.messages = &.{};
         next.state.messages_dirty = false;
+        next.state.messages_pending = true;
         if (!same) resetComposer(&next.state);
         // finish bumps messages_generation when the selection changes,
         // invalidating any in-flight load for the previous chat.
@@ -906,7 +908,17 @@ pub const ViewModel = struct {
         if (self.state.selected_chat_id == null) return null;
         self.messages_generation +%= 1;
         self.state.messages_dirty = false;
+        self.state.messages_pending = self.state.messages.len == 0;
         return self.messages_generation;
+    }
+
+    pub fn messagesFailed(self: *ViewModel, token: u64) !bool {
+        if (token != self.messages_generation) return false;
+        var next = try self.begin();
+        errdefer next.arena.deinit();
+        next.state.messages_pending = false;
+        try self.finish(&next);
+        return true;
     }
 
     pub fn messagesLoaded(
@@ -924,6 +936,7 @@ pub const ViewModel = struct {
         next.state.messages = try normalizeMessages(a, messages);
         next.state.messages_dirty = false;
         clearCallError(&next.state, .get_messages);
+        next.state.messages_pending = false;
         try self.finish(&next);
         return true;
     }

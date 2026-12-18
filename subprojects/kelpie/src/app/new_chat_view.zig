@@ -187,6 +187,7 @@ pub const NewChatView = struct {
         actions.as(gtk.Widget).setHalign(.end);
         const open_button = ui.wrappingButton(i18n.tr("Open chat"));
         open_button.as(gtk.Widget).addCssClass("pearl-primary");
+        open_button.as(gtk.Widget).setSizeRequest(160, 44);
         open_button.as(gtk.Widget).setValign(.center);
         actions.append(open_button.as(gtk.Widget));
         form_card.append(actions.as(gtk.Widget));
