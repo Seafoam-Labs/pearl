@@ -1,10 +1,12 @@
 # Kelpie
 
-Account-less support chat for Devario OS: a machine-wide support daemon, a
-standalone libpearl GTK4 client, and a GTK-free CLI. Identity is the machine
-(`/etc/machine-id` → Ed25519 keypair); chats are stored for 30 days from last
-activity. The system D-Bus service is `org.devario.Kelpie1` and daemon state
-lives under `/var/lib/kelpie`.
+Account-less community support chat for Devario OS: a machine-wide support
+daemon, a standalone libpearl GTK4 client, and a GTK-free CLI. Identity is the
+machine (`/etc/machine-id` → Ed25519 keypair); chats are stored for 30 days
+from last activity. Replies are handled by community volunteers and the
+Seafoam Labs team; the community gathers at
+https://fluxer.gg/seafoam-labs. The system D-Bus service is
+`org.devario.Kelpie1` and daemon state lives under `/var/lib/kelpie`.
 
 The checkout builds three binaries:
 
@@ -14,7 +16,7 @@ The checkout builds three binaries:
 - `kelpie` - standalone libpearl app (GTK4 + libpearl + libcurl): chat list
   and thread, attachment picking/upload progress/download cache, new chat form
   with first-run retention notice and per-app preferences, in-app
-  settings/status, and session-bus notifications for live staff replies.
+  settings/status, and session-bus notifications for live community replies.
 - `kelpictl` - CLI over the system D-Bus interface (`status`, `list`, `open`,
   `close`; GIO only).
 
