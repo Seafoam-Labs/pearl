@@ -39,11 +39,11 @@ fn printReplyError(code: []const u8, message: []const u8) void {
 
 fn printTransportError(kind: dbus_client.TransportError) void {
     switch (kind) {
-        .unavailable => printErr("kelpictl: support service is not available\n", .{}),
-        .timeout => printErr("kelpictl: support service request timed out\n", .{}),
+        .unavailable => printErr("kelpictl: Kelpie is not available\n", .{}),
+        .timeout => printErr("kelpictl: Kelpie request timed out\n", .{}),
         .out_of_memory => printErr("kelpictl: out of memory\n", .{}),
-        .invalid_reply => printErr("kelpictl: invalid response from support service\n", .{}),
-        .failed => printErr("kelpictl: support service request failed\n", .{}),
+        .invalid_reply => printErr("kelpictl: invalid response from Kelpie\n", .{}),
+        .failed => printErr("kelpictl: Kelpie request failed\n", .{}),
     }
 }
 

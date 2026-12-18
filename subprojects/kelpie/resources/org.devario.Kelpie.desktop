@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Support
-Comment=Account-less support chat
+Name=Kelpie - Support
+Comment=Account-less community support chat
 Exec=kelpie
 Icon=org.devario.Kelpie
 Terminal=false

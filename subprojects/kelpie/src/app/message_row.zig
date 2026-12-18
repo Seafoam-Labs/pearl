@@ -50,7 +50,7 @@ pub fn build(message: *const wire.Message, actions: Actions) *gtk.Widget {
     else if (message.author.len != 0)
         message.author
     else
-        i18n.tr("Support");
+        i18n.tr("Seafoam Community");
     const author = ui.label(author_text, "pearl-section-title");
     author.setWrap(0);
     author.setEllipsize(.end);

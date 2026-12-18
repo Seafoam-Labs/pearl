@@ -73,7 +73,7 @@ const Driver = struct {
                 d.emit(struct { type: []const u8 = "error", message: []const u8 = "missing_chat_id" }{});
                 return;
             };
-            const ok = d.service.notifyMessage(chat_id, command.author orelse "Support", command.body orelse "");
+            const ok = d.service.notifyMessage(chat_id, command.author orelse "Seafoam Community", command.body orelse "");
             d.emit(struct {
                 type: []const u8 = "notified",
                 ok: bool,

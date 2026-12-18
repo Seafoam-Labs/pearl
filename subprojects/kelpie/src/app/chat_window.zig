@@ -128,7 +128,7 @@ pub const ChatWindow = struct {
         const self = ui.allocator.create(ChatWindow) catch @panic("out of memory");
 
         const win = gtk.ApplicationWindow.new(app).as(gtk.Window);
-        win.setTitle(i18n.tr("Support").ptr);
+        win.setTitle(i18n.tr("Kelpie - Support").ptr);
         win.setDefaultSize(960, 640);
         win.as(gtk.Widget).setSizeRequest(680, 480);
         gtk.Window.setDefaultIconName("org.devario.Kelpie");
@@ -201,7 +201,7 @@ pub const ChatWindow = struct {
         short_code_label.setWrap(0);
         short_code_label.as(gtk.Widget).setHexpand(1);
         thread_meta.append(short_code_label.as(gtk.Widget));
-        const copy_button = ui.iconButton("pearl-edit-copy-symbolic", i18n.tr("Copy code to quote support"));
+        const copy_button = ui.iconButton("pearl-edit-copy-symbolic", i18n.tr("Copy code to share with the community"));
         thread_meta.append(copy_button.as(gtk.Widget));
         const open_pill = ui.pill("Open", true);
         thread_meta.append(open_pill.as(gtk.Widget));
@@ -374,7 +374,7 @@ pub const ChatWindow = struct {
             self.thread_empty.as(gtk.Widget).setVisible(1);
             if (state.chats.len == 0) {
                 ui.setLabel(self.thread_empty_title, i18n.tr("No support chats"));
-                ui.setLabel(self.thread_empty_detail, i18n.tr("Chats you open with Support appear here."));
+                ui.setLabel(self.thread_empty_detail, i18n.tr("Chats you open with the community appear here."));
             } else {
                 ui.setLabel(self.thread_empty_title, i18n.tr("Select a conversation"));
                 ui.setLabel(self.thread_empty_detail, i18n.tr("Choose a chat from the list to read messages."));

@@ -42,6 +42,12 @@ pub fn iconButton(symbol: [*:0]const u8, tooltip: []const u8) *gtk.Button {
     return w.iconButton(symbol, z.ptr);
 }
 
+pub fn linkButton(uri: [*:0]const u8, text: []const u8) *gtk.LinkButton {
+    const z = zstr(text) orelse return gtk.LinkButton.newWithLabel(uri, "");
+    defer allocator.free(z);
+    return gtk.LinkButton.newWithLabel(uri, z.ptr);
+}
+
 pub fn pill(text: []const u8, active: bool) *gtk.ToggleButton {
     const z = zstr(text) orelse return w.pill("", active);
     defer allocator.free(z);

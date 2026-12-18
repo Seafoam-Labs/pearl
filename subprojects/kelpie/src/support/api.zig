@@ -532,8 +532,8 @@ fn parseErrorForStatus(
         };
     }
     if (status == 401) return .{ .code = "INVALID_SIGNATURE", .message = "Authentication failed" };
-    if (status >= 500) return .{ .code = "HTTP_ERROR", .message = "Support service unavailable" };
-    return .{ .code = "INVALID_RESPONSE", .message = "Unexpected response from support service" };
+    if (status >= 500) return .{ .code = "HTTP_ERROR", .message = "Kelpie is unavailable" };
+    return .{ .code = "INVALID_RESPONSE", .message = "Unexpected response from Kelpie" };
 }
 
 fn transportFailure(is_create_chat: bool, failure: TransportFailure) Failure {
@@ -542,7 +542,7 @@ fn transportFailure(is_create_chat: bool, failure: TransportFailure) Failure {
         return makeFailure("BUSY", "Request canceled", .transport, 0);
     }
     if (failure.kind == .response_too_large) {
-        return makeFailure("INVALID_RESPONSE", "Support service response was too large", .transport, 0);
+        return makeFailure("INVALID_RESPONSE", "Kelpie response was too large", .transport, 0);
     }
     if (is_create_chat and sent) {
         return .{
@@ -557,7 +557,7 @@ fn transportFailure(is_create_chat: bool, failure: TransportFailure) Failure {
     }
     const message = switch (failure.kind) {
         .timeout => "Request timed out",
-        else => "Support service is unreachable",
+        else => "Kelpie is unreachable",
     };
     var out = makeFailure("NETWORK", message, .transport, 0);
     out.create_retry_safe = is_create_chat;
@@ -659,7 +659,7 @@ pub fn runJob(
                     const outcome = parseSuccess(result_arena, job, response) catch |err| switch (err) {
                         error.OutOfMemory => return error.OutOfMemory,
                         error.InvalidResponse => return .{
-                            .outcome = .{ .failure = makeFailure("INVALID_RESPONSE", "Unexpected response from support service", .protocol, response.status) },
+                            .outcome = .{ .failure = makeFailure("INVALID_RESPONSE", "Unexpected response from Kelpie", .protocol, response.status) },
                             .clock_offset_seconds = state.clock_offset_seconds,
                             .clock_offset_updated = clock_updated,
                         },
@@ -1296,7 +1296,7 @@ pub const Worker = struct {
             defer job.destroy();
 
             if (self.stopping.load(.acquire)) {
-                result.outcome = .{ .failure = makeFailure("BUSY", "Support service is stopping", .local, 0) };
+                result.outcome = .{ .failure = makeFailure("BUSY", "Kelpie is stopping", .local, 0) };
                 result.clock_offset_seconds = self.session_state.clock_offset_seconds;
             } else {
                 const run = runJob(

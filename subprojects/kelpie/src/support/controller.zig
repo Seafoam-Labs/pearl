@@ -542,13 +542,13 @@ pub const Controller = struct {
         self.rollover_pending = false;
         self.ws_connected = false;
         self.host.ws_cancel(self.host.context);
-        self.finishRegistrationWaiters(.{ .failure = staticError("INVALID_STATE", "Support service is stopping") });
+        self.finishRegistrationWaiters(.{ .failure = staticError("INVALID_STATE", "Kelpie is stopping") });
     }
 
     /// Explicit manual registration attempt (used after a rejected/unregistered
     /// state). Terminal conflict/revoked states stay terminal until restart.
     pub fn requestRegister(self: *Controller) ActionOutcome {
-        if (self.stopping) return .{ .failure = staticError("INVALID_STATE", "Support service is stopping") };
+        if (self.stopping) return .{ .failure = staticError("INVALID_STATE", "Kelpie is stopping") };
         switch (self.state) {
             .revoked => return .{ .failure = staticError("DEVICE_REVOKED", "Support access for this device has been revoked.") },
             .conflict => return .{ .failure = staticError("DEVICE_KEY_CONFLICT", "This machine already has a support identity.") },
@@ -569,7 +569,7 @@ pub const Controller = struct {
     pub fn register(self: *Controller, completion: RegisterCompletion) void {
         const callback = completion.function orelse return;
         if (self.stopping) {
-            callback(completion.context, .{ .failure = staticError("INVALID_STATE", "Support service is stopping") });
+            callback(completion.context, .{ .failure = staticError("INVALID_STATE", "Kelpie is stopping") });
             return;
         }
         switch (self.state) {
@@ -628,7 +628,7 @@ pub const Controller = struct {
 
     fn handleRegistrationSubmitFailure(self: *Controller) void {
         if (self.stopping) return;
-        const failure = staticError("NETWORK", "Support service is unreachable");
+        const failure = staticError("NETWORK", "Kelpie is unreachable");
         self.setLastError(failure);
         self.registration_attempts +|= 1;
         const delay_s = outbox.jitteredBackoff(self.registration_attempts, self.jitter());
@@ -719,12 +719,12 @@ pub const Controller = struct {
         self.clearCatchup();
         const url = self.buildWsUrl() catch |err| {
             self.logEvent(.warn, "ws.url_failed", @errorName(err));
-            self.enterOffline(staticError("OFFLINE", "Could not start support connection"), false);
+            self.enterOffline(staticError("OFFLINE", "Could not connect to Kelpie"), false);
             return;
         };
         defer self.allocator.free(url);
         if (!self.host.ws_connect(self.host.context, url)) {
-            self.enterOffline(staticError("OFFLINE", "Could not start support connection"), false);
+            self.enterOffline(staticError("OFFLINE", "Could not connect to Kelpie"), false);
         }
     }
 
@@ -862,12 +862,12 @@ pub const Controller = struct {
                 if (info.http_status == 401 or info.http_status == 403) {
                     if (self.startHandshakeProbe()) return;
                 }
-                const err_info = info.error_info orelse staticError("NETWORK", "Support connection failed");
+                const err_info = info.error_info orelse staticError("NETWORK", "Kelpie connection failed");
                 self.enterOffline(err_info, false);
             },
             .server_close, .network, .protocol_error => {
                 if (self.state == .offline) return;
-                self.enterOffline(staticError("NETWORK", "Support connection failed"), false);
+                self.enterOffline(staticError("NETWORK", "Kelpie connection failed"), false);
             },
         }
     }
@@ -896,7 +896,7 @@ pub const Controller = struct {
             self.enterOffline(info, false);
             return;
         }
-        self.enterOffline(staticError("OFFLINE", "Support connection failed"), false);
+        self.enterOffline(staticError("OFFLINE", "Kelpie connection failed"), false);
     }
 
     pub fn onWsPush(self: *Controller, event: wire.PushEvent) void {
@@ -1061,7 +1061,7 @@ pub const Controller = struct {
         };
         if (!self.submitPending(pending, .list_chats, .background)) {
             pending.deinit();
-            self.handleCatchupFailure(staticError("NETWORK", "Support service is unreachable"));
+            self.handleCatchupFailure(staticError("NETWORK", "Kelpie is unreachable"));
         }
     }
 
@@ -1147,7 +1147,7 @@ pub const Controller = struct {
         } };
         if (!self.submitPending(pending, job, .background)) {
             pending.deinit();
-            self.handleCatchupFailure(staticError("NETWORK", "Support service is unreachable"));
+            self.handleCatchupFailure(staticError("NETWORK", "Kelpie is unreachable"));
         }
     }
 
@@ -1198,7 +1198,7 @@ pub const Controller = struct {
 
         const page = response.outcome.get_messages;
         if (!std.mem.eql(u8, page.chat_id, chat_id)) {
-            self.handleCatchupFailure(staticError("INVALID_RESPONSE", "Unexpected response from support service"));
+            self.handleCatchupFailure(staticError("INVALID_RESPONSE", "Unexpected response from Kelpie"));
             return;
         }
 
@@ -1253,7 +1253,7 @@ pub const Controller = struct {
         } };
         if (!self.submitPending(pending, job, .background)) {
             pending.deinit();
-            self.handleCatchupFailure(staticError("NETWORK", "Support service is unreachable"));
+            self.handleCatchupFailure(staticError("NETWORK", "Kelpie is unreachable"));
         }
     }
 
@@ -1283,8 +1283,8 @@ pub const Controller = struct {
 
     /// Explicit user-triggered refresh when online.
     pub fn refresh(self: *Controller) ActionOutcome {
-        if (self.stopping) return .{ .failure = staticError("INVALID_STATE", "Support service is stopping") };
-        if (self.state != .online) return .{ .failure = staticError("OFFLINE", "Support service is offline") };
+        if (self.stopping) return .{ .failure = staticError("INVALID_STATE", "Kelpie is stopping") };
+        if (self.state != .online) return .{ .failure = staticError("OFFLINE", "Kelpie is offline") };
         if (!self.catchup.active) self.startCatchUp(false);
         return .{ .ok = {} };
     }
@@ -1391,7 +1391,7 @@ pub const Controller = struct {
         if (!self.submitPending(pending, job, .background)) {
             pending.deinit();
             self.clearOutboxFlight();
-            self.recordOutboxRetry(item, now, staticError("NETWORK", "Support service is unreachable"), false);
+            self.recordOutboxRetry(item, now, staticError("NETWORK", "Kelpie is unreachable"), false);
             self.armTimer(.outbox, 1000);
         }
     }
@@ -1575,7 +1575,7 @@ pub const Controller = struct {
         var arena = std.heap.ArenaAllocator.init(allocator);
         errdefer arena.deinit();
         const out = arena.allocator();
-        if (self.stopping) return .{ .arena = arena, .outcome = .{ .failure = staticError("INVALID_STATE", "Support service is stopping") } };
+        if (self.stopping) return .{ .arena = arena, .outcome = .{ .failure = staticError("INVALID_STATE", "Kelpie is stopping") } };
         if (self.state == .revoked) return .{ .arena = arena, .outcome = .{ .failure = staticError("DEVICE_REVOKED", "Support access for this device has been revoked.") } };
         if (self.state == .unregistered or self.state == .conflict)
             return .{ .arena = arena, .outcome = .{ .failure = staticError("INVALID_STATE", "Support is not available") } };
@@ -1637,7 +1637,7 @@ pub const Controller = struct {
         var arena = std.heap.ArenaAllocator.init(allocator);
         errdefer arena.deinit();
         const out = arena.allocator();
-        if (self.stopping) return .{ .arena = arena, .outcome = .{ .failure = staticError("INVALID_STATE", "Support service is stopping") } };
+        if (self.stopping) return .{ .arena = arena, .outcome = .{ .failure = staticError("INVALID_STATE", "Kelpie is stopping") } };
         if (!wire.validChatId(chat_id)) return .{ .arena = arena, .outcome = .{ .failure = staticError("INVALID_BODY", "chat_id is invalid") } };
         var chat_result = self.store.getChat(self.allocator, chat_id) catch |err| {
             self.logEvent(.warn, "db.error", @errorName(err));
@@ -1700,7 +1700,7 @@ pub const Controller = struct {
     }
 
     pub fn retryOutboxItem(self: *Controller, chat_id: []const u8, client_msg_id: []const u8) ActionOutcome {
-        if (self.stopping) return .{ .failure = staticError("INVALID_STATE", "Support service is stopping") };
+        if (self.stopping) return .{ .failure = staticError("INVALID_STATE", "Kelpie is stopping") };
         if (self.state == .revoked) return .{ .failure = staticError("DEVICE_REVOKED", "Support access for this device has been revoked.") };
         self.store.retryOutboxItem(chat_id, client_msg_id, self.nowUnix()) catch |err| switch (err) {
             error.OutboxNotFound => return .{ .failure = staticError("NOT_FOUND", "Outbox item not found") },
@@ -1713,7 +1713,7 @@ pub const Controller = struct {
     }
 
     pub fn discardOutboxItem(self: *Controller, chat_id: []const u8, client_msg_id: []const u8) ActionOutcome {
-        if (self.stopping) return .{ .failure = staticError("INVALID_STATE", "Support service is stopping") };
+        if (self.stopping) return .{ .failure = staticError("INVALID_STATE", "Kelpie is stopping") };
         if (self.outbox_in_flight) |flight| {
             if (std.mem.eql(u8, flight.client_msg_id, client_msg_id))
                 return .{ .failure = staticError("BUSY", "Outbox item is being sent") };
@@ -1728,12 +1728,12 @@ pub const Controller = struct {
     }
 
     /// Fetch full history for one cached chat now (paged from the beginning so
-    /// refreshed staff attachment URLs are picked up), merge/dedupe into the
-    /// store and report the number of new messages.
+    /// refreshed community reply attachment URLs are picked up), merge/dedupe
+    /// into the store and report the number of new messages.
     pub fn syncChat(self: *Controller, chat_id: []const u8, completion: SyncChatCompletion) void {
         const callback = completion.function orelse return;
         if (self.stopping) {
-            callback(completion.context, .{ .failure = staticError("INVALID_STATE", "Support service is stopping") });
+            callback(completion.context, .{ .failure = staticError("INVALID_STATE", "Kelpie is stopping") });
             return;
         }
         switch (self.state) {
@@ -1747,7 +1747,7 @@ pub const Controller = struct {
             },
             .online => {},
             else => {
-                callback(completion.context, .{ .failure = staticError("OFFLINE", "Support service is offline") });
+                callback(completion.context, .{ .failure = staticError("OFFLINE", "Kelpie is offline") });
                 return;
             },
         }
@@ -1786,7 +1786,7 @@ pub const Controller = struct {
         } };
         if (!self.submitPending(pending, job, .interactive)) {
             pending.deinit();
-            callback(completion.context, .{ .failure = staticError("NETWORK", "Support service is unreachable") });
+            callback(completion.context, .{ .failure = staticError("NETWORK", "Kelpie is unreachable") });
         }
     }
 
@@ -1809,12 +1809,12 @@ pub const Controller = struct {
             return false;
         }
         if (response.outcome != .get_messages) {
-            notifySyncChat(k.completion, .{ .failure = staticError("INVALID_RESPONSE", "Unexpected response from support service") });
+            notifySyncChat(k.completion, .{ .failure = staticError("INVALID_RESPONSE", "Unexpected response from Kelpie") });
             return false;
         }
         const page = response.outcome.get_messages;
         if (!std.mem.eql(u8, page.chat_id, k.chat_id)) {
-            notifySyncChat(k.completion, .{ .failure = staticError("INVALID_RESPONSE", "Unexpected response from support service") });
+            notifySyncChat(k.completion, .{ .failure = staticError("INVALID_RESPONSE", "Unexpected response from Kelpie") });
             return false;
         }
         const merged = self.store.mergeMessages(page.messages) catch |err| switch (err) {
@@ -1857,7 +1857,7 @@ pub const Controller = struct {
             .limit = catchup_page_limit,
         } };
         if (!self.submitPending(pending, job, .interactive)) {
-            notifySyncChat(k.completion, .{ .failure = staticError("NETWORK", "Support service is unreachable") });
+            notifySyncChat(k.completion, .{ .failure = staticError("NETWORK", "Kelpie is unreachable") });
             return false;
         }
         return true;
@@ -1892,7 +1892,7 @@ pub const Controller = struct {
     ) void {
         const callback = completion.function orelse return;
         if (self.stopping) {
-            callback(completion.context, .{ .failure = staticError("INVALID_STATE", "Support service is stopping") });
+            callback(completion.context, .{ .failure = staticError("INVALID_STATE", "Kelpie is stopping") });
             return;
         }
         switch (self.state) {
@@ -1940,7 +1940,7 @@ pub const Controller = struct {
         } };
         if (!self.submitPending(pending, job, .interactive)) {
             pending.deinit();
-            callback(completion.context, .{ .failure = staticError("NETWORK", "Support service is unreachable") });
+            callback(completion.context, .{ .failure = staticError("NETWORK", "Kelpie is unreachable") });
         }
     }
 
@@ -1952,7 +1952,7 @@ pub const Controller = struct {
     ) void {
         const callback = completion.function orelse return;
         if (self.stopping) {
-            callback(completion.context, .{ .failure = staticError("INVALID_STATE", "Support service is stopping") });
+            callback(completion.context, .{ .failure = staticError("INVALID_STATE", "Kelpie is stopping") });
             return;
         }
         switch (self.state) {
@@ -1984,7 +1984,7 @@ pub const Controller = struct {
         } };
         if (!self.submitPending(pending, job, .interactive)) {
             pending.deinit();
-            callback(completion.context, .{ .failure = staticError("NETWORK", "Support service is unreachable") });
+            callback(completion.context, .{ .failure = staticError("NETWORK", "Kelpie is unreachable") });
         }
     }
 
@@ -1997,7 +1997,7 @@ pub const Controller = struct {
             return;
         }
         if (response.outcome != .create_attachment) {
-            notifyAttachmentCreated(completion, .{ .failure = staticError("INVALID_RESPONSE", "Unexpected response from support service") });
+            notifyAttachmentCreated(completion, .{ .failure = staticError("INVALID_RESPONSE", "Unexpected response from Kelpie") });
             return;
         }
         notifyAttachmentCreated(completion, .{ .ok = response.outcome.create_attachment });
@@ -2012,7 +2012,7 @@ pub const Controller = struct {
             return;
         }
         if (response.outcome != .attachment_url) {
-            notifyAttachmentUrl(completion, .{ .failure = staticError("INVALID_RESPONSE", "Unexpected response from support service") });
+            notifyAttachmentUrl(completion, .{ .failure = staticError("INVALID_RESPONSE", "Unexpected response from Kelpie") });
             return;
         }
         notifyAttachmentUrl(completion, .{ .ok = response.outcome.attachment_url });
@@ -2026,7 +2026,7 @@ pub const Controller = struct {
         completion: OpenChatCompletion,
     ) void {
         if (self.stopping) {
-            notifyOpen(completion, .{ .failure = staticError("INVALID_STATE", "Support service is stopping") });
+            notifyOpen(completion, .{ .failure = staticError("INVALID_STATE", "Kelpie is stopping") });
             return;
         }
         if (self.state == .revoked) {
@@ -2090,7 +2090,7 @@ pub const Controller = struct {
             } },
         };
         if (!self.submitOpenChat(pending)) {
-            finishOpenChatFailure(&pending.kind.open_chat, staticError("NETWORK", "Support service is unreachable"));
+            finishOpenChatFailure(&pending.kind.open_chat, staticError("NETWORK", "Kelpie is unreachable"));
             pending.deinit();
         }
     }
@@ -2155,7 +2155,7 @@ pub const Controller = struct {
             if (failure.create_retry_safe and k.attempt == 0 and !sameText(info.code, "RATE_LIMITED")) {
                 k.attempt = 1;
                 if (!self.submitOpenChat(pending)) {
-                    finishOpenChatFailure(k, staticError("NETWORK", "Support service is unreachable"));
+                    finishOpenChatFailure(k, staticError("NETWORK", "Kelpie is unreachable"));
                     return false;
                 }
                 return true;
@@ -2265,7 +2265,7 @@ fn finishOpenChatFailure(k: *const OpenChatPending, info: wire.ErrorInfo) void {
 /// The shutdown drain delivers a failure for every in-flight job; forward it
 /// to interactive callers so no D-Bus invocation is left unanswered.
 fn notifyPendingStopping(pending: *PendingApi) void {
-    const failure = staticError("INVALID_STATE", "Support service is stopping");
+    const failure = staticError("INVALID_STATE", "Kelpie is stopping");
     switch (pending.kind) {
         .open_chat => |k| notifyOpen(k.completion, .{ .failure = failure }),
         .sync_chat => |k| notifySyncChat(k.completion, .{ .failure = failure }),
@@ -2336,7 +2336,7 @@ fn testMessage(id: []const u8, chat_id: []const u8, direction: wire.Direction, b
         .id = id,
         .chat_id = chat_id,
         .direction = direction,
-        .author = if (direction == .user) "You" else "Support",
+        .author = if (direction == .user) "You" else "Seafoam Community",
         .body = body,
         .created_at = "2026-12-17T11:31:00Z",
         .client_msg_id = client_msg_id,
@@ -3427,7 +3427,7 @@ test "stopping answers in-flight interactive callers instead of stranding them" 
 
     env.controller.stop();
     while (env.fake.jobCount() > 0) {
-        env.fake.deliver(0, failureOutcome("BUSY", "Support service is stopping", null, 0, false));
+        env.fake.deliver(0, failureOutcome("BUSY", "Kelpie is stopping", null, 0, false));
     }
 
     try std.testing.expect(captures.sync != null and captures.sync.? == .failure);
@@ -3466,5 +3466,5 @@ test "stopping flushes pending registration waiters" {
 
     // The shutdown drain still delivers a failure for the in-flight job.
     const index = env.fake.findJob(.register).?;
-    env.fake.deliver(index, failureOutcome("BUSY", "Support service is stopping", null, 0, false));
+    env.fake.deliver(index, failureOutcome("BUSY", "Kelpie is stopping", null, 0, false));
 }
