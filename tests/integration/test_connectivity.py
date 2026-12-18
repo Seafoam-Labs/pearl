@@ -47,8 +47,9 @@ def main():
             s.args=SimpleNamespace(aqueous_source=str(fixture_source())); keyboard=T00Session.input_fixture(s)
             network=s.child('network',['python3',FIX,'network'],input_pipe=True); network.expect('event=ready')
             bluetooth=s.child('bluetooth',['python3',FIX,'bluetooth'],input_pipe=True); bluetooth.expect('event=ready')
+            systemd=s.child('systemd',['python3',FIX,'systemd'],input_pipe=True); systemd.expect('event=ready')
             pearl=s.child('pearl',[args.pearl],G_DEBUG='fatal-warnings'); pearl.expect('event=control-ready')
-            initial=await_state(s,args.ctl,lambda v:v['network']['registered'] and v['bluetooth']['registered'] and v['count']==8 and not v['network']['settings_loading'])
+            initial=await_state(s,args.ctl,lambda v:v['network']['registered'] and v['bluetooth']['registered'] and v['bluetooth']['service']['found'] and v['bluetooth']['service']['active_state']=='active' and v['count']==8 and not v['network']['settings_loading'])
             checks['object-manager-enumeration-and-agent-registration']=True
             for service,agent_path,method in [('network',NR+'/SecretAgent',NR.replace('/org/freedesktop/','org.freedesktop.')+'.SecretAgent.CancelGetSecrets'),('bluetooth','/org/aqueous/Pearl/BluetoothAgent','org.bluez.Agent1.Cancel')]:
                 destination=next(x['destination'] for x in reversed(records(s)) if x['kind']=='agent-registered' and x['service']==service)
@@ -194,17 +195,55 @@ def main():
             command(bluetooth,owner=True); await_state(s,args.ctl,lambda v:v['bluetooth']['available'] and v['bluetooth']['registered'])
             action(s,args.ctl,'bluetooth','discover',BA,generation=old,code=4)
             checks['bluez-owner-replacement-registers-new-agent']=True
+            # systemd bluetooth.service companion: boot state, runtime control, recovery.
+            choose_page(s,args.ctl,'bluetooth')
+            svc=state(s,args.ctl)['bluetooth']['service']
+            assert svc['found'] and svc['active_state']=='active' and svc['file_state']=='enabled',svc
+            def service_action(name,code=0,generation=None):
+                gen=state(s,args.ctl)['bluetooth']['service']['generation'] if generation is None else generation
+                return ctl(s,args.ctl,'connectivity','action','--service','bluetooth','--action',name,'--generation',str(gen),code=code)
+            service_action('boot_off'); await_state(s,args.ctl,lambda v:v['bluetooth']['service']['file_state']=='disabled' and v['bluetooth']['service']['pending']=='none')
+            assert any(x['kind']=='DisableUnitFiles' for x in records(s))
+            service_action('boot_on'); await_state(s,args.ctl,lambda v:v['bluetooth']['service']['file_state']=='enabled' and v['bluetooth']['service']['pending']=='none')
+            assert any(x['kind']=='EnableUnitFiles' for x in records(s))
+            checks['bluetooth-service-boot-enable-disable']=True
+            service_action('service_off'); await_state(s,args.ctl,lambda v:v['bluetooth']['service']['active_state']=='inactive' and v['bluetooth']['service']['pending']=='none')
+            command(bluetooth,owner=False); await_state(s,args.ctl,lambda v:not v['bluetooth']['available'])
+            time.sleep(.3); capture(s,'bluetooth-service-recovery',output['connector'])
+            service_action('service_on'); await_state(s,args.ctl,lambda v:v['bluetooth']['service']['active_state']=='active' and v['bluetooth']['service']['pending']=='none')
+            command(bluetooth,owner=True); await_state(s,args.ctl,lambda v:v['bluetooth']['available'] and v['bluetooth']['registered'])
+            checks['bluetooth-service-stop-start-recovers-bluez']=True
+            old=state(s,args.ctl)['bluetooth']['service']['generation']
+            command(systemd,owner=False); await_state(s,args.ctl,lambda v:not v['bluetooth']['service']['available'])
+            command(systemd,owner=True); await_state(s,args.ctl,lambda v:v['bluetooth']['service']['available'] and v['bluetooth']['service']['found'])
+            service_action('service_on',generation=old,code=4)
+            checks['bluetooth-service-owner-replacement-drops-stale-actions']=True
+            command(systemd,reject=True)
+            service_action('boot_off'); await_state(s,args.ctl,lambda v:v['bluetooth']['service']['err'] is not None and v['bluetooth']['service']['pending']=='none')
+            assert 'authorized' in state(s,args.ctl)['bluetooth']['service']['err']
+            command(systemd,reject=False)
+            checks['bluetooth-service-polkit-denial-surfaces']=True
+            command(systemd,unit_masked=True); await_state(s,args.ctl,lambda v:v['bluetooth']['service']['file_state']=='masked')
+            service_action('service_on',code=4)
+            command(systemd,unit_masked=False); await_state(s,args.ctl,lambda v:v['bluetooth']['service']['file_state']=='enabled')
+            checks['bluetooth-service-masked-unit-blocks-start']=True
+            command(systemd,unit_present=False); await_state(s,args.ctl,lambda v:not v['bluetooth']['service']['found'])
+            service_action('service_on',code=4)
+            command(systemd,unit_present=True); await_state(s,args.ctl,lambda v:v['bluetooth']['service']['found'] and v['bluetooth']['service']['active_state']=='active')
+            checks['bluetooth-service-missing-unit-reported']=True
+            choose_page(s,args.ctl,'network')
             command(network,overflow=520)
             await_state(s,args.ctl,lambda v:not v['network']['available'])
             assert 'limit' in state(s,args.ctl)['network']['err']
             checks['oversized-object-snapshot-fails-closed']=True
             system.stop()
-            await_state(s,args.ctl,lambda v:not v['network']['available'] and not v['bluetooth']['available'])
+            await_state(s,args.ctl,lambda v:not v['network']['available'] and not v['bluetooth']['available'] and not v['bluetooth']['service']['available'])
             system=s.child('system-bus-restarted',['dbus-daemon','--session','--nofork','--address='+s.env['DBUS_SYSTEM_BUS_ADDRESS']])
             wait_for(lambda:s.run(['busctl','--address='+s.env['DBUS_SYSTEM_BUS_ADDRESS'],'list'],check=False).returncode==0)
             network=s.child('network-restarted',['python3',FIX,'network'],input_pipe=True); network.expect('event=ready')
             bluetooth=s.child('bluetooth-restarted',['python3',FIX,'bluetooth'],input_pipe=True); bluetooth.expect('event=ready')
-            await_state(s,args.ctl,lambda v:v['network']['available'] and v['bluetooth']['available'] and v['network']['registered'] and v['bluetooth']['registered'],timeout=20)
+            systemd=s.child('systemd-restarted',['python3',FIX,'systemd'],input_pipe=True); systemd.expect('event=ready')
+            await_state(s,args.ctl,lambda v:v['network']['available'] and v['bluetooth']['available'] and v['network']['registered'] and v['bluetooth']['registered'] and v['bluetooth']['service']['found'],timeout=20)
             checks['system-bus-reconnect-recreates-agents-and-state']=True
             (s.output/'final-state.json').write_text(json.dumps(state(s,args.ctl),indent=2)+'\n')
             action(s,args.ctl,'network','connect',AP); await_state(s,args.ctl,lambda v:v['network']['prompt'])

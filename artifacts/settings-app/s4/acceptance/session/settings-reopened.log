@@ -1,15 +1,15 @@
-ts=2026-11-14T02:15:57Z pid=943301 info(settings): event=settings-launch activation_context=false
-ts=2026-11-14T02:15:57Z pid=943301 info(settings): event=settings-instance-ready session_hash=fe61d9c2609d8309
-ts=2026-11-14T02:15:57Z pid=943301 info(services): event=sched-profile-systemd result=polling
-ts=2026-11-14T02:15:57Z pid=943301 info(settings): event=settings-page page=overview
-ts=2026-11-14T02:15:57Z pid=943301 info(settings): event=settings-page page=aqueous
-ts=2026-11-14T02:15:57Z pid=943301 info(settings): event=settings-window-created app_id=org.aqueous.Pearl.Settings
-ts=2026-11-14T02:15:57Z pid=943301 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to get properties: Process org.freedesktop.systemd1 exited with status 1"
-ts=2026-11-14T02:15:57Z pid=943301 warning(services): event=sched-profile-systemd step=unit result=failed
-ts=2026-11-14T02:15:57Z pid=943301 info(settings): event=settings-page page=aqueous
-ts=2026-11-14T02:15:58Z pid=943301 info(settings): event=settings-connection-unavailable error=Eof
-ts=2026-11-14T02:15:58Z pid=943301 info(settings): event=settings-page page=aqueous
-ts=2026-11-14T02:15:58Z pid=943301 info(settings): event=settings-activation activation_context=false
-ts=2026-11-14T02:15:58Z pid=943301 info(settings): event=settings-page page=aqueous
-ts=2026-11-14T02:15:59Z pid=943301 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to get properties: Process org.freedesktop.systemd1 exited with status 1"
-ts=2026-11-14T02:16:00Z pid=943301 info(settings): event=settings-aqueous-action action=discard pending=false
+ts=2026-12-17T05:51:47Z pid=342338 info(settings): event=settings-launch activation_context=false
+ts=2026-12-17T05:51:47Z pid=342338 info(settings): event=settings-instance-ready session_hash=0a348eae299ddfc8
+ts=2026-12-17T05:51:47Z pid=342338 info(services): event=sched-profile-systemd result=polling
+ts=2026-12-17T05:51:47Z pid=342338 info(settings): event=settings-page page=overview
+ts=2026-12-17T05:51:47Z pid=342338 info(settings): event=settings-page page=aqueous
+ts=2026-12-17T05:51:47Z pid=342338 info(settings): event=settings-window-created app_id=org.aqueous.Pearl.Settings
+ts=2026-12-17T05:51:47Z pid=342338 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to get properties: Object does not exist at path “/org/freedesktop/systemd1/unit/scx_2eservice”"
+ts=2026-12-17T05:51:47Z pid=342338 info(settings): event=settings-page page=aqueous
+ts=2026-12-17T05:51:48Z pid=342338 info(settings): event=settings-connection-unavailable error=Eof
+ts=2026-12-17T05:51:48Z pid=342338 info(settings): event=settings-page page=aqueous
+ts=2026-12-17T05:51:48Z pid=342338 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to get properties: Object does not exist at path “/org/freedesktop/systemd1/unit/scx_2eservice”"
+ts=2026-12-17T05:51:49Z pid=342338 info(settings): event=settings-activation activation_context=false
+ts=2026-12-17T05:51:49Z pid=342338 info(settings): event=settings-page page=aqueous
+ts=2026-12-17T05:51:50Z pid=342338 info(settings): event=settings-aqueous-action action=discard pending=false
+ts=2026-12-17T05:51:50Z pid=342338 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to get properties: Object does not exist at path “/org/freedesktop/systemd1/unit/scx_2eservice”"

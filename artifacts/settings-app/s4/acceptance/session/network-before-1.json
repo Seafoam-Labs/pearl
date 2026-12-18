@@ -41,9 +41,9 @@
       "active": false,
       "bounds": {
         "x": 12,
-        "y": 119,
-        "width": 195,
-        "height": 46
+        "y": 141,
+        "width": 238,
+        "height": 44
       }
     },
     {
@@ -54,9 +54,9 @@
       "active": true,
       "bounds": {
         "x": 12,
-        "y": 198,
-        "width": 195,
-        "height": 46
+        "y": 220,
+        "width": 238,
+        "height": 44
       }
     },
     {
@@ -67,9 +67,9 @@
       "active": false,
       "bounds": {
         "x": 12,
-        "y": 246,
-        "width": 195,
-        "height": 46
+        "y": 266,
+        "width": 238,
+        "height": 44
       }
     },
     {
@@ -80,9 +80,9 @@
       "active": false,
       "bounds": {
         "x": 12,
-        "y": 325,
-        "width": 195,
-        "height": 46
+        "y": 345,
+        "width": 238,
+        "height": 44
       }
     },
     {
@@ -93,9 +93,9 @@
       "active": false,
       "bounds": {
         "x": 12,
-        "y": 373,
-        "width": 195,
-        "height": 46
+        "y": 391,
+        "width": 238,
+        "height": 44
       }
     },
     {
@@ -106,9 +106,9 @@
       "active": false,
       "bounds": {
         "x": 12,
-        "y": 421,
-        "width": 195,
-        "height": 46
+        "y": 437,
+        "width": 238,
+        "height": 44
       }
     },
     {
@@ -119,9 +119,9 @@
       "active": false,
       "bounds": {
         "x": 12,
-        "y": 469,
-        "width": 195,
-        "height": 46
+        "y": 483,
+        "width": 238,
+        "height": 44
       }
     },
     {
@@ -132,9 +132,9 @@
       "active": false,
       "bounds": {
         "x": 12,
-        "y": 517,
-        "width": 195,
-        "height": 46
+        "y": 529,
+        "width": 238,
+        "height": 44
       }
     },
     {
@@ -145,9 +145,9 @@
       "active": false,
       "bounds": {
         "x": 12,
-        "y": 596,
-        "width": 195,
-        "height": 46
+        "y": 608,
+        "width": 238,
+        "height": 44
       }
     },
     {
@@ -158,9 +158,9 @@
       "active": false,
       "bounds": {
         "x": 12,
-        "y": 644,
-        "width": 195,
-        "height": 46
+        "y": 654,
+        "width": 238,
+        "height": 44
       }
     },
     {
@@ -171,9 +171,9 @@
       "active": false,
       "bounds": {
         "x": 12,
-        "y": 692,
-        "width": 195,
-        "height": 46
+        "y": 700,
+        "width": 238,
+        "height": 44
       }
     },
     {
@@ -184,9 +184,9 @@
       "active": false,
       "bounds": {
         "x": 12,
-        "y": 740,
-        "width": 195,
-        "height": 46
+        "y": 746,
+        "width": 238,
+        "height": 44
       }
     },
     {
@@ -197,9 +197,9 @@
       "active": false,
       "bounds": {
         "x": 12,
-        "y": 788,
-        "width": 195,
-        "height": 46
+        "y": 792,
+        "width": 238,
+        "height": 44
       }
     },
     {
@@ -210,9 +210,9 @@
       "active": false,
       "bounds": {
         "x": 12,
-        "y": 836,
-        "width": 195,
-        "height": 46
+        "y": 838,
+        "width": 238,
+        "height": 44
       }
     },
     {
@@ -224,8 +224,8 @@
       "bounds": {
         "x": 12,
         "y": 884,
-        "width": 195,
-        "height": 46
+        "width": 238,
+        "height": 44
       }
     },
     {
@@ -237,8 +237,21 @@
       "bounds": {
         "x": 12,
         "y": 963,
-        "width": 195,
-        "height": 46
+        "width": 238,
+        "height": 44
+      }
+    },
+    {
+      "page": "defaults",
+      "section": null,
+      "visible": true,
+      "focused": false,
+      "active": false,
+      "bounds": {
+        "x": 12,
+        "y": 1009,
+        "width": 238,
+        "height": 44
       }
     },
     {
@@ -249,9 +262,22 @@
       "active": false,
       "bounds": {
         "x": 12,
-        "y": 1011,
-        "width": 195,
-        "height": 46
+        "y": 1055,
+        "width": 238,
+        "height": 44
+      }
+    },
+    {
+      "page": "users",
+      "section": null,
+      "visible": true,
+      "focused": false,
+      "active": false,
+      "bounds": {
+        "x": 12,
+        "y": 1101,
+        "width": 238,
+        "height": 44
       }
     },
     {
@@ -262,9 +288,9 @@
       "active": false,
       "bounds": {
         "x": 12,
-        "y": 1059,
-        "width": 195,
-        "height": 46
+        "y": 1147,
+        "width": 238,
+        "height": 44
       }
     },
     {
@@ -275,10 +301,49 @@
       "active": false,
       "bounds": {
         "x": 12,
-        "y": 1107,
-        "width": 195,
-        "height": 46
+        "y": 1193,
+        "width": 238,
+        "height": 44
       }
+    },
+    {
+      "page": "about",
+      "section": null,
+      "visible": true,
+      "focused": false,
+      "active": false,
+      "bounds": {
+        "x": 12,
+        "y": 1239,
+        "width": 238,
+        "height": 44
+      }
+    }
+  ],
+  "shortcuts": [
+    {
+      "x": 8,
+      "y": 790,
+      "width": 50,
+      "height": 50
+    },
+    {
+      "x": 76,
+      "y": 790,
+      "width": 50,
+      "height": 50
+    },
+    {
+      "x": 144,
+      "y": 790,
+      "width": 50,
+      "height": 50
+    },
+    {
+      "x": 212,
+      "y": 790,
+      "width": 50,
+      "height": 50
     }
   ],
   "controls": [
@@ -290,8 +355,8 @@
       "selected": null,
       "text": null,
       "bounds": {
-        "x": 207,
-        "y": 137,
+        "x": 258,
+        "y": 99,
         "width": 26,
         "height": 30
       }
@@ -304,8 +369,8 @@
       "selected": null,
       "text": null,
       "bounds": {
-        "x": 220,
-        "y": 152,
+        "x": 271,
+        "y": 114,
         "width": 0,
         "height": 0
       }
@@ -318,8 +383,8 @@
       "selected": null,
       "text": null,
       "bounds": {
-        "x": 220,
-        "y": 152,
+        "x": 271,
+        "y": 114,
         "width": 0,
         "height": 0
       }
@@ -332,10 +397,10 @@
       "selected": null,
       "text": null,
       "bounds": {
-        "x": 205,
-        "y": 141,
-        "width": 30,
-        "height": 22
+        "x": 258,
+        "y": 106,
+        "width": 26,
+        "height": 16
       }
     },
     {
@@ -346,10 +411,10 @@
       "selected": null,
       "text": null,
       "bounds": {
-        "x": 205,
-        "y": 141,
-        "width": 30,
-        "height": 22
+        "x": 258,
+        "y": 106,
+        "width": 26,
+        "height": 16
       }
     },
     {
@@ -423,9 +488,9 @@
       "selected": null,
       "text": null,
       "bounds": {
-        "x": 203,
-        "y": 142,
-        "width": 34,
+        "x": 256,
+        "y": 104,
+        "width": 30,
         "height": 20
       }
     },
@@ -437,8 +502,8 @@
       "selected": null,
       "text": null,
       "bounds": {
-        "x": 208,
-        "y": 140,
+        "x": 259,
+        "y": 102,
         "width": 24,
         "height": 24
       }
@@ -451,10 +516,10 @@
       "selected": null,
       "text": null,
       "bounds": {
-        "x": 337,
-        "y": 823,
-        "width": 120,
-        "height": 40
+        "x": 384,
+        "y": 782,
+        "width": 116,
+        "height": 30
       }
     },
     {
@@ -465,10 +530,10 @@
       "selected": null,
       "text": null,
       "bounds": {
-        "x": 244,
-        "y": 823,
-        "width": 85,
-        "height": 40
+        "x": 295,
+        "y": 782,
+        "width": 81,
+        "height": 30
       }
     },
     {
@@ -479,10 +544,10 @@
       "selected": null,
       "text": null,
       "bounds": {
-        "x": 227,
-        "y": 813,
-        "width": 34,
-        "height": 20
+        "x": 280,
+        "y": 777,
+        "width": 30,
+        "height": 10
       }
     },
     {
@@ -493,8 +558,8 @@
       "selected": true,
       "text": null,
       "bounds": {
-        "x": 207,
-        "y": 137,
+        "x": 258,
+        "y": 99,
         "width": 26,
         "height": 30
       }
@@ -507,8 +572,8 @@
       "selected": false,
       "text": null,
       "bounds": {
-        "x": 207,
-        "y": 137,
+        "x": 258,
+        "y": 99,
         "width": 26,
         "height": 30
       }
@@ -521,8 +586,8 @@
       "selected": false,
       "text": null,
       "bounds": {
-        "x": 207,
-        "y": 137,
+        "x": 258,
+        "y": 99,
         "width": 26,
         "height": 30
       }
@@ -535,8 +600,8 @@
       "selected": false,
       "text": null,
       "bounds": {
-        "x": 207,
-        "y": 137,
+        "x": 258,
+        "y": 99,
         "width": 26,
         "height": 30
       }
@@ -547,10 +612,10 @@
       "enabled": true,
       "visible": true,
       "selected": false,
-      "text": "Slideshow off \u00b7 path, fit and background color",
+      "text": "Material gradient \u00b7 Slideshow off",
       "bounds": {
-        "x": 220,
-        "y": 152,
+        "x": 271,
+        "y": 114,
         "width": 0,
         "height": 0
       }
@@ -563,22 +628,8 @@
       "selected": false,
       "text": "System font \u00b7 14 px \u00b7 Comfortable",
       "bounds": {
-        "x": 220,
-        "y": 152,
-        "width": 0,
-        "height": 0
-      }
-    },
-    {
-      "field": "appearance.section.desktop",
-      "focused": false,
-      "enabled": true,
-      "visible": true,
-      "selected": false,
-      "text": "On \u00b7 48 px \u00b7 Automatic arrangement",
-      "bounds": {
-        "x": 220,
-        "y": 152,
+        "x": 271,
+        "y": 114,
         "width": 0,
         "height": 0
       }
@@ -591,22 +642,8 @@
       "selected": false,
       "text": "Off \u00b7 4500 K",
       "bounds": {
-        "x": 220,
-        "y": 152,
-        "width": 0,
-        "height": 0
-      }
-    },
-    {
-      "field": "appearance.section.applications",
-      "focused": false,
-      "enabled": true,
-      "visible": true,
-      "selected": false,
-      "text": "Window border synchronization",
-      "bounds": {
-        "x": 220,
-        "y": 152,
+        "x": 271,
+        "y": 114,
         "width": 0,
         "height": 0
       }
@@ -619,8 +656,8 @@
       "selected": false,
       "text": "QtEngine + Darkly \u00b7 shared Qt 5 and Qt 6 configuration",
       "bounds": {
-        "x": 220,
-        "y": 152,
+        "x": 271,
+        "y": 114,
         "width": 0,
         "height": 0
       }
@@ -633,8 +670,8 @@
       "selected": false,
       "text": "Matugen profiles \u00b7 per-application colors",
       "bounds": {
-        "x": 220,
-        "y": 152,
+        "x": 271,
+        "y": 114,
         "width": 0,
         "height": 0
       }
@@ -647,8 +684,8 @@
       "selected": false,
       "text": "Colors: static \u00b7 Widget style: pearl.default",
       "bounds": {
-        "x": 220,
-        "y": 152,
+        "x": 271,
+        "y": 114,
         "width": 0,
         "height": 0
       }
@@ -661,10 +698,38 @@
       "selected": false,
       "text": "Copies this background and theme. Administrator authentication is required.",
       "bounds": {
-        "x": 220,
-        "y": 152,
+        "x": 271,
+        "y": 114,
         "width": 0,
         "height": 0
+      }
+    },
+    {
+      "field": "appearance.section.share",
+      "focused": false,
+      "enabled": true,
+      "visible": true,
+      "selected": false,
+      "text": "Export your whole look as one file, or import a look a friend shared",
+      "bounds": {
+        "x": 271,
+        "y": 114,
+        "width": 0,
+        "height": 0
+      }
+    },
+    {
+      "field": "bar.section.desktop",
+      "focused": false,
+      "enabled": true,
+      "visible": true,
+      "selected": false,
+      "text": "On \u00b7 48 px \u00b7 Automatic arrangement",
+      "bounds": {
+        "x": 321,
+        "y": 2670,
+        "width": 616,
+        "height": 39
       }
     },
     {
@@ -675,8 +740,8 @@
       "selected": null,
       "text": "",
       "bounds": {
-        "x": 220,
-        "y": 152,
+        "x": 271,
+        "y": 114,
         "width": 0,
         "height": 0
       }
@@ -756,7 +821,7 @@
     {
       "field": "night_start_hour",
       "focused": false,
-      "enabled": false,
+      "enabled": true,
       "visible": true,
       "selected": null,
       "text": null,
@@ -765,7 +830,7 @@
     {
       "field": "night_start_minute",
       "focused": false,
-      "enabled": false,
+      "enabled": true,
       "visible": true,
       "selected": null,
       "text": null,
@@ -774,7 +839,7 @@
     {
       "field": "night_end_hour",
       "focused": false,
-      "enabled": false,
+      "enabled": true,
       "visible": true,
       "selected": null,
       "text": null,
@@ -783,7 +848,7 @@
     {
       "field": "night_end_minute",
       "focused": false,
-      "enabled": false,
+      "enabled": true,
       "visible": true,
       "selected": null,
       "text": null,
@@ -796,7 +861,12 @@
       "visible": true,
       "selected": null,
       "text": null,
-      "bounds": null
+      "bounds": {
+        "x": 270,
+        "y": 113,
+        "width": 2,
+        "height": 2
+      }
     },
     {
       "field": "slideshow_enabled",
@@ -810,7 +880,7 @@
     {
       "field": "slideshow_folder",
       "focused": false,
-      "enabled": false,
+      "enabled": true,
       "visible": true,
       "selected": null,
       "text": null,
@@ -819,7 +889,7 @@
     {
       "field": "slideshow_choose",
       "focused": false,
-      "enabled": false,
+      "enabled": true,
       "visible": true,
       "selected": null,
       "text": null,
@@ -828,7 +898,7 @@
     {
       "field": "slideshow_interval",
       "focused": false,
-      "enabled": false,
+      "enabled": true,
       "visible": true,
       "selected": null,
       "text": null,
@@ -837,7 +907,7 @@
     {
       "field": "slideshow_order",
       "focused": false,
-      "enabled": false,
+      "enabled": true,
       "visible": true,
       "selected": null,
       "text": null,
@@ -846,7 +916,7 @@
     {
       "field": "slideshow_transition",
       "focused": false,
-      "enabled": false,
+      "enabled": true,
       "visible": true,
       "selected": null,
       "text": null,
@@ -855,7 +925,7 @@
     {
       "field": "slideshow_duration",
       "focused": false,
-      "enabled": false,
+      "enabled": true,
       "visible": true,
       "selected": null,
       "text": null,
@@ -1681,6 +1751,140 @@
       "bounds": null
     },
     {
+      "field": "login.clock_12h",
+      "focused": false,
+      "enabled": true,
+      "visible": true,
+      "selected": null,
+      "text": null,
+      "bounds": null
+    },
+    {
+      "field": "appearance.share_export",
+      "focused": false,
+      "enabled": true,
+      "visible": true,
+      "selected": null,
+      "text": null,
+      "bounds": null
+    },
+    {
+      "field": "appearance.share_import",
+      "focused": false,
+      "enabled": true,
+      "visible": true,
+      "selected": null,
+      "text": null,
+      "bounds": null
+    },
+    {
+      "field": "appearance.share_status",
+      "focused": false,
+      "enabled": true,
+      "visible": true,
+      "selected": null,
+      "text": "",
+      "bounds": null
+    },
+    {
+      "field": "defaults.browser",
+      "focused": false,
+      "enabled": true,
+      "visible": true,
+      "selected": null,
+      "text": null,
+      "bounds": {
+        "x": 271,
+        "y": 114,
+        "width": 0,
+        "height": 0
+      }
+    },
+    {
+      "field": "defaults.files",
+      "focused": false,
+      "enabled": true,
+      "visible": true,
+      "selected": null,
+      "text": null,
+      "bounds": {
+        "x": 271,
+        "y": 114,
+        "width": 0,
+        "height": 0
+      }
+    },
+    {
+      "field": "defaults.terminal",
+      "focused": false,
+      "enabled": true,
+      "visible": true,
+      "selected": null,
+      "text": null,
+      "bounds": {
+        "x": 271,
+        "y": 114,
+        "width": 0,
+        "height": 0
+      }
+    },
+    {
+      "field": "defaults.mail",
+      "focused": false,
+      "enabled": true,
+      "visible": true,
+      "selected": null,
+      "text": null,
+      "bounds": {
+        "x": 271,
+        "y": 114,
+        "width": 0,
+        "height": 0
+      }
+    },
+    {
+      "field": "defaults.editor",
+      "focused": false,
+      "enabled": true,
+      "visible": true,
+      "selected": null,
+      "text": null,
+      "bounds": {
+        "x": 271,
+        "y": 114,
+        "width": 0,
+        "height": 0
+      }
+    },
+    {
+      "field": "defaults.music",
+      "focused": false,
+      "enabled": true,
+      "visible": true,
+      "selected": null,
+      "text": null,
+      "bounds": {
+        "x": 271,
+        "y": 114,
+        "width": 0,
+        "height": 0
+      }
+    },
+    {
+      "field": "defaults.video",
+      "focused": false,
+      "enabled": true,
+      "visible": true,
+      "selected": null,
+      "text": null,
+      "bounds": {
+        "x": 271,
+        "y": 114,
+        "width": 0,
+        "height": 0
+      }
+    },
+    {
       "field": "network/radio",
       "focused": false,
       "enabled": true,
@@ -1688,8 +1892,8 @@
       "selected": null,
       "text": null,
       "bounds": {
-        "x": 944,
-        "y": 270,
+        "x": 915,
+        "y": 224,
         "width": 50,
         "height": 26
       }
@@ -1702,10 +1906,10 @@
       "selected": null,
       "text": null,
       "bounds": {
-        "x": 924,
-        "y": 462,
-        "width": 86,
-        "height": 40
+        "x": 939,
+        "y": 416,
+        "width": 42,
+        "height": 38
       }
     },
     {
@@ -1716,10 +1920,10 @@
       "selected": null,
       "text": null,
       "bounds": {
-        "x": 250,
-        "y": 854,
-        "width": 760,
-        "height": 48
+        "x": 301,
+        "y": 745,
+        "width": 680,
+        "height": 42
       }
     },
     {
@@ -1730,9 +1934,9 @@
       "selected": null,
       "text": null,
       "bounds": {
-        "x": 905,
-        "y": 542,
-        "width": 89,
+        "x": 876,
+        "y": 492,
+        "width": 85,
         "height": 40
       }
     },
@@ -1744,9 +1948,9 @@
       "selected": null,
       "text": null,
       "bounds": {
-        "x": 904,
-        "y": 622,
-        "width": 90,
+        "x": 875,
+        "y": 553,
+        "width": 86,
         "height": 40
       }
     },
@@ -1758,9 +1962,9 @@
       "selected": null,
       "text": null,
       "bounds": {
-        "x": 904,
-        "y": 702,
-        "width": 90,
+        "x": 875,
+        "y": 614,
+        "width": 86,
         "height": 40
       }
     },
@@ -1772,9 +1976,9 @@
       "selected": null,
       "text": null,
       "bounds": {
-        "x": 904,
-        "y": 782,
-        "width": 90,
+        "x": 875,
+        "y": 675,
+        "width": 86,
         "height": 40
       }
     }
@@ -1799,12 +2003,14 @@
     "error_code": "",
     "validation": "",
     "export_error": "",
-    "bytes": 3093,
-    "sha256": "1888e73cd15356d6492930e6e5b9ef4aa5f9765efc7b6ca8ad085e87c2f7c504",
+    "bytes": 3363,
+    "sha256": "ea1f4963562db8463d92a25459c3450c9f42b2afac6b775f20f1b8a765857e6a",
     "picker": false,
     "folder_picker": false,
+    "share_picker": false,
     "preview": false,
     "close_dialog": false,
+    "defaults_dialog": false,
     "can_apply": false,
     "can_edit": true
   },
@@ -1832,6 +2038,10 @@
     "err": null,
     "detail": ""
   },
+  "users_dialog": "none",
+  "users_status": "Read-only list from the local account database. The accounts service is unavailable, so accounts cannot be changed here.",
+  "users_password_state": "idle",
+  "user_password_cap": true,
   "greeter_sync_status": "Copies this background and theme. Administrator authentication is required.",
   "footer_text": "Changes on this page take effect immediately.",
   "widget_focus": "GtkBox",
@@ -1839,38 +2049,38 @@
   "active": true,
   "key_events": 0,
   "header_bounds": {
-    "x": 250,
-    "y": 75,
-    "width": 760,
+    "x": 301,
+    "y": 37,
+    "width": 568,
     "height": 34
   },
   "footer_bounds": {
-    "x": 220,
-    "y": 810,
-    "width": 820,
-    "height": 40
+    "x": 271,
+    "y": 772,
+    "width": 740,
+    "height": 49
   },
   "body_bounds": {
-    "x": 220,
-    "y": 152,
-    "width": 820,
+    "x": 271,
+    "y": 114,
+    "width": 740,
     "height": 658
   },
   "retry_bounds": {
-    "x": 203,
-    "y": 41,
+    "x": 254,
+    "y": 104,
     "width": 34,
     "height": 20
   },
   "navigation_bounds": {
-    "x": 0,
-    "y": 51,
-    "width": 220,
-    "height": 799
+    "x": 12,
+    "y": 141,
+    "width": 258,
+    "height": 621
   },
   "sections_bounds": {
-    "x": 895,
-    "y": 0,
+    "x": 1076,
+    "y": 37,
     "width": 0,
     "height": 0
   },
@@ -1878,12 +2088,12 @@
   "search_results": [],
   "search_bounds": {
     "x": 12,
-    "y": 57,
-    "width": 195,
-    "height": 54
+    "y": 89,
+    "width": 238,
+    "height": 40
   },
   "search_focused": false,
-  "pid": 933676,
+  "pid": 329884,
   "page": "network",
   "section": null,
   "connected": true,
@@ -1896,7 +2106,7 @@
   "heading": "Network",
   "status": "",
   "style": "dark",
-  "appearance_updates": 3,
+  "appearance_updates": 2,
   "activation_contexts": 0,
   "sections_open": false
 }

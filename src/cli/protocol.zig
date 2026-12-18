@@ -5,7 +5,7 @@ pub const settings_navigation = @import("../desktop/settings_navigation.zig");
 pub const Edge = @import("../ui/surfaces/policy.zig").Edge;
 pub const max_frame = 8192;
 pub const ConnectivityService = enum { network, bluetooth };
-pub const ConnectivityAction = enum { scan, connect, connect_saved, disconnect, enable, disable, cancel, pair, trust, untrust, discover, stop_discovery };
+pub const ConnectivityAction = enum { scan, connect, connect_saved, disconnect, enable, disable, cancel, pair, trust, untrust, discover, stop_discovery, service_on, service_off, boot_on, boot_off };
 pub const SessionAction = enum { dnd_on, dnd_off, clear_history, dismiss, invoke, select, play_pause, play, pause, stop, next, previous, seek, tray_activate, tray_secondary, tray_menu, tray_click };
 pub const Op = enum { assistant_status, assistant_show, assistant_stop, assistant_clear, assistant_release, assistant_cancel, semantic_status, semantic_index, semantic_stop, semantic_delete, desktop_focus, window_switcher_next, window_switcher_previous, window_switcher_dismiss, night_light_status, night_light_action, running_apps_show, plugin_refresh, plugin_list, plugin_inspect, plugin_enable, plugin_disable, plugin_reload, wm_action, dock_show, dock_hide, dock_pin, dock_unpin, clipboard_status, clipboard_show, clipboard_toggle, clipboard_clear, clipboard_delete, clipboard_select, emoji_show, emoji_toggle, capture_status, capture_show, capture_output, capture_region, capture_window, capture_windows, capture_copy, capture_save, capture_cancel, lifecycle_status, lifecycle_action, aqueous_reload, aqueous_keep, aqueous_revert, aqueous_rebase, aqueous_resolve, aqueous_record, aqueous_show, aqueous_status, aqueous_refresh, aqueous_draft, aqueous_validate, aqueous_apply, aqueous_discard, preferences_status, preferences_apply, preferences_reload, settings_show, session_status, session_action, notifications_toggle, media_toggle, tray_toggle, connectivity_status, connectivity_action, status, report, popup_show, popup_hide, popup_toggle, bar_set, frame_set, osd_show, quit, launcher_show, launcher_hide, launcher_toggle, control_show, control_toggle, calendar_toggle, bar_groups, layout_get, layout_set, overview_toggle, services_status, audio_set, brightness_set, profile_set, apps_launch };
 pub const Request = struct {
@@ -219,9 +219,10 @@ pub fn parse(a: std.mem.Allocator, bytes: []const u8) !Request {
             const service = r.service orelse return error.InvalidRequest;
             const action = r.action orelse return error.InvalidRequest;
             if (r.generation == null) return error.InvalidRequest;
-            if (service == .network and (action == .pair or action == .trust or action == .untrust or action == .discover or action == .stop_discovery)) return error.InvalidRequest;
+            const unit_action = action == .service_on or action == .service_off or action == .boot_on or action == .boot_off;
+            if (service == .network and (action == .pair or action == .trust or action == .untrust or action == .discover or action == .stop_discovery or unit_action)) return error.InvalidRequest;
             if (service == .bluetooth and (action == .scan or action == .connect_saved)) return error.InvalidRequest;
-            const needs_path = action != .cancel and action != .stop_discovery and !(service == .network and (action == .enable or action == .disable));
+            const needs_path = action != .cancel and action != .stop_discovery and !unit_action and !(service == .network and (action == .enable or action == .disable));
             if (needs_path != (r.path != null)) return error.InvalidRequest;
             if (r.path) |path| {
                 if (path.len < 2 or path.len > 512 or path[0] != '/' or path[path.len - 1] == '/' or std.mem.indexOf(u8, path, "//") != null) return error.InvalidRequest;

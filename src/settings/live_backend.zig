@@ -13,6 +13,7 @@ pub const Scope = struct {
     power: ?Owner = null,
     confirmation: ?u64 = null,
     power_confirmation: ?struct { serial: u64, reboot: bool, deadline: i64 } = null,
+    bluetooth_service_confirmation: ?struct { serial: u64, deadline: i64 } = null,
 };
 pub const Pending = enum { none, audio, network, scan, bluetooth, discovery, brightness, profile, power, media, lifecycle, layout };
 pub const Live = struct {
@@ -62,7 +63,7 @@ pub const Live = struct {
             .audio => self.audio.active != null or self.audio.queue.len > 0 or self.audio.feedback != null,
             .network => self.network.pending,
             .scan => self.network.scan_pending,
-            .bluetooth => self.bluetooth.pending,
+            .bluetooth => self.bluetooth.pending or self.bluetooth.unit.pending != null,
             .discovery => self.bluetooth.discovery_waiting,
             .brightness => self.power.brightnessBusy(),
             .profile => self.power.profile_pending or self.power.profile_wanted != null,
@@ -79,7 +80,7 @@ pub const Live = struct {
             .layout => if (self.layout) |layout| layout.err else "Unavailable",
             .audio => self.audio.err,
             .network, .scan => self.network.err,
-            .bluetooth, .discovery => self.bluetooth.err,
+            .bluetooth, .discovery => self.bluetooth.err orelse self.bluetooth.unit.err,
             .brightness, .profile, .power => self.power.err,
             .lifecycle => self.lifecycle.err,
             .media => self.session.media.err,
@@ -204,6 +205,28 @@ pub const Live = struct {
                     .cancel => self.bluetooth.cancelOwned(owner),
                     else => try self.bluetooth.request(owner, generation, v.path, std.meta.stringToEnum(@import("../services/bluetooth.zig").Action, @tagName(v.action)).?),
                 }
+                return .bluetooth;
+            },
+            .@"bluetooth.service" => {
+                if (route != .bluetooth) return error.WrongPage;
+                const owner = scope.bluetooth orelse return error.Unavailable;
+                const v = try p.fields(ui.BluetoothService, alloc, params);
+                const generation = try p.number(v.generation);
+                if (generation != self.bluetooth.unit.peer.epoch) return error.Stale;
+                // Stopping the service disconnects every device; confirm first.
+                if (v.action == .service_off) {
+                    if (v.confirmation) |serial| {
+                        const confirmation = scope.bluetooth_service_confirmation orelse return error.StaleConfirmation;
+                        if (confirmation.serial != try p.number(serial) or confirmation.deadline < glib.getMonotonicTime()) return error.StaleConfirmation;
+                        scope.bluetooth_service_confirmation = null;
+                        if (v.cancel) return .none;
+                    } else {
+                        if (v.cancel) return error.StaleConfirmation;
+                        scope.bluetooth_service_confirmation = .{ .serial = revision, .deadline = glib.getMonotonicTime() + 20000000 };
+                        return .none;
+                    }
+                }
+                try self.bluetooth.unit.request(owner, generation, std.meta.stringToEnum(@import("../services/bluetooth_unit.zig").Action, @tagName(v.action)).?);
                 return .bluetooth;
             },
             .@"prompt.answer" => {
@@ -343,8 +366,9 @@ pub const Live = struct {
             },
             .bluetooth => {
                 const b = self.bluetooth;
-                summary = b.err orelse b.peer.err orelse if (b.peer.owner.len == 0) "Bluetooth service unavailable" else "Bluetooth devices";
-                pending = b.pending or b.discovery_waiting;
+                const unit = &b.unit;
+                summary = b.err orelse b.peer.err orelse if (b.peer.owner.len == 0) (if (unit.isStarting()) "Starting Bluetooth service…" else if (unit.isActive()) "Bluetooth service running" else if (unit.canStart()) "Bluetooth service is off" else "Bluetooth service unavailable") else "Bluetooth devices";
+                pending = b.pending or b.discovery_waiting or unit.pending != null;
                 truncated = b.truncated;
                 const searching = scope.bluetooth != null and b.discovery_owner == scope.bluetooth;
                 // Kept for protocol clients; the device row offers Cancel instead.
@@ -352,6 +376,24 @@ pub const Live = struct {
                     try ui.button(alloc, "stop", "Stop searching", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = "", .action = "stop_discovery" }, searching),
                     try ui.button(alloc, "cancel", "Cancel", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = "", .action = "cancel" }, scope.bluetooth != null and b.operation_owner == scope.bluetooth and b.pending),
                 }) });
+                // The systemd unit row recovers a stopped service and exposes boot state.
+                const confirm = if (scope.bluetooth_service_confirmation) |c| if (c.deadline > glib.getMonotonicTime()) @as(?p.Number, p.num(c.serial)) else null else null;
+                const running = unit.isActive();
+                var service_controls: std.ArrayList(ui.Control) = .empty;
+                try service_controls.append(alloc, try ui.button(alloc, "service", if (running) (if (confirm != null) "Confirm stop" else "Stop service…") else "Start service", .@"bluetooth.service", .{ .generation = p.num(unit.peer.epoch), .action = if (running) "service_off" else "service_on", .confirmation = confirm }, if (running) unit.managerPresent() and unit.pending == null else unit.canStart()));
+                if (confirm) |serial| try service_controls.append(alloc, try ui.button(alloc, "service-cancel", "Cancel service stop", .@"bluetooth.service", .{ .generation = p.num(unit.peer.epoch), .action = "service_off", .confirmation = serial, .cancel = true }, true));
+                var boot = try ui.button(alloc, "boot", "Start at boot", .@"bluetooth.service", .{ .generation = p.num(unit.peer.epoch), .action = if (unit.bootEnabled()) "boot_off" else "boot_on" }, unit.canBoot());
+                boot.kind = .toggle;
+                boot.value = if (unit.bootEnabled()) 1 else 0;
+                try service_controls.append(alloc, boot);
+                const service_detail = unit.err orelse blk: {
+                    if (!unit.managerPresent()) break :blk "Service manager unavailable";
+                    if (!unit.resolved) break :blk "Reading service state…";
+                    if (!unit.found) break :blk "bluetooth.service was not found";
+                    const boot_text = if (unit.bootEnabled()) "enabled at boot" else if (std.mem.eql(u8, unit.file_state.slice(), "masked")) "masked" else if (std.mem.eql(u8, unit.file_state.slice(), "static")) "static unit" else "disabled at boot";
+                    break :blk try std.fmt.allocPrint(alloc, "{s} · {s}", .{ if (running) "Running" else if (unit.isStarting()) "Starting" else if (std.mem.eql(u8, unit.active_state.slice(), "failed")) "Failed" else "Stopped", boot_text });
+                };
+                try rows.append(alloc, .{ .id = "bluetooth-service", .icon = "pearl-bluetooth-active-symbolic", .title = "Bluetooth service", .detail = service_detail, .controls = service_controls.items });
                 for (b.adapters[0..b.adapter_count]) |*adapter| {
                     var power = try ui.button(alloc, "power", if (adapter.powered) "Turn off" else "Turn on", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = adapter.path.slice(), .action = if (adapter.powered) "power_off" else "power_on" }, !b.pending);
                     power.kind = .toggle;
