@@ -425,6 +425,10 @@ fn upsertChatClosed(chats: *std.ArrayList(wire.Chat), chat_id: []const u8) void 
     }
 }
 
+fn resetComposer(state: *State) void {
+    state.composer = .{};
+}
+
 fn failPendingMessages(
     a: std.mem.Allocator,
     next: *State,
@@ -550,7 +554,7 @@ pub fn attachmentErrorCopy(code: []const u8) Copy {
     };
     if (std.mem.eql(u8, code, "UNKNOWN_ATTACHMENT")) return .{
         .title = "Attachment no longer available",
-        .detail = "Remove it and choose the file again.",
+        .detail = "The file is no longer available.",
     };
     return .{
         .title = "Attachment could not be added",
@@ -568,6 +572,15 @@ pub fn uploadDownloadCopy(failed: bool, expired: bool) Copy {
         .detail = "Retry the transfer or choose the file again.",
     };
     return .{ .title = "" };
+}
+
+/// User-facing copy for a daemon error on the attachment download path.
+pub fn downloadDaemonErrorCopy(code: []const u8) Copy {
+    if (std.mem.eql(u8, code, "CHAT_EXPIRED") or std.mem.eql(u8, code, "UNKNOWN_CHAT"))
+        return uploadDownloadCopy(false, true);
+    if (std.mem.eql(u8, code, "UNKNOWN_ATTACHMENT"))
+        return attachmentErrorCopy("UNKNOWN_ATTACHMENT");
+    return uploadDownloadCopy(true, false);
 }
 
 pub fn rateLimitMinutes(seconds: u32) u32 {
@@ -758,6 +771,7 @@ pub const ViewModel = struct {
         next.state.rate_limit_seconds = null;
         next.state.rate_limit_call = null;
         next.state.new_chat.busy = false;
+        resetComposer(&next.state);
         self.chats_generation +%= 1;
         self.messages_generation +%= 1;
         try self.finish(&next);
@@ -812,6 +826,7 @@ pub const ViewModel = struct {
         next.state.chats = owned;
         next.state.chats_dirty = false;
 
+        const old_selected = next.state.selected_chat_id;
         if (next.state.selected_chat_id) |selected| {
             if (findChat(owned, selected) == null) {
                 next.state.messages = &.{};
@@ -824,6 +839,7 @@ pub const ViewModel = struct {
         } else if (owned.len != 0) {
             next.state.selected_chat_id = try dupe(a, owned[0].chat_id);
         }
+        if (!optionalStrEqual(old_selected, next.state.selected_chat_id)) resetComposer(&next.state);
         clearCallError(&next.state, .list_chats);
         try self.finish(&next);
         return true;
@@ -835,12 +851,17 @@ pub const ViewModel = struct {
 
     pub fn selectChat(self: *ViewModel, chat_id: []const u8) !u64 {
         if (findChat(self.state.chats, chat_id) == null) return error.UnknownChat;
+        const same = if (self.state.selected_chat_id) |current|
+            std.mem.eql(u8, current, chat_id)
+        else
+            false;
         var next = try self.begin();
         errdefer next.arena.deinit();
         const a = next.arena.allocator();
         next.state.selected_chat_id = try dupe(a, chat_id);
         next.state.messages = &.{};
         next.state.messages_dirty = false;
+        if (!same) resetComposer(&next.state);
         // finish bumps messages_generation when the selection changes,
         // invalidating any in-flight load for the previous chat.
         try self.finish(&next);
@@ -863,8 +884,10 @@ pub const ViewModel = struct {
         } else if (std.mem.eql(u8, reason, "unknown")) {
             next.state.toast = try dupe(a, "This chat is no longer available.");
         }
+        var selection_removed = false;
         if (next.state.selected_chat_id) |selected| {
             if (std.mem.eql(u8, selected, chat_id)) {
+                selection_removed = true;
                 next.state.messages = &.{};
                 next.state.messages_dirty = false;
                 next.state.selected_chat_id = if (next.state.chats.len != 0)
@@ -873,6 +896,7 @@ pub const ViewModel = struct {
                     null;
             }
         }
+        if (selection_removed) resetComposer(&next.state);
         try self.finish(&next);
     }
 
@@ -984,6 +1008,9 @@ pub const ViewModel = struct {
         upsertChatClosed(&chats, chat_id);
         next.state.chats = try a.dupe(wire.Chat, chats.items);
         try failPendingMessages(a, &next.state, chat_id, "CHAT_CLOSED", "This chat is closed");
+        if (next.state.selected_chat_id) |selected| {
+            if (std.mem.eql(u8, selected, chat_id)) resetComposer(&next.state);
+        }
         try self.finish(&next);
     }
 
@@ -1000,6 +1027,9 @@ pub const ViewModel = struct {
         std.mem.sort(wire.Chat, chats.items, {}, compareChats);
         next.state.chats = try a.dupe(wire.Chat, chats.items);
         try failPendingMessages(a, &next.state, closed.chat_id, "CHAT_CLOSED", "This chat is closed");
+        if (next.state.selected_chat_id) |selected| {
+            if (std.mem.eql(u8, selected, closed.chat_id)) resetComposer(&next.state);
+        }
         clearCallError(&next.state, .close_chat);
         try self.finish(&next);
     }
@@ -1072,6 +1102,7 @@ pub const ViewModel = struct {
                     try dupe(a, next.state.chats[0].chat_id)
                 else
                     null;
+                resetComposer(&next.state);
                 next.state.toast = try dupe(a, if (expired)
                     "This chat is older than 30 days and is no longer available."
                 else
@@ -1085,6 +1116,7 @@ pub const ViewModel = struct {
                 upsertChatClosed(&chats, selected);
                 next.state.chats = try a.dupe(wire.Chat, chats.items);
                 try failPendingMessages(a, &next.state, selected, "CHAT_CLOSED", "This chat is closed");
+                resetComposer(&next.state);
             }
         } else {
             next.state.transient_error = .{ .call = call, .info = copied };
@@ -1198,6 +1230,7 @@ pub const ViewModel = struct {
         std.mem.sort(wire.Chat, chats.items, {}, compareChats);
         next.state.chats = try a.dupe(wire.Chat, chats.items);
         next.state.selected_chat_id = try dupe(a, chat.chat_id);
+        resetComposer(&next.state);
         const incoming = [_]wire.Message{message};
         next.state.messages = try mergeMessages(a, &.{}, &incoming);
         next.state.messages_dirty = false;
@@ -2143,4 +2176,42 @@ test "conflict and revoked copy remain terminal on new chat and settings state" 
         "Support access for this device has been revoked.",
         ViewModel.newChatErrorBanner(&vm.state).?.title,
     );
+}
+
+test "download daemon errors map to expired, missing and failed copy" {
+    try testing.expectEqualStrings("Attachment expired", downloadDaemonErrorCopy("CHAT_EXPIRED").title);
+    try testing.expectEqualStrings("Attachment expired", downloadDaemonErrorCopy("UNKNOWN_CHAT").title);
+    try testing.expectEqualStrings("Attachment no longer available", downloadDaemonErrorCopy("UNKNOWN_ATTACHMENT").title);
+    try testing.expectEqualStrings("Attachment transfer failed", downloadDaemonErrorCopy("INTERNAL").title);
+}
+
+test "selection changes and removal reset composer and fall back to the newest chat" {
+    var vm = ViewModel.init(testing.allocator);
+    defer vm.deinit();
+    try vm.statusLoaded(testStatus(.online));
+    const chat_c = "dvr_cccccccccccccccccccccccccc";
+    const chats = [_]wire.Chat{
+        testChat(chat_b, "Older", "2026-11-19T15:04:05Z", "2026-11-19T15:04:05Z"),
+        testChat(chat_c, "Middle", "2026-11-19T15:05:05Z", "2026-11-19T15:04:05Z"),
+        testChat(chat_a, "Newest", "2026-11-19T15:06:05Z", "2026-11-19T15:04:05Z"),
+    };
+    _ = try vm.chatsLoaded(vm.beginChatsLoad(), &chats);
+    try testing.expectEqualStrings(chat_a, vm.state.selected_chat_id.?);
+
+    try vm.updateDraft("draft for newest");
+    try vm.addAttachment("/tmp/a.txt", "a.txt", 10, "text/plain");
+    _ = try vm.selectChat(chat_b);
+    try testing.expectEqualStrings("", vm.state.composer.draft);
+    try testing.expectEqual(@as(usize, 0), vm.state.composer.attachments.len);
+
+    try vm.updateDraft("draft for older");
+    try vm.chatRemoved(chat_b, "expired");
+    try testing.expectEqualStrings(chat_a, vm.state.selected_chat_id.?);
+    try testing.expectEqualStrings("", vm.state.composer.draft);
+    try testing.expectEqual(@as(usize, 0), vm.state.composer.attachments.len);
+
+    try vm.updateDraft("draft before close");
+    try vm.chatClosed(chat_a);
+    try testing.expectEqualStrings("", vm.state.composer.draft);
+    try testing.expectEqual(wire.ChatStatus.closed, vm.state.chats[0].status);
 }

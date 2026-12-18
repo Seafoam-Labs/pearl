@@ -50,8 +50,8 @@ pub const ChatList = struct {
         scroll.setChild(list.as(gtk.Widget));
         root.append(scroll.as(gtk.Widget));
 
-        const empty_title = ui.label(i18n.tr("No conversations yet"), "pearl-card-title");
-        const empty_detail = ui.label(i18n.tr("Chats opened through Support appear here."), "pearl-secondary");
+        const empty_title = ui.label(i18n.tr("No support chats"), "pearl-card-title");
+        const empty_detail = ui.label(i18n.tr("Chats you open with Support appear here."), "pearl-secondary");
         const empty = w.status(.empty, empty_title, empty_detail);
         root.append(empty.as(gtk.Widget));
 
@@ -135,6 +135,11 @@ pub const ChatList = struct {
             row.append(ui.label(line, "pearl-secondary").as(gtk.Widget));
 
             self.list.append(row.as(gtk.Widget));
+            if (self.list.getRowAtIndex(@intCast(self.ids.items.len - 1))) |list_row| {
+                var label_buf: [256]u8 = undefined;
+                const row_label = std.fmt.bufPrint(&label_buf, "{s} · {s}", .{ chat.subject, line }) catch chat.subject;
+                ui.name(list_row.as(gtk.Widget), row_label);
+            }
         }
     }
 

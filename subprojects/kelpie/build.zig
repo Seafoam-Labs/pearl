@@ -259,6 +259,18 @@ pub fn build(b: *std.Build) void {
     s3_upload.linkSystemLibrary("libcurl", .{ .use_pkg_config = .yes });
     s3_upload.linkSystemLibrary("glib-2.0", .{ .use_pkg_config = .yes });
 
+    // Session-bus desktop notifications for the app (GIO/GLib only).
+    const app_notifications = b.createModule(.{
+        .root_source_file = b.path("src/app/notifications.zig"),
+        .target = target,
+        .optimize = optimize,
+        .link_libc = true,
+    });
+    for ([_][]const u8{ "gio2", "glib2", "gobject2" }) |name|
+        app_notifications.addImport(name, bindings.module(name));
+    for ([_][]const u8{ "gio-2.0", "glib-2.0" }) |lib|
+        app_notifications.linkSystemLibrary(lib, .{ .use_pkg_config = .yes });
+
     // CLI: GIO/GLib + shared wire/D-Bus client; no GTK, libpearl or libcurl.
     const ctl = b.createModule(.{
         .root_source_file = b.path("src/ctl_main.zig"),
@@ -275,6 +287,8 @@ pub fn build(b: *std.Build) void {
         ctl.linkSystemLibrary(lib, .{ .use_pkg_config = .yes });
 
     enforceBoundaries(daemon, app, ctl, wire, dbus_client, signing, support_paths, support_log, identity, config, support_outbox, support_store, support_api, support_ws, support_controller, support_dbus);
+    forbidImports(app_notifications, &.{ "gtk4", "gdk4", "libpearl", "libpearl-i18n", "kelpie_curl", "kelpie_sqlite", "signing", "api" }, "app notifications");
+    requireImports(app_notifications, &.{ "gio2", "glib2", "gobject2" }, "app notifications");
 
     const daemon_exe = b.addExecutable(.{ .name = "kelpied", .root_module = daemon });
     b.installArtifact(daemon_exe);
@@ -345,6 +359,7 @@ pub fn build(b: *std.Build) void {
     const dbus_tests = b.addTest(.{ .root_module = support_dbus });
     const view_model_tests = b.addTest(.{ .root_module = view_model_test_module });
     const s3_upload_tests = b.addTest(.{ .root_module = s3_upload });
+    const notifications_tests = b.addTest(.{ .root_module = app_notifications });
 
     // App-local prefs/i18n tests: pure std + libpearl-i18n, no GTK/GIO.
     const app_aux_test_module = b.createModule(.{
@@ -377,6 +392,7 @@ pub fn build(b: *std.Build) void {
     test_step.dependOn(&b.addRunArtifact(view_model_tests).step);
     test_step.dependOn(&b.addRunArtifact(s3_upload_tests).step);
     test_step.dependOn(&b.addRunArtifact(app_aux_tests).step);
+    test_step.dependOn(&b.addRunArtifact(notifications_tests).step);
 
     // Headless test driver for the offline fake-server harness (not installed).
     const api_driver_module = b.createModule(.{
@@ -428,6 +444,18 @@ pub fn build(b: *std.Build) void {
     s3_driver_module.linkSystemLibrary("libcurl", .{ .use_pkg_config = .yes });
     const s3_driver_exe = b.addExecutable(.{ .name = "kelpie-s3-driver", .root_module = s3_driver_module });
 
+    const notification_driver_module = b.createModule(.{
+        .root_source_file = b.path("tests/integration/notification_driver.zig"),
+        .target = target,
+        .optimize = optimize,
+        .link_libc = true,
+    });
+    notification_driver_module.addImport("glib2", bindings.module("glib2"));
+    notification_driver_module.addImport("notifications", app_notifications);
+    for ([_][]const u8{ "gio-2.0", "glib-2.0" }) |lib|
+        notification_driver_module.linkSystemLibrary(lib, .{ .use_pkg_config = .yes });
+    const notification_driver_exe = b.addExecutable(.{ .name = "kelpie-notification-driver", .root_module = notification_driver_module });
+
     const integration = b.addSystemCommand(&.{ "python3", "tests/integration/run.py" });
     integration.setCwd(b.path("."));
     integration.addArtifactArg(api_driver_exe);
@@ -435,6 +463,7 @@ pub fn build(b: *std.Build) void {
     integration.addArtifactArg(daemon_exe);
     integration.addArtifactArg(ctl_exe);
     integration.addArtifactArg(s3_driver_exe);
+    integration.addArtifactArg(notification_driver_exe);
     b.step("test-integration", "Run the opt-in Python fake-server/private-bus harness").dependOn(&integration.step);
 
     const e2e = b.addSystemCommand(&.{ "python3", "tests/e2e/run.py" });

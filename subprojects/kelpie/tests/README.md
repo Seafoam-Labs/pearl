@@ -4,8 +4,9 @@
   the GTK-free view-model tests (`src/app_viewmodel_tests.zig`) and the app
   prefs/i18n tests (`src/app_aux_tests.zig`), plus the per-module unit tests
   (wire, signing, identity, config, store, outbox, API, WebSocket framing/URLs,
-  controller, D-Bus service XML, attachment rules/cache pruning and the S3
-  transfer worker). It stays offline and never touches the dev stack.
+  controller, D-Bus service XML, attachment rules/cache pruning, the S3
+  transfer worker and the notification body/tracker). It stays offline and
+  never touches the dev stack.
 - `zig build test-integration` runs the opt-in Python harness under
   `tests/integration/` against the fake Kelpie HTTP and raw WebSocket servers.
   It needs PyNaCl: create `tests/integration/.venv` and install
@@ -19,6 +20,12 @@
   cover exact Content-Type uploads, progress/cancel/orphan handling, download
   cache modes and `.part` rename, expired 404s, never-uploaded rejection,
   oversize/bad-type validation and staff URL refresh through `SyncChat`.
+  Notifications run against a fake `org.freedesktop.Notifications` service
+  (`fake_notifications.py`, driven by the test-only
+  `kelpie-notification-driver`) on the same private bus and check the Notify
+  payload, per-chat id replacement, `ActionInvoked`, `NotificationClosed` and
+  explicit dismissal; it needs a `python3` with the `gi` and `dbus` modules and
+  reports SKIP when none is available.
 - `KELPIE_DEV_E2E=1 zig build -Dtest-hooks test-e2e` runs the opt-in dev-stack
   harness under `tests/e2e/`: throwaway machine-id, register, open chat through
   `kelpictl`, upload/send/re-download an attachment through real presigned S3 URLs,
