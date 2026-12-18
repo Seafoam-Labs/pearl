@@ -22,6 +22,7 @@ const prefs_mod = @import("app/prefs.zig");
 const variant = @import("app/variant.zig");
 const attachment_rules = @import("app/attachment_rules.zig");
 const s3_upload = @import("app/s3_upload.zig");
+const notifications_mod = @import("app/notifications.zig");
 
 const allocator = std.heap.c_allocator;
 
@@ -48,6 +49,13 @@ fn captureSelection(state: *const view_model.State) SelectionSnapshot {
 fn selectionChanged(self: *App, snapshot: SelectionSnapshot) bool {
     const current = self.vm.state.selected_chat_id orelse "";
     return current.len != snapshot.len or !std.mem.eql(u8, current, snapshot.buf[0..snapshot.len]);
+}
+
+fn findChatIndex(chats: []const wire.Chat, chat_id: []const u8) ?usize {
+    for (chats, 0..) |chat, index| {
+        if (std.mem.eql(u8, chat.chat_id, chat_id)) return index;
+    }
+    return null;
 }
 
 fn transportInfo(kind: dbus_client.TransportError) wire.ErrorInfo {
@@ -110,6 +118,7 @@ const App = struct {
     io: std.Io,
     vm: view_model.ViewModel,
     client: dbus_client.Client,
+    notifications: notifications_mod.Notifications = undefined,
     window: ?*chat_window.ChatWindow = null,
     shutting_down: bool = false,
     prefs_path: ?[]u8 = null,
@@ -144,6 +153,8 @@ const App = struct {
     // Call state
     sync_after_token: ?u64 = null,
     last_toast_digest: u64 = 0,
+    pending_notify_chat: [wire.chat_id_len]u8 = undefined,
+    pending_notify_len: usize = 0,
 
     fn render(self: *App) void {
         if (self.window) |win| win.render(&self.vm.state);
@@ -173,8 +184,31 @@ const App = struct {
         cancelTimer(&self.messages_timer);
         cancelTimer(&self.new_chat_timer);
         cancelTimer(&self.status_timer);
+        self.cancelAllUploads();
         self.vm.daemonUnavailable() catch return;
         self.render();
+    }
+
+    fn clearPendingNotificationChat(self: *App) void {
+        self.pending_notify_len = 0;
+    }
+
+    fn setPendingNotificationChat(self: *App, chat_id: []const u8) void {
+        self.pending_notify_len = @min(chat_id.len, self.pending_notify_chat.len);
+        @memcpy(self.pending_notify_chat[0..self.pending_notify_len], chat_id[0..self.pending_notify_len]);
+    }
+
+    fn pendingNotificationMatches(self: *const App, chat_id: []const u8) bool {
+        if (self.pending_notify_len == 0) return false;
+        return std.mem.eql(u8, self.pending_notify_chat[0..self.pending_notify_len], chat_id);
+    }
+
+    /// Notifications only fire while the window is hidden or unfocused; DND
+    /// and lock-screen policy remain with the notification server.
+    fn shouldNotifyWindow(self: *const App) bool {
+        const win = self.window orelse return false;
+        if (win.window_destroyed) return false;
+        return !(win.window.isActive() != 0 and win.window.as(gtk.Widget).getVisible() != 0);
     }
 
     fn savePrefs(self: *App) void {
@@ -242,9 +276,65 @@ const App = struct {
 
     fn findUploadByKey(self: *App, key: []const u8) ?usize {
         for (self.uploads.items, 0..) |transfer, index| {
-            if (std.mem.eql(u8, transfer.key, key)) return index;
+            if (!transfer.removed and std.mem.eql(u8, transfer.key, key)) return index;
         }
         return null;
+    }
+
+    fn cancelUploadAt(self: *App, index: usize) void {
+        const transfer = self.uploads.items[index];
+        if (transfer.phase == .uploading) {
+            if (!transfer.removed) {
+                transfer.removed = true;
+                transfer.cancel.cancel();
+            }
+            return;
+        }
+        self.destroyUploadAt(index);
+    }
+
+    fn cancelAllUploads(self: *App) void {
+        var index: usize = 0;
+        while (index < self.uploads.items.len) {
+            if (self.uploads.items[index].phase == .uploading) {
+                self.cancelUploadAt(index);
+                index += 1;
+            } else {
+                self.destroyUploadAt(index);
+            }
+        }
+    }
+
+    fn cancelUploadsForChat(self: *App, chat_id: []const u8) void {
+        var index: usize = 0;
+        while (index < self.uploads.items.len) {
+            const transfer = self.uploads.items[index];
+            if (!std.mem.eql(u8, transfer.chat_id, chat_id)) {
+                index += 1;
+                continue;
+            }
+            if (transfer.phase == .uploading) {
+                self.cancelUploadAt(index);
+                index += 1;
+            } else {
+                self.destroyUploadAt(index);
+            }
+        }
+    }
+
+    fn removeCachedForChat(self: *App, chat_id: []const u8) void {
+        const cache_root = self.cache_path orelse return;
+        var changed = false;
+        for (self.vm.state.messages) |message| {
+            if (!std.mem.eql(u8, message.chat_id, chat_id)) continue;
+            for (message.attachments) |attachment| {
+                if (attachment.id.len == 0) continue;
+                if (attachment_rules.removeCachedAttachment(self.io, allocator, cache_root, attachment.id)) {
+                    changed = true;
+                }
+            }
+        }
+        if (changed and self.vm.state.screen == .settings) self.refreshCacheBytes();
     }
 
     fn destroyUploadAt(self: *App, index: usize) void {
@@ -726,15 +816,7 @@ const App = struct {
         const index = self.findDownloadByToken(token) orelse return;
         switch (outcome) {
             .ok => |result| self.startS3Download(token, result.url),
-            .daemon_error => |info| {
-                if (std.mem.eql(u8, info.code, "UNKNOWN_ATTACHMENT")) {
-                    self.failDownloadWithToast(index, view_model.attachmentErrorCopy("UNKNOWN_ATTACHMENT"));
-                } else if (std.mem.eql(u8, info.code, "CHAT_EXPIRED") or std.mem.eql(u8, info.code, "UNKNOWN_CHAT")) {
-                    self.failDownloadWithToast(index, view_model.errorCopy(.get_attachment_url, info));
-                } else {
-                    self.failDownloadWithToast(index, view_model.uploadDownloadCopy(true, false));
-                }
-            },
+            .daemon_error => |info| self.failDownloadWithToast(index, view_model.downloadDaemonErrorCopy(info.code)),
             .transport => |kind| {
                 _ = kind;
                 self.failDownloadWithToast(index, view_model.uploadDownloadCopy(true, false));
@@ -783,11 +865,7 @@ const App = struct {
                         self.requestStaffRefresh(token);
                         return;
                     }
-                    if (transfer.kind == .own) {
-                        self.failDownloadWithToast(index, view_model.uploadDownloadCopy(false, true));
-                    } else {
-                        self.failDownloadWithToast(index, view_model.attachmentErrorCopy("UNKNOWN_ATTACHMENT"));
-                    }
+                    self.failDownloadWithToast(index, view_model.uploadDownloadCopy(false, true));
                 },
                 .http => {
                     if (failure.http_status == 403 and !transfer.refreshed) {
@@ -831,7 +909,7 @@ const App = struct {
             onDownloadSyncDone,
         )) {
             discardParams(params);
-            self.failDownloadWithToast(index, view_model.attachmentErrorCopy("UNKNOWN_ATTACHMENT"));
+            self.failDownloadWithToast(index, view_model.uploadDownloadCopy(true, false));
         }
     }
 
@@ -845,10 +923,8 @@ const App = struct {
         const index = self.findDownloadByToken(token) orelse return;
         switch (outcome) {
             .ok => self.requestMessagesForDownload(token),
-            .daemon_error, .transport => self.failDownloadWithToast(
-                index,
-                view_model.attachmentErrorCopy("UNKNOWN_ATTACHMENT"),
-            ),
+            .daemon_error => |info| self.failDownloadWithToast(index, view_model.downloadDaemonErrorCopy(info.code)),
+            .transport => self.failDownloadWithToast(index, view_model.uploadDownloadCopy(true, false)),
         }
     }
 
@@ -874,7 +950,7 @@ const App = struct {
             onDownloadMessagesDone,
         )) {
             discardParams(params);
-            self.failDownloadWithToast(index, view_model.attachmentErrorCopy("UNKNOWN_ATTACHMENT"));
+            self.failDownloadWithToast(index, view_model.uploadDownloadCopy(true, false));
         }
     }
 
@@ -899,10 +975,8 @@ const App = struct {
                 }
                 self.failDownloadWithToast(index, view_model.attachmentErrorCopy("UNKNOWN_ATTACHMENT"));
             },
-            .daemon_error, .transport => self.failDownloadWithToast(
-                index,
-                view_model.attachmentErrorCopy("UNKNOWN_ATTACHMENT"),
-            ),
+            .daemon_error => |info| self.failDownloadWithToast(index, view_model.downloadDaemonErrorCopy(info.code)),
+            .transport => self.failDownloadWithToast(index, view_model.uploadDownloadCopy(true, false)),
         }
     }
 
@@ -1091,6 +1165,8 @@ const App = struct {
         for (self.downloads.items) |transfer| transfer.cancel.cancel();
         self.s3_worker.deinit();
         self.client.stop();
+        self.notifications.deinit();
+        self.pruneAttachmentCache();
         if (self.window) |win| {
             win.destroy();
             self.window = null;
@@ -1142,6 +1218,40 @@ const App = struct {
         }
     }
 
+    fn onNotificationAction(context: ?*anyopaque, chat_id: []const u8) void {
+        const self: *App = @ptrCast(@alignCast(context.?));
+        if (self.shutting_down) return;
+        if (self.window) |win| {
+            if (!win.window_destroyed) win.window.present();
+        }
+        if (self.vm.state.screen != .main) {
+            self.vm.goMain() catch return;
+        }
+        const before = captureSelection(&self.vm.state);
+        if (findChatIndex(self.vm.state.chats, chat_id) != null) {
+            _ = self.vm.selectChat(chat_id) catch return;
+            self.clearPendingNotificationChat();
+            if (selectionChanged(self, before)) self.cancelAllUploads();
+            self.render();
+            self.loadSelected(true);
+            return;
+        }
+        self.setPendingNotificationChat(chat_id);
+        self.render();
+        if (self.client.isAvailable()) {
+            self.requestChats();
+            self.requestStatus();
+        } else {
+            self.retryDaemon();
+        }
+    }
+
+    fn onWindowClosed(context: ?*anyopaque) void {
+        const self: *App = @ptrCast(@alignCast(context.?));
+        if (self.shutting_down) return;
+        self.gtk_app.as(gio.Application).quit();
+    }
+
     fn onSignal(context: ?*anyopaque, name: []const u8, params: *glib.Variant) void {
         const self: *App = @ptrCast(@alignCast(context.?));
         if (self.shutting_down) return;
@@ -1159,8 +1269,12 @@ const App = struct {
             const json = childString(a, params, 1) orelse return;
             const message = wire.parseMessageJson(a, json) catch return;
             if (!std.mem.eql(u8, chat_id, message.chat_id)) return;
+            const notify = view_model.ViewModel.shouldNotify(&self.vm.state, &message);
             self.vm.messageReceived(message) catch return;
             self.render();
+            if (notify and self.shouldNotifyWindow()) {
+                _ = self.notifications.notifyMessage(chat_id, message.author, message.body);
+            }
             if (self.vm.state.chats_dirty) self.scheduleChatsReload();
             return;
         }
@@ -1182,7 +1296,10 @@ const App = struct {
                 std.mem.eql(u8, selected, chat_id)
             else
                 false;
+            _ = self.notifications.dismissChat(chat_id);
+            if (self.pendingNotificationMatches(chat_id)) self.clearPendingNotificationChat();
             self.vm.chatClosed(chat_id) catch return;
+            self.cancelUploadsForChat(chat_id);
             self.render();
             self.scheduleChatsReload();
             if (selected_match) self.scheduleMessagesReload();
@@ -1192,10 +1309,15 @@ const App = struct {
             if (params.nChildren() < 2) return;
             const chat_id = childString(a, params, 0) orelse return;
             const reason = childString(a, params, 1) orelse return;
+            _ = self.notifications.dismissChat(chat_id);
+            if (self.pendingNotificationMatches(chat_id)) self.clearPendingNotificationChat();
+            self.removeCachedForChat(chat_id);
+            self.cancelUploadsForChat(chat_id);
             const before = captureSelection(&self.vm.state);
             self.vm.chatRemoved(chat_id, reason) catch return;
             self.render();
             if (selectionChanged(self, before)) {
+                self.cancelAllUploads();
                 if (self.vm.state.selected_chat_id != null) self.loadSelected(true);
             }
             self.scheduleChatsReload();
@@ -1285,8 +1407,22 @@ const App = struct {
                 const before = captureSelection(&self.vm.state);
                 const accepted = self.vm.chatsLoaded(token, list.chats) catch return;
                 if (!accepted) return;
+                var pending_selected = false;
+                if (self.pending_notify_len != 0) {
+                    const pending = self.pending_notify_chat[0..self.pending_notify_len];
+                    if (findChatIndex(self.vm.state.chats, pending) != null) {
+                        _ = self.vm.selectChat(pending) catch {};
+                        pending_selected = true;
+                    } else {
+                        self.vm.setToast("This chat is no longer available.") catch {};
+                    }
+                    self.clearPendingNotificationChat();
+                }
                 self.render();
                 if (selectionChanged(self, before)) {
+                    self.cancelAllUploads();
+                    if (self.vm.state.selected_chat_id != null) self.loadSelected(true);
+                } else if (pending_selected) {
                     if (self.vm.state.selected_chat_id != null) self.loadSelected(true);
                 }
             },
@@ -1458,6 +1594,7 @@ const App = struct {
                 }
                 self.render();
                 if (selectionChanged(self, before)) {
+                    self.cancelAllUploads();
                     if (self.vm.state.selected_chat_id != null) self.loadSelected(true);
                 }
                 self.scheduleChatsReload();
@@ -1590,6 +1727,8 @@ const App = struct {
                 else
                     false;
                 self.vm.closeSucceeded(result.chat) catch return;
+                _ = self.notifications.dismissChat(result.chat.chat_id);
+                self.cancelUploadsForChat(result.chat.chat_id);
                 self.render();
                 self.scheduleChatsReload();
                 if (selected_match) self.scheduleMessagesReload();
@@ -1685,6 +1824,15 @@ const App = struct {
 
     fn handleCallError(self: *App, call: view_model.CallKind, info: wire.ErrorInfo) void {
         const before = captureSelection(&self.vm.state);
+        const chat_removed = std.mem.eql(u8, info.code, "CHAT_EXPIRED") or
+            std.mem.eql(u8, info.code, "UNKNOWN_CHAT");
+        if (chat_removed) {
+            if (self.vm.state.selected_chat_id) |selected| {
+                _ = self.notifications.dismissChat(selected);
+                self.removeCachedForChat(selected);
+                self.cancelUploadsForChat(selected);
+            }
+        }
         self.vm.callFailed(call, info) catch return;
         if (std.mem.eql(u8, info.code, "RATE_LIMITED") and call == .open_chat and
             (info.retry_after orelse 0) > 0)
@@ -1703,6 +1851,7 @@ const App = struct {
         }
         self.render();
         if (selectionChanged(self, before)) {
+            self.cancelAllUploads();
             if (self.vm.state.selected_chat_id != null) self.loadSelected(true);
         }
         if (self.vm.state.chats_dirty) self.scheduleChatsReload();
@@ -1785,7 +1934,12 @@ const App = struct {
 
     fn onSelectChat(context: ?*anyopaque, chat_id: []const u8) void {
         const self: *App = @ptrCast(@alignCast(context.?));
+        if (self.shutting_down) return;
+        self.clearPendingNotificationChat();
+        _ = self.notifications.dismissChat(chat_id);
+        const before = captureSelection(&self.vm.state);
         _ = self.vm.selectChat(chat_id) catch return;
+        if (selectionChanged(self, before)) self.cancelAllUploads();
         self.render();
         self.loadSelected(true);
     }
@@ -1910,10 +2064,15 @@ const App = struct {
 
     fn activate(_: *gio.Application, self: *App) callconv(.c) void {
         if (self.window) |win| {
-            win.window.present();
-            return;
+            if (!win.window_destroyed) {
+                win.window.present();
+                return;
+            }
+            win.destroy();
+            self.window = null;
         }
         self.setupAppearance();
+        self.notifications.start();
         self.window = chat_window.ChatWindow.create(self.gtk_app, self.style, .{
             .context = self,
             .select_chat = onSelectChat,
@@ -1937,6 +2096,7 @@ const App = struct {
             .retry_registration = onRetryRegistration,
             .diagnostics_default_changed = onDiagnosticsDefaultChanged,
             .show_notice = onShowNotice,
+            .close_requested = onWindowClosed,
         });
         self.client.start();
         self.probe_timer = glib.timeoutAdd(300, probeAvailability, self);
@@ -2021,6 +2181,10 @@ pub fn main(init: std.process.Init) void {
         .context = &state,
         .availability_changed = App.onAvailability,
         .signal_received = App.onSignal,
+    });
+    state.notifications = notifications_mod.Notifications.init(allocator, .{
+        .context = &state,
+        .action_invoked = App.onNotificationAction,
     });
     state.s3_worker = s3_upload.Worker.init(.{
         .io = init.io,

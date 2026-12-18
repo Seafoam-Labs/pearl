@@ -2449,6 +2449,291 @@ def test_b9_dbus_attachment_lifecycle(
             )
 
 
+class LineProcess:
+    def __init__(self, args: list[str], env: dict[str, str]) -> None:
+        self.proc = subprocess.Popen(
+            args,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            bufsize=1,
+            env=env,
+        )
+        self.events: list[dict[str, Any]] = []
+        self.stderr_lines: list[str] = []
+        self._condition = threading.Condition()
+        self._stdout_thread = threading.Thread(target=self._read_stdout, daemon=True)
+        self._stderr_thread = threading.Thread(target=self._read_stderr, daemon=True)
+        self._stdout_thread.start()
+        self._stderr_thread.start()
+
+    def _read_stdout(self) -> None:
+        assert self.proc.stdout is not None
+        for line in self.proc.stdout:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                event = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if not isinstance(event, dict):
+                continue
+            with self._condition:
+                self.events.append(event)
+                self._condition.notify_all()
+
+    def _read_stderr(self) -> None:
+        assert self.proc.stderr is not None
+        for line in self.proc.stderr:
+            self.stderr_lines.append(line.rstrip("\n"))
+
+    def stderr_text(self) -> str:
+        return "\n".join(self.stderr_lines)
+
+    def mark(self) -> int:
+        with self._condition:
+            return len(self.events)
+
+    def send(self, payload: dict[str, Any]) -> None:
+        assert self.proc.stdin is not None
+        self.proc.stdin.write(json.dumps(payload, separators=(",", ":")) + "\n")
+        self.proc.stdin.flush()
+
+    def send_line(self, line: str) -> None:
+        assert self.proc.stdin is not None
+        self.proc.stdin.write(line + "\n")
+        self.proc.stdin.flush()
+
+    def wait_event(
+        self,
+        predicate: Callable[[dict[str, Any]], bool],
+        timeout: float = 5.0,
+        description: str = "",
+        since: int = 0,
+    ) -> dict[str, Any]:
+        deadline = time.monotonic() + timeout
+        with self._condition:
+            while True:
+                for event in self.events[since:]:
+                    if predicate(event):
+                        return event
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise AssertionError(
+                        f"timed out waiting for {description or 'event'}; "
+                        f"events={self.events[since:]}; stderr={self.stderr_text()}"
+                    )
+                self._condition.wait(remaining)
+
+    def close(self, quit_line: str | None = None) -> None:
+        if self.proc.poll() is None:
+            try:
+                if quit_line is not None:
+                    self.send_line(quit_line)
+                    self.proc.wait(timeout=3)
+                else:
+                    self.proc.terminate()
+                    self.proc.wait(timeout=3)
+            except Exception:  # noqa: BLE001
+                self.proc.kill()
+                self.proc.wait(timeout=3)
+        self._stdout_thread.join(timeout=2)
+        self._stderr_thread.join(timeout=2)
+
+
+def notification_interpreter() -> str | None:
+    """Interpreter that can run the fake notification service (needs gi + dbus)."""
+    for candidate in ("/usr/bin/python3", sys.executable):
+        if not candidate or not Path(candidate).is_file():
+            continue
+        probe = subprocess.run(
+            [candidate, "-c", "import gi, dbus"],
+            capture_output=True,
+            timeout=30,
+            check=False,
+        )
+        if probe.returncode == 0:
+            return candidate
+    return None
+
+
+def test_b10_notifications(notification_driver: str, python: str) -> None:
+    chat_a = "dvr_aaaaaaaaaaaaaaaaaaaaaaaaaa"
+    chat_b = "dvr_bbbbbbbbbbbbbbbbbbbbbbbbbb"
+    chat_c = "dvr_cccccccccccccccccccccccccc"
+    chat_d = "dvr_dddddddddddddddddddddddddd"
+    with private_bus() as (_bus_proc, env, _address):
+        script = Path(__file__).resolve().parent / "fake_notifications.py"
+        fake = LineProcess([python, str(script)], env)
+        driver: LineProcess | None = None
+        try:
+            fake.wait_event(
+                lambda event: event.get("event") == "ready",
+                description="fake notification service ready",
+            )
+            driver = LineProcess([notification_driver], env)
+            driver.wait_event(
+                lambda event: event.get("type") == "ready",
+                description="notification driver ready",
+            )
+
+            def notify(
+                chat_id: str, author: str, body: str
+            ) -> tuple[dict[str, Any], dict[str, Any]]:
+                assert driver is not None
+                driver_mark = driver.mark()
+                fake_mark = fake.mark()
+                driver.send(
+                    {
+                        "cmd": "notify",
+                        "chat_id": chat_id,
+                        "author": author,
+                        "body": body,
+                    }
+                )
+                result = driver.wait_event(
+                    lambda event: event.get("type") == "notified",
+                    description="notify result",
+                    since=driver_mark,
+                )
+                check(
+                    result.get("ok") is True,
+                    f"notify failed: {result}; driver stderr={driver.stderr_text()}",
+                )
+                call = fake.wait_event(
+                    lambda event: event.get("event") == "notify",
+                    description="Notify call",
+                    since=fake_mark,
+                )
+                return result, call
+
+            result, note = notify(chat_a, "Support · Ada", "Hello\n\nworld")
+            check(result.get("ok") is True, f"notify ok: {result}")
+            record = note["record"]
+            check(record["app_name"] == "Support", "notification app name")
+            check(record["app_icon"] == "org.devario.Kelpie", "notification icon")
+            check(record["summary"] == "Support reply", "notification summary")
+            check(
+                record["body"] == "Support · Ada: Hello world",
+                f"notification body: {record['body']!r}",
+            )
+            check(record["actions"] == ["default", "Open"], "notification actions")
+            check(
+                record["hints"] == {"desktop-entry": "org.devario.Kelpie"},
+                f"notification hints: {record['hints']!r}",
+            )
+            check(record["expire_timeout"] == -1, "notification expire timeout")
+            check(record["replaces_id"] == 0, "first notification has no replace id")
+            first_id = int(note["id"])
+            check(first_id > 0, "first notification id")
+
+            result, note = notify(chat_a, "Support · Ada", "Second message")
+            check(result.get("ok") is True, "replace notify ok")
+            check(note["record"]["replaces_id"] == first_id, "replacement uses old id")
+            check(int(note["id"]) == first_id, "replacement keeps server id")
+
+            long_body = "x" * 240 + "\nsecond line"
+            result, note = notify(chat_b, "Support", long_body)
+            check(result.get("ok") is True, "long body notify ok")
+            body_text = note["record"]["body"]
+            check(len(body_text) <= 200, f"body truncated: {len(body_text)}")
+            check(body_text.endswith("…"), "truncated body ends with ellipsis")
+            check("\n" not in body_text, "newlines collapsed in notification body")
+            check(note["record"]["replaces_id"] == 0, "chat B starts unreplaced")
+            second_id = int(note["id"])
+
+            driver_mark = driver.mark()
+            fake.send_line(f"action {first_id} default")
+            action = driver.wait_event(
+                lambda event: event.get("type") == "action",
+                description="ActionInvoked callback",
+                since=driver_mark,
+            )
+            check(action.get("chat_id") == chat_a, f"action selects chat: {action}")
+
+            result, note = notify(chat_a, "Support", "after action")
+            check(result.get("ok") is True, "notify after action ok")
+            check(
+                note["record"]["replaces_id"] == 0,
+                "acted notification is forgotten",
+            )
+
+            driver_mark = driver.mark()
+            fake_mark = fake.mark()
+            driver.send({"cmd": "dismiss", "chat_id": chat_b})
+            dismissed = driver.wait_event(
+                lambda event: event.get("type") == "dismissed",
+                description="dismiss result",
+                since=driver_mark,
+            )
+            check(dismissed.get("ok") is True, f"dismiss ok: {dismissed}")
+            closed_call = fake.wait_event(
+                lambda event: (
+                    event.get("event") == "close" and event.get("id") == second_id
+                ),
+                description="CloseNotification for chat B",
+                since=fake_mark,
+            )
+            check(closed_call.get("id") == second_id, "closed chat B notification")
+
+            result, note = notify(chat_b, "Support", "after dismiss")
+            check(result.get("ok") is True, "notify after dismiss ok")
+            check(
+                note["record"]["replaces_id"] == 0,
+                "dismissed notification is forgotten",
+            )
+
+            result, note = notify(chat_c, "Support", "server closes")
+            check(result.get("ok") is True, "chat C notify ok")
+            third_id = int(note["id"])
+            driver_mark = driver.mark()
+            fake.send_line(f"close {third_id} 2")
+            closed = driver.wait_event(
+                lambda event: event.get("type") == "closed",
+                description="NotificationClosed callback",
+                since=driver_mark,
+            )
+            check(
+                closed.get("id") == third_id and closed.get("reason") == 2,
+                f"closed signal: {closed}",
+            )
+            result, note = notify(chat_c, "Support", "after server close")
+            check(result.get("ok") is True, "notify after server close ok")
+            check(
+                note["record"]["replaces_id"] == 0,
+                "server-closed notification is forgotten",
+            )
+
+            _result_a, note_a = notify(chat_a, "Support", "dismiss all A")
+            _result_d, note_d = notify(chat_d, "Support", "dismiss all D")
+            id_a = int(note_a["id"])
+            id_d = int(note_d["id"])
+            driver_mark = driver.mark()
+            fake_mark = fake.mark()
+            driver.send({"cmd": "dismiss_all"})
+            driver.wait_event(
+                lambda event: event.get("type") == "dismissed_all",
+                description="dismiss all result",
+                since=driver_mark,
+            )
+            fake.wait_event(
+                lambda event: event.get("event") == "close" and event.get("id") == id_a,
+                description="CloseNotification for A",
+                since=fake_mark,
+            )
+            fake.wait_event(
+                lambda event: event.get("event") == "close" and event.get("id") == id_d,
+                description="CloseNotification for D",
+                since=fake_mark,
+            )
+        finally:
+            if driver is not None:
+                driver.close(json.dumps({"cmd": "quit"}, separators=(",", ":")))
+            fake.close("quit")
+
+
 def find_machine_id() -> str | None:
     machine_id_path = Path("/etc/machine-id")
     if not machine_id_path.is_file():
@@ -2465,6 +2750,7 @@ def private_bus() -> Generator[
         address = f"unix:path={Path(directory) / 'system-bus'}"
         env = os.environ.copy()
         env["DBUS_SYSTEM_BUS_ADDRESS"] = address
+        env["DBUS_SESSION_BUS_ADDRESS"] = address
         proc = subprocess.Popen(
             ["dbus-daemon", "--session", "--nofork", f"--address={address}"],
             stdout=subprocess.DEVNULL,
@@ -3378,6 +3664,29 @@ def main() -> int:
             except Exception as error:  # noqa: BLE001
                 failed += 1
                 print(f"FAIL {name}: {error}", file=sys.stderr)
+    notification_driver = sys.argv[6] if len(sys.argv) >= 7 else None
+    if notification_driver is not None:
+        if not Path(notification_driver).is_file():
+            print(
+                f"notification driver binary not found: {notification_driver}",
+                file=sys.stderr,
+            )
+            return 2
+        notifier_python = notification_interpreter()
+        if notifier_python is None:
+            print(
+                "SKIP test_b10_notifications (the fake notification service "
+                "needs a python3 with the gi and dbus modules)",
+                file=sys.stderr,
+            )
+        else:
+            total += 1
+            try:
+                test_b10_notifications(notification_driver, notifier_python)
+                print("PASS test_b10_notifications")
+            except Exception as error:  # noqa: BLE001
+                failed += 1
+                print(f"FAIL test_b10_notifications: {error}", file=sys.stderr)
     if len(sys.argv) >= 4:
         daemon = sys.argv[3]
         if not Path(daemon).is_file():

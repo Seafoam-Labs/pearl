@@ -77,6 +77,7 @@ pub fn buildPendingChip(
         progress.setFraction(@as(f64, @floatFromInt(attachment.progress)) / 100.0);
         progress.as(gtk.Widget).setSizeRequest(120, -1);
         progress.as(gtk.Widget).setHalign(.start);
+        ui.name(progress.as(gtk.Widget), i18n.tr("Upload progress"));
         progress_out.* = progress;
         info.append(progress.as(gtk.Widget));
     } else if (attachment.failed) {

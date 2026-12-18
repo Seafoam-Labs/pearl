@@ -46,6 +46,7 @@ pub fn pill(text: []const u8, active: bool) *gtk.ToggleButton {
     const z = zstr(text) orelse return w.pill("", active);
     defer allocator.free(z);
     const result = w.pill(z.ptr, active);
+    w.name(result.as(gtk.Widget), z.ptr);
     // Status chips are display-only, not interactive toggles.
     result.as(gtk.Widget).setSensitive(0);
     result.as(gtk.Widget).setCanFocus(0);
@@ -56,6 +57,7 @@ pub fn setPillText(target: *gtk.ToggleButton, text: []const u8) void {
     const z = zstr(text) orelse return;
     defer allocator.free(z);
     target.as(gtk.Button).setLabel(z.ptr);
+    w.name(target.as(gtk.Widget), z.ptr);
 }
 
 pub fn name(widget: *gtk.Widget, text: []const u8) void {

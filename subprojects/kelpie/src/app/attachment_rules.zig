@@ -225,6 +225,31 @@ pub fn pruneCache(
     return stats;
 }
 
+/// Remove the cache directory for one attachment id (used when a chat is
+/// purged/expired). Unsafe ids and missing directories are ignored.
+pub fn removeCachedAttachment(
+    io: std.Io,
+    allocator: std.mem.Allocator,
+    cache_root: []const u8,
+    attachment_id: []const u8,
+) bool {
+    if (cache_root.len == 0) return false;
+    var id_buf: [max_cache_id_bytes]u8 = undefined;
+    const id_component = sanitizeCacheId(attachment_id, &id_buf) orelse return false;
+    if (std.fs.path.isAbsolute(cache_root)) {
+        var root_dir = std.Io.Dir.openDirAbsolute(io, cache_root, .{}) catch return false;
+        defer root_dir.close(io);
+        _ = root_dir.statFile(io, id_component, .{}) catch return false;
+        root_dir.deleteTree(io, id_component) catch return false;
+        return true;
+    }
+    const dir_path = std.fs.path.join(allocator, &.{ cache_root, id_component }) catch return false;
+    defer allocator.free(dir_path);
+    _ = std.Io.Dir.cwd().statFile(io, dir_path, .{}) catch return false;
+    std.Io.Dir.cwd().deleteTree(io, dir_path) catch return false;
+    return true;
+}
+
 const testing = std.testing;
 
 test "content-type detection uses detected MIME then extension fallback" {
@@ -328,4 +353,10 @@ test "cache pruning removes old files and empty dirs but keeps fresh ones" {
     try testing.expectEqual(@as(u32, 0), kept.dirs_removed);
     const fresh_path = try std.fmt.bufPrint(&gone_buf, ".zig-cache/tmp/{s}/cache/att_fresh/fresh.txt", .{tmp.sub_path});
     _ = try std.Io.Dir.cwd().statFile(io, fresh_path, .{});
+
+    // Removing one attachment's directory leaves sibling chat caches intact.
+    try testing.expect(removeCachedAttachment(io, allocator, root, "att_fresh"));
+    try testing.expectError(error.FileNotFound, std.Io.Dir.cwd().statFile(io, fresh_path, .{}));
+    try testing.expect(!removeCachedAttachment(io, allocator, root, "../evil"));
+    try testing.expect(!removeCachedAttachment(io, allocator, root, "att_missing"));
 }

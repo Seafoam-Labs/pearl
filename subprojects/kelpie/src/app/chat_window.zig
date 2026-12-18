@@ -41,6 +41,7 @@ pub const Handlers = struct {
     retry_registration: *const fn (?*anyopaque) void = undefined,
     diagnostics_default_changed: *const fn (?*anyopaque, bool) void = undefined,
     show_notice: *const fn (?*anyopaque) void = undefined,
+    close_requested: *const fn (?*anyopaque) void = undefined,
 };
 
 const RowCtx = struct {
@@ -685,6 +686,7 @@ pub const ChatWindow = struct {
 
     fn closeRequest(_: *gtk.Window, self: *ChatWindow) callconv(.c) c_int {
         self.window_destroyed = true;
+        self.handlers.close_requested(self.handlers.context);
         return 0;
     }
 };
