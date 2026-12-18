@@ -1,3 +1,3 @@
 # Documentation
 
-User and developer documentation for the support client lives here.
+User and developer documentation for the Kelpie support client lives here.

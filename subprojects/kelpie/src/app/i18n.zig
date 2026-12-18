@@ -230,7 +230,7 @@ test "i18n loads catalogs in locale order and falls back to source English" {
 
     try writeTestCatalog(io, tmp.dir, "de", &.{
         .{ .key = "Open chat", .value = "Chat öffnen" },
-        .{ .key = "Support", .value = "Unterstützung" },
+        .{ .key = "Seafoam Community", .value = "Seafoam-Gemeinschaft" },
         .{ .key = "{0} files", .value = "{0} Dateien" },
     });
     var prefix_buf: [std.fs.max_path_bytes]u8 = undefined;
@@ -240,7 +240,7 @@ test "i18n loads catalogs in locale order and falls back to source English" {
     defer runtime.deinit();
     try std.testing.expectEqualStrings("de", runtime.language);
     try std.testing.expectEqualStrings("Chat öffnen", runtime.tr("Open chat"));
-    try std.testing.expectEqualStrings("Unterstützung", runtime.tr("Support"));
+    try std.testing.expectEqualStrings("Seafoam-Gemeinschaft", runtime.tr("Seafoam Community"));
     try std.testing.expectEqualStrings("Missing", runtime.tr("Missing"));
 
     var buffer: [128]u8 = undefined;
@@ -261,7 +261,7 @@ test "i18n loads catalogs in locale order and falls back to source English" {
     var fr_runtime = Runtime.initValues(allocator, io, prefix, "", "", "", "", "fr_FR.UTF-8");
     defer fr_runtime.deinit();
     try std.testing.expectEqualStrings("en", fr_runtime.language);
-    try std.testing.expectEqualStrings("Support", fr_runtime.tr("Support"));
+    try std.testing.expectEqualStrings("Seafoam Community", fr_runtime.tr("Seafoam Community"));
 
     var bad_path_buf: [std.fs.max_path_bytes]u8 = undefined;
     const bad_dir = try std.fmt.bufPrint(&bad_path_buf, "share/locale/fr/LC_MESSAGES", .{});

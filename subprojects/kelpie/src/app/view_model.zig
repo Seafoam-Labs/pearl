@@ -464,7 +464,7 @@ pub const Copy = struct {
 pub fn callTitle(call: CallKind) []const u8 {
     return switch (call) {
         .unknown => "Support request failed",
-        .status => "Could not read support status",
+        .status => "Could not read Kelpie status",
         .register => "Support registration failed",
         .refresh => "Could not refresh chats",
         .list_chats => "Could not load chats",
@@ -526,16 +526,16 @@ pub fn errorCopy(call: CallKind, info: wire.ErrorInfo) Copy {
     if (std.mem.eql(u8, info.code, "OFFLINE")) {
         if (call == .open_chat) return .{
             .title = "Offline - could not open the chat.",
-            .detail = "New chats require a connection. Try again when the support service is online.",
+            .detail = "New chats require a connection. Try again when Kelpie is connected.",
         };
         return .{
             .title = "Offline - messages will send when the connection returns.",
-            .detail = "The support service will reconnect automatically.",
+            .detail = "Kelpie will reconnect automatically.",
         };
     }
     if (std.mem.eql(u8, info.code, "DEVICE_REVOKED")) return .{
         .title = "Support access for this device has been revoked.",
-        .detail = "Contact Devario support through another channel.",
+        .detail = "Contact the Seafoam Labs community through another channel.",
     };
     if (std.mem.eql(u8, info.code, "DEVICE_KEY_CONFLICT")) return .{
         .title = "Support identity conflict",
@@ -565,7 +565,7 @@ pub fn attachmentErrorCopy(code: []const u8) Copy {
 pub fn uploadDownloadCopy(failed: bool, expired: bool) Copy {
     if (expired) return .{
         .title = "Attachment expired",
-        .detail = "The file is no longer available. Ask support to upload it again.",
+        .detail = "The file is no longer available. Ask the community to upload it again.",
     };
     if (failed) return .{
         .title = "Attachment transfer failed",
@@ -608,8 +608,8 @@ pub fn rateLimitTimerMs(seconds: u32) u32 {
 fn computeBanner(a: std.mem.Allocator, state: *const State) !?Banner {
     if (state.daemon == .unavailable) return .{
         .kind = .failure,
-        .title = "Support service is not running",
-        .detail = "The Kelpie support service is installed with the OS. Retry after it starts.",
+        .title = "Kelpie is not running",
+        .detail = "Kelpie is installed with the OS. Retry after it starts.",
         .action = .retry,
     };
 
@@ -618,7 +618,7 @@ fn computeBanner(a: std.mem.Allocator, state: *const State) !?Banner {
         if (value == .revoked) return .{
             .kind = .failure,
             .title = "Support access for this device has been revoked.",
-            .detail = "Contact Devario support through another channel.",
+            .detail = "Contact the Seafoam Labs community through another channel.",
         };
         if (value == .conflict) return .{
             .kind = .failure,
@@ -633,7 +633,7 @@ fn computeBanner(a: std.mem.Allocator, state: *const State) !?Banner {
                     if (rejected) return .{
                         .kind = .failure,
                         .title = "Support registration was rejected",
-                        .detail = "This build is not authorized to register with the support service.",
+                        .detail = "This build is not authorized to register with Kelpie.",
                         .action = .retry_registration,
                     };
                     return .{
@@ -647,7 +647,7 @@ fn computeBanner(a: std.mem.Allocator, state: *const State) !?Banner {
             return .{
                 .kind = .pending,
                 .title = "Setting up support…",
-                .detail = "Registering this machine with the support service.",
+                .detail = "Registering this machine with Kelpie.",
             };
         }
         if (value == .offline) return .{
@@ -674,7 +674,7 @@ fn computeBanner(a: std.mem.Allocator, state: *const State) !?Banner {
         if (value == .connecting or value == .registered) return .{
             .kind = .pending,
             .title = "Connecting…",
-            .detail = "Waiting for the support service connection.",
+            .detail = "Waiting for Kelpie to connect.",
         };
     }
 
@@ -1244,7 +1244,7 @@ pub const ViewModel = struct {
         };
         next.state.notice_required = false;
         next.state.notice_forced = false;
-        next.state.toast = try std.fmt.allocPrint(a, "Quote this code to support: {s}", .{chat.short_code});
+        next.state.toast = try std.fmt.allocPrint(a, "Share this code with the community: {s}", .{chat.short_code});
         clearCallError(&next.state, .open_chat);
         try self.finish(&next);
     }
@@ -1592,7 +1592,7 @@ fn testMessage(id: []const u8, chat_id: []const u8, body: []const u8) wire.Messa
         .id = id,
         .chat_id = chat_id,
         .direction = .staff,
-        .author = "Support · Ada",
+        .author = "Seafoam Community · Ada",
         .body = body,
         .attachments = &.{},
         .created_at = "2026-11-19T15:06:05Z",
@@ -1644,7 +1644,7 @@ test "view-model starts on main while connecting and supports daemon lifecycle" 
     try testing.expect(vm.state.selected_chat_id == null);
     try testing.expect(vm.state.chats.len == 0);
     try testing.expect(vm.state.banner != null);
-    try testing.expectEqualStrings("Support service is not running", vm.state.banner.?.title);
+    try testing.expectEqualStrings("Kelpie is not running", vm.state.banner.?.title);
     try testing.expectEqual(BannerAction.retry, vm.state.banner.?.action);
 }
 
@@ -1686,7 +1686,7 @@ test "banner precedence: unavailable > revoked/conflict > offline/catch-up > rat
     try testing.expect(vm.state.banner == null);
 
     try vm.daemonUnavailable();
-    try testing.expectEqualStrings("Support service is not running", vm.state.banner.?.title);
+    try testing.expectEqualStrings("Kelpie is not running", vm.state.banner.?.title);
 }
 
 test "unregistered and registration rejection banners map to the contract copy" {
@@ -1700,7 +1700,7 @@ test "unregistered and registration rejection banners map to the contract copy" 
     rejected.last_error = .{ .code = "INVALID_ATTESTATION", .message = "bad build" };
     try vm.statusLoaded(rejected);
     try testing.expectEqualStrings("Support registration was rejected", vm.state.banner.?.title);
-    try testing.expectEqualStrings("This build is not authorized to register with the support service.", vm.state.banner.?.detail);
+    try testing.expectEqualStrings("This build is not authorized to register with Kelpie.", vm.state.banner.?.detail);
     try testing.expectEqual(BannerAction.retry_registration, vm.state.banner.?.action);
 
     try vm.connectionChanged(.conflict);
@@ -2152,7 +2152,7 @@ test "new chat success shows short code hint and rate limit countdown gates retr
     );
     try testing.expectEqual(Screen.main, vm.state.screen);
     try testing.expect(std.mem.indexOf(u8, vm.state.toast.?, "ABCD1234") != null);
-    try testing.expect(std.mem.indexOf(u8, vm.state.toast.?, "Quote this code to support") != null);
+    try testing.expect(std.mem.indexOf(u8, vm.state.toast.?, "Share this code with the community") != null);
     try testing.expect(vm.state.toast != null);
 }
 

@@ -1,4 +1,4 @@
-//! kelpie - standalone libpearl GTK4 support client.
+//! kelpie - standalone libpearl GTK4 community client.
 //!
 //! Bootstraps GTK4 + libpearl, selects the dark/light palette from GTK settings
 //! and the XDG appearance portal (live), and binds the D-Bus daemon client to
@@ -60,10 +60,10 @@ fn findChatIndex(chats: []const wire.Chat, chat_id: []const u8) ?usize {
 
 fn transportInfo(kind: dbus_client.TransportError) wire.ErrorInfo {
     return switch (kind) {
-        .unavailable => .{ .code = "OFFLINE", .message = "The support service is not running." },
-        .timeout => .{ .code = "NETWORK", .message = "The support service did not respond." },
-        .failed => .{ .code = "NETWORK", .message = "The support service request failed." },
-        .invalid_reply => .{ .code = "DB_ERROR", .message = "The support service returned an invalid response." },
+        .unavailable => .{ .code = "OFFLINE", .message = "Kelpie is not running." },
+        .timeout => .{ .code = "NETWORK", .message = "Kelpie did not respond." },
+        .failed => .{ .code = "NETWORK", .message = "The request to Kelpie failed." },
+        .invalid_reply => .{ .code = "DB_ERROR", .message = "Kelpie returned an invalid response." },
         .out_of_memory => .{ .code = "DB_ERROR", .message = "Out of memory." },
     };
 }
@@ -92,7 +92,7 @@ const UploadTransfer = struct {
     }
 };
 
-const DownloadKind = enum { own, staff };
+const DownloadKind = enum { own, reply };
 
 const DownloadTransfer = struct {
     token: u64,
@@ -486,7 +486,7 @@ const App = struct {
         )) {
             discardParams(params);
             if (self.findUploadByToken(transfer.token)) |index|
-                self.failUploadTransfer(index, .{ .code = "OFFLINE", .message = "Support service is offline." });
+                self.failUploadTransfer(index, .{ .code = "OFFLINE", .message = "Kelpie is offline." });
         }
     }
 
@@ -764,7 +764,7 @@ const App = struct {
         } else |_| {}
         if (self.findDownloadActive(chat_id, attachment_id) != null) return;
 
-        const kind: DownloadKind = if (found_direction.? == .user) .own else .staff;
+        const kind: DownloadKind = if (found_direction.? == .user) .own else .reply;
         const transfer = self.createDownloadTransfer(chat_id, attachment.id, attachment.name, kind) catch return;
         if (kind == .own) {
             self.requestAttachmentUrlFor(transfer.token);
@@ -772,7 +772,7 @@ const App = struct {
             self.startS3Download(transfer.token, attachment.url);
         } else {
             transfer.refreshed = true;
-            self.requestStaffRefresh(transfer.token);
+            self.requestReplyRefresh(transfer.token);
         }
     }
 
@@ -860,9 +860,9 @@ const App = struct {
             .failure => |failure| switch (failure.kind) {
                 .aborted => self.destroyDownloadAt(index),
                 .not_found => {
-                    if (transfer.kind == .staff and !transfer.refreshed) {
+                    if (transfer.kind == .reply and !transfer.refreshed) {
                         transfer.refreshed = true;
-                        self.requestStaffRefresh(token);
+                        self.requestReplyRefresh(token);
                         return;
                     }
                     self.failDownloadWithToast(index, view_model.uploadDownloadCopy(false, true));
@@ -873,7 +873,7 @@ const App = struct {
                         if (transfer.kind == .own) {
                             self.requestAttachmentUrlFor(token);
                         } else {
-                            self.requestStaffRefresh(token);
+                            self.requestReplyRefresh(token);
                         }
                         return;
                     }
@@ -889,7 +889,7 @@ const App = struct {
         self.destroyDownloadAt(index);
     }
 
-    fn requestStaffRefresh(self: *App, token: u64) void {
+    fn requestReplyRefresh(self: *App, token: u64) void {
         const index = self.findDownloadByToken(token) orelse return;
         const transfer = self.downloads.items[index];
         const chat_v = stringVariant(transfer.chat_id) orelse {
@@ -1867,15 +1867,15 @@ const App = struct {
             .unavailable => self.handleDaemonUnavailable(),
             .timeout => self.handleCallError(call, .{
                 .code = "NETWORK",
-                .message = "The support service did not respond.",
+                .message = "Kelpie did not respond.",
             }),
             .failed => self.handleCallError(call, .{
                 .code = "NETWORK",
-                .message = "The support service request failed.",
+                .message = "The request to Kelpie failed.",
             }),
             .invalid_reply => self.handleCallError(call, .{
                 .code = "DB_ERROR",
-                .message = "The support service returned an invalid response.",
+                .message = "Kelpie returned an invalid response.",
             }),
             .out_of_memory => self.handleCallError(call, .{
                 .code = "DB_ERROR",

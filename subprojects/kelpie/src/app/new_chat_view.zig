@@ -1,4 +1,4 @@
-//! New support chat page: subject/message form with code-point validation,
+//! New community chat page: subject/message form with code-point validation,
 //! per-chat diagnostics switch, first-run retention notice acknowledgement,
 //! inline mapped errors and busy handling. Rendering is a projection of the
 //! view-model state.
@@ -57,7 +57,7 @@ pub const NewChatView = struct {
         const header = w.row(8);
         const back_button = ui.iconButton("pearl-go-previous-symbolic", i18n.tr("Back"));
         header.append(back_button.as(gtk.Widget));
-        const heading = ui.label(i18n.tr("New support chat"), "pearl-title");
+        const heading = ui.label(i18n.tr("New community chat"), "pearl-title");
         heading.as(gtk.Widget).setHexpand(1);
         header.append(heading.as(gtk.Widget));
         root.append(header.as(gtk.Widget));
@@ -78,11 +78,23 @@ pub const NewChatView = struct {
         const notice_title = ui.label(i18n.tr("Retention notice"), "pearl-section-title");
         notice_card.append(notice_title.as(gtk.Widget));
         const notice_text = ui.label(
-            i18n.tr("Chats are stored for 30 days, handled by support staff, and tied to this machine rather than an account."),
+            i18n.tr("Chats are stored for 30 days, handled by community volunteers and the Seafoam Labs team, and tied to this machine rather than an account."),
             "pearl-secondary",
         );
         notice_text.setWrap(1);
         notice_card.append(notice_text.as(gtk.Widget));
+        const community_detail = ui.label(
+            i18n.tr("Meet the community and follow discussions on Fluxer."),
+            "pearl-secondary",
+        );
+        community_detail.setWrap(1);
+        notice_card.append(community_detail.as(gtk.Widget));
+        const community_link = ui.linkButton(
+            "https://fluxer.gg/seafoam-labs",
+            i18n.tr("Join the Seafoam Labs community on Fluxer"),
+        );
+        community_link.as(gtk.Widget).setHalign(.start);
+        notice_card.append(community_link.as(gtk.Widget));
         const notice_detail = ui.label(
             i18n.tr("Submitting a chat also acknowledges this notice."),
             "pearl-secondary",

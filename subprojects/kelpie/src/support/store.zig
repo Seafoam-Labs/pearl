@@ -559,9 +559,9 @@ pub const Store = struct {
     }
 
     /// Persist attachment metadata only: own attachment URLs are presigned S3
-    /// bearer capabilities and must never reach SQLite. Staff attachments carry
-    /// Fluxer media-proxy URLs that the app fetches directly (and refreshes via
-    /// SyncChat if they expire), so staff URLs are kept.
+    /// bearer capabilities and must never reach SQLite. Community reply
+    /// attachments carry Fluxer media-proxy URLs that the app fetches directly
+    /// (and refreshes via SyncChat if they expire), so reply URLs are kept.
     fn attachmentsMetadataJson(
         self: *Store,
         direction: wire.Direction,
@@ -1072,7 +1072,7 @@ fn testMessage(id: []const u8, chat_id: []const u8, direction: wire.Direction, b
         .id = id,
         .chat_id = chat_id,
         .direction = direction,
-        .author = if (direction == .user) "You" else "Support",
+        .author = if (direction == .user) "You" else "Seafoam Community",
         .body = body,
         .created_at = created_at,
         .client_msg_id = client_msg_id,

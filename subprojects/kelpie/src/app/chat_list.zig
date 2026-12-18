@@ -51,7 +51,7 @@ pub const ChatList = struct {
         root.append(scroll.as(gtk.Widget));
 
         const empty_title = ui.label(i18n.tr("No support chats"), "pearl-card-title");
-        const empty_detail = ui.label(i18n.tr("Chats you open with Support appear here."), "pearl-secondary");
+        const empty_detail = ui.label(i18n.tr("Chats you open with the community appear here."), "pearl-secondary");
         const empty = w.status(.empty, empty_title, empty_detail);
         root.append(empty.as(gtk.Widget));
 

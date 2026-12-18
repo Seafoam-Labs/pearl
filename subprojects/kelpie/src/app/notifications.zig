@@ -1,4 +1,4 @@
-//! Session-bus desktop notifications for live staff replies.
+//! Session-bus desktop notifications for live community replies.
 //!
 //! Calls `org.freedesktop.Notifications.Notify` on the session bus with one
 //! replaceable notification per chat, listens for `ActionInvoked` to raise the
@@ -10,9 +10,9 @@ const std = @import("std");
 const gio = @import("gio2");
 const glib = @import("glib2");
 
-pub const app_name = "Support";
+pub const app_name = "Kelpie - Support";
 pub const app_icon = "org.devario.Kelpie";
-pub const summary = "Support reply";
+pub const summary = "Community reply";
 pub const action_key = "default";
 pub const action_label = "Open";
 pub const desktop_entry = "org.devario.Kelpie";
@@ -461,17 +461,17 @@ const testing = std.testing;
 
 test "notification body collapses newlines, trims and keeps author prefix" {
     const allocator = testing.allocator;
-    const formatted = try formatBody(allocator, "Support · Ada", "  Hello\n\n  world\r\nagain\tnow  ");
+    const formatted = try formatBody(allocator, "Seafoam Community · Ada", "  Hello\n\n  world\r\nagain\tnow  ");
     defer allocator.free(formatted);
-    try testing.expectEqualStrings("Support · Ada: Hello world again now", formatted);
+    try testing.expectEqualStrings("Seafoam Community · Ada: Hello world again now", formatted);
 
-    const empty_body = try formatBody(allocator, "Support · Ada", "\n\n");
+    const empty_body = try formatBody(allocator, "Seafoam Community · Ada", "\n\n");
     defer allocator.free(empty_body);
-    try testing.expectEqualStrings("Support · Ada", empty_body);
+    try testing.expectEqualStrings("Seafoam Community · Ada", empty_body);
 
     const no_author = try formatBody(allocator, "  ", "Hi there");
     defer allocator.free(no_author);
-    try testing.expectEqualStrings("Support: Hi there", no_author);
+    try testing.expectEqualStrings("Kelpie - Support: Hi there", no_author);
 
     const unicode_breaks = try formatBody(allocator, "Ada", "one\u{2028}two\u{2029}three\u{a0}four");
     defer allocator.free(unicode_breaks);
@@ -487,7 +487,7 @@ test "notification body truncates at 200 code points without splitting UTF-8" {
         @memcpy(source_buf[source_len..][0..4], "👋");
         source_len += 4;
     }
-    const formatted = try formatBody(allocator, "Support", source_buf[0..source_len]);
+    const formatted = try formatBody(allocator, "Seafoam Community", source_buf[0..source_len]);
     defer allocator.free(formatted);
     try testing.expect(std.unicode.utf8ValidateSlice(formatted));
     try testing.expectEqual(max_body_codepoints, std.unicode.utf8CountCodepoints(formatted) catch 0);

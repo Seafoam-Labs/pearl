@@ -19,7 +19,8 @@
   `DBUS_SYSTEM_BUS_ADDRESS`); no system install is needed. Attachment scenarios
   cover exact Content-Type uploads, progress/cancel/orphan handling, download
   cache modes and `.part` rename, expired 404s, never-uploaded rejection,
-  oversize/bad-type validation and staff URL refresh through `SyncChat`.
+  oversize/bad-type validation and community reply URL refresh through
+  `SyncChat`.
   Notifications run against a fake `org.freedesktop.Notifications` service
   (`fake_notifications.py`, driven by the test-only
   `kelpie-notification-driver`) on the same private bus and check the Notify
@@ -30,6 +31,6 @@
   harness under `tests/e2e/`: throwaway machine-id, register, open chat through
   `kelpictl`, upload/send/re-download an attachment through real presigned S3 URLs,
   reject oversize/bad-type/incomplete attachments, verify the Fluxer thread,
-  post a staff reply with the dev session token, wait for the live push, and
+  post a community reply with the dev session token, wait for the live push, and
   close the chat. It requires the dev stack,
   `~/.config/kelpie/app_attest.secret`, and the dev Fluxer token files.

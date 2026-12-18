@@ -2612,9 +2612,9 @@ def test_b10_notifications(notification_driver: str, python: str) -> None:
             result, note = notify(chat_a, "Support · Ada", "Hello\n\nworld")
             check(result.get("ok") is True, f"notify ok: {result}")
             record = note["record"]
-            check(record["app_name"] == "Support", "notification app name")
+            check(record["app_name"] == "Kelpie - Support", "notification app name")
             check(record["app_icon"] == "org.devario.Kelpie", "notification icon")
-            check(record["summary"] == "Support reply", "notification summary")
+            check(record["summary"] == "Community reply", "notification summary")
             check(
                 record["body"] == "Support · Ada: Hello world",
                 f"notification body: {record['body']!r}",

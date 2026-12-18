@@ -103,7 +103,7 @@ pub const SettingsView = struct {
         const privacy_card = w.card();
         privacy_card.append(ui.label(i18n.tr("Privacy"), "pearl-section-title").as(gtk.Widget));
         const notice_text = ui.label(
-            i18n.tr("Chats are stored for 30 days from last activity and handled by support staff; no analytics or telemetry is sent over the support channel."),
+            i18n.tr("Chats are stored for 30 days from last activity and handled by community volunteers and the Seafoam Labs team; no analytics or telemetry is sent over the support channel."),
             "pearl-secondary",
         );
         notice_text.setWrap(1);
@@ -127,6 +127,15 @@ pub const SettingsView = struct {
         const version_field = addField(about_card, i18n.tr("App version"), false);
         const api_base_field = addField(about_card, i18n.tr("API endpoint"), true);
         const ws_url_field = addField(about_card, i18n.tr("WebSocket endpoint"), true);
+        const community_title = ui.label(i18n.tr("Fluxer community"), null);
+        community_title.setWrap(0);
+        about_card.append(community_title.as(gtk.Widget));
+        const community_link = ui.linkButton(
+            "https://fluxer.gg/seafoam-labs",
+            "https://fluxer.gg/seafoam-labs",
+        );
+        community_link.as(gtk.Widget).setHalign(.start);
+        about_card.append(community_link.as(gtk.Widget));
         content.append(about_card.as(gtk.Widget));
 
         self.* = .{
@@ -195,7 +204,7 @@ pub const SettingsView = struct {
         ui.setLabel(self.state_field.value, connectionLabel(state));
         var line_buf: [768]u8 = undefined;
         if (state.daemon == .unavailable) {
-            ui.setLabel(self.last_error_field.value, i18n.tr("Support service is not running"));
+            ui.setLabel(self.last_error_field.value, i18n.tr("Kelpie is not running"));
         } else if (state.status) |status| {
             if (status.last_error) |info| {
                 const text = if (info.message.len != 0)
