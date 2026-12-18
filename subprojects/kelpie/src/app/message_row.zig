@@ -45,6 +45,7 @@ pub fn build(message: *const wire.Message, actions: Actions) *gtk.Widget {
     outer.as(gtk.Widget).setHexpand(1);
 
     const meta = w.row(8);
+    meta.as(gtk.Widget).setMarginBottom(6);
     const author_text = if (message.direction == .user)
         i18n.tr("You")
     else if (message.author.len != 0)
@@ -53,6 +54,7 @@ pub fn build(message: *const wire.Message, actions: Actions) *gtk.Widget {
         i18n.tr("Seafoam Community");
     const author = ui.label(author_text, "pearl-section-title");
     author.setWrap(0);
+    author.setSelectable(1);
     author.setEllipsize(.end);
     author.setMaxWidthChars(40);
     author.as(gtk.Widget).setHexpand(1);
@@ -61,6 +63,10 @@ pub fn build(message: *const wire.Message, actions: Actions) *gtk.Widget {
     const time_text = ui.formatTimestamp(&time_buf, message.created_at);
     const timestamp = ui.label(time_text, "pearl-secondary");
     timestamp.setWrap(0);
+    timestamp.setSelectable(1);
+    timestamp.setXalign(1);
+    timestamp.as(gtk.Widget).setHexpand(0);
+    timestamp.as(gtk.Widget).setHalign(.end);
     timestamp.as(gtk.Widget).setValign(.center);
     meta.append(timestamp.as(gtk.Widget));
     outer.append(meta.as(gtk.Widget));

@@ -83,6 +83,8 @@ const RowCtx = struct {
     }
 };
 
+const loading_delay_ms: c_uint = 150;
+
 pub const ChatWindow = struct {
     window: *gtk.Window,
     root: *gtk.Box,
@@ -99,12 +101,13 @@ pub const ChatWindow = struct {
     toast_label: *gtk.Label,
     chat_list: *ChatList,
     thread_content: *gtk.Box,
+    thread_clamp: *gtk.Widget,
     thread_empty: *gtk.Box,
+    thread_empty_host: *gtk.Widget,
     thread_empty_title: *gtk.Label,
     thread_empty_detail: *gtk.Label,
     subject_label: *gtk.Label,
     short_code_label: *gtk.Label,
-    copy_button: *gtk.Button,
     open_pill: *gtk.ToggleButton,
     closed_pill: *gtk.ToggleButton,
     close_button: *gtk.Button,
@@ -113,12 +116,17 @@ pub const ChatWindow = struct {
     messages_empty: *gtk.Box,
     messages_empty_title: *gtk.Label,
     messages_empty_detail: *gtk.Label,
+    messages_loading: *gtk.Box,
     composer: *ComposerView,
     handlers: Handlers,
     row_contexts: std.ArrayList(*RowCtx) = .empty,
     messages_digest: u64 = 0,
     messages_key: u64 = 0,
     scroll_timer: c_uint = 0,
+    loading_timer: c_uint = 0,
+    loading_elapsed: bool = false,
+    waiting_chat: [wire.chat_id_len]u8 = undefined,
+    waiting_chat_len: usize = 0,
     window_destroyed: bool = false,
     selected_chat_id: [wire.chat_id_len]u8 = undefined,
     selected_chat_len: usize = 0,
@@ -174,8 +182,7 @@ pub const ChatWindow = struct {
         main.as(gtk.Widget).setHexpand(1);
         main.as(gtk.Widget).setVexpand(1);
         main.append(chat_list.root.as(gtk.Widget));
-        const separator = gtk.Separator.new(.vertical);
-        main.append(separator.as(gtk.Widget));
+
         const thread_host = w.column(0);
         thread_host.as(gtk.Widget).setHexpand(1);
         thread_host.as(gtk.Widget).setVexpand(1);
@@ -192,6 +199,7 @@ pub const ChatWindow = struct {
         const thread_header = w.column(4);
         const subject_label = ui.label("", "pearl-title");
         subject_label.setWrap(0);
+        subject_label.setSelectable(1);
         subject_label.setEllipsize(.end);
         subject_label.setMaxWidthChars(36);
         subject_label.as(gtk.Widget).setHexpand(1);
@@ -199,10 +207,9 @@ pub const ChatWindow = struct {
         const thread_meta = w.row(8);
         const short_code_label = ui.label("", "pearl-secondary");
         short_code_label.setWrap(0);
+        short_code_label.setSelectable(1);
         short_code_label.as(gtk.Widget).setHexpand(1);
         thread_meta.append(short_code_label.as(gtk.Widget));
-        const copy_button = ui.iconButton("pearl-edit-copy-symbolic", i18n.tr("Copy code to share with the community"));
-        thread_meta.append(copy_button.as(gtk.Widget));
         const open_pill = ui.pill("Open", true);
         thread_meta.append(open_pill.as(gtk.Widget));
         const closed_pill = ui.pill("Closed", false);
@@ -213,6 +220,11 @@ pub const ChatWindow = struct {
         thread_header.append(thread_meta.as(gtk.Widget));
         thread_content.append(thread_header.as(gtk.Widget));
 
+        const messages_area = w.column(0);
+        messages_area.as(gtk.Widget).setHexpand(1);
+        messages_area.as(gtk.Widget).setVexpand(1);
+        thread_content.append(messages_area.as(gtk.Widget));
+
         const messages_scroll = gtk.ScrolledWindow.new();
         messages_scroll.setPolicy(.never, .automatic);
         messages_scroll.as(gtk.Widget).setVexpand(1);
@@ -221,13 +233,25 @@ pub const ChatWindow = struct {
         messages_box.as(gtk.Widget).setHexpand(1);
         messages_box.as(gtk.Widget).setMarginEnd(4);
         messages_scroll.setChild(messages_box.as(gtk.Widget));
-        thread_content.append(messages_scroll.as(gtk.Widget));
+        messages_area.append(messages_scroll.as(gtk.Widget));
 
         const messages_empty_title = ui.label(i18n.tr("No messages yet"), "pearl-card-title");
         const messages_empty_detail = ui.label(i18n.tr("Write a message to start the conversation."), "pearl-secondary");
         const messages_empty = w.status(.empty, messages_empty_title, messages_empty_detail);
         messages_empty.as(gtk.Widget).setVisible(0);
-        thread_content.append(messages_empty.as(gtk.Widget));
+        messages_empty.as(gtk.Widget).setVexpand(1);
+        messages_empty.as(gtk.Widget).setValign(.center);
+        messages_area.append(messages_empty.as(gtk.Widget));
+
+        const messages_loading = w.status(
+            .pending,
+            ui.label(i18n.tr("Loading messages…"), "pearl-card-title"),
+            ui.label("", "pearl-secondary"),
+        );
+        messages_loading.as(gtk.Widget).setVisible(0);
+        messages_loading.as(gtk.Widget).setVexpand(1);
+        messages_loading.as(gtk.Widget).setValign(.center);
+        messages_area.append(messages_loading.as(gtk.Widget));
 
         const composer = ComposerView.create(.{
             .context = self,
@@ -242,8 +266,13 @@ pub const ChatWindow = struct {
         const thread_empty_title = ui.label(i18n.tr("Select a conversation"), "pearl-card-title");
         const thread_empty_detail = ui.label(i18n.tr("Choose a chat from the list to read messages."), "pearl-secondary");
         const thread_empty = w.status(.empty, thread_empty_title, thread_empty_detail);
-        thread_empty.as(gtk.Widget).setVexpand(1);
         thread_empty.as(gtk.Widget).setHalign(.center);
+        thread_empty.as(gtk.Widget).setValign(.center);
+        const thread_empty_host = gtk.CenterBox.new();
+        gtk.Orientable.setOrientation(thread_empty_host.as(gtk.Orientable), .vertical);
+        thread_empty_host.as(gtk.Widget).setHexpand(1);
+        thread_empty_host.as(gtk.Widget).setVexpand(1);
+        thread_empty_host.setEndWidget(thread_empty.as(gtk.Widget));
 
         // Keep the conversation column at a readable width on wide/fullscreen
         // windows, like the clamped new-chat and settings pages.
@@ -251,7 +280,7 @@ pub const ChatWindow = struct {
         thread_clamp.as(gtk.Widget).setHexpand(1);
         thread_clamp.as(gtk.Widget).setVexpand(1);
         thread_host.append(thread_clamp);
-        thread_host.append(thread_empty.as(gtk.Widget));
+        thread_host.append(thread_empty_host.as(gtk.Widget));
 
         const stack = gtk.Stack.new();
         stack.as(gtk.Widget).setHexpand(1);
@@ -298,12 +327,13 @@ pub const ChatWindow = struct {
             .toast_label = toast_label,
             .chat_list = chat_list,
             .thread_content = thread_content,
+            .thread_clamp = thread_clamp,
             .thread_empty = thread_empty,
+            .thread_empty_host = thread_empty_host.as(gtk.Widget),
             .thread_empty_title = thread_empty_title,
             .thread_empty_detail = thread_empty_detail,
             .subject_label = subject_label,
             .short_code_label = short_code_label,
-            .copy_button = copy_button,
             .open_pill = open_pill,
             .closed_pill = closed_pill,
             .close_button = close_button,
@@ -312,12 +342,12 @@ pub const ChatWindow = struct {
             .messages_empty = messages_empty,
             .messages_empty_title = messages_empty_title,
             .messages_empty_detail = messages_empty_detail,
+            .messages_loading = messages_loading,
             .composer = composer,
             .handlers = handlers,
         };
 
         _ = gtk.Button.signals.clicked.connect(refresh_button, *ChatWindow, refreshClicked, self, .{});
-        _ = gtk.Button.signals.clicked.connect(copy_button, *ChatWindow, copyClicked, self, .{});
         _ = gtk.Button.signals.clicked.connect(close_button, *ChatWindow, closeClicked, self, .{});
         _ = gtk.Button.signals.clicked.connect(settings_button, *ChatWindow, settingsClicked, self, .{});
         _ = gtk.Button.signals.clicked.connect(new_chat_button, *ChatWindow, newChatClicked, self, .{});
@@ -328,6 +358,7 @@ pub const ChatWindow = struct {
 
     pub fn destroy(self: *ChatWindow) void {
         if (self.scroll_timer != 0) _ = glib.Source.remove(self.scroll_timer);
+        if (self.loading_timer != 0) _ = glib.Source.remove(self.loading_timer);
         if (!self.window_destroyed) self.window.destroy();
         for (self.row_contexts.items) |ctx| ctx.destroy();
         self.row_contexts.deinit(ui.allocator);
@@ -365,13 +396,15 @@ pub const ChatWindow = struct {
             const len = @min(selected.chat_id.len, self.selected_chat_id.len);
             @memcpy(self.selected_chat_id[0..len], selected.chat_id[0..len]);
             self.selected_chat_len = len;
+            self.thread_clamp.as(gtk.Widget).setVisible(1);
             self.thread_content.as(gtk.Widget).setVisible(1);
-            self.thread_empty.as(gtk.Widget).setVisible(0);
+            self.thread_empty_host.as(gtk.Widget).setVisible(0);
             self.renderThread(state, selected);
         } else {
             self.has_selection = false;
+            self.thread_clamp.as(gtk.Widget).setVisible(0);
             self.thread_content.as(gtk.Widget).setVisible(0);
-            self.thread_empty.as(gtk.Widget).setVisible(1);
+            self.thread_empty_host.as(gtk.Widget).setVisible(1);
             if (state.chats.len == 0) {
                 ui.setLabel(self.thread_empty_title, i18n.tr("No support chats"));
                 ui.setLabel(self.thread_empty_detail, i18n.tr("Chats you open with the community appear here."));
@@ -441,7 +474,7 @@ pub const ChatWindow = struct {
                 .open_new_chat => i18n.tr("New chat"),
                 .none => "",
             };
-            const action_button = ui.wrappingButton(label);
+            const action_button = ui.button(label);
             action_button.as(gtk.Widget).setValign(.center);
             _ = gtk.Button.signals.clicked.connect(action_button, *ChatWindow, bannerActionClicked, self, .{});
             self.banner_slot.append(action_button.as(gtk.Widget));
@@ -479,6 +512,7 @@ pub const ChatWindow = struct {
         hash.update(chat.chat_id);
         hash.update(chat.status.text());
         hash.update(chat.subject);
+        hash.update(&[_]u8{@intFromBool(state.messages_pending)});
         for (state.messages) |message| {
             hash.update(message.id);
             hash.update(&[_]u8{ @backingInt(message.state), @backingInt(message.direction) });
@@ -504,6 +538,47 @@ pub const ChatWindow = struct {
             self.messages_digest = digest;
             self.rebuildMessages(state, chat);
         }
+    }
+
+    /// Track whether the open thread is still waiting for its first messages.
+    /// The loading box only appears after `loading_delay_ms`, so a quick load
+    /// shows nothing instead of flashing the placeholder.
+    fn updateWaiting(self: *ChatWindow, waiting: bool, chat_id: []const u8) void {
+        const same = self.waiting_chat_len == chat_id.len and
+            std.mem.eql(u8, self.waiting_chat[0..self.waiting_chat_len], chat_id);
+        if (!waiting) {
+            self.cancelLoadingTimer();
+            self.waiting_chat_len = 0;
+            return;
+        }
+        if (same) {
+            if (!self.loading_elapsed and self.loading_timer == 0) self.startLoadingTimer();
+            return;
+        }
+        self.cancelLoadingTimer();
+        const len = @min(chat_id.len, self.waiting_chat.len);
+        @memcpy(self.waiting_chat[0..len], chat_id[0..len]);
+        self.waiting_chat_len = len;
+        self.loading_elapsed = false;
+        self.startLoadingTimer();
+    }
+
+    fn startLoadingTimer(self: *ChatWindow) void {
+        self.loading_timer = glib.timeoutAdd(loading_delay_ms, loadingDelayFired, self);
+    }
+
+    fn cancelLoadingTimer(self: *ChatWindow) void {
+        if (self.loading_timer != 0) _ = glib.Source.remove(self.loading_timer);
+        self.loading_timer = 0;
+        self.loading_elapsed = false;
+    }
+
+    fn loadingDelayFired(data: ?*anyopaque) callconv(.c) c_int {
+        const self: *ChatWindow = @ptrCast(@alignCast(data.?));
+        self.loading_timer = 0;
+        self.loading_elapsed = true;
+        if (self.waiting_chat_len != 0 and !self.window_destroyed) self.messages_loading.as(gtk.Widget).setVisible(1);
+        return 0;
     }
 
     fn rebuildMessages(self: *ChatWindow, state: *const view_model.State, chat: wire.Chat) void {
@@ -538,8 +613,12 @@ pub const ChatWindow = struct {
             self.messages_box.append(row);
         }
 
-        const empty = state.messages.len == 0;
-        self.messages_scroll.as(gtk.Widget).setVisible(@intFromBool(!empty));
+        const has_messages = state.messages.len != 0;
+        const waiting = state.messages_pending and !has_messages and state.daemon == .ready;
+        self.updateWaiting(waiting, chat.chat_id);
+        self.messages_scroll.as(gtk.Widget).setVisible(@intFromBool(has_messages));
+        self.messages_loading.as(gtk.Widget).setVisible(@intFromBool(waiting and self.loading_elapsed));
+        const empty = !has_messages and !waiting;
         self.messages_empty.as(gtk.Widget).setVisible(@intFromBool(empty));
         if (empty) {
             ui.setLabel(self.messages_empty_title, i18n.tr("No messages yet"));
@@ -605,11 +684,6 @@ pub const ChatWindow = struct {
 
     fn refreshClicked(_: *gtk.Button, self: *ChatWindow) callconv(.c) void {
         self.handlers.refresh(self.handlers.context);
-    }
-
-    fn copyClicked(_: *gtk.Button, self: *ChatWindow) callconv(.c) void {
-        const text = self.short_code_label.getText();
-        ui.copyText(self.copy_button.as(gtk.Widget), std.mem.span(text));
     }
 
     fn closeClicked(_: *gtk.Button, self: *ChatWindow) callconv(.c) void {

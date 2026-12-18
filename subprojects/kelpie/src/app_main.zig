@@ -1503,8 +1503,14 @@ const App = struct {
                     }
                 }
             },
-            .daemon_error => |info| self.handleCallError(.get_messages, info),
-            .transport => |kind| self.handleTransportError(.get_messages, kind),
+            .daemon_error => |info| {
+                _ = self.vm.messagesFailed(token) catch false;
+                self.handleCallError(.get_messages, info);
+            },
+            .transport => |kind| {
+                _ = self.vm.messagesFailed(token) catch false;
+                self.handleTransportError(.get_messages, kind);
+            },
         }
     }
 
