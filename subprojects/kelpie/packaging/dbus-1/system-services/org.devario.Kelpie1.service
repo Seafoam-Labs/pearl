@@ -1,0 +1,5 @@
+[D-BUS Service]
+Name=org.devario.Kelpie1
+Exec=/usr/bin/kelpied
+User=kelpie
+SystemdService=kelpied.service

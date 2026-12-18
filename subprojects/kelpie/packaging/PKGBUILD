@@ -1,0 +1,47 @@
+# Kelpie support client: one package for the daemon, app, CLI and manifests.
+# The package tree lives under subprojects/kelpie in the Pearl source archive;
+# prepare() links the installed libpearl source package for the sibling path
+# dependency and build.zig links the packaged libpearl-1 core.
+pkgname=kelpie
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Account-less community support chat for Devario OS'
+arch=('x86_64')
+url='https://github.com/Seafoam-Labs/pearl'
+license=('GPL-3.0-only')
+depends=('gtk4' 'glib2' 'libpearl>=0.1.2' 'curl' 'sqlite' 'systemd')
+makedepends=('zig=0.17.1' 'pkgconf' 'libpearl>=0.1.2')
+options=('!strip' '!debug')
+# Kelpie ships in the Pearl source archive; keep the archive version in sync.
+_pearlver=1.1.6
+source=("pearl-$_pearlver.tar.gz::$url/archive/refs/tags/v$_pearlver.tar.gz")
+sha256sums=('SKIP')
+
+prepare() {
+    # libpearl is a packaged build dependency installed by Shelly; the
+    # ../../../libpearl path dependency resolves to $srcdir/libpearl.
+    ln -sfn "${LIBPEARL_PREFIX:-/usr/share/zig/libpearl}" "$srcdir/libpearl"
+    cd "$srcdir/pearl-$_pearlver/subprojects/kelpie"
+    export ZIG_GLOBAL_CACHE_DIR="${ZIG_GLOBAL_CACHE_DIR:-$srcdir/zig-cache}"
+    # Best-effort warm-up; build() can still fetch if this fails.
+    zig build --fetch=all || echo 'warning: Zig dependency warm-up failed; build will fetch' >&2
+}
+
+build() {
+    cd "$srcdir/pearl-$_pearlver/subprojects/kelpie"
+    export ZIG_GLOBAL_CACHE_DIR="${ZIG_GLOBAL_CACHE_DIR:-$srcdir/zig-cache}"
+    zig build install -Dsystem-core=true -Doptimize=safe -Dcpu=baseline
+}
+
+check() {
+    cd "$srcdir/pearl-$_pearlver/subprojects/kelpie"
+    export ZIG_GLOBAL_CACHE_DIR="${ZIG_GLOBAL_CACHE_DIR:-$srcdir/zig-cache}"
+    zig build test -Dsystem-core=true -Doptimize=safe
+}
+
+package() {
+    cd "$srcdir/pearl-$_pearlver/subprojects/kelpie"
+    export ZIG_GLOBAL_CACHE_DIR="${ZIG_GLOBAL_CACHE_DIR:-$srcdir/zig-cache}"
+    DESTDIR="$pkgdir" zig build install --prefix /usr \
+        -Dsystem-core=true -Doptimize=safe -Dcpu=baseline
+}

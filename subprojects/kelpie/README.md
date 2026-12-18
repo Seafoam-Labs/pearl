@@ -38,11 +38,23 @@ Opt-in harnesses:
 python3 -m venv tests/integration/.venv
 tests/integration/.venv/bin/pip install -r tests/integration/requirements.txt
 zig build test-integration           # offline fake-server/private-bus suite
+zig build test-package               # offline staging install/manifest check
 KELPIE_DEV_E2E=1 zig build -Dtest-hooks test-e2e  # real dev-stack run
 ```
 
+Live dev drills are opt-in under `tests/e2e/drills.py`:
+
+```sh
+KELPIE_DEV_DRILLS=1 python3 tests/e2e/drills.py --artifact-dir /tmp/kelpie-drills wss-rollover
+KELPIE_DEV_DRILLS=1 python3 tests/e2e/drills.py network-kill
+KELPIE_DEV_DRILLS=1 python3 tests/e2e/drills.py revocation
+KELPIE_DEV_DRILLS=1 python3 tests/e2e/drills.py bot-restart
+```
+
 `zig build` produces `zig-out/bin/kelpied`,
-`zig-out/bin/kelpie`, and `zig-out/bin/kelpictl`.
+`zig-out/bin/kelpie`, and `zig-out/bin/kelpictl`. `zig build install
+--prefix /usr` with `DESTDIR` installs the same binaries, desktop assets and
+packaging manifests; see `packaging/README.md`.
 
 ## Build options
 

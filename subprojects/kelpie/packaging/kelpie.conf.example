@@ -1,0 +1,15 @@
+# Kelpie support daemon configuration example.
+#
+# Installed for reference only: the package does not create /etc/kelpie.conf.
+# The daemon reads /etc/kelpie.conf (root-owned) when present, and accepts
+# --config PATH for local QA runs. CLI paths override this file, which overrides
+# the API/WebSocket URLs baked in at build time.
+#
+# api_base=https://api.example.invalid
+# ws_url=wss://ws.example.invalid/prod
+# allow_insecure_http=false
+# log_level=info
+#
+# attestation_secret_file is a development/QA override for the registration
+# attestation secret. Release packages must not install a secret here.
+# attestation_secret_file=/run/kelpie/attestation.secret
