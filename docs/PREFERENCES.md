@@ -96,6 +96,50 @@ Deleting placement state does not grant launcher approval. See
 This is an additive version-1 preference. Older strict parsers reject the new
 block; remove it from saved preferences before downgrading.
 
+## Onscreen keyboard
+
+**System → Onscreen keyboard** edits the `osk` block in the shared Pearl draft.
+All controls use the shared **Apply & save / Discard** workflow; the tray and
+its triggers react after Apply & save, without restarting Pearl.
+
+Omitted fields use these defaults:
+
+```json
+"osk": {
+  "enabled": true,
+  "auto_show": false,
+  "size": "comfortable",
+  "number_row": false,
+  "follow_layout": true,
+  "layout": "us"
+}
+```
+
+`enabled` (bool, default `true`) makes the feature available: the bar item,
+control-center toggle and `pearlctl osk show|hide|toggle` triggers work, while
+the tray itself stays hidden until summoned. Setting it to `false` hides and
+destroys the tray, disables every trigger and hides the bar item.
+
+`auto_show` (bool, default `false`) shows the tray when a text field gains focus
+and hides it shortly after focus leaves, unless a manual show pinned it.
+Aqueous allows one input method per seat, so enabling auto-show claims the
+session's input-method slot and a third-party IME cannot run at the same time;
+the observer binding is released when the setting is turned off again. Physical
+typing is unaffected because the observer never grabs the keyboard.
+
+`size` is `comfortable` (default) or `compact` and chooses the key size.
+`number_row` (bool, default `false`) adds a number row above the letters.
+`follow_layout` (bool, default `true`) mirrors the active keyboard layout from
+the bar's layout indicator; when the active layout publishes an empty name, or
+following is off, the tray uses `layout` (string, default `"us"`) as the
+fallback. Settings has no picker for `layout`; edit it in Advanced.
+
+The full-document apply semantics documented under [CLI and limits](#cli-and-limits)
+apply here too: `pearlctl preferences apply` submits a full configuration, so
+omitting `osk` resets it to the defaults above rather than keeping saved values.
+This is an additive version-1 preference. Older strict parsers reject the new
+block; remove it from saved preferences before downgrading.
+
 ## Appearance services
 
 **Appearance → Night Light** adds a disabled-by-default `night_light` block to the

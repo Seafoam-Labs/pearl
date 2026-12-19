@@ -1,0 +1,1075 @@
+debug: failed to detect riverctl usage in init file: FileNotFound
+info: initializing Aqueous version aqueous 1.5.4 -xwayland
+info(wlroots): [backend/backend.c:344] Loading user-specified backends due to WLR_BACKENDS: headless
+info(wlroots): [backend/headless/backend.c:60] Creating headless backend
+info(wlroots): [render/vulkan/vulkan.c:862] Vulkan render preference: auto; explicit device: none; software-only: no
+info(wlroots): [render/vulkan/vulkan.c:820] Render candidate /dev/dri/renderD128: 1 connected output(s)
+debug(wlroots): [render/vulkan/vulkan.c:121] Vulkan instance extension VK_KHR_device_group_creation v1
+debug(wlroots): [render/vulkan/vulkan.c:121] Vulkan instance extension VK_KHR_display v23
+debug(wlroots): [render/vulkan/vulkan.c:121] Vulkan instance extension VK_KHR_external_fence_capabilities v1
+debug(wlroots): [render/vulkan/vulkan.c:121] Vulkan instance extension VK_KHR_external_memory_capabilities v1
+debug(wlroots): [render/vulkan/vulkan.c:121] Vulkan instance extension VK_KHR_external_semaphore_capabilities v1
+debug(wlroots): [render/vulkan/vulkan.c:121] Vulkan instance extension VK_KHR_get_display_properties2 v1
+debug(wlroots): [render/vulkan/vulkan.c:121] Vulkan instance extension VK_KHR_get_physical_device_properties2 v2
+debug(wlroots): [render/vulkan/vulkan.c:121] Vulkan instance extension VK_KHR_get_surface_capabilities2 v1
+debug(wlroots): [render/vulkan/vulkan.c:121] Vulkan instance extension VK_KHR_surface v25
+debug(wlroots): [render/vulkan/vulkan.c:121] Vulkan instance extension VK_KHR_surface_protected_capabilities v1
+debug(wlroots): [render/vulkan/vulkan.c:121] Vulkan instance extension VK_KHR_wayland_surface v6
+debug(wlroots): [render/vulkan/vulkan.c:121] Vulkan instance extension VK_KHR_xcb_surface v6
+debug(wlroots): [render/vulkan/vulkan.c:121] Vulkan instance extension VK_KHR_xlib_surface v6
+debug(wlroots): [render/vulkan/vulkan.c:121] Vulkan instance extension VK_EXT_acquire_drm_display v1
+debug(wlroots): [render/vulkan/vulkan.c:121] Vulkan instance extension VK_EXT_acquire_xlib_display v1
+debug(wlroots): [render/vulkan/vulkan.c:121] Vulkan instance extension VK_EXT_debug_report v10
+debug(wlroots): [render/vulkan/vulkan.c:121] Vulkan instance extension VK_EXT_debug_utils v2
+debug(wlroots): [render/vulkan/vulkan.c:121] Vulkan instance extension VK_EXT_direct_mode_display v1
+debug(wlroots): [render/vulkan/vulkan.c:121] Vulkan instance extension VK_EXT_display_surface_counter v1
+debug(wlroots): [render/vulkan/vulkan.c:121] Vulkan instance extension VK_EXT_headless_surface v1
+debug(wlroots): [render/vulkan/vulkan.c:121] Vulkan instance extension VK_KHR_surface_maintenance1 v1
+debug(wlroots): [render/vulkan/vulkan.c:121] Vulkan instance extension VK_EXT_surface_maintenance1 v1
+debug(wlroots): [render/vulkan/vulkan.c:121] Vulkan instance extension VK_EXT_swapchain_colorspace v5
+debug(wlroots): [render/vulkan/vulkan.c:121] Vulkan instance extension VK_NV_display_stereo v1
+debug(wlroots): [render/vulkan/vulkan.c:121] Vulkan instance extension VK_KHR_portability_enumeration v1
+debug(wlroots): [render/vulkan/vulkan.c:121] Vulkan instance extension VK_LUNARG_direct_driver_loading v1
+debug(wlroots): [render/vulkan/vulkan.c:121] Vulkan instance extension VK_EXT_layer_settings v2
+info(wlroots): [render/vulkan/vulkan.c:931] Vulkan candidate rank=0 type=2 backend_match=yes: NVIDIA GeForce RTX 5090
+info(wlroots): [render/vulkan/vulkan.c:931] Vulkan candidate rank=1 type=1 backend_match=no: AMD Ryzen 9 9950X3D 16-Core Processor (RADV RAPHAEL_MENDOCINO)
+info(wlroots): [render/vulkan/vulkan.c:931] Vulkan candidate rank=4 type=4 backend_match=no: llvmpipe (LLVM 23.1.7, 256 bits)
+info(wlroots): [render/vulkan/vulkan.c:952] Trying Vulkan candidate 1/3: NVIDIA GeForce RTX 5090 (hardware)
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_16bit_storage v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_8bit_storage v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_acceleration_structure v13
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_bind_memory2 v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_buffer_device_address v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_calibrated_timestamps v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_compute_shader_derivatives v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_cooperative_matrix v2
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_copy_commands2 v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_copy_memory_indirect v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_create_renderpass2 v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_dedicated_allocation v3
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_deferred_host_operations v4
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_depth_clamp_zero_one v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_depth_stencil_resolve v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_descriptor_update_template v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_device_address_commands v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_device_fault v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_device_group v4
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_draw_indirect_count v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_driver_properties v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_dynamic_rendering v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_dynamic_rendering_local_read v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_extended_flags v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_external_fence v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_external_fence_fd v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_external_memory v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_external_memory_fd v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_external_semaphore v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_external_semaphore_fd v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_format_feature_flags2 v2
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_fragment_shader_barycentric v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_fragment_shading_rate v2
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_get_memory_requirements2 v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_global_priority v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_image_format_list v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_imageless_framebuffer v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_incremental_present v2
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_index_type_uint8 v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_internally_synchronized_queues v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_line_rasterization v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_load_store_op_none v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_maintenance1 v2
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_maintenance10 v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_maintenance11 v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_maintenance12 v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_maintenance2 v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_maintenance3 v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_maintenance4 v2
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_maintenance5 v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_maintenance6 v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_maintenance7 v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_maintenance8 v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_maintenance9 v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_map_memory2 v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_multiview v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_opacity_micromap v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_pipeline_binary v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_pipeline_executable_properties v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_pipeline_library v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_pipeline_library_group_handles v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_present_id v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_present_id2 v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_present_mode_fifo_latest_ready v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_present_wait v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_present_wait2 v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_push_descriptor v2
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_ray_query v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_ray_tracing_maintenance1 v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_ray_tracing_pipeline v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_ray_tracing_position_fetch v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_relaxed_block_layout v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_robustness2 v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_sampler_mirror_clamp_to_edge v3
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_sampler_ycbcr_conversion v14
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_separate_depth_stencil_layouts v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_shader_abort v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_shader_atomic_int64 v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_shader_bfloat16 v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_shader_clock v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_shader_constant_data v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_shader_draw_parameters v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_shader_expect_assume v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_shader_float16_int8 v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_shader_float_controls v4
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_shader_float_controls2 v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_shader_fma v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_shader_integer_dot_product v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_shader_maximal_reconvergence v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_shader_non_semantic_info v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_shader_quad_control v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_shader_relaxed_extended_instruction v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_shader_subgroup_extended_types v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_shader_subgroup_rotate v2
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_shader_subgroup_uniform_control_flow v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_shader_terminate_invocation v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_shader_untyped_pointers v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_shared_presentable_image v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_spirv_1_4 v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_storage_buffer_storage_class v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_swapchain v70
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_swapchain_maintenance1 v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_swapchain_mutable_format v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_synchronization2 v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_timeline_semaphore v2
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_unified_image_layouts v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_uniform_buffer_standard_layout v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_variable_pointers v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_vertex_attribute_divisor v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_video_decode_av1 v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_video_decode_h264 v9
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_video_decode_h265 v8
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_video_decode_queue v8
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_video_decode_vp9 v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_video_encode_av1 v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_video_encode_feedback2 v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_video_encode_h264 v14
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_video_encode_h265 v14
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_video_encode_intra_refresh v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_video_encode_quantization_map v2
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_video_encode_queue v12
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_video_maintenance1 v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_video_maintenance2 v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_video_queue v8
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_vulkan_memory_model v3
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_workgroup_memory_explicit_layout v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_KHR_zero_initialize_workgroup_memory v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_4444_formats v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_attachment_feedback_loop_dynamic_state v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_attachment_feedback_loop_layout v2
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_blend_operation_advanced v2
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_border_color_swizzle v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_buffer_device_address v2
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_calibrated_timestamps v2
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_color_write_enable v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_conditional_rendering v2
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_conservative_rasterization v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_cooperative_matrix_maintenance1 v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_cooperative_vector v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_custom_border_color v12
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_custom_resolve v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_depth_bias_control v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_depth_clamp_control v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_depth_clamp_zero_one v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_depth_clip_control v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_depth_clip_enable v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_depth_range_unrestricted v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_descriptor_buffer v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_descriptor_heap v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_descriptor_indexing v2
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_device_address_binding_report v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_device_fault v2
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_device_generated_commands v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_device_memory_report v2
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_discard_rectangles v2
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_display_control v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_dynamic_rendering_unused_attachments v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_extended_dynamic_state v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_extended_dynamic_state2 v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_extended_dynamic_state3 v2
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_external_memory_dma_buf v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_external_memory_host v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_fragment_shader_interlock v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_global_priority v2
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_global_priority_query v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_graphics_pipeline_library v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_hdr_metadata v3
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_host_image_copy v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_host_query_reset v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_image_2d_view_of_3d v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_image_drm_format_modifier v2
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_image_robustness v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_image_sliced_view_of_3d v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_image_tiling_control v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_image_view_min_lod v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_index_type_uint8 v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_inline_uniform_block v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_legacy_vertex_attributes v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_line_rasterization v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_load_store_op_none v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_map_memory_placed v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_memory_budget v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_memory_decompression v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_memory_priority v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_mesh_shader v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_multi_draw v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_mutable_descriptor_type v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_nested_command_buffer v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_non_seamless_cube_map v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_opacity_micromap v2
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_pageable_device_local_memory v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_pci_bus_info v2
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_physical_device_drm v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_pipeline_creation_cache_control v3
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_pipeline_creation_feedback v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_pipeline_library_group_handles v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_pipeline_robustness v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_post_depth_coverage v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_present_mode_fifo_latest_ready v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_present_timing v3
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_primitive_restart_index v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_primitive_topology_list_restart v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_primitives_generated_query v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_private_data v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_provoking_vertex v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_queue_family_foreign v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_ray_tracing_invocation_reorder v2
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_robustness2 v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_sample_locations v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_sampler_filter_minmax v2
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_scalar_block_layout v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_separate_stencil_usage v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_shader_64bit_indexing v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_shader_atomic_float v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_shader_demote_to_helper_invocation v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_shader_early_and_late_fragment_tests v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_shader_float8 v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_shader_image_atomic_int64 v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_shader_long_vector v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_shader_module_identifier v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_shader_object v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_shader_ocp_microscaling_types v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_shader_replicated_composites v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_shader_split_barrier v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_shader_subgroup_ballot v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_shader_subgroup_partitioned v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_shader_subgroup_vote v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_shader_uniform_buffer_unsized_array v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_shader_viewport_index_layer v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_subgroup_size_control v2
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_swapchain_maintenance1 v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_texel_buffer_alignment v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_tooling_info v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_transform_feedback v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_vertex_address_binding_unrestricted v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_vertex_attribute_divisor v3
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_vertex_attribute_robustness v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_vertex_input_dynamic_state v2
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_ycbcr_2plane_444_formats v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_ycbcr_image_arrays v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_EXT_zero_initialize_device_memory v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_clip_space_w_scaling v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_cluster_acceleration_structure v4
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_compute_occupancy_priority v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_compute_shader_derivatives v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_cooperative_matrix v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_cooperative_matrix2 v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_cooperative_matrix_decode_vector v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_cooperative_vector v4
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_copy_memory_indirect v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_corner_sampled_image v2
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_coverage_reduction_mode v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_cuda_kernel_launch v2
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_dedicated_allocation v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_dedicated_allocation_image_aliasing v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_descriptor_pool_overallocation v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_device_diagnostic_checkpoints v2
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_device_diagnostics_config v2
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_device_generated_commands v3
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_device_generated_commands_compute v2
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_disk_cache_utils v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_extended_sparse_address_space v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_fill_rectangle v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_fragment_coverage_to_color v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_fragment_shader_barycentric v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_fragment_shading_rate_enums v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_framebuffer_mixed_samples v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_geometry_shader_passthrough v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_inherited_viewport_scissor v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_internal_handle v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_internal_nvpresent v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_linear_color_attachment v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_low_latency v2
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_low_latency2 v3
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_memory_decompression v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_mesh_shader v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_optical_flow v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_partitioned_acceleration_structure v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_present_metering v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_private_data_base_handle v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_push_constant_bank v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_raw_access_chains v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_ray_tracing v3
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_ray_tracing_invocation_reorder v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_ray_tracing_linear_swept_spheres v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_ray_tracing_motion_blur v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_representative_fragment_test v2
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_sample_mask_override_coverage v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_scissor_exclusive v2
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_shader_atomic_float16_vector v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_shader_image_footprint v2
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_shader_sm_builtins v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_shader_subgroup_partitioned v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_shading_rate_image v3
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_viewport_array2 v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NV_viewport_swizzle v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NVX_binary_import v2
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NVX_image_view_handle v4
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_NVX_multiview_per_view_attributes v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_AMD_buffer_marker v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_GOOGLE_hlsl_functionality1 v1
+debug(wlroots): [render/vulkan/vulkan.c:474] Vulkan device extension VK_GOOGLE_user_type v1
+debug(wlroots): [render/vulkan/vulkan.c:583] Implicit sync interop supported
+debug(wlroots): [render/vulkan/vulkan.c:599] Sampler YCbCr conversion supported
+debug(wlroots): [render/vulkan/vulkan.c:621] Requesting a high-priority device queue
+debug(wlroots): [render/vulkan/vulkan.c:657] Failed to obtain a high-priority device queue, falling back to regular queue priority
+debug(wlroots): [render/vulkan/vulkan.c:691] Supported Vulkan formats:
+debug(wlroots): [render/vulkan/pixel_format.c:518]   R8 (0x20203852)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✓ texture
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=5,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606015, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=4,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606014, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=3,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606013, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=2,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606012, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=1,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606011, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=0,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606010, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier LINEAR (0x0000000000000000, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:518]   R  H (0x48202052)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✓ texture
+debug(wlroots): [render/vulkan/pixel_format.c:518]   R  F (0x46202052)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✓ texture
+debug(wlroots): [render/vulkan/pixel_format.c:518]   GR88 (0x38385247)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✓ texture
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=5,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606015, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=4,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606014, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=3,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606013, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=2,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606012, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=1,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606011, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=0,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606010, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier LINEAR (0x0000000000000000, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:518]   GR H (0x48205247)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✓ texture
+debug(wlroots): [render/vulkan/pixel_format.c:518]   GR F (0x46205247)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✓ texture
+debug(wlroots): [render/vulkan/pixel_format.c:518]   RG24 (0x34324752)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✗ texture (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:518]   BG24 (0x34324742)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✗ texture (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:518]   XR24 (0x34325258)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✓ texture
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=5,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606015, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=4,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606014, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=3,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606013, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=2,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606012, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=1,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606011, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=0,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606010, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier LINEAR (0x0000000000000000, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:518]   XB24 (0x34324258)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✓ texture
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=5,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606015, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=4,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606014, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=3,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606013, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=2,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606012, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=1,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606011, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=0,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606010, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier LINEAR (0x0000000000000000, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:518]   AR24 (0x34325241)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✓ texture
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=5,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606015, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=4,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606014, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=3,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606013, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=2,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606012, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=1,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606011, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=0,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606010, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier LINEAR (0x0000000000000000, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:518]   AB24 (0x34324241)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✓ texture
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=5,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606015, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=4,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606014, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=3,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606013, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=2,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606012, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=1,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606011, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=0,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606010, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier LINEAR (0x0000000000000000, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:518]   RA12 (0x32314152)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✓ texture
+debug(wlroots): [render/vulkan/pixel_format.c:518]   RX12 (0x32315852)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✓ texture
+debug(wlroots): [render/vulkan/pixel_format.c:518]   BA12 (0x32314142)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✓ texture
+debug(wlroots): [render/vulkan/pixel_format.c:518]   BX12 (0x32315842)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✓ texture
+debug(wlroots): [render/vulkan/pixel_format.c:518]   RG16 (0x36314752)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✓ texture
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=5,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606015, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=4,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606014, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=3,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606013, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=2,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606012, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=1,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606011, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=0,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606010, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier LINEAR (0x0000000000000000, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:518]   BG16 (0x36314742)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✓ texture
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=5,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606015, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=4,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606014, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=3,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606013, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=2,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606012, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=1,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606011, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=0,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606010, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier LINEAR (0x0000000000000000, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:518]   RA15 (0x35314152)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✓ texture
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=5,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606015, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=4,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606014, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=3,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606013, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=2,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606012, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=1,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606011, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=0,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606010, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier LINEAR (0x0000000000000000, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:518]   RX15 (0x35315852)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✓ texture
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=5,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606015, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=4,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606014, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=3,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606013, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=2,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606012, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=1,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606011, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=0,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606010, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier LINEAR (0x0000000000000000, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:518]   BA15 (0x35314142)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✓ texture
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=5,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606015, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=4,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606014, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=3,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606013, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=2,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606012, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=1,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606011, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=0,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606010, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier LINEAR (0x0000000000000000, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:518]   BX15 (0x35315842)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✓ texture
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=5,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606015, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=4,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606014, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=3,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606013, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=2,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606012, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=1,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606011, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=0,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606010, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier LINEAR (0x0000000000000000, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:518]   AR15 (0x35315241)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✓ texture
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=5,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606015, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=4,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606014, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=3,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606013, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=2,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606012, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=1,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606011, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=0,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606010, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier LINEAR (0x0000000000000000, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:518]   XR15 (0x35315258)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✓ texture
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=5,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606015, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=4,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606014, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=3,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606013, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=2,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606012, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=1,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606011, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=0,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606010, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier LINEAR (0x0000000000000000, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:518]   AR30 (0x30335241)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✓ texture
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=5,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606015, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=4,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606014, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=3,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606013, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=2,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606012, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=1,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606011, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=0,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606010, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier LINEAR (0x0000000000000000, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:518]   XR30 (0x30335258)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✓ texture
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=5,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606015, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=4,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606014, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=3,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606013, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=2,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606012, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=1,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606011, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=0,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606010, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier LINEAR (0x0000000000000000, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:518]   AB30 (0x30334241)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✓ texture
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=5,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606015, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=4,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606014, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=3,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606013, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=2,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606012, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=1,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606011, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=0,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606010, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier LINEAR (0x0000000000000000, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:518]   XB30 (0x30334258)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✓ texture
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=5,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606015, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=4,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606014, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=3,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606013, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=2,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606012, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=1,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606011, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=0,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606010, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier LINEAR (0x0000000000000000, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:518]   BG48 (0x38344742)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✗ texture (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:518]   BGRH (0x48524742)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✗ texture (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:518]   AB48 (0x38344241)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✓ texture
+debug(wlroots): [render/vulkan/pixel_format.c:518]   XB48 (0x38344258)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✓ texture
+debug(wlroots): [render/vulkan/pixel_format.c:518]   AB4H (0x48344241)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✓ texture
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=5,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606015, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=4,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606014, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=3,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606013, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=2,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606012, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=1,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606011, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=0,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606010, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier LINEAR (0x0000000000000000, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:518]   XB4H (0x48344258)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✓ texture
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=5,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606015, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=4,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606014, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=3,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606013, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=2,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606012, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=1,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606011, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=0,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606010, 1 planes): ✓ texture  ✓ render
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier LINEAR (0x0000000000000000, 1 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:518]   BGRF (0x46524742)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✗ texture (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:518]   AB8F (0x46384241)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✓ texture
+debug(wlroots): [render/vulkan/pixel_format.c:518]   UYVY (0x59565955)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✗ texture (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:518]   YUYV (0x56595559)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✗ texture (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:518]   NV12 (0x3231564E)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✗ texture (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=1,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606011, 2 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=2,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606012, 2 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=3,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606013, 2 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=4,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606014, 2 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=5,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606015, 2 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier LINEAR (0x0000000000000000, 2 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:518]   NV16 (0x3631564E)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✗ texture (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=1,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606011, 2 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=2,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606012, 2 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=3,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606013, 2 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=4,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606014, 2 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=5,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606015, 2 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier LINEAR (0x0000000000000000, 2 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:518]   YU12 (0x32315559)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✗ texture (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=1,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606011, 3 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=2,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606012, 3 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=3,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606013, 3 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=4,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606014, 3 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=5,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606015, 3 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier LINEAR (0x0000000000000000, 3 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:518]   YU16 (0x36315559)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✗ texture (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=1,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606011, 3 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=2,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606012, 3 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=3,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606013, 3 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=4,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606014, 3 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=5,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606015, 3 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier LINEAR (0x0000000000000000, 3 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:518]   YU24 (0x34325559)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✗ texture (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=1,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606011, 3 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=2,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606012, 3 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=3,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606013, 3 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=4,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606014, 3 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=5,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606015, 3 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier LINEAR (0x0000000000000000, 3 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:518]   P010 (0x30313050)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✗ texture (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=1,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606011, 2 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=2,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606012, 2 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=3,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606013, 2 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=4,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606014, 2 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=5,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606015, 2 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier LINEAR (0x0000000000000000, 2 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:518]   P210 (0x30313250)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✗ texture (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=1,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606011, 2 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=2,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606012, 2 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=3,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606013, 2 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=4,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606014, 2 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=5,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606015, 2 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier LINEAR (0x0000000000000000, 2 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:518]   P012 (0x32313050)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✗ texture (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=1,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606011, 2 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=2,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606012, 2 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=3,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606013, 2 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=4,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606014, 2 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=5,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606015, 2 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier LINEAR (0x0000000000000000, 2 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:518]   P016 (0x36313050)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✗ texture (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=1,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606011, 2 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=2,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606012, 2 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=3,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606013, 2 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=4,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606014, 2 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=5,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606015, 2 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier LINEAR (0x0000000000000000, 2 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:518]   Q410 (0x30313451)
+debug(wlroots): [render/vulkan/pixel_format.c:573]     Shared memory: ✗ texture (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=1,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606011, 3 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=2,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606012, 3 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=3,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606013, 3 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=4,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606014, 3 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier BLOCK_LINEAR_2D,HEIGHT=5,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606015, 3 planes): ✓ texture  ✗ render (missing required features)
+debug(wlroots): [render/vulkan/pixel_format.c:500]     DMA-BUF modifier LINEAR (0x0000000000000000, 3 planes): ✓ texture  ✗ render (missing required features)
+info: Vulkan rounded effects pipeline initialized
+info: Vulkan backdrop-blur pipeline initialized
+info: Vulkan effects context: device=NVIDIA GeForce RTX 5090 api=1.4.368 queue-family=0 rgba16f(sampled=true,color=true) bgra8(sampled=true,color=true) linear=true sync(fence=true,wlroots-timeline=true) physical-features(anisotropy=true,timeline=true,sync2=true) timestamps=true period-ns=1
+debug(wlroots): [render/allocator/allocator.c:115] Trying to create gbm allocator
+debug(wlroots): [render/allocator/gbm.c:188] Created GBM allocator with backend nvidia
+debug(wlroots): [render/allocator/gbm.c:191] Using DRM node /dev/dri/renderD128
+info(xdg): default mode=client
+info: gpu-selection: render_node=/dev/dri/renderD128 pci=0000:01:00.0 device=10de:2b85 driver=nvidia client_policy=requested agreement=unverified
+info: gpu-selection: mesa_device_select_available=true activation=unverified enumeration_result=0
+info(aqueous): policy mode=internal layout=floating
+debug(wlroots): [xcursor/wlr_xcursor.c:233] Loaded cursor theme 'default' at size 24 (63 available cursors)
+info(input): cursor theme=default size=24
+debug(wlroots): [types/wlr_drm_lease_v1.c:699] No DRM backend supplied, failed to create wlr_drm_lease_v1_manager
+info(drm_lease): DRM leasing unavailable (no usable lease device)
+info(wlroots): [backend/headless/backend.c:17] Starting headless backend
+debug(output): new output HEADLESS-2
+debug(output): new output HEADLESS-1
+debug(wm): manage sequence start
+debug(aqueous): state-trace sequence=1 source=internal phase=manage_start windows=0 order=0x0 geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0xda962e7e5ac4c2b9
+debug(wm): manage sequence finish
+debug(aqueous): state-trace sequence=2 source=internal phase=manage_finish windows=0 order=0x0 geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0xda962e7e5ac4c2b9
+debug(wm): sent 0 tracked configure(s)
+debug(wm): render sequence start
+debug(aqueous): state-trace sequence=3 source=internal phase=render_start windows=0 order=0x0 geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0xda962e7e5ac4c2b9
+debug(wm): render sequence finish
+debug(aqueous): state-trace sequence=4 source=internal phase=render_finish windows=0 order=0x0 geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0xda962e7e5ac4c2b9
+debug(output): committing output state requires modeset
+debug(wlroots): [types/wlr_output_swapchain_manager.c:171] Preparing test commit for 2 outputs with explicit modifiers
+debug(wlroots): [render/swapchain.c:103] Allocating new swapchain buffer
+debug(wlroots): [render/allocator/gbm.c:118] Allocated 1280x720 GBM buffer with format XR24 (0x34325258), modifier BLOCK_LINEAR_2D,HEIGHT=4,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606014)
+debug(wlroots): [render/swapchain.c:103] Allocating new swapchain buffer
+debug(wlroots): [render/allocator/gbm.c:118] Allocated 1280x720 GBM buffer with format XR24 (0x34325258), modifier BLOCK_LINEAR_2D,HEIGHT=4,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606014)
+debug(wlroots): [types/wlr_output_swapchain_manager.c:192] Test commit for 2 outputs succeeded
+debug(wlroots): [render/vulkan/renderer.c:1155] vulkan create_render_buffer: XR24, 1280x720
+debug(wlroots): [render/vulkan/renderer.c:1155] vulkan create_render_buffer: XR24, 1280x720
+debug(output): output HEADLESS-2: commit affects layout (scale=false mode=false transform=false enabled=true)
+debug(output): output HEADLESS-1: commit affects layout (scale=false mode=false transform=false enabled=true)
+debug(wlroots): [render/swapchain.c:103] Allocating new swapchain buffer
+debug(wlroots): [render/allocator/gbm.c:118] Allocated 24x24 GBM buffer with format AR24 (0x34325241), modifier BLOCK_LINEAR_2D,HEIGHT=2,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606012)
+debug(wlroots): [render/vulkan/renderer.c:1155] vulkan create_render_buffer: AR24, 24x24
+debug(wlroots): [render/swapchain.c:103] Allocating new swapchain buffer
+debug(wlroots): [render/allocator/gbm.c:118] Allocated 24x24 GBM buffer with format AR24 (0x34325241), modifier BLOCK_LINEAR_2D,HEIGHT=2,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606012)
+debug(wlroots): [render/vulkan/renderer.c:1155] vulkan create_render_buffer: AR24, 24x24
+debug(wm): finished committing transaction
+debug(wm): manage sequence start
+debug(aqueous): state-trace sequence=5 source=internal phase=manage_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): manage sequence finish
+debug(aqueous): state-trace sequence=6 source=internal phase=manage_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): sent 0 tracked configure(s)
+debug(wm): render sequence start
+debug(aqueous): state-trace sequence=7 source=internal phase=render_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): render sequence finish
+debug(aqueous): state-trace sequence=8 source=internal phase=render_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): finished committing transaction
+info: set Aqueous file descriptor soft limit to hard limit 524288
+info(ipc): protocol=1 listening on /tmp/pearl-dev-fumda_tm/run/aqueous/b667a7b213bb0bf3508e91bfc93d305e/ipc.sock
+info(output_service): output protocol=1 listening on /tmp/pearl-dev-fumda_tm/run/aqueous/outputd.sock
+info: running init executable 'printenv WAYLAND_DISPLAY > "$XDG_RUNTIME_DIR/display"; printenv AQUEOUS_SOCKET > "$XDG_RUNTIME_DIR/endpoint"'
+info: running server
+debug(wlroots): [types/wlr_compositor.c:829] New wlr_surface 0x3682c650 (res 0x3708b520)
+debug(input): new virtual input device: keyboard-wlr_virtual_keyboard_v1
+debug(wlroots): [types/wlr_compositor.c:829] New wlr_surface 0x3682f0d0 (res 0x36930320)
+debug(wlroots): [types/wlr_layer_shell_v1.c:502] new layer_surface 0x371bb100 (res 0x36d69070)
+debug(wm): new layer surface: namespace pearl:wallpaper, layer background, anchor 0000, size 0,0, margin 0,0,0,0, exclusive_zone 0
+debug(wm): manage sequence start
+debug(aqueous): state-trace sequence=9 source=internal phase=manage_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): manage sequence finish
+debug(aqueous): state-trace sequence=10 source=internal phase=manage_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): sent 0 tracked configure(s)
+debug(wm): render sequence start
+debug(aqueous): state-trace sequence=11 source=internal phase=render_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): render sequence finish
+debug(aqueous): state-trace sequence=12 source=internal phase=render_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): finished committing transaction
+debug(wlroots): [types/wlr_xdg_activation_v1.c:113] Rejecting token commit request: serial 0 was never given to client
+debug(wlroots): [types/wlr_xdg_activation_v1.c:310] Rejecting activate request: unknown token
+debug(wlroots): [types/wlr_compositor.c:829] New wlr_surface 0x36841dd0 (res 0x36f1cc60)
+debug(wlroots): [types/wlr_layer_shell_v1.c:502] new layer_surface 0x3700c010 (res 0x36c7cc50)
+debug(wm): new layer surface: namespace pearl:bar, layer top, anchor 0000, size 0,0, margin 0,0,0,0, exclusive_zone 0
+debug(wm): manage sequence start
+debug(aqueous): state-trace sequence=13 source=internal phase=manage_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): manage sequence finish
+debug(aqueous): state-trace sequence=14 source=internal phase=manage_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): sent 0 tracked configure(s)
+debug(wm): render sequence start
+debug(aqueous): state-trace sequence=15 source=internal phase=render_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): render sequence finish
+debug(aqueous): state-trace sequence=16 source=internal phase=render_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): finished committing transaction
+debug(wlroots): [types/wlr_compositor.c:829] New wlr_surface 0x368421a0 (res 0x371ac7e0)
+debug(wlroots): [types/wlr_layer_shell_v1.c:502] new layer_surface 0x371ec660 (res 0x36eaf3b0)
+debug(wm): new layer surface: namespace pearl:wallpaper, layer background, anchor 0000, size 0,0, margin 0,0,0,0, exclusive_zone 0
+debug(wm): manage sequence start
+debug(aqueous): state-trace sequence=17 source=internal phase=manage_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): manage sequence finish
+debug(aqueous): state-trace sequence=18 source=internal phase=manage_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): sent 0 tracked configure(s)
+debug(wm): render sequence start
+debug(aqueous): state-trace sequence=19 source=internal phase=render_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): render sequence finish
+debug(aqueous): state-trace sequence=20 source=internal phase=render_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): finished committing transaction
+debug(wlroots): [types/wlr_xdg_activation_v1.c:113] Rejecting token commit request: serial 0 was never given to client
+debug(wlroots): [types/wlr_xdg_activation_v1.c:310] Rejecting activate request: unknown token
+debug(wlroots): [types/wlr_compositor.c:829] New wlr_surface 0x3700f460 (res 0x36f3b6a0)
+debug(wlroots): [types/wlr_layer_shell_v1.c:502] new layer_surface 0x36da6c80 (res 0x37127c60)
+debug(wm): new layer surface: namespace pearl:bar, layer top, anchor 0000, size 0,0, margin 0,0,0,0, exclusive_zone 0
+debug(wm): manage sequence start
+debug(aqueous): state-trace sequence=21 source=internal phase=manage_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): manage sequence finish
+debug(aqueous): state-trace sequence=22 source=internal phase=manage_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): sent 0 tracked configure(s)
+debug(wm): render sequence start
+debug(aqueous): state-trace sequence=23 source=internal phase=render_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): render sequence finish
+debug(aqueous): state-trace sequence=24 source=internal phase=render_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): finished committing transaction
+debug(wm): layer surface 'pearl:wallpaper' mapped
+debug(wm): manage sequence start
+debug(aqueous): state-trace sequence=25 source=internal phase=manage_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): manage sequence finish
+debug(aqueous): state-trace sequence=26 source=internal phase=manage_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): sent 0 tracked configure(s)
+debug(wm): render sequence start
+debug(aqueous): state-trace sequence=27 source=internal phase=render_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): render sequence finish
+debug(aqueous): state-trace sequence=28 source=internal phase=render_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): finished committing transaction
+debug(wm): layer surface 'pearl:bar' mapped
+debug(wm): manage sequence start
+debug(aqueous): state-trace sequence=29 source=internal phase=manage_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): manage sequence finish
+debug(aqueous): state-trace sequence=30 source=internal phase=manage_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): sent 0 tracked configure(s)
+debug(wm): render sequence start
+debug(aqueous): state-trace sequence=31 source=internal phase=render_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): render sequence finish
+debug(aqueous): state-trace sequence=32 source=internal phase=render_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): finished committing transaction
+debug(wm): layer surface 'pearl:wallpaper' mapped
+debug(wm): layer surface 'pearl:bar' mapped
+debug(wm): manage sequence start
+debug(aqueous): state-trace sequence=33 source=internal phase=manage_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): manage sequence finish
+debug(aqueous): state-trace sequence=34 source=internal phase=manage_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): sent 0 tracked configure(s)
+debug(wm): render sequence start
+debug(aqueous): state-trace sequence=35 source=internal phase=render_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): render sequence finish
+debug(aqueous): state-trace sequence=36 source=internal phase=render_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): finished committing transaction
+debug(wm): manage sequence start
+debug(aqueous): state-trace sequence=37 source=internal phase=manage_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): manage sequence finish
+debug(aqueous): state-trace sequence=38 source=internal phase=manage_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): sent 0 tracked configure(s)
+debug(wm): render sequence start
+debug(aqueous): state-trace sequence=39 source=internal phase=render_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): render sequence finish
+debug(aqueous): state-trace sequence=40 source=internal phase=render_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): finished committing transaction
+debug(wm): manage sequence start
+debug(aqueous): state-trace sequence=41 source=internal phase=manage_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): manage sequence finish
+debug(aqueous): state-trace sequence=42 source=internal phase=manage_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): sent 0 tracked configure(s)
+debug(wm): render sequence start
+debug(aqueous): state-trace sequence=43 source=internal phase=render_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): render sequence finish
+debug(aqueous): state-trace sequence=44 source=internal phase=render_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): finished committing transaction
+debug(wlroots): [types/wlr_compositor.c:829] New wlr_surface 0x36d860e0 (res 0x3709b8a0)
+debug(wlroots): [types/wlr_compositor.c:829] New wlr_surface 0x36f8ca70 (res 0x36d82ae0)
+debug(wlroots): [types/wlr_layer_shell_v1.c:502] new layer_surface 0x3717c5d0 (res 0x36f904e0)
+debug(wm): new layer surface: namespace pearl:t00-bar, layer top, anchor 0000, size 0,0, margin 0,0,0,0, exclusive_zone 0
+debug(wlroots): [types/wlr_xdg_activation_v1.c:113] Rejecting token commit request: serial 0 was never given to client
+debug(wm): manage sequence start
+debug(aqueous): state-trace sequence=45 source=internal phase=manage_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): manage sequence finish
+debug(aqueous): state-trace sequence=46 source=internal phase=manage_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): sent 0 tracked configure(s)
+debug(wm): render sequence start
+debug(aqueous): state-trace sequence=47 source=internal phase=render_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): render sequence finish
+debug(aqueous): state-trace sequence=48 source=internal phase=render_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): finished committing transaction
+debug(wlroots): [types/wlr_xdg_activation_v1.c:310] Rejecting activate request: unknown token
+debug(wlroots): [types/wlr_compositor.c:829] New wlr_surface 0x371fc7d0 (res 0x36ea5700)
+debug(wlroots): [types/wlr_layer_shell_v1.c:502] new layer_surface 0x37106300 (res 0x36f3c050)
+debug(wm): new layer surface: namespace pearl:t00-bar, layer top, anchor 0000, size 0,0, margin 0,0,0,0, exclusive_zone 0
+debug(wlroots): [types/wlr_xdg_activation_v1.c:113] Rejecting token commit request: serial 0 was never given to client
+debug(wm): manage sequence start
+debug(aqueous): state-trace sequence=49 source=internal phase=manage_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): manage sequence finish
+debug(aqueous): state-trace sequence=50 source=internal phase=manage_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): sent 0 tracked configure(s)
+debug(wm): render sequence start
+debug(aqueous): state-trace sequence=51 source=internal phase=render_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): render sequence finish
+debug(aqueous): state-trace sequence=52 source=internal phase=render_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): finished committing transaction
+debug(wlroots): [types/wlr_xdg_activation_v1.c:310] Rejecting activate request: unknown token
+debug(wlroots): [types/wlr_compositor.c:829] New wlr_surface 0x36f37cc0 (res 0x370f8300)
+debug(wlroots): [types/wlr_layer_shell_v1.c:502] new layer_surface 0x37066570 (res 0x36faf4a0)
+debug(wm): new layer surface: namespace pearl:t00-popup, layer overlay, anchor 0000, size 0,0, margin 0,0,0,0, exclusive_zone 0
+debug(wlroots): [types/wlr_xdg_activation_v1.c:113] Rejecting token commit request: serial 0 was never given to client
+debug(wm): manage sequence start
+debug(aqueous): state-trace sequence=53 source=internal phase=manage_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): manage sequence finish
+debug(aqueous): state-trace sequence=54 source=internal phase=manage_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): sent 0 tracked configure(s)
+debug(wm): render sequence start
+debug(aqueous): state-trace sequence=55 source=internal phase=render_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): render sequence finish
+debug(aqueous): state-trace sequence=56 source=internal phase=render_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): finished committing transaction
+debug(wlroots): [types/wlr_xdg_activation_v1.c:310] Rejecting activate request: unknown token
+debug(input): new text input on seat default
+debug(wm): layer surface 'pearl:t00-bar' mapped
+debug(wm): layer surface 'pearl:t00-bar' mapped
+debug(wlroots): [types/wlr_text_input_v3.c:264] Text input commit received without focus
+error(input): inactive text input tried to commit an update, client bug?
+debug(wm): layer surface 'pearl:t00-popup' mapped
+debug(wm): manage sequence start
+debug(aqueous): state-trace sequence=57 source=internal phase=manage_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): manage sequence finish
+debug(aqueous): state-trace sequence=58 source=internal phase=manage_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): sent 0 tracked configure(s)
+debug(wm): render sequence start
+debug(aqueous): state-trace sequence=59 source=internal phase=render_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): render sequence finish
+debug(aqueous): state-trace sequence=60 source=internal phase=render_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): finished committing transaction
+debug(wlroots): [types/wlr_compositor.c:829] New wlr_surface 0x372912c0 (res 0x36c7a5f0)
+debug(wlroots): [types/wlr_layer_shell_v1.c:502] new layer_surface 0x36ff7850 (res 0x37186f80)
+debug(wm): new layer surface: namespace pearl:osk, layer overlay, anchor 0000, size 0,0, margin 0,0,0,0, exclusive_zone 0
+debug(wm): manage sequence start
+debug(aqueous): state-trace sequence=61 source=internal phase=manage_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): manage sequence finish
+debug(aqueous): state-trace sequence=62 source=internal phase=manage_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): sent 0 tracked configure(s)
+debug(wm): render sequence start
+debug(aqueous): state-trace sequence=63 source=internal phase=render_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): render sequence finish
+debug(aqueous): state-trace sequence=64 source=internal phase=render_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): finished committing transaction
+debug(wlroots): [types/wlr_xdg_activation_v1.c:113] Rejecting token commit request: serial 0 was never given to client
+debug(wlroots): [types/wlr_xdg_activation_v1.c:310] Rejecting activate request: unknown token
+debug(wm): layer surface 'pearl:osk' mapped
+debug(wm): manage sequence start
+debug(aqueous): state-trace sequence=65 source=internal phase=manage_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): manage sequence finish
+debug(aqueous): state-trace sequence=66 source=internal phase=manage_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): sent 0 tracked configure(s)
+debug(wm): render sequence start
+debug(aqueous): state-trace sequence=67 source=internal phase=render_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): render sequence finish
+debug(aqueous): state-trace sequence=68 source=internal phase=render_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): finished committing transaction
+debug(wm): manage sequence start
+debug(aqueous): state-trace sequence=69 source=internal phase=manage_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): manage sequence finish
+debug(aqueous): state-trace sequence=70 source=internal phase=manage_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): sent 0 tracked configure(s)
+debug(wm): render sequence start
+debug(aqueous): state-trace sequence=71 source=internal phase=render_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): render sequence finish
+debug(aqueous): state-trace sequence=72 source=internal phase=render_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): finished committing transaction
+debug(wlroots): [render/swapchain.c:103] Allocating new swapchain buffer
+debug(wlroots): [render/allocator/gbm.c:118] Allocated 24x24 GBM buffer with format AR24 (0x34325241), modifier BLOCK_LINEAR_2D,HEIGHT=2,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606012)
+debug(wlroots): [types/output/render.c:148] Disabling direct scan-out on output 'HEADLESS-1' (locks: 1)
+debug(wlroots): [render/swapchain.c:103] Allocating new swapchain buffer
+debug(wlroots): [render/allocator/gbm.c:118] Allocated 24x24 GBM buffer with format AR24 (0x34325241), modifier BLOCK_LINEAR_2D,HEIGHT=2,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606012)
+debug(wlroots): [types/output/render.c:148] Disabling direct scan-out on output 'HEADLESS-2' (locks: 1)
+debug(wlroots): [types/output/output.c:1083] Direct scan-out disabled by lock
+debug(wlroots): [types/output/output.c:1083] Direct scan-out disabled by lock
+debug(wlroots): [types/output/output.c:1083] Direct scan-out disabled by lock
+debug(wlroots): [types/output/output.c:1083] Direct scan-out disabled by lock
+debug(wlroots): [types/output/output.c:1083] Direct scan-out disabled by lock
+debug(wlroots): [types/output/output.c:1083] Direct scan-out disabled by lock
+debug(wlroots): [types/output/render.c:148] Enabling direct scan-out on output 'HEADLESS-1' (locks: 0)
+debug(wlroots): [types/output/render.c:148] Enabling direct scan-out on output 'HEADLESS-2' (locks: 0)
+debug(wlroots): [types/output/render.c:148] Disabling direct scan-out on output 'HEADLESS-1' (locks: 1)
+debug(wlroots): [types/output/render.c:148] Disabling direct scan-out on output 'HEADLESS-2' (locks: 1)
+debug(wlroots): [types/output/output.c:1083] Direct scan-out disabled by lock
+debug(wlroots): [types/output/output.c:1083] Direct scan-out disabled by lock
+debug(wlroots): [types/output/output.c:1083] Direct scan-out disabled by lock
+debug(wlroots): [types/output/output.c:1083] Direct scan-out disabled by lock
+debug(wlroots): [types/output/output.c:1083] Direct scan-out disabled by lock
+debug(wm): manage sequence start
+debug(aqueous): state-trace sequence=73 source=internal phase=manage_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): manage sequence finish
+debug(aqueous): state-trace sequence=74 source=internal phase=manage_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): sent 0 tracked configure(s)
+debug(wm): render sequence start
+debug(aqueous): state-trace sequence=75 source=internal phase=render_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): render sequence finish
+debug(aqueous): state-trace sequence=76 source=internal phase=render_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): finished committing transaction
+debug(wlroots): [types/output/output.c:1083] Direct scan-out disabled by lock
+debug(wlroots): [types/output/output.c:1083] Direct scan-out disabled by lock
+debug(wm): manage sequence start
+debug(aqueous): state-trace sequence=77 source=internal phase=manage_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): manage sequence finish
+debug(aqueous): state-trace sequence=78 source=internal phase=manage_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): sent 0 tracked configure(s)
+debug(wm): render sequence start
+debug(aqueous): state-trace sequence=79 source=internal phase=render_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): render sequence finish
+debug(aqueous): state-trace sequence=80 source=internal phase=render_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): finished committing transaction
+debug(wm): manage sequence start
+debug(aqueous): state-trace sequence=81 source=internal phase=manage_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): manage sequence finish
+debug(aqueous): state-trace sequence=82 source=internal phase=manage_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): sent 0 tracked configure(s)
+debug(wm): render sequence start
+debug(aqueous): state-trace sequence=83 source=internal phase=render_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): render sequence finish
+debug(aqueous): state-trace sequence=84 source=internal phase=render_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): finished committing transaction
+debug(wm): manage sequence start
+debug(aqueous): state-trace sequence=85 source=internal phase=manage_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): manage sequence finish
+debug(aqueous): state-trace sequence=86 source=internal phase=manage_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): sent 0 tracked configure(s)
+debug(wm): render sequence start
+debug(aqueous): state-trace sequence=87 source=internal phase=render_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): render sequence finish
+debug(aqueous): state-trace sequence=88 source=internal phase=render_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): finished committing transaction
+debug(wlroots): [types/output/render.c:148] Enabling direct scan-out on output 'HEADLESS-1' (locks: 0)
+debug(wlroots): [types/output/render.c:148] Enabling direct scan-out on output 'HEADLESS-2' (locks: 0)
+debug(wlroots): [types/output/render.c:148] Disabling direct scan-out on output 'HEADLESS-1' (locks: 1)
+debug(wlroots): [types/output/render.c:148] Disabling direct scan-out on output 'HEADLESS-2' (locks: 1)
+debug(wlroots): [types/output/output.c:1083] Direct scan-out disabled by lock
+debug(wm): manage sequence start
+debug(aqueous): state-trace sequence=89 source=internal phase=manage_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): manage sequence finish
+debug(aqueous): state-trace sequence=90 source=internal phase=manage_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): sent 0 tracked configure(s)
+debug(wm): render sequence start
+debug(aqueous): state-trace sequence=91 source=internal phase=render_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): render sequence finish
+debug(aqueous): state-trace sequence=92 source=internal phase=render_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): finished committing transaction
+debug(wlroots): [types/output/output.c:1083] Direct scan-out disabled by lock
+debug(wlroots): [types/output/output.c:1083] Direct scan-out disabled by lock
+debug(wlroots): [types/output/output.c:1083] Direct scan-out disabled by lock
+debug(wlroots): [types/output/output.c:1083] Direct scan-out disabled by lock
+debug(wlroots): [types/output/output.c:1083] Direct scan-out disabled by lock
+debug(wlroots): [types/output/render.c:148] Enabling direct scan-out on output 'HEADLESS-1' (locks: 0)
+debug(wlroots): [types/output/render.c:148] Enabling direct scan-out on output 'HEADLESS-2' (locks: 0)
+debug(input): new virtual input device: keyboard-wlr_virtual_keyboard_v1
+debug(wlroots): [types/wlr_text_input_v3.c:264] Text input commit received without focus
+error(input): inactive text input tried to commit an update, client bug?
+debug(wlroots): [types/wlr_text_input_v3.c:264] Text input commit received without focus
+error(input): inactive text input tried to commit an update, client bug?
+debug(input): removed input device: keyboard-wlr_virtual_keyboard_v1
+debug(input): new virtual input device: pointer-wlr_virtual_pointer_v1
+debug(input): removed input device: pointer-wlr_virtual_pointer_v1
+debug(input): new virtual input device: pointer-wlr_virtual_pointer_v1
+debug(input): entering cursor mode down
+debug(input): exiting cursor mode down
+debug(input): removed input device: pointer-wlr_virtual_pointer_v1
+debug(wlroots): [types/wlr_text_input_v3.c:264] Text input commit received without focus
+error(input): inactive text input tried to commit an update, client bug?
+debug(wlroots): [types/wlr_text_input_v3.c:264] Text input commit received without focus
+error(input): inactive text input tried to commit an update, client bug?
+debug(input): new virtual input device: pointer-wlr_virtual_pointer_v1
+debug(input): removed input device: pointer-wlr_virtual_pointer_v1
+debug(input): new virtual input device: pointer-wlr_virtual_pointer_v1
+debug(input): entering cursor mode down
+debug(wlroots): [types/wlr_text_input_v3.c:264] Text input commit received without focus
+error(input): inactive text input tried to commit an update, client bug?
+debug(wlroots): [types/wlr_text_input_v3.c:264] Text input commit received without focus
+error(input): inactive text input tried to commit an update, client bug?
+debug(input): exiting cursor mode down
+debug(input): removed input device: pointer-wlr_virtual_pointer_v1
+debug(wm): layer surface 'pearl:osk' unmapped
+debug(wm): layer surface 'pearl:osk' destroyed
+debug(wm): manage sequence start
+debug(aqueous): state-trace sequence=93 source=internal phase=manage_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): manage sequence finish
+debug(aqueous): state-trace sequence=94 source=internal phase=manage_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): sent 0 tracked configure(s)
+debug(wm): render sequence start
+debug(aqueous): state-trace sequence=95 source=internal phase=render_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): render sequence finish
+debug(aqueous): state-trace sequence=96 source=internal phase=render_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): finished committing transaction
+debug(wm): layer surface 'pearl:t00-bar' unmapped
+debug(wm): layer surface 'pearl:t00-bar' destroyed
+debug(wm): layer surface 'pearl:t00-popup' unmapped
+debug(wm): layer surface 'pearl:t00-popup' destroyed
+debug(wm): layer surface 'pearl:t00-bar' unmapped
+debug(wm): layer surface 'pearl:t00-bar' destroyed
+debug(wm): manage sequence start
+debug(aqueous): state-trace sequence=97 source=internal phase=manage_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): manage sequence finish
+debug(aqueous): state-trace sequence=98 source=internal phase=manage_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): sent 0 tracked configure(s)
+debug(wm): render sequence start
+debug(aqueous): state-trace sequence=99 source=internal phase=render_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): render sequence finish
+debug(aqueous): state-trace sequence=100 source=internal phase=render_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): finished committing transaction
+debug(wm): layer surface 'pearl:wallpaper' unmapped
+debug(wm): layer surface 'pearl:wallpaper' destroyed
+debug(wm): layer surface 'pearl:bar' unmapped
+debug(wm): layer surface 'pearl:bar' destroyed
+debug(wm): layer surface 'pearl:wallpaper' unmapped
+debug(wm): layer surface 'pearl:wallpaper' destroyed
+debug(wm): layer surface 'pearl:bar' unmapped
+debug(wm): layer surface 'pearl:bar' destroyed
+debug(wm): manage sequence start
+debug(aqueous): state-trace sequence=101 source=internal phase=manage_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): manage sequence finish
+debug(aqueous): state-trace sequence=102 source=internal phase=manage_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): sent 0 tracked configure(s)
+debug(wm): render sequence start
+debug(aqueous): state-trace sequence=103 source=internal phase=render_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): render sequence finish
+debug(aqueous): state-trace sequence=104 source=internal phase=render_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): finished committing transaction
+debug(input): removed input device: keyboard-wlr_virtual_keyboard_v1
+debug(aqueous): policy stopped after 104 trace event(s)
+debug(output): wlr_output 'HEADLESS-2' destroyed
+debug(output): wlr_output 'HEADLESS-1' destroyed
+info: destroyed Vulkan blur after 0 checkpoints, 0 offscreen draws, and 0 composites (0 cache hits, 0 partial rebuilds, 0 full rebuilds, 0 pixels processed)
+info: Vulkan blur resources created: 0 scratch sets, 0 images, 0 descriptors, 0 cache images, 0 composite pipelines
+info: destroyed Vulkan rounded effects after 0 texture and 0 rect draws (0 normal, 0 swapchain, 0 explicit-sync)
+info: Vulkan rounded resources created: 0 texture pipelines, 0 rect pipelines
+info: destroyed Vulkan effects context

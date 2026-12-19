@@ -84,6 +84,8 @@ test {
     _ = @import("desktop/emoji_model.zig");
     _ = @import("services/view_ownership.zig");
     _ = @import("ui/surfaces/policy.zig");
+    _ = @import("ui/surfaces/osk_policy.zig");
+    _ = @import("desktop/osk_layout.zig");
     _ = @import("cli/options.zig");
     _ = @import("cli/protocol.zig");
     _ = @import("cli/report.zig");

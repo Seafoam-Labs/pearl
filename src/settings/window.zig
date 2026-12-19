@@ -377,6 +377,7 @@ pub const Window = struct {
             self.scheduler_service = service;
             service.start();
             self.scheduler_view = try @import("scheduler_view.zig").View.create(body, service);
+            body.append(self.preferences_view.?.osk_host.as(gtk.Widget));
         }
         if (!fixture) {
             const body = object.ext.cast(gtk.Box, self.pages[@backingInt(nav.Route.startup)].body).?;
@@ -551,7 +552,7 @@ pub const Window = struct {
             .bar => @import("i18n").dtr("pearl", "Arrange your desktop bar and dock."),
             .notifications => @import("i18n").dtr("pearl", "Manage interruptions and notification history."),
             .defaults => @import("i18n").dtr("pearl", "Choose the applications that open links and files."),
-            .system => @import("i18n").dtr("pearl", "Manage system performance and CPU scheduling."),
+            .system => @import("i18n").dtr("pearl", "Manage system performance, CPU scheduling and the onscreen keyboard."),
             .startup => @import("i18n").dtr("pearl", "Choose which applications start when you log in."),
             .users => @import("i18n").dtr("pearl", "Manage accounts and your profile."),
             .aqueous => @import("i18n").dtr("pearl", "Configure your compositor by section."),
@@ -1929,6 +1930,10 @@ pub const Window = struct {
             try controls.append(alloc, .{ .field = "bar.section.desktop", .focused = focus == view.desktop_section.expander.as(gtk.Widget), .enabled = view.desktop_section.expander.as(gtk.Widget).isSensitive() != 0, .selected = view.desktop_section.expander.getExpanded() != 0, .text = std.mem.span(view.desktop_section.summary.getText()), .bounds = self.bounds(view.desktop_section.expander.getLabelWidget().?) });
             try controls.append(alloc, .{ .field = "appearance.preview", .focused = false, .text = std.mem.span(view.desktop_preview.status.getText()), .bounds = self.bounds(view.desktop_preview.root.as(gtk.Widget)) });
             for ([_]*gtk.Widget{ view.desktop_enabled.as(gtk.Widget), view.desktop_hidden.as(gtk.Widget), view.desktop_output.as(gtk.Widget), view.desktop_size.as(gtk.Widget), view.desktop_arrangement.as(gtk.Widget) }, [_][]const u8{ "desktop_enabled", "desktop_hidden", "desktop_output", "desktop_size", "desktop_arrangement" }) |widget, name| {
+                try controls.append(alloc, .{ .field = name, .focused = if (focus) |f| f == widget or f.isAncestor(widget) != 0 else false, .bounds = self.bounds(widget), .enabled = widget.isSensitive() != 0 });
+            }
+            try controls.append(alloc, .{ .field = "system.section.osk", .focused = focus == view.osk_section.expander.as(gtk.Widget), .enabled = view.osk_section.expander.as(gtk.Widget).isSensitive() != 0, .selected = view.osk_section.expander.getExpanded() != 0, .text = std.mem.span(view.osk_section.summary.getText()), .bounds = self.bounds(view.osk_section.expander.getLabelWidget().?) });
+            for ([_]*gtk.Widget{ view.osk_enabled.as(gtk.Widget), view.osk_auto_show.as(gtk.Widget), view.osk_size.as(gtk.Widget), view.osk_number_row.as(gtk.Widget), view.osk_follow_layout.as(gtk.Widget) }, [_][]const u8{ "osk_enabled", "osk_auto_show", "osk_size", "osk_number_row", "osk_follow_layout" }) |widget, name| {
                 try controls.append(alloc, .{ .field = name, .focused = if (focus) |f| f == widget or f.isAncestor(widget) != 0 else false, .bounds = self.bounds(widget), .enabled = widget.isSensitive() != 0 });
             }
             for ([_]*gtk.Widget{ view.night_enabled.as(gtk.Widget), view.night_temperature.as(gtk.Widget), view.night_schedule.as(gtk.Widget), view.night_times[0].as(gtk.Widget), view.night_times[1].as(gtk.Widget), view.night_times[2].as(gtk.Widget), view.night_times[3].as(gtk.Widget) }, [_][]const u8{ "night_enabled", "night_temperature", "night_schedule", "night_start_hour", "night_start_minute", "night_end_hour", "night_end_minute" }) |widget, name| {

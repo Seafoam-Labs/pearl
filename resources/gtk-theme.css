@@ -127,3 +127,16 @@
 .pearl-root.pearl-gtk .pearl-status-ok { background: @success_color; }
 .pearl-root.pearl-gtk .pearl-status-pending { background: @warning_color; }
 .pearl-root.pearl-gtk .pearl-status-failed { background: @error_color; }
+
+/* Onscreen keyboard: layout only in GTK mode; the desktop theme draws keys. */
+.pearl-root.pearl-gtk.pearl-shell .osk-panel { padding: 10px; }
+.pearl-root.pearl-gtk.pearl-shell .osk-head { padding: 0 2px 8px; }
+.pearl-root.pearl-gtk.pearl-shell button.osk-layout { border-radius: 999px; padding: 5px 13px; min-height: 26px; }
+.pearl-root.pearl-gtk.pearl-shell button.osk-key { min-height: 52px; min-width: 0; padding: 0 4px; margin: 0; border-radius: 12px; font-size: 1.28em; }
+.pearl-root.pearl-gtk.pearl-shell button.osk-key.osk-fn { font-size: 1em; }
+.pearl-root.pearl-gtk.pearl-shell button.osk-key.osk-space { font-size: 0.79em; letter-spacing: 2px; }
+.pearl-root.pearl-gtk.pearl-shell .osk-compact button.osk-key { min-height: 40px; font-size: 1.07em; }
+.pearl-root.pearl-gtk.pearl-shell .osk-compact button.osk-key.osk-fn { font-size: 0.86em; }
+.pearl-root.pearl-gtk.pearl-shell .osk-cats { padding: 0 2px 2px; }
+.pearl-root.pearl-gtk.pearl-shell .osk-accent { padding: 6px; border-radius: 14px; }
+.pearl-root.pearl-gtk.pearl-shell .osk-accent button { min-width: 40px; min-height: 44px; padding: 0 6px; border-radius: 10px; font-size: 1.28em; }

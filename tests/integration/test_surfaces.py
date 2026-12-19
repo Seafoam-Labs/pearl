@@ -603,6 +603,55 @@ def renderer_launches(args, checks):
                 warnings=[line for line in app.lines if 'WARNING' in line])
 
 
+def osk(args, checks):
+    """Onscreen keyboard: injection reaches the focused entry, the tray never
+    takes keyboard focus (layer-shell none), and dismissal removes it."""
+    with PrivateSession(args.output / 'osk') as s:
+        runtime(s, args)
+        ipc = IPC(s)
+        try:
+            app = s.child('pearl', [args.pearl], G_DEBUG='fatal-warnings')
+            app.expect('event=control-ready')
+            live = eventually_status(s, args.ctl, lambda v: v['availability'] == 'ready' and len(v['outputs']) >= 1)
+            tid = live['outputs'][0]['id']
+            spike = s.child('spike', [args.spike], input_pipe=True, PEARL_T00_ISOLATED='1', WLR_BACKENDS='headless')
+            spike.expect('event=ready mode=bars')
+            spike.proc.stdin.write('popup\n')
+            spike.proc.stdin.flush()
+            spike.expect('event=popup-opened')
+            wait_for(lambda: any(e['kind'] == 'seat' and e['focus_kind'] == 'layer_surface' for e in ipc.state()))
+            ctl(s, args.ctl, 'osk', 'show', '--output', tid)
+            shown = eventually_status(s, args.ctl, lambda v: v['osk'] is not None)
+            tray = shown['osk']
+            assert tray['keyboard_mode'] == 'none', tray
+            assert tray['output'] == tid
+            o = next(x for x in shown['outputs'] if x['id'] == tid)
+            r = tray['rect']
+            assert r['y'] + r['height'] <= o['usable']['y'] + o['usable']['height'] + 1, (r, o['usable'])
+            assert r['x'] >= o['usable']['x'] and r['x'] + r['width'] <= o['usable']['x'] + o['usable']['width'] + 1
+            assert any(e['kind'] == 'seat' and e['focus_kind'] == 'layer_surface' for e in ipc.state())
+            capture(s, 'osk-shown')
+            # Physical typing still reaches the spike popup while the tray is up.
+            s.run(['wtype', '-s', '100', 'x', '-s', '100'])
+            spike.expect('event=entry text=x')
+            # Period key: bottom row, 71% across (log lines are rstrip'd, so a
+            # trailing space would not survive as evidence).
+            click(s, r['x'] + r['width'] * 71 // 100, r['y'] + r['height'] - 36, ipc.outputs())
+            spike.expect('event=entry text=x.')
+            # Backspace: right end of the shift row, one row above the bottom.
+            click(s, r['x'] + r['width'] - 10 - r['width'] * 75 // 1000, r['y'] + r['height'] - 94, ipc.outputs())
+            spike.expect('event=entry text=x')
+            assert any(e['kind'] == 'seat' and e['focus_kind'] == 'layer_surface' for e in ipc.state())
+            ctl(s, args.ctl, 'osk', 'hide')
+            eventually_status(s, args.ctl, lambda v: v['osk'] is None)
+            spike.proc.stdin.write('quit\n')
+            spike.proc.stdin.flush()
+            clean(spike)
+            checks['osk-injection-focus-retention-and-dismissal'] = True
+        finally:
+            ipc.close()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--pearl', type=Path, required=True)
@@ -614,6 +663,7 @@ def main():
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument('--blur-only', action='store_true', help='run the real-compositor blur gate only')
     modes.add_argument('--focus-only', action='store_true', help='run popup input and cross-monitor focus regressions only')
+    modes.add_argument('--osk-only', action='store_true', help='run the onscreen keyboard injection and focus gate only')
     args = parser.parse_args()
     for name in ('pearl','ctl','spike','effects_aqueous','output'):
         setattr(args, name, getattr(args, name).resolve())
@@ -623,6 +673,11 @@ def main():
     checks = {}
     result = dict(status='running', checks=checks, pearl_sha256=hashlib.sha256(args.pearl.read_bytes()).hexdigest(), ctl_sha256=hashlib.sha256(args.ctl.read_bytes()).hexdigest(), effects_aqueous_sha256=hashlib.sha256(args.effects_aqueous.read_bytes()).hexdigest())
     try:
+        if args.osk_only:
+            osk(args, checks)
+            print('PASS onscreen keyboard injection, focus retention and dismissal', flush=True)
+            result['status'] = 'passed'
+            return
         if args.focus_only:
             basic(args, checks)
             print('PASS popup input and cross-monitor focus', flush=True)
@@ -633,6 +688,8 @@ def main():
             print('PASS surfaces, reservations, input and hotplug', flush=True)
             isolation(args, checks)
             print('PASS CLI isolation', flush=True)
+            osk(args, checks)
+            print('PASS onscreen keyboard injection, focus retention and dismissal', flush=True)
         blur(args, checks)
         print('PASS blur ownership, regions and visual veto', flush=True)
         renderer_launches(args, checks)

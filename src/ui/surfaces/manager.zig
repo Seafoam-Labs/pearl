@@ -17,6 +17,10 @@ const BarOpacity = @import("../../desktop/bar_opacity.zig");
 const BarVisibility = @import("../../desktop/bar_visibility.zig");
 const BarAutohide = @import("../../desktop/bar_autohide.zig").Controller;
 const Osd = @import("osd.zig");
+const Osk = @import("osk.zig");
+const osk_policy = @import("osk_policy.zig");
+const VirtualKeyboard = @import("../../platform/wayland/virtual_keyboard.zig").VirtualKeyboard;
+const InputMethodObserver = @import("../../platform/wayland/input_method.zig").Observer;
 const Apps = @import("../../desktop/apps.zig");
 const DesktopDirectory = @import("../../desktop/icons/directory.zig");
 const DesktopIcons = @import("../../desktop/icons/view.zig");
@@ -41,7 +45,7 @@ const Rect = policy.Rect;
 const Edge = policy.Edge;
 
 const Switcher = @import("../../desktop/window_switcher.zig");
-const Kind = enum { switcher, wallpaper, bar, popup, osd, frame, notification };
+const Kind = enum { switcher, wallpaper, bar, popup, osd, osk, frame, notification };
 const Surface = struct {
     manager: *Manager,
     output: *Output,
@@ -77,6 +81,7 @@ const Surface = struct {
     aqueous_settings: ?*@import("../../desktop/aqueous_settings.zig").View = null,
     clipboard_capture: ?*@import("../../desktop/clipboard_capture.zig").View = null,
     emoji: ?*@import("../../desktop/emoji.zig").View = null,
+    osk: ?*Osk.View = null,
     settings: ?*@import("../../desktop/settings.zig").View = null,
     wallpaper_stack: ?*gtk.Stack = null,
     wallpaper_overlay: ?*gtk.Overlay = null,
@@ -111,6 +116,7 @@ const Surface = struct {
         if (self.running_apps) |view| view.destroy();
         if (self.clipboard_capture) |view| view.destroy();
         if (self.emoji) |view| view.destroy();
+        if (self.osk) |view| view.destroy();
         if (self.control) |control| control.destroy();
         if (self.calendar) |view| view.destroy();
         if (self.wallpapers) |view| view.destroy();
@@ -245,6 +251,11 @@ pub const Manager = struct {
     switcher_serial: u64 = 0,
     switcher_announcement: c_uint = 0,
     osd: ?*Surface = null,
+    osk: ?*Surface = null,
+    osk_pinned: bool = false,
+    osk_grace: c_uint = 0,
+    vk: ?*VirtualKeyboard = null,
+    im: ?*InputMethodObserver = null,
     notification: ?*Surface = null,
     osd_source: c_uint = 0,
     sync_source: c_uint = 0,
@@ -275,6 +286,14 @@ pub const Manager = struct {
         if (self.pinboard) |broker| {
             broker.context = self;
             broker.changed = pinboardChanged;
+        }
+        self.vk = VirtualKeyboard.create(self.display) catch |err| blk: {
+            log.warn("event=osk-virtual-keyboard-unavailable error={s}", .{@errorName(err)});
+            break :blk null;
+        };
+        if (self.vk) |broker| {
+            broker.context = self;
+            broker.changed = oskNativeChanged;
         }
         self.effects.context = self;
         self.effects.changed = nativeChanged;
@@ -357,6 +376,7 @@ pub const Manager = struct {
         self.lifecycle.configureMaintenance(if (self.preferences.prefs().assistant.semantic.enabled) @import("../../search/schedule.zig").maintenance_idle_seconds else 0);
         self.semantic.start();
         self.semantic.configure(self.preferences.prefs().assistant);
+        self.configureOsk();
         self.schedule();
     }
     pub fn deinit(self: *Manager) void {
@@ -418,6 +438,10 @@ pub const Manager = struct {
         self.activity = null;
         if (self.pinboard) |broker| broker.destroy();
         self.pinboard = null;
+        if (self.vk) |broker| broker.destroy();
+        self.vk = null;
+        if (self.im) |observer| observer.destroy();
+        self.im = null;
         if (self.decorations) |*decorations| decorations.deinit();
         self.decorations = null;
         self.effects.deinit();
@@ -483,6 +507,7 @@ pub const Manager = struct {
         self.hideIdentifiers();
         self.hidePopup();
         self.hideOsd();
+        self.hideOsk();
         self.hideNotifications();
         if (self.decorations) |*decorations| decorations.clear();
         if (self.window_menu) |menu| {
@@ -856,6 +881,7 @@ pub const Manager = struct {
         if (!self.running) return;
         self.syncClipboardPrivacy();
         if (!self.osdAllowed()) self.hideOsd();
+        if (!self.osdAllowed()) self.hideOsk();
         if (self.lifecycle.gate.locked or self.lifecycle.gate.requesting or self.lifecycle.gate.preparing or (self.lifecycle.session_id.slice().len != 0 and !self.lifecycle.gate.active)) self.hideIdentifiers();
         if (self.settings_observer) |notify| notify(self.settings_observer_context.?);
         self.auth.setSession(self.lifecycle.session_id.slice(), self.lifecycle.gate.available and self.lifecycle.gate.active and !self.lifecycle.gate.locked and !self.lifecycle.gate.requesting and !self.lifecycle.gate.preparing);
@@ -931,7 +957,7 @@ pub const Manager = struct {
             if (o.wallpaper) |surface| self.styleSurface(surface);
             if (o.bar) |surface| self.styleSurface(surface);
         }
-        for ([_]?*Surface{ self.popup, self.osd, self.notification, self.switcher }) |maybe| if (maybe) |surface| self.styleSurface(surface);
+        for ([_]?*Surface{ self.popup, self.osd, self.osk, self.notification, self.switcher }) |maybe| if (maybe) |surface| self.styleSurface(surface);
         if (self.popup) |surface| if (surface.settings) |view| view.update();
         if (self.popup) |surface| if (surface.wallpapers) |view| view.update();
         if (self.popup) |surface| if (surface.resources) |view| view.update(self.preferences.prefs().forOutput(surface.output.connector).resource_series);
@@ -940,6 +966,7 @@ pub const Manager = struct {
         self.slideshow.configure();
         if (self.plugins) |plugins| plugins.configure(self.preferences.prefs().plugins, self.preferences.prefs().reduced_motion);
         self.authChangedSelf();
+        self.configureOsk();
         self.positionPopup();
         self.schedule();
     }
@@ -1471,6 +1498,7 @@ pub const Manager = struct {
             self.hidePopup();
         }
         if (!self.osdAllowed()) self.hideOsd();
+        if (!self.osdAllowed()) self.hideOsk();
         if (self.lifecycle.gate.locked or self.lifecycle.gate.requesting or self.lifecycle.gate.preparing or (self.lifecycle.session_id.slice().len != 0 and !self.lifecycle.gate.active)) self.hideIdentifiers();
         if (self.settings_observer) |notify| notify(self.settings_observer_context.?);
         self.auth.setSession(self.lifecycle.session_id.slice(), self.lifecycle.gate.available and self.lifecycle.gate.active and !self.lifecycle.gate.locked and !self.lifecycle.gate.requesting and !self.lifecycle.gate.preparing);
@@ -1668,6 +1696,7 @@ pub const Manager = struct {
             }
             try self.syncPluginOverlays(o, dock_locked);
             if (self.osd) |surface| if (surface.output == o) positionOsd(surface);
+            if (self.osk) |surface| if (surface.output == o) positionOsk(surface);
             if (changed and self.popup != null and self.popup.?.output == o) self.positionPopup();
         }
         var i: usize = 0;
@@ -1681,6 +1710,7 @@ pub const Manager = struct {
                 }
                 self.hideIdentifiers();
                 if ((self.osd != null and self.osd.?.output == o) or self.osd_pending_output == o) self.hideOsd();
+                if (self.osk != null and self.osk.?.output == o) self.hideOsk();
                 if (self.notification != null and self.notification.?.output == o) self.hideNotifications();
                 if (self.switcher != null and self.switcher.?.output == o) self.hideSwitcher();
                 if (o.wallpaper) |surface| self.closeCropFor(surface.window);
@@ -1689,6 +1719,7 @@ pub const Manager = struct {
             } else i += 1;
         }
         try self.syncDesktop();
+        self.syncOsk();
         self.syncPopupDismissRegions();
         try self.syncSwitcher();
         if (self.popup) |popup| if (popup.launcher_picker) |view| {
@@ -1760,13 +1791,14 @@ pub const Manager = struct {
             .popup => "pearl:popup",
             .switcher => "pearl:window-switcher",
             .osd => "pearl:osd",
+            .osk => "pearl:osk",
             .notification => "pearl:notification",
             .frame => "pearl:frame-exclusion",
         });
         layer.setLayer(window, switch (kind) {
             .wallpaper => .background,
             .bar, .frame => .top,
-            .switcher, .popup, .osd, .notification => .overlay,
+            .switcher, .popup, .osd, .osk, .notification => .overlay,
         });
         layer.setExclusiveZone(window, 0);
         // Flyouts must yield to application activation and monitor/workspace bindings.
@@ -1784,6 +1816,7 @@ pub const Manager = struct {
             if (s.running_apps) |view| view.destroy();
             if (s.clipboard_capture) |view| view.destroy();
             if (s.emoji) |view| view.destroy();
+            if (s.osk) |view| view.destroy();
             if (s.control) |panel_control| panel_control.destroy();
             if (s.calendar) |view| view.destroy();
             if (s.wallpapers) |view| view.destroy();
@@ -1919,7 +1952,7 @@ pub const Manager = struct {
                     .scheduling => s.scheduling = try @import("../../desktop/scheduling.zig").View.create(panel, &self.scheduling, s, editSchedulingProfiles),
                     .control => {
                         if (self.client.model.get(.output, output.id)) |entity| self.power.preferOutput(entity.name);
-                        s.control = try Panels.Control.create(panel, &self.layout.?, s, layoutAction, controlTask, settingsNavigate, self.settings_page.?, window, .{ .audio = &self.audio, .power = &self.power, .night_light = &self.night_light, .network = &self.network, .bluetooth = &self.bluetooth, .lifecycle = &self.lifecycle, .auth = &self.auth, .accounts = &self.accounts });
+                        s.control = try Panels.Control.create(panel, &self.layout.?, s, layoutAction, controlTask, settingsNavigate, self.settings_page.?, window, .{ .audio = &self.audio, .power = &self.power, .night_light = &self.night_light, .network = &self.network, .bluetooth = &self.bluetooth, .lifecycle = &self.lifecycle, .auth = &self.auth, .accounts = &self.accounts, .osk = .{ .enabled = self.preferences.prefs().osk.enabled, .visible = self.osk != null } });
                     },
                 }
                 if (self.from_control) addBack(s, panel);
@@ -1977,10 +2010,17 @@ pub const Manager = struct {
                 window.setDefaultSize(320, 72);
                 window.setChild(panel_widget);
             },
+            .osk => {
+                // Bottom-anchored and centered; the height follows the content.
+                // Keyboard mode stays none so the typed-into app keeps focus.
+                layer.setAnchor(window, .bottom, 1);
+                window.setDefaultSize(320, 72);
+                window.setChild(panel_widget);
+            },
         }
         self.styleSurface(s);
         const effect_panel = if (kind == .switcher) s.switcher_controls.? else if (kind == .popup and s.viewport != null) s.viewport.?.as(gtk.Widget) else panel_widget;
-        try s.effects.init(&self.effects, window, effect_panel, kind == .bar or kind == .popup or kind == .osd or kind == .notification or kind == .switcher, if (kind == .popup) .full else if (kind == .bar or kind == .notification or kind == .switcher) .panel else .empty);
+        try s.effects.init(&self.effects, window, effect_panel, kind == .bar or kind == .popup or kind == .osd or kind == .osk or kind == .notification or kind == .switcher, if (kind == .popup) .full else if (kind == .bar or kind == .notification or kind == .switcher or kind == .osk) .panel else .empty);
         if (s.bar) |bar| {
             s.effects.islands = if (bar.islands) &bar.sections else null;
             s.effects.radius = self.preferences.prefs().forOutput(output.connector).radius;
@@ -1996,7 +2036,7 @@ pub const Manager = struct {
                 self.styleReveal(controller);
                 controller.configure(self.preferences.prefs().forOutput(output.connector).mode, s.edge, output.reservations.bar_size, self.barInhibited(), false, self.lifecycle.saver_on, s.bar_off);
             } else if (s.bar_off) layer.setExclusiveZone(window, -1) else window.present();
-        } else if (kind != .popup and kind != .osd and kind != .frame and kind != .notification and kind != .switcher) window.present();
+        } else if (kind != .popup and kind != .osd and kind != .osk and kind != .frame and kind != .notification and kind != .switcher) window.present();
         return s;
     }
     fn hideSwitcher(self: *Manager) void {
@@ -2384,6 +2424,184 @@ pub const Manager = struct {
             self.osd = null;
             s.destroy();
         }
+    }
+    // Onscreen keyboard -------------------------------------------------------
+    pub fn showOsk(self: *Manager, output_id: ?[]const u8, pinned: bool) !void {
+        if (!self.preferences.prefs().osk.enabled) return error.Unavailable;
+        if (!self.osdAllowed()) return error.Unavailable;
+        if (self.vk == null or !self.vk.?.available()) return error.Unavailable;
+        const output = try self.selected(output_id);
+        if (self.osk != null and self.osk.?.output != output) self.hideOsk();
+        const surface = self.osk orelse try self.create(output, .osk);
+        self.osk = surface;
+        if (surface.osk == null) surface.osk = try Osk.View.create(object.ext.cast(gtk.Box, surface.panel).?, .{
+            .context = self,
+            .tap = oskTap,
+            .combo = oskCombo,
+            .hide = oskHideDep,
+            .settings = oskSettingsDep,
+            .layout_next = oskLayoutNext,
+        }, self.preferences.prefs().osk, self.oskLayoutId());
+        self.osk_pinned = pinned;
+        if (self.osk_grace != 0) {
+            _ = glib.Source.remove(self.osk_grace);
+            self.osk_grace = 0;
+        }
+        positionOsk(surface);
+        surface.window.present();
+        self.syncOskState();
+    }
+    pub fn hideOsk(self: *Manager) void {
+        if (self.osk_grace != 0) {
+            _ = glib.Source.remove(self.osk_grace);
+            self.osk_grace = 0;
+        }
+        self.osk_pinned = false;
+        if (self.osk) |surface| {
+            self.osk = null;
+            surface.destroy();
+        }
+        self.syncOskState();
+    }
+    pub fn toggleOsk(self: *Manager, output_id: ?[]const u8) void {
+        if (self.osk != null) self.hideOsk() else self.showOsk(output_id, true) catch |err| {
+            log.warn("event=osk-show-failed error={s}", .{@errorName(err)});
+        };
+    }
+    fn positionOsk(surface: *Surface) void {
+        const output = surface.output;
+        // Like the OSD: a zero exclusive zone already places the surface inside
+        // the compositor usable area, so only the bar clearance is added.
+        const clearance = barPlacementBounds(output);
+        const extra = (output.usable.y + output.usable.height) - (clearance.y + clearance.height);
+        layer.setMargin(surface.window, .bottom, osk_policy.bottomMargin(extra));
+        surface.window.setDefaultSize(osk_policy.trayWidth(output.usable.width), -1);
+    }
+    fn oskRect(surface: *Surface) Rect {
+        const output = surface.output;
+        const width = surface.window.as(gtk.Widget).getAllocatedWidth();
+        const height = surface.window.as(gtk.Widget).getAllocatedHeight();
+        const margin = layer.getMargin(surface.window, .bottom);
+        return .{
+            .x = output.usable.x + @divTrunc(output.usable.width - width, 2),
+            .y = output.usable.y + output.usable.height - margin - height,
+            .width = width,
+            .height = height,
+        };
+    }
+    fn oskLayoutId(self: *Manager) []const u8 {
+        const prefs = self.preferences.prefs();
+        if (prefs.osk.follow_layout) {
+            if (self.client.model.focus(null)) |focus| {
+                if (focus.keyboard) |keyboard| {
+                    if (keyboard.index < keyboard.layouts.len) {
+                        const id = keyboard.layouts[keyboard.index];
+                        if (id.len != 0 and @import("../../desktop/osk_layout.zig").find(id) != null) return id;
+                    }
+                }
+            } else |_| {}
+        }
+        return prefs.osk.layout;
+    }
+    fn syncOskState(self: *Manager) void {
+        const enabled = self.preferences.prefs().osk.enabled;
+        const visible = self.osk != null;
+        for (self.outputs.items) |o| if (o.bar) |s| if (s.bar) |bar| bar.setOsk(enabled, visible);
+        if (self.popup) |p| if (p.control) |center| center.setOsk(enabled, visible);
+    }
+    fn syncOsk(self: *Manager) void {
+        if (self.osk) |surface| {
+            var found = false;
+            for (self.outputs.items) |o| if (o == surface.output) {
+                found = true;
+                break;
+            };
+            if (!found) {
+                self.hideOsk();
+                return;
+            }
+            if (surface.osk) |view| view.setLayout(self.oskLayoutId());
+            positionOsk(surface);
+        }
+        self.syncOskState();
+    }
+    fn configureOsk(self: *Manager) void {
+        const config = self.preferences.prefs().osk;
+        if (!config.enabled) self.hideOsk();
+        if (config.auto_show and self.im == null) {
+            self.im = InputMethodObserver.create(self.display) catch |err| blk: {
+                log.warn("event=osk-input-method-unavailable error={s}", .{@errorName(err)});
+                break :blk null;
+            };
+            if (self.im) |observer| {
+                observer.context = self;
+                observer.event = oskImEvent;
+            }
+        } else if (!config.auto_show and self.im != null) {
+            // Releasing the observer returns the seat's input-method slot.
+            self.im.?.destroy();
+            self.im = null;
+        }
+        if (self.osk) |surface| {
+            if (surface.osk) |view| view.configure(config, self.oskLayoutId());
+            positionOsk(surface);
+        }
+        self.syncOskState();
+    }
+    fn oskNativeChanged(context: *anyopaque) void {
+        const self: *Manager = @ptrCast(@alignCast(context));
+        if (!self.running) return;
+        if (self.vk == null or !self.vk.?.available()) self.hideOsk() else self.syncOskState();
+    }
+    fn oskImEvent(context: *anyopaque, event: @import("../../platform/wayland/input_method.zig").Event) void {
+        const self: *Manager = @ptrCast(@alignCast(context));
+        if (!self.running) return;
+        switch (event) {
+            .active => |purpose| {
+                if (!self.preferences.prefs().osk.auto_show or !self.osdAllowed()) return;
+                // Terminals keep their physical keyboard; auto-show stays out.
+                if (purpose == .terminal) return;
+                self.showOsk(null, false) catch return;
+                if (purpose == .password) if (self.osk) |surface| if (surface.osk) |view| view.setPage(.letters);
+            },
+            .inactive => {
+                if (self.osk == null or self.osk_pinned or !self.preferences.prefs().osk.auto_show) return;
+                if (self.osk_grace == 0) self.osk_grace = glib.timeoutAdd(250, oskGraceExpired, self);
+            },
+            .unavailable => {
+                log.warn("event=osk-input-method-slot-lost", .{});
+                if (self.im) |observer| {
+                    observer.destroy();
+                    self.im = null;
+                }
+            },
+        }
+    }
+    fn oskGraceExpired(data: ?*anyopaque) callconv(.c) c_int {
+        const self: *Manager = @ptrCast(@alignCast(data.?));
+        self.osk_grace = 0;
+        if (!self.osk_pinned) self.hideOsk();
+        return 0;
+    }
+    fn oskTap(context: ?*anyopaque, keysym: u32) void {
+        const self: *Manager = @ptrCast(@alignCast(context.?));
+        if (self.vk) |keyboard| keyboard.tap(keysym);
+    }
+    fn oskCombo(context: ?*anyopaque, keysym: u32) void {
+        const self: *Manager = @ptrCast(@alignCast(context.?));
+        if (self.vk) |keyboard| keyboard.combo(keysym);
+    }
+    fn oskHideDep(context: ?*anyopaque) void {
+        const self: *Manager = @ptrCast(@alignCast(context.?));
+        self.hideOsk();
+    }
+    fn oskSettingsDep(context: ?*anyopaque) void {
+        const self: *Manager = @ptrCast(@alignCast(context.?));
+        self.openSettings(.{ .page = .system }, null) catch {};
+    }
+    fn oskLayoutNext(context: ?*anyopaque) void {
+        const self: *Manager = @ptrCast(@alignCast(context.?));
+        self.enqueueAction(.{ .keyboard_next = .{} });
     }
     fn workspaceStamp(self: *Manager, output: *Output) u64 {
         var hash = std.hash.Wyhash.init(0);
@@ -2895,6 +3113,12 @@ pub const Manager = struct {
                 content.text.set(request.text.?);
                 try self.showOsd(output, content, request.duration_ms orelse 2000);
             },
+            .osk_show => {
+                const output = try self.selected(request.output);
+                try self.showOsk(output.id, true);
+            },
+            .osk_hide => self.hideOsk(),
+            .osk_toggle => self.toggleOsk(request.output),
         }
         return "{\"applied\":true}";
     }
@@ -2937,7 +3161,7 @@ pub const Manager = struct {
         const Item = struct { keyboard: []const u8, title: []const u8, groups: Groups, id: []const u8, connector: []const u8, scale: f64, bounds: Rect, usable: Rect, bar_edge: Edge, bar_size: u16, bar_mode: BarVisibility.Mode, bar_visible: bool, bar_visibility_reason: BarVisibility.Reason, bar_sensor_visible: bool, bar_exclusive_zone: i32, frames: [4]u16, islands: bool, island_rects: [3]?Rect, dock: struct { reason: @import("../../desktop/dock_policy.zig").Reason, groups: usize, truncated: bool, rect: Rect, edge: Edge, sensor_layer: []const u8 } };
         var items: std.ArrayList(Item) = .empty;
         for (self.outputs.items) |o| try items.append(alloc, .{ .keyboard = if (o.bar.?.bar.?.keyboard) |label| std.mem.span(label.getText()) else "", .title = if (o.bar.?.bar.?.title) |label| titlePreview(std.mem.span(label.getText())) else "", .groups = .{ .left = o.bar.?.bar.?.groups[0], .center = o.bar.?.bar.?.groups[1], .right = o.bar.?.bar.?.groups[2] }, .id = o.id, .connector = o.connector, .scale = o.scale, .bounds = o.bounds, .usable = o.usable, .bar_edge = o.reservations.bar_edge, .bar_size = o.reservations.bar_size, .bar_mode = if (o.bar.?.autohide) |c| c.state.mode else .always, .bar_visible = o.bar.?.window.as(gtk.Widget).getVisible() != 0, .bar_visibility_reason = if (o.bar.?.autohide) |c| c.state.reason else .always, .bar_sensor_visible = if (o.bar.?.autohide) |c| c.sensor.as(gtk.Widget).getVisible() != 0 else false, .bar_exclusive_zone = layer.getExclusiveZone(o.bar.?.window), .frames = o.reservations.frames, .islands = o.bar.?.bar.?.islands, .island_rects = o.bar.?.effects.last_shapes, .dock = .{ .reason = o.dock.?.reason, .groups = o.dock.?.count, .truncated = o.dock.?.truncated, .rect = o.dock.?.rect, .edge = o.dock.?.config.edge, .sensor_layer = if (o.dock.?.sensor) |s| @tagName(layer.getLayer(s)) else "" } });
-        return std.json.Stringify.valueAlloc(alloc, .{ .services = try self.serviceStatus(alloc, null), .apps = .{ .ready = self.index.catalog != null, .truncated = if (self.index.catalog) |c| c.truncated else false, .count = if (self.index.catalog) |c| c.entries.items.len else 0, .generation = self.index.generation }, .layout = .{ .available = self.layout.?.global != null, .pending = self.layout.?.manager != null, .output = self.layout.?.output[0..self.layout.?.output_len], .value = self.layout.?.value[0..self.layout.?.value_len], .workspace = self.layout.?.workspace, .err = self.layout.?.err }, .session = self.client.model.session, .availability = self.client.availability, .graphics = .{ .renderer = if (self.outputs.items.len > 0) rendererName(self.outputs.items[0].bar.?.window) else "unrealized", .gpu_agreement = "unverified" }, .blur = self.effects.available, .outputs = items.items, .popup = if (self.popup) |s| @as(?struct { output: []const u8, rect: Rect, pane: Bar.Pane, page: ?navigation.Route, results: usize, latency_us: i64 }, .{ .output = s.output.id, .rect = self.popup_rect.?, .pane = self.pane, .page = self.settings_page, .results = if (s.launcher) |l| l.count else 0, .latency_us = if (s.launcher) |l| l.latency_us else 0 }) else null, .notification = self.notification != null, .media_views = self.session_services.media.viewers, .artwork = self.session_services.media.art.image != null, .artwork_pending = self.session_services.media.art.job != null, .identifying = self.identifiers.items.len, .osd = self.osd != null, .osd_text = self.osd_text.slice(), .osd_detail = self.osdStatus(), .window_switcher = if (self.switcher) |surface| @as(?struct { output: []const u8, keyboard_mode: []const u8, text: []const u8, serial: u64, rect: Rect }, .{ .output = surface.output.id, .keyboard_mode = @tagName(layer.getKeyboardMode(surface.window)), .text = surface.switcher_spoken orelse "", .serial = self.switcher_serial, .rect = .{ .x = surface.output.usable.x + @divTrunc(surface.output.usable.width - surface.window.as(gtk.Widget).getWidth(), 2), .y = surface.output.usable.y + surface.output.usable.height - layer.getMargin(surface.window, .bottom) - surface.window.as(gtk.Widget).getHeight(), .width = surface.window.as(gtk.Widget).getWidth(), .height = surface.window.as(gtk.Widget).getHeight() } }) else null }, .{});
+        return std.json.Stringify.valueAlloc(alloc, .{ .services = try self.serviceStatus(alloc, null), .apps = .{ .ready = self.index.catalog != null, .truncated = if (self.index.catalog) |c| c.truncated else false, .count = if (self.index.catalog) |c| c.entries.items.len else 0, .generation = self.index.generation }, .layout = .{ .available = self.layout.?.global != null, .pending = self.layout.?.manager != null, .output = self.layout.?.output[0..self.layout.?.output_len], .value = self.layout.?.value[0..self.layout.?.value_len], .workspace = self.layout.?.workspace, .err = self.layout.?.err }, .session = self.client.model.session, .availability = self.client.availability, .graphics = .{ .renderer = if (self.outputs.items.len > 0) rendererName(self.outputs.items[0].bar.?.window) else "unrealized", .gpu_agreement = "unverified" }, .blur = self.effects.available, .outputs = items.items, .popup = if (self.popup) |s| @as(?struct { output: []const u8, rect: Rect, pane: Bar.Pane, page: ?navigation.Route, results: usize, latency_us: i64 }, .{ .output = s.output.id, .rect = self.popup_rect.?, .pane = self.pane, .page = self.settings_page, .results = if (s.launcher) |l| l.count else 0, .latency_us = if (s.launcher) |l| l.latency_us else 0 }) else null, .notification = self.notification != null, .media_views = self.session_services.media.viewers, .artwork = self.session_services.media.art.image != null, .artwork_pending = self.session_services.media.art.job != null, .identifying = self.identifiers.items.len, .osd = self.osd != null, .osk = if (self.osk) |s| @as(?struct { output: []const u8, rect: Rect, keyboard_mode: []const u8, pinned: bool }, .{ .output = s.output.id, .rect = oskRect(s), .keyboard_mode = @tagName(layer.getKeyboardMode(s.window)), .pinned = self.osk_pinned }) else null, .osd_text = self.osd_text.slice(), .osd_detail = self.osdStatus(), .window_switcher = if (self.switcher) |surface| @as(?struct { output: []const u8, keyboard_mode: []const u8, text: []const u8, serial: u64, rect: Rect }, .{ .output = surface.output.id, .keyboard_mode = @tagName(layer.getKeyboardMode(surface.window)), .text = surface.switcher_spoken orelse "", .serial = self.switcher_serial, .rect = .{ .x = surface.output.usable.x + @divTrunc(surface.output.usable.width - surface.window.as(gtk.Widget).getWidth(), 2), .y = surface.output.usable.y + surface.output.usable.height - layer.getMargin(surface.window, .bottom) - surface.window.as(gtk.Widget).getHeight(), .width = surface.window.as(gtk.Widget).getWidth(), .height = surface.window.as(gtk.Widget).getHeight() } }) else null }, .{});
     }
 };
 /// Drops a surface's cached override wallpaper, so the texture lives exactly
@@ -3172,6 +3396,7 @@ fn barAction(context: *anyopaque, event: Bar.Event) void {
         .keyboard => {
             self.enqueueAction(.{ .keyboard_next = .{} });
         },
+        .osk => self.toggleOsk(s.output.id),
         .window_switcher => self.cycleWindow(s.output, .next) catch {
             self.error_pending = true;
             self.schedule();
@@ -3277,6 +3502,7 @@ fn backToControl(_: *gtk.Button, s: *Surface) callconv(.c) void {
 fn controlTask(context: *anyopaque, task: Panels.Control.Task) void {
     const s: *Surface = @ptrCast(@alignCast(context));
     switch (task) {
+        .osk_toggle => s.manager.toggleOsk(null),
         .full_settings => {
             const manager = s.manager;
             const page: navigation.Route = manager.settings_page orelse .overview;

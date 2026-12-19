@@ -20,7 +20,10 @@
     "aqueous_capture_color_manager_v1": 1,
     "ext_foreign_toplevel_list_v1": 1,
     "aqueous_input_activity_manager_v1": 1,
-    "aqueous_pinboard_manager_v1": 1
+    "aqueous_pinboard_manager_v1": 1,
+    "zwp_virtual_keyboard_manager_v1": 1,
+    "zwp_input_method_manager_v2": 1,
+    "zwp_text_input_manager_v3": 2
   },
   "inputs": {
     "wayland.xml": {
@@ -90,7 +93,19 @@
     "wlr-gamma-control-unstable-v1.xml": {
       "source": "wlroots 0.20.2: protocol/wlr-gamma-control-unstable-v1.xml (private contract probe only; not generated into production Zig bindings)",
       "sha256": "4065cbc291a80348b7ef311168fbfb5cf245efe977a6dc32211291ef1a9529a1"
+    },
+    "virtual-keyboard-unstable-v1.xml": {
+      "source": "wlroots 0.20.3: protocol/virtual-keyboard-unstable-v1.xml (onscreen keyboard key injection)",
+      "sha256": "7ad7870003ecd592cae47dc19d277a609b7f18fd7b7be012623cf3225a7294f5"
+    },
+    "input-method-unstable-v2.xml": {
+      "source": "wlroots 0.20.3: protocol/input-method-unstable-v2.xml (onscreen keyboard auto-show observer)",
+      "sha256": "aaf68b2aec481f507a4b915ab7c624bf676495ebb2030eaf207a9c8bcac7630d"
+    },
+    "text-input-unstable-v3.xml": {
+      "source": "wayland-protocols 1.50: unstable/text-input/text-input-unstable-v3.xml (v2 enum dependency of input-method-v2; panel-hint follow-up)",
+      "sha256": "ea0548232f12abea2160955205b8537368485fa84955b00fddbada44c5fdd404"
     }
   },
-  "generated_sha256": "7ba83a19e2ff6a32b139463738cb97cb3d7f708b7d2ac1e426251b74ac8f0d6e"
+  "generated_sha256": "d83de5b3c85039c507cd98348c1401f27575c6db358e2a9f4ec3fe53c1649d12"
 }

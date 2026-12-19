@@ -15,6 +15,7 @@ pub fn metadata(item: policy.Item) Metadata {
         .title => .{ .name = "Window title", .description = "Name of the active window", .icon = "pearl-window-symbolic" },
         .clock => .{ .name = "Clock", .description = "Time, date and calendar", .icon = "pearl-content-loading-symbolic" },
         .keyboard => .{ .name = "Keyboard layout", .description = "See the active keyboard layout", .icon = "pearl-emblem-system-symbolic" },
+        .osk => .{ .name = "Onscreen keyboard", .description = "Show or hide the onscreen keyboard", .icon = "pearl-keyboard-symbolic" },
         .overview => .{ .name = "Overview", .description = "See your open windows", .icon = "pearl-view-grid-symbolic" },
         .pinboard => .{ .name = "Pinboard", .description = "Show or hide the pinned window overlay", .icon = "pearl-window-symbolic" },
         .control => .{ .name = "Control center", .description = "Quick settings and controls", .icon = "pearl-emblem-system-symbolic" },

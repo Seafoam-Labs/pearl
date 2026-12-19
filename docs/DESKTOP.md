@@ -614,3 +614,33 @@ Pearl commands and does not change unrelated native bindings.
 
 See the [global implementation plan](GLOBAL_WINDOW_SWITCHER_IMPLEMENTATION_PLAN.md)
 and [native validation](../artifacts/global-window-switcher/README.md).
+
+## Onscreen keyboard
+
+The shell ships an onscreen keyboard for touch and pointer-only use. It is
+enabled by default (`osk.enabled`) but stays hidden until summoned: the optional
+bar widget (add **Onscreen keyboard** in the bar editor), the control-center
+toggle, **Settings → System → Onscreen keyboard**, or
+`pearlctl osk show|hide|toggle [--output ID]`. The tray is a bottom-anchored
+Material surface built from libpearl buttons; it never takes keyboard focus, so
+the application you are typing into keeps its caret and physical typing keeps
+working. Keys reach the focused client through a Wayland virtual keyboard, which
+also covers terminals and Xwayland apps.
+
+Pages: letters (active layout, optional number row), symbols with a navigation
+cluster (arrows, Tab, Esc and a latching Ctrl for one combination), and emoji
+from the shared catalog. Shift latches for one character, double-tap is Caps
+lock, holding Backspace repeats, and holding a letter offers accent variants.
+The layout pill mirrors the bar's layout indicator and cycles the same layouts.
+
+Auto-show is opt-in (`osk.auto_show`): Pearl then observes the seat's
+input-method activation to show the tray when a text entry gains focus and hide
+it 250 ms after focus leaves, unless the tray was summoned manually (pinned).
+While auto-show is on, Pearl occupies the seat's single input-method slot, so a
+third-party IME cannot run at the same time; turning the preference off releases
+the slot. Terminals never trigger auto-show. Locking the session, losing the
+session or removing the output hides and destroys the tray.
+
+See the [implementation plan](ONSCREEN_KEYBOARD_IMPLEMENTATION_PLAN.md), the
+[interactive mockup](mockups/onscreen-keyboard/index.html) and the
+[surface policy](SURFACES.md#surface-policies).

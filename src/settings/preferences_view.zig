@@ -164,6 +164,14 @@ pub const View = struct {
     desktop_output: *gtk.Entry = undefined,
     desktop_size: *gtk.DropDown = undefined,
     desktop_arrangement: *gtk.DropDown = undefined,
+    osk_section: Section = undefined,
+    /// Onscreen keyboard fields; the window places this box on System.
+    osk_host: *gtk.Box = undefined,
+    osk_enabled: *gtk.Switch = undefined,
+    osk_auto_show: *gtk.Switch = undefined,
+    osk_size: *gtk.DropDown = undefined,
+    osk_number_row: *gtk.Switch = undefined,
+    osk_follow_layout: *gtk.Switch = undefined,
     night_temperature: *gtk.SpinButton = undefined,
     night_schedule: *gtk.DropDown = undefined,
     night_times: [4]*gtk.SpinButton = undefined,
@@ -378,6 +386,19 @@ pub const View = struct {
         for ([_]*gtk.Switch{ self.desktop_enabled, self.desktop_hidden }) |control| _ = object.Object.signals.notify.connect(control.as(object.Object), *View, selected, self, .{ .detail = "active" });
         for ([_]*gtk.DropDown{ self.desktop_size, self.desktop_arrangement }) |control| _ = object.Object.signals.notify.connect(control.as(object.Object), *View, selected, self, .{ .detail = "selected" });
         _ = gtk.Editable.signals.changed.connect(self.desktop_output.as(gtk.Editable), *View, edited, self, .{});
+        self.osk_host = w.column(0);
+        _ = self.osk_host.as(object.Object).refSink();
+        self.osk_section = Section.create(self.osk_host, @import("i18n").dtr("pearl", "Onscreen keyboard"), "");
+        const osk = self.osk_section.body;
+        self.osk_enabled = toggle(osk, @import("i18n").dtr("pearl", "Enable onscreen keyboard"));
+        w.describeRow(self.osk_enabled.as(gtk.Widget), @import("i18n").dtr("pearl", "Available from the bar, control center and pearlctl. The tray stays hidden until you summon it."));
+        self.osk_auto_show = toggle(osk, @import("i18n").dtr("pearl", "Show automatically when a text field is focused"));
+        w.describeRow(self.osk_auto_show.as(gtk.Widget), @import("i18n").dtr("pearl", "Claims this session's input-method slot, so a third-party input method cannot run at the same time."));
+        self.osk_size = dropdown(osk, @import("i18n").dtr("pearl", "Key size"), &.{ @import("i18n").dtr("pearl", "Comfortable"), @import("i18n").dtr("pearl", "Compact") });
+        self.osk_number_row = toggle(osk, @import("i18n").dtr("pearl", "Number row"));
+        self.osk_follow_layout = toggle(osk, @import("i18n").dtr("pearl", "Follow the active keyboard layout"));
+        for ([_]*gtk.Switch{ self.osk_enabled, self.osk_auto_show, self.osk_number_row, self.osk_follow_layout }) |control| _ = object.Object.signals.notify.connect(control.as(object.Object), *View, selected, self, .{ .detail = "active" });
+        _ = object.Object.signals.notify.connect(self.osk_size.as(object.Object), *View, selected, self, .{ .detail = "selected" });
         self.night_section = Section.create(display_group, @import("i18n").dtr("pearl", "Night Light"), "");
         const night = self.night_section.body;
         self.night_enabled = toggle(night, @import("i18n").dtr("pearl", "Enable Night Light"));
@@ -490,6 +511,8 @@ pub const View = struct {
         while (self.host.as(gtk.Widget).getFirstChild()) |child| self.host.remove(child);
         if (self.desktop_host.as(gtk.Widget).getParent()) |parent| if (object.ext.cast(gtk.Box, parent)) |box| box.remove(self.desktop_host.as(gtk.Widget));
         self.desktop_host.unref();
+        if (self.osk_host.as(gtk.Widget).getParent()) |parent| if (object.ext.cast(gtk.Box, parent)) |box| box.remove(self.osk_host.as(gtk.Widget));
+        self.osk_host.unref();
         // raw_view remains owned by the window until its destruction; disconnect
         // its buffer callbacks explicitly because the host destroys us first.
         object.signalHandlerDisconnect(self.raw.as(object.Object), self.raw_insert_signal);
@@ -537,6 +560,7 @@ pub const View = struct {
         const editable = self.editor.editable();
         self.host.as(gtk.Widget).setSensitive(@intFromBool(editable and !self.raw_invalid));
         self.desktop_host.as(gtk.Widget).setSensitive(@intFromBool(editable and !self.raw_invalid));
+        self.osk_host.as(gtk.Widget).setSensitive(@intFromBool(editable and !self.raw_invalid));
         self.raw_view.setEditable(@intFromBool(self.editor.online and self.editor.ready and !self.editor.state.locked and self.editor.download == .none));
         self.raw_view.as(gtk.Widget).setSensitive(@intFromBool(self.editor.ready));
         self.source.as(gtk.Widget).setSensitive(@intFromBool(self.mode.getSelected() == 1));
@@ -562,6 +586,8 @@ pub const View = struct {
         self.night_status.as(gtk.Widget).setVisible(@intFromBool(night_on));
         const icons_on = self.desktop_enabled.getActive() != 0;
         for ([_]*gtk.Widget{ self.desktop_output.as(gtk.Widget), self.desktop_size.as(gtk.Widget), self.desktop_arrangement.as(gtk.Widget), self.desktop_hidden.as(gtk.Widget) }) |control| showRow(control, icons_on);
+        const osk_on = self.osk_enabled.getActive() != 0;
+        for ([_]*gtk.Widget{ self.osk_auto_show.as(gtk.Widget), self.osk_size.as(gtk.Widget), self.osk_number_row.as(gtk.Widget), self.osk_follow_layout.as(gtk.Widget) }) |control| showRow(control, osk_on);
         const qt_on = self.qt_enabled.getActive() != 0;
         for ([_]*gtk.Widget{ self.qt5.as(gtk.Widget), self.qt6.as(gtk.Widget), self.qt_palette.as(gtk.Widget), self.qt_font.as(gtk.Widget), self.qt_icon.as(gtk.Widget), self.qt_radius.as(gtk.Widget), self.qt_motion.as(gtk.Widget), self.qt_density.as(gtk.Widget), self.qt_kde.as(gtk.Widget) }) |control| showRow(control, qt_on);
         for ([_]*gtk.Widget{ self.qt_status.as(gtk.Widget), self.qt_review.as(gtk.Widget) }) |control| control.setVisible(@intFromBool(qt_on));
@@ -578,6 +604,7 @@ pub const View = struct {
         var buf: [1024]u8 = undefined;
         self.text_section.summary.setText(std.mem.printSentinel(&buf, "{s} · {d} px · {s}{s}", .{ if (p.font.len == 0) @import("i18n").dtr("pearl", "System font") else p.font, p.font_size, if (p.density == .compact) @import("i18n").dtr("pearl", "Compact") else @import("i18n").dtr("pearl", "Comfortable"), if (p.reduced_motion) @import("i18n").dtr("pearl", " · Reduced motion") else "" }, 0) catch "");
         self.desktop_section.summary.setText(std.mem.printSentinel(&buf, "{s} · {d} px · {s}", .{ if (p.desktop_icons.enabled) @import("i18n").dtr("pearl", "On") else @import("i18n").dtr("pearl", "Off"), p.desktop_icons.icon_size, if (@backingInt(p.desktop_icons.arrangement) == 0) @import("i18n").dtr("pearl", "Automatic arrangement") else @import("i18n").dtr("pearl", "Manual arrangement") }, 0) catch "");
+        self.osk_section.summary.setText(std.mem.printSentinel(&buf, "{s} · {s}{s}", .{ if (p.osk.enabled) @import("i18n").dtr("pearl", "On") else @import("i18n").dtr("pearl", "Off"), if (p.osk.size == .compact) @import("i18n").dtr("pearl", "Compact") else @import("i18n").dtr("pearl", "Comfortable"), if (p.osk.auto_show) @import("i18n").dtr("pearl", " · Auto-show") else "" }, 0) catch "");
         const night_summary = self.editor.night_summary.slice();
         self.night_section.summary.setText(if (night_summary.len > 0) std.mem.printSentinel(&buf, "{s}", .{night_summary[0 .. std.mem.indexOfScalar(u8, night_summary, '\n') orelse night_summary.len]}, 0) catch "" else if (p.night_light.enabled) @import("i18n").dtr("pearl", "On · warmer screen colors") else @import("i18n").dtr("pearl", "Off · warmer screen colors on supported displays"));
         var qt_attention = false;
@@ -636,6 +663,11 @@ pub const View = struct {
         self.desktop_output.as(gtk.Editable).setText(self.arena.allocator().dupeSentinel(u8, prefs.desktop_icons.output, 0) catch "");
         self.desktop_size.setSelected(@intCast(std.mem.indexOfScalar(u16, &@import("../desktop/icons/model.zig").sizes, prefs.desktop_icons.icon_size) orelse 1));
         self.desktop_arrangement.setSelected(@backingInt(prefs.desktop_icons.arrangement));
+        self.osk_enabled.setActive(@intFromBool(prefs.osk.enabled));
+        self.osk_auto_show.setActive(@intFromBool(prefs.osk.auto_show));
+        self.osk_size.setSelected(@backingInt(prefs.osk.size));
+        self.osk_number_row.setActive(@intFromBool(prefs.osk.number_row));
+        self.osk_follow_layout.setActive(@intFromBool(prefs.osk.follow_layout));
         self.night_enabled.setActive(@intFromBool(prefs.night_light.enabled));
         self.night_temperature.setValue(@floatFromInt(prefs.night_light.temperature_kelvin));
         self.night_schedule.setSelected(@backingInt(prefs.night_light.schedule));
@@ -736,6 +768,13 @@ pub const View = struct {
         if (self.filling or !self.editor.editable() or self.raw_invalid) return;
         var prefs = self.prefs;
         prefs.desktop_icons = .{ .enabled = self.desktop_enabled.getActive() != 0, .show_hidden = self.desktop_hidden.getActive() != 0, .output = text(self.desktop_output), .icon_size = @import("../desktop/icons/model.zig").sizes[@min(3, self.desktop_size.getSelected())], .arrangement = @fromBackingInt(@intCast(self.desktop_arrangement.getSelected())) };
+        // Field-wise like qt: the form has no layout picker, so the saved
+        // fallback layout must survive a save.
+        prefs.osk.enabled = self.osk_enabled.getActive() != 0;
+        prefs.osk.auto_show = self.osk_auto_show.getActive() != 0;
+        prefs.osk.size = @fromBackingInt(@intCast(self.osk_size.getSelected()));
+        prefs.osk.number_row = self.osk_number_row.getActive() != 0;
+        prefs.osk.follow_layout = self.osk_follow_layout.getActive() != 0;
         prefs.night_light = .{
             .enabled = self.night_enabled.getActive() != 0,
             .temperature_kelvin = @intCast(self.night_temperature.getValueAsInt()),
