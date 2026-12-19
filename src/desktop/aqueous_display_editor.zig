@@ -87,7 +87,12 @@ pub fn For(comptime View: type) type {
                         f.input = gtk.SpinButton.newWithRange(-2147483648, 2147483647, 1).as(gtk.Widget);
                         f.y = gtk.SpinButton.newWithRange(-2147483648, 2147483647, 1);
                     } else if (std.mem.eql(u8, typ, "integer") or std.mem.eql(u8, typ, "number")) {
-                        const input = gtk.SpinButton.newWithRange(number(m.get(spec, "minimum"), 0), number(m.get(spec, "maximum"), 65535), if (std.mem.eql(u8, typ, "integer")) 1 else 0.01);
+                        const step: f64 = if (std.mem.eql(u8, typ, "integer")) 1 else 0.01;
+                        var minimum = number(m.get(spec, "minimum"), 0);
+                        // GTK spin bounds are inclusive; move an exclusive lower
+                        // bound to the next representable step.
+                        if (m.get(spec, "exclusiveMinimum") != .null) minimum = @max(minimum, number(m.get(spec, "exclusiveMinimum"), 0) + step);
+                        const input = gtk.SpinButton.newWithRange(minimum, number(m.get(spec, "maximum"), 65535), step);
                         input.setDigits(if (std.mem.eql(u8, typ, "integer")) 0 else 3);
                         f.input = input.as(gtk.Widget);
                     } else {

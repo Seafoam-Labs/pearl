@@ -28,8 +28,7 @@
   },
   "vrr_cursor_hz": {
     "type": "number",
-    "minimum": 1,
-    "maximum": 1000
+    "exclusiveMinimum": 0
   },
   "apply_on_start": {
     "type": "boolean"

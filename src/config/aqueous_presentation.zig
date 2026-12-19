@@ -130,8 +130,8 @@ pub fn group(field: m.Value) Group {
     }
     if (eq(page, "input")) {
         if (one(id, &.{ "input.xkb_layout", "input.repeat_rate", "input.repeat_delay" })) return .keyboard;
-        if (one(id, &.{ "input.mouse.natural_scroll", "input.touchpad.natural_scroll", "input.touchpad.tap" })) return .pointer;
-        if (one(id, &.{ "input.focus_follows_mouse", "input.mouse_follows_focus", "input.focus_new_windows", "input.focus_crosses_workspaces", "input.raise_on_focus", "input.raise_on_focus_delay_ms" })) return .focus;
+        if (one(id, &.{ "input.mouse.natural_scroll", "input.touchpad.natural_scroll", "input.touchpad.tap", "input.mouse.rotation_angle", "input.touchpad.rotation_angle" })) return .pointer;
+        if (one(id, &.{ "input.focus_follows_mouse", "input.mouse_follows_focus", "input.focus_new_windows", "input.focus_crosses_workspaces", "input.focus_at_boundary", "input.raise_on_focus", "input.raise_on_focus_delay_ms" })) return .focus;
         if (prefix(id, &.{ "input.mouse.", "input.touchpad.", "input.xkb_", "input.pointer_acceleration" })) return .input_options;
         return .input_extra;
     }
@@ -141,7 +141,7 @@ pub fn group(field: m.Value) Group {
         if (prefix(id, &.{ "focus_workspace_", "move_to_workspace_", "focus_output_", "move_to_output_", "focus_previous_workspace" })) return .workspaces;
         if (prefix(id, &.{"set_layout_"})) return .layout_keys;
         if (prefix(id, &.{ "cycle_focus", "window_switcher_", "focus_", "scroll_", "wheel_scroll_", "consume_window_", "expel_window_", "move_window_", "move_column_" })) return .movement;
-        if (prefix(id, &.{ "toggle_", "raise_", "lower_", "nudge_", "resize_", "shrink_", "snap_", "unsnap", "cycle_snap_", "fit_floating_", "move_floating_", "grow_floating_", "unminimize_" })) return .window_actions;
+        if (one(id, &.{"pin_focused_window"}) or prefix(id, &.{ "toggle_", "raise_", "lower_", "nudge_", "resize_", "shrink_", "snap_", "unsnap", "cycle_snap_", "fit_floating_", "move_floating_", "grow_floating_", "unminimize_" })) return .window_actions;
         return .keybinds_extra;
     }
     if (eq(page, "rules")) return if (prefix(id, &.{"game_mode."})) .game else .rules_extra;
@@ -164,9 +164,125 @@ test "spaced queries match underscored identifiers" {
     try std.testing.expect(matches("start menu", "toggle_start_menu", "toggle_start_menu", ""));
     try std.testing.expect(!matches("no such", "toggle_start_menu", "toggle_start_menu", ""));
 }
+pub const NumericRange = struct {
+    min: f64,
+    max: f64,
+    max_exclusive: bool,
+    step: f64,
+    quantum: f64,
+    digits: u32,
+
+    fn formattedValue(self: NumericRange, value: f64, digits: u32) ?f64 {
+        var buffer: [400]u8 = undefined;
+        const text = std.fmt.float.render(&buffer, value, .{
+            .mode = .decimal,
+            .precision = digits,
+        }) catch return null;
+        const rounded = std.fmt.parseFloat(f64, text) catch return null;
+        if (rounded < self.min or rounded >= self.max) return null;
+        return rounded;
+    }
+
+    fn formattedBelowMax(self: NumericRange, value: f64, digits: u32) bool {
+        return self.formattedValue(value, digits) != null;
+    }
+
+    /// GTK spin ranges are inclusive. Choose the greatest value on the UI's
+    /// display quantum strictly below an exclusive maximum, so GTK cannot
+    /// round the maximum to the forbidden bound. The backend still accepts
+    /// full-precision fractions; this only limits the spin control's display.
+    pub fn spinMax(self: NumericRange) f64 {
+        if (!self.max_exclusive) return self.max;
+        if (self.digits == 0) return @max(self.min, self.max - 1);
+        if (self.max <= self.min) return self.min;
+        var candidate = @floor(self.max / self.quantum) * self.quantum;
+        if (candidate >= self.max) candidate -= self.quantum;
+        if (candidate < self.min) candidate = self.min;
+        if (self.formattedValue(candidate, self.digits)) |valid| return valid;
+        // Very large or tiny exclusive bounds may need more decimal places
+        // than the default display quantum can represent. Fall back to a
+        // visible, valid step instead of rounding back to the bound.
+        const fallback = @max(self.quantum, @abs(self.max) * 1e-12);
+        return @max(self.min, self.max - fallback);
+    }
+
+    /// Keep the normal three-decimal display for rotation. Increase precision
+    /// only for unusual ranges where the default quantum cannot represent a
+    /// value strictly inside the exclusive bound.
+    pub fn displayDigits(self: NumericRange) u32 {
+        if (!self.max_exclusive or self.digits == 0) return self.digits;
+        if (self.formattedBelowMax(self.spinMax(), self.digits)) return self.digits;
+        var digits = self.digits + 1;
+        while (digits <= 20) : (digits += 1) {
+            if (self.formattedBelowMax(self.spinMax(), digits)) return digits;
+        }
+        return 20;
+    }
+};
+
+fn numeric(v: m.Value, fallback: f64) f64 {
+    return switch (v) {
+        .integer => @floatFromInt(v.integer),
+        .float => v.float,
+        .number_string => std.fmt.parseFloat(f64, v.number_string) catch fallback,
+        else => fallback,
+    };
+}
+
+pub fn numericRange(field: m.Value) NumericRange {
+    const integer = eq(m.str(m.get(field, "type")), "integer");
+    const exclusive = m.get(field, "max_exclusive");
+    const numeric_exclusive = exclusive == .integer or exclusive == .float or exclusive == .number_string;
+    const maximum = if (numeric_exclusive) exclusive else m.get(field, "max");
+    return .{
+        .min = numeric(m.get(field, "min"), -1000000),
+        .max = numeric(maximum, 1000000),
+        .max_exclusive = numeric_exclusive or (exclusive == .bool and exclusive.bool),
+        .step = if (integer) 1 else 0.01,
+        .quantum = if (integer) 1 else 0.001,
+        .digits = if (integer) 0 else 3,
+    };
+}
+
+pub fn boundedNumber(field: m.Value, value: f64) f64 {
+    const range = numericRange(field);
+    const finite = if (std.math.isFinite(value)) value else range.min;
+    return std.math.clamp(finite, range.min, range.spinMax());
+}
+
+pub fn removableNumeric(field: m.Value) bool {
+    const kind = m.str(m.get(field, "type"));
+    return m.isRemovable(field) and (eq(kind, "integer") or eq(kind, "double"));
+}
+
+pub const EditState = enum { device_default, custom };
+
+fn lastFieldChange(draft: m.Value, id: []const u8) ?m.Value {
+    var result: ?m.Value = null;
+    for (m.list(m.get(draft, "changes"))) |change| {
+        if (eq(m.str(m.get(change, "id")), id)) result = change;
+    }
+    return result;
+}
+
+pub fn fieldState(field: m.Value, draft: m.Value, id: []const u8) EditState {
+    if (lastFieldChange(draft, id)) |change| {
+        const desired = m.desiredValue(change);
+        return if (m.isUnset(change) or desired == .null) .device_default else .custom;
+    }
+    if (m.get(field, "value") == .null) return .device_default;
+    const configured = m.get(field, "configured");
+    if (configured == .bool) return if (configured.bool) .custom else .device_default;
+    return .custom;
+}
+
+pub fn draftFieldValue(field: m.Value, draft: m.Value, id: []const u8) m.Value {
+    if (lastFieldChange(draft, id)) |change| return m.desiredValue(change);
+    return m.get(field, "value");
+}
+
 pub fn draftValue(base: m.Value, draft: m.Value, id: []const u8) m.Value {
-    for (m.list(m.get(draft, "changes"))) |change| if (eq(m.str(m.get(change, "id")), id)) return m.get(change, "value");
-    return m.get(m.field(base, id) orelse .null, "value");
+    return draftFieldValue(m.field(base, id) orelse .null, draft, id);
 }
 const pages = [_][]const u8{ "appearance", "layouts", "input", "keybinds", "rules", "displays", "advanced" };
 const page_en = [_][:0]const u8{ @import("i18n").mark("Appearance"), @import("i18n").mark("Layouts"), @import("i18n").mark("Input"), @import("i18n").mark("Shortcuts"), @import("i18n").mark("Rules"), @import("i18n").mark("Displays"), @import("i18n").mark("Advanced") };
@@ -215,7 +331,12 @@ pub fn summary(a: std.mem.Allocator, base: m.Value, draft: m.Value) ![]const u8 
         const f = m.field(base, id) orelse .null;
         const title = if (f == .null) id else m.str(m.get(f, "label"));
         const page = pageIndex(f);
-        try out.writer.print("• {s}: {s}\n  {s} → {s}\n", .{ @import("i18n").tr(page_en[page]), title, try std.json.Stringify.valueAlloc(a, m.get(f, "value"), .{}), try std.json.Stringify.valueAlloc(a, m.get(change, "value"), .{}) });
+        const old_text = try std.json.Stringify.valueAlloc(a, m.get(f, "value"), .{});
+        const next_text: []const u8 = if (m.isUnset(change))
+            @import("i18n").dtr("pearl", "Device default")
+        else
+            try std.json.Stringify.valueAlloc(a, m.desiredValue(change), .{});
+        try out.writer.print("• {s}: {s}\n  {s} → {s}\n", .{ @import("i18n").tr(page_en[page]), title, old_text, next_text });
     }
     const keys = [_][]const u8{ "display_declaration_changes", "monitor_changes", "raw_files", "custom_keybind_changes", "window_rule_changes", "snap_zone_changes", "snap_layouts", "default_snap_layout", "sync_typography", "sync_cursor", "normalize_stacking", "create_user_override" };
     const en = [_][:0]const u8{ @import("i18n").mark("Displays: declarations and profiles"), @import("i18n").mark("Displays: monitor settings"), @import("i18n").mark("Advanced: raw configuration files"), @import("i18n").mark("Shortcuts: custom bindings"), @import("i18n").mark("Rules: window rules"), @import("i18n").mark("Layouts: legacy snap zones"), @import("i18n").mark("Layouts: named snap layouts"), @import("i18n").mark("Layouts: default snap layout"), @import("i18n").mark("Appearance: font synchronization"), @import("i18n").mark("Appearance: cursor synchronization"), @import("i18n").mark("Layouts: normalize stacking aliases"), @import("i18n").mark("Advanced: create user override") };
@@ -231,7 +352,7 @@ test "all pinned scalar fields have exactly one section and future fields remain
     const parsed = try std.json.parseFromSlice(m.Value, a, @embedFile("aqueous_presentation_fixture"), .{});
     defer parsed.deinit();
     const fields = m.list(m.get(parsed.value, "fields"));
-    try std.testing.expectEqual(@as(usize, 242), fields.len);
+    try std.testing.expectEqual(@as(usize, 246), fields.len);
     var seen = std.StringHashMap(void).init(a);
     defer seen.deinit();
     for (fields) |f| {
@@ -273,4 +394,99 @@ test "review includes values and collection deletion without counting empty oper
     try std.testing.expect(std.mem.indexOf(u8, review, "named snap layouts") != null);
     try std.testing.expect(std.mem.indexOf(u8, review, "monitor settings") == null);
     try std.testing.expectEqual(@as(i64, 38), draftValue(base, draft, "input.repeat_rate").integer);
+}
+
+test "rotation fields join the pointer and touchpad group" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const base = try m.parse(a, "{\"fields\":[{\"id\":\"input.mouse.rotation_angle\",\"category\":\"input\"},{\"id\":\"input.touchpad.rotation_angle\",\"category\":\"input\"}]}", 1024);
+    for ([_][]const u8{ "input.mouse.rotation_angle", "input.touchpad.rotation_angle" }) |id| {
+        try std.testing.expectEqual(Group.pointer, group(m.field(base, id).?));
+    }
+}
+
+test "removable numeric state distinguishes device default zero and fractions" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const mouse = "input.mouse.rotation_angle";
+    const touchpad = "input.touchpad.rotation_angle";
+    const base = try m.parse(a, "{\"fields\":[{\"id\":\"input.mouse.rotation_angle\",\"category\":\"input\",\"type\":\"double\",\"removable\":true,\"value\":null,\"configured\":false},{\"id\":\"input.touchpad.rotation_angle\",\"category\":\"input\",\"type\":\"double\",\"removable\":true,\"value\":0,\"configured\":true}]}", 1024);
+    const empty = try m.parse(a, "{\"changes\":[]}", 1024);
+    try std.testing.expectEqual(EditState.device_default, fieldState(m.field(base, mouse).?, empty, mouse));
+    try std.testing.expect(draftValue(base, empty, mouse) == .null);
+    try std.testing.expectEqual(EditState.custom, fieldState(m.field(base, touchpad).?, empty, touchpad));
+    try std.testing.expectEqual(@as(i64, 0), draftValue(base, empty, touchpad).integer);
+
+    const custom = try m.parse(a, "{\"changes\":[{\"id\":\"input.mouse.rotation_angle\",\"operation\":\"set\",\"value\":45.5},{\"id\":\"input.touchpad.rotation_angle\",\"operation\":\"unset\",\"value\":99}]}", 1024);
+    try std.testing.expectEqual(EditState.custom, fieldState(m.field(base, mouse).?, custom, mouse));
+    try std.testing.expectEqual(@as(f64, 45.5), draftValue(base, custom, mouse).float);
+    try std.testing.expectEqual(EditState.device_default, fieldState(m.field(base, touchpad).?, custom, touchpad));
+    try std.testing.expect(draftValue(base, custom, touchpad) == .null);
+
+    const zero = try m.parse(a, "{\"changes\":[{\"id\":\"input.mouse.rotation_angle\",\"operation\":\"set\",\"value\":0}]}", 1024);
+    try std.testing.expectEqual(EditState.custom, fieldState(m.field(base, mouse).?, zero, mouse));
+    try std.testing.expectEqual(@as(i64, 0), draftValue(base, zero, mouse).integer);
+}
+
+test "duplicate raw operations use the last effective field state" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const id = "input.mouse.rotation_angle";
+    const base = try m.parse(a, "{\"fields\":[{\"id\":\"input.mouse.rotation_angle\",\"category\":\"input\",\"type\":\"double\",\"removable\":true,\"value\":null,\"configured\":false}]}", 1024);
+    const field_spec = m.field(base, id).?;
+    const custom = try m.parse(a, "{\"changes\":[{\"id\":\"input.mouse.rotation_angle\",\"operation\":\"set\",\"value\":10},{\"id\":\"input.mouse.rotation_angle\",\"operation\":\"unset\"},{\"id\":\"input.mouse.rotation_angle\",\"operation\":\"set\",\"value\":45.5}]}", 1024);
+    try std.testing.expectEqual(EditState.custom, fieldState(field_spec, custom, id));
+    try std.testing.expectEqual(@as(f64, 45.5), draftValue(base, custom, id).float);
+
+    const removed = try m.parse(a, "{\"changes\":[{\"id\":\"input.mouse.rotation_angle\",\"operation\":\"set\",\"value\":10},{\"id\":\"input.mouse.rotation_angle\",\"operation\":\"unset\"}]}", 1024);
+    try std.testing.expectEqual(EditState.device_default, fieldState(field_spec, removed, id));
+    try std.testing.expect(draftValue(base, removed, id) == .null);
+}
+
+test "rotation review uses device default and counts each operation once" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const base = try m.parse(a, "{\"fields\":[{\"id\":\"input.mouse.rotation_angle\",\"category\":\"input\",\"label\":\"Mouse rotation\",\"type\":\"double\",\"removable\":true,\"value\":90},{\"id\":\"input.touchpad.rotation_angle\",\"category\":\"input\",\"label\":\"Touchpad rotation\",\"type\":\"double\",\"removable\":true,\"value\":45.5}]}", 1024);
+    const draft = try m.parse(a, "{\"changes\":[{\"id\":\"input.mouse.rotation_angle\",\"operation\":\"unset\",\"value\":12},{\"id\":\"input.touchpad.rotation_angle\",\"operation\":\"set\",\"value\":0}],\"monitor_changes\":[],\"raw_files\":{}}", 1024);
+    const expected =
+        "• Input: Mouse rotation\n" ++
+        "  90 → Device default\n" ++
+        "• Input: Touchpad rotation\n" ++
+        "  45.5 → 0\n";
+    try std.testing.expectEqualStrings(expected, try summary(a, base, draft));
+    try std.testing.expectEqualStrings("2 unsaved changes · Input", try footer(a, base, draft));
+    try std.testing.expect(draftValue(base, draft, "input.mouse.rotation_angle") == .null);
+    try std.testing.expectEqual(@as(i64, 0), draftValue(base, draft, "input.touchpad.rotation_angle").integer);
+}
+
+test "numeric ranges preserve zero fractions and enforce exclusive maxima" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const rotation = try m.parse(a, "{\"id\":\"input.mouse.rotation_angle\",\"category\":\"input\",\"type\":\"double\",\"removable\":true,\"min\":0,\"max_exclusive\":360}", 1024);
+    const range = numericRange(rotation);
+    try std.testing.expect(removableNumeric(rotation));
+    try std.testing.expectEqual(@as(f64, 0), range.min);
+    try std.testing.expectEqual(@as(f64, 360), range.max);
+    try std.testing.expect(range.max_exclusive);
+    try std.testing.expectEqual(@as(f64, 359.999), range.spinMax());
+    try std.testing.expectEqual(@as(u32, 3), range.displayDigits());
+    try std.testing.expect(range.formattedBelowMax(range.spinMax(), range.displayDigits()));
+    try std.testing.expectEqual(@as(f64, 0), boundedNumber(rotation, -1));
+    try std.testing.expectEqual(@as(f64, 0), boundedNumber(rotation, 0));
+    try std.testing.expectEqual(@as(f64, 45.5), boundedNumber(rotation, 45.5));
+    try std.testing.expectEqual(@as(f64, 359.999), boundedNumber(rotation, 359.9995));
+    try std.testing.expectEqual(range.spinMax(), boundedNumber(rotation, 360));
+    try std.testing.expect(boundedNumber(rotation, 360) < 360);
+
+    const inclusive = try m.parse(a, "{\"id\":\"gap\",\"category\":\"layouts\",\"type\":\"integer\",\"min\":0,\"max\":10}", 1024);
+    try std.testing.expectEqual(@as(f64, 10), numericRange(inclusive).spinMax());
+    try std.testing.expectEqual(@as(f64, 10), boundedNumber(inclusive, 11));
+    const exclusive_integer = try m.parse(a, "{\"id\":\"gap\",\"category\":\"layouts\",\"type\":\"integer\",\"min\":0,\"max_exclusive\":10}", 1024);
+    try std.testing.expectEqual(@as(f64, 9), numericRange(exclusive_integer).spinMax());
+    try std.testing.expectEqual(@as(u32, 0), numericRange(exclusive_integer).displayDigits());
 }
