@@ -1,7 +1,7 @@
 {
   "ok": true,
   "protocol": 1,
-  "version": "1.0.18",
+  "version": "1.5.4",
   "capabilities": [
     "schema_fields",
     "validate",
@@ -34,6 +34,7 @@
     "display_preview_feature_policy_v1",
     "protected_collection_apply_v1",
     "collection_preconditions_v2",
-    "display_declaration_mutations_v1"
+    "display_declaration_mutations_v1",
+    "window_rule_move_index_v1"
   ]
 }

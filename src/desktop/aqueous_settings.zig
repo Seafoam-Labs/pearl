@@ -33,7 +33,18 @@ pub fn ViewFor(comptime ClientType: type) type {
     return struct {
         const Self = @This();
         const Pages = if (@hasDecl(ClientType, "standalone")) gtk.Stack else gtk.Notebook;
-        pub const Editor = struct { view: *Self, field: m.Value, widget: *gtk.Widget, record: ?*gtk.Button = null, row: ?*gtk.Box = null, group: layout.map.Group = .keybinds_extra };
+        pub const Editor = struct {
+            view: *Self,
+            field: m.Value,
+            widget: *gtk.Widget,
+            record: ?*gtk.Button = null,
+            row: ?*gtk.Box = null,
+            group: layout.map.Group = .keybinds_extra,
+            custom: ?*gtk.ToggleButton = null,
+            reset: ?*gtk.ToggleButton = null,
+            spin: ?*gtk.SpinButton = null,
+            container: ?*gtk.Widget = null,
+        };
         const Layout = layout.For(Self);
         const Monitor = struct { view: *Self, id: []const u8, name: []const u8, x: *gtk.SpinButton, y: *gtk.SpinButton, scale: *gtk.SpinButton, transform: *gtk.DropDown, mode: *gtk.Entry, mirror: *gtk.Entry };
 
@@ -335,14 +346,27 @@ pub fn ViewFor(comptime ClientType: type) type {
             Layout.filter(self);
             self.selectPage(self.page_index);
         }
+        fn fieldOperationRawConflict(draft: m.Value, field: m.Value, unset: bool) bool {
+            if (draft != .object) return true;
+            return m.rawConflict(m.get(draft, "raw_files"), field, unset and layout.map.removableNumeric(field));
+        }
+        fn fieldRawConflict(draft: m.Value, field: m.Value) bool {
+            if (draft != .object) return true;
+            if (!layout.map.removableNumeric(field)) return fieldOperationRawConflict(draft, field, false);
+            const raw = m.get(draft, "raw_files");
+            const id = m.str(m.get(field, "id"));
+            for (m.list(m.get(draft, "changes"))) |change| {
+                if (!std.mem.eql(u8, m.str(m.get(change, "id")), id)) continue;
+                if (m.rawConflict(raw, field, m.isUnset(change))) return true;
+            }
+            // With no structured operation, a raw input edit conflicts with
+            // either choice. Raw inherited sources only block Device default.
+            return m.get(raw, "input") != .null;
+        }
         pub fn fieldEditor(self: *Self, box: *gtk.Box, field: m.Value, draft: m.Value, group_id: layout.map.Group) !void {
             const alloc = self.arena.allocator();
             const category = m.fieldCategory(field);
-            var value = m.get(field, "value");
-            for (m.list(m.get(draft, "changes"))) |c| if (std.mem.eql(u8, m.str(m.get(c, "id")), m.str(m.get(field, "id")))) {
-                value = m.get(c, "value");
-                break;
-            };
+            const value = layout.map.draftFieldValue(field, draft, m.str(m.get(field, "id")));
             const row = w.column(0);
             row.as(gtk.Widget).addCssClass("aqueous-field");
             box.append(row.as(gtk.Widget));
@@ -357,10 +381,43 @@ pub fn ViewFor(comptime ClientType: type) type {
                 editor.widget = input.as(gtk.Widget);
                 self.form_signals.add(input.as(object.Object), object.Object.signals.notify.connect(input.as(object.Object), *Editor, toggled, editor, .{ .detail = "active" }));
             } else if (std.mem.eql(u8, kind, "integer") or std.mem.eql(u8, kind, "double")) {
-                const input = gtk.SpinButton.newWithRange(number(m.get(field, "min"), -1000000), number(m.get(field, "max"), 1000000), if (std.mem.eql(u8, kind, "integer")) 1 else 0.01);
-                input.setDigits(if (std.mem.eql(u8, kind, "integer")) 0 else 3);
-                input.setValue(number(value, 0));
+                const range = layout.map.numericRange(field);
+                const input = gtk.SpinButton.newWithRange(range.min, range.spinMax(), range.step);
+                input.setDigits(range.displayDigits());
+                const initial = if (value == .null) range.min else layout.map.boundedNumber(field, number(value, range.min));
+                input.setValue(initial);
                 editor.widget = input.as(gtk.Widget);
+                editor.spin = input;
+                if (layout.map.removableNumeric(field)) {
+                    const custom = gtk.ToggleButton.new();
+                    const reset = gtk.ToggleButton.new();
+                    const custom_label = @import("i18n").dtr("pearl", "Custom value");
+                    const reset_label = @import("i18n").dtr("pearl", "Device default");
+                    custom.as(gtk.Button).setLabel(custom_label);
+                    reset.as(gtk.Button).setLabel(reset_label);
+                    w.name(custom.as(gtk.Widget), custom_label);
+                    w.name(reset.as(gtk.Widget), reset_label);
+                    reset.setGroup(custom);
+                    const state = layout.map.fieldState(field, draft, m.str(m.get(field, "id")));
+                    custom.setActive(@intFromBool(state == .custom));
+                    reset.setActive(@intFromBool(state == .device_default));
+                    custom.as(gtk.Widget).setSensitive(@intFromBool(!fieldOperationRawConflict(draft, field, false)));
+                    reset.as(gtk.Widget).setSensitive(@intFromBool(!fieldOperationRawConflict(draft, field, true)));
+                    input.as(gtk.Widget).setSensitive(@intFromBool(state == .custom));
+                    const choices = w.row(6);
+                    choices.append(custom.as(gtk.Widget));
+                    choices.append(reset.as(gtk.Widget));
+                    const controls = w.column(6);
+                    controls.append(choices.as(gtk.Widget));
+                    controls.append(input.as(gtk.Widget));
+                    editor.custom = custom;
+                    editor.reset = reset;
+                    editor.container = controls.as(gtk.Widget);
+                    try self.layout.controls.append(alloc, .{ .id = try std.fmt.allocPrint(alloc, "aqueous.{s}.custom", .{m.str(m.get(field, "id"))}), .widget = custom.as(gtk.Widget) });
+                    try self.layout.controls.append(alloc, .{ .id = try std.fmt.allocPrint(alloc, "aqueous.{s}.reset", .{m.str(m.get(field, "id"))}), .widget = reset.as(gtk.Widget) });
+                    self.form_signals.add(custom.as(object.Object), gtk.ToggleButton.signals.toggled.connect(custom, *Editor, numericToggled, editor, .{}));
+                    self.form_signals.add(reset.as(object.Object), gtk.ToggleButton.signals.toggled.connect(reset, *Editor, numericToggled, editor, .{}));
+                }
                 self.form_signals.add(input.as(object.Object), gtk.SpinButton.signals.value_changed.connect(input, *Editor, spun, editor, .{}));
             } else if (std.mem.eql(u8, kind, "select")) {
                 const opts = m.list(m.get(field, "options"));
@@ -423,9 +480,10 @@ pub fn ViewFor(comptime ClientType: type) type {
                 // The card heading already names the layout choice.
                 editor.widget.setMarginTop(4);
                 row.append(editor.widget);
-            } else w.formRow(row, title, description, editor.widget);
-            // Raw edits own the whole file; typed widgets cannot obscure them.
-            row.as(gtk.Widget).setSensitive(@intFromBool(draft == .object and m.get(m.get(draft, "raw_files"), m.str(m.get(field, "file"))) == .null));
+            } else w.formRow(row, title, description, editor.container orelse editor.widget);
+            // Raw edits own the whole file; removable input controls also
+            // expose an unset operation that touches inherited sources.
+            row.as(gtk.Widget).setSensitive(@intFromBool(!fieldRawConflict(draft, field)));
         }
         /// Single derived "Window decorations" dropdown replacing the separate
         /// renderer/force_ssd editors. It reads both fields (draft overrides
@@ -458,7 +516,7 @@ pub fn ViewFor(comptime ClientType: type) type {
             };
             const input = gtk.DropDown.newFromStrings(@ptrCast(&strings));
             @import("../settings/assistant_layout.zig").wrapChoice(input);
-            input.setSelected(@intFromEnum(modes.derive(renderer, force)));
+            input.setSelected(@backingInt(modes.derive(renderer, force)));
             w.name(input.as(gtk.Widget), @import("i18n").dtr("pearl", "Window decorations"));
             const choice = try alloc.create(ModeChoice);
             choice.* = .{ .view = self, .dropdown = input };
@@ -475,7 +533,7 @@ pub fn ViewFor(comptime ClientType: type) type {
             const modes = @import("../config/decoration_mode.zig");
             const index = choice.dropdown.getSelected();
             if (index > 3) return;
-            const mode: modes.Mode = @enumFromInt(index);
+            const mode: modes.Mode = @fromBackingInt(@intCast(index));
             self.client.editField(modes.renderer_id, .{ .string = modes.renderer(mode) }) catch |err| {
                 self.fail(err);
                 return;
@@ -725,10 +783,38 @@ pub fn ViewFor(comptime ClientType: type) type {
             if (self.filling) return;
             self.client.editField(m.str(m.get(editor.field, "id")), value) catch |err| {
                 self.fail(err);
+                self.refreshNumericEditors();
                 return;
             };
             self.syncRequest();
             self.update();
+            self.refreshNumericEditors();
+        }
+        fn refreshNumericEditors(self: *Self) void {
+            var arena = std.heap.ArenaAllocator.init(a);
+            defer arena.deinit();
+            const draft = m.parse(arena.allocator(), self.client.draft orelse "{}", m.max_request) catch .null;
+            const filling = self.filling;
+            self.filling = true;
+            defer self.filling = filling;
+            for (self.editors.items) |editor| {
+                if (editor.row) |row| row.as(gtk.Widget).setSensitive(@intFromBool(!fieldRawConflict(draft, editor.field)));
+                if (!layout.map.removableNumeric(editor.field)) continue;
+                const custom = editor.custom orelse continue;
+                const reset = editor.reset orelse continue;
+                const spin = editor.spin orelse continue;
+                const id = m.str(m.get(editor.field, "id"));
+                const state = layout.map.fieldState(editor.field, draft, id);
+                custom.setActive(@intFromBool(state == .custom));
+                reset.setActive(@intFromBool(state == .device_default));
+                custom.as(gtk.Widget).setSensitive(@intFromBool(!fieldOperationRawConflict(draft, editor.field, false)));
+                reset.as(gtk.Widget).setSensitive(@intFromBool(!fieldOperationRawConflict(draft, editor.field, true)));
+                spin.as(gtk.Widget).setSensitive(@intFromBool(state == .custom));
+                if (state == .custom) {
+                    const value = layout.map.draftFieldValue(editor.field, draft, id);
+                    spin.setValue(layout.map.boundedNumber(editor.field, number(value, layout.map.numericRange(editor.field).min)));
+                }
+            }
         }
         fn styleDialog(self: *Self, dialog: *gtk.Window) void {
             const classes = self.window.as(gtk.Widget).getCssClasses();
@@ -815,8 +901,54 @@ pub fn ViewFor(comptime ClientType: type) type {
         fn toggled(widget: *object.Object, _: *object.ParamSpec, editor: *Editor) callconv(.c) void {
             save(editor, .{ .bool = object.ext.cast(gtk.Switch, widget).?.getActive() != 0 });
         }
+        fn numericValue(editor: *Editor, value: f64) m.Value {
+            const bounded = layout.map.boundedNumber(editor.field, value);
+            if (std.mem.eql(u8, m.str(m.get(editor.field, "type")), "integer")) return .{ .integer = @intFromFloat(bounded) };
+            return .{ .float = bounded };
+        }
+        fn numericToggled(widget: *gtk.ToggleButton, editor: *Editor) callconv(.c) void {
+            const self = editor.view;
+            if (self.filling or widget.getActive() == 0) return;
+            const custom = editor.custom orelse return;
+            const reset = editor.reset orelse return;
+            if (widget == custom) {
+                const spin = editor.spin orelse return;
+                if (std.mem.eql(u8, m.str(m.get(editor.field, "type")), "integer")) {
+                    save(editor, .{ .integer = spin.getValueAsInt() });
+                } else {
+                    save(editor, numericValue(editor, spin.getValue()));
+                }
+                return;
+            }
+            if (widget != reset) return;
+            self.client.unsetField(m.str(m.get(editor.field, "id"))) catch |err| {
+                self.fail(err);
+                self.refreshNumericEditors();
+                return;
+            };
+            self.syncRequest();
+            self.update();
+            self.refreshNumericEditors();
+        }
         fn spun(widget: *gtk.SpinButton, editor: *Editor) callconv(.c) void {
-            save(editor, if (std.mem.eql(u8, m.str(m.get(editor.field, "type")), "integer")) .{ .integer = widget.getValueAsInt() } else .{ .float = widget.getValue() });
+            const self = editor.view;
+            if (self.filling) return;
+            if (editor.custom) |custom| {
+                if (custom.getActive() == 0) return;
+            }
+            const raw = widget.getValue();
+            const bounded = layout.map.boundedNumber(editor.field, raw);
+            if (bounded != raw) {
+                const filling = self.filling;
+                self.filling = true;
+                widget.setValue(bounded);
+                self.filling = filling;
+            }
+            if (std.mem.eql(u8, m.str(m.get(editor.field, "type")), "integer")) {
+                save(editor, .{ .integer = widget.getValueAsInt() });
+            } else {
+                save(editor, numericValue(editor, bounded));
+            }
         }
         fn selected(widget: *object.Object, _: *object.ParamSpec, editor: *Editor) callconv(.c) void {
             const options = m.list(m.get(editor.field, "options"));
@@ -997,6 +1129,7 @@ pub fn ViewFor(comptime ClientType: type) type {
             self.syncRequest();
             self.forms_stale = true;
             self.update();
+            self.refreshNumericEditors();
         }
         fn requestEdited(buffer: *gtk.TextBuffer, self: *Self) callconv(.c) void {
             if (self.filling) return;
@@ -1009,6 +1142,7 @@ pub fn ViewFor(comptime ClientType: type) type {
             self.revision = self.client.revision;
             self.forms_stale = true;
             self.update();
+            self.refreshNumericEditors();
         }
         fn inserting(buffer: *gtk.TextBuffer, _: *gtk.TextIter, _: [*:0]u8, length: c_int, self: *Self) callconv(.c) void {
             if (self.filling or length < 0) return;

@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "config_generation": "38825972baa73237",
-  "session": "150810f6a2bf22029cb9896861121a56",
+  "config_generation": "59f15e4769ef0d82",
+  "session": "d198f9968b7424373ed2eb357367667f",
   "display_revision": "6",
   "observation": "current",
   "active_profile": "",
@@ -72,6 +72,8 @@
         "mirror_of": "",
         "adaptive_sync": false,
         "fullscreen_only_adaptive_sync": false,
+        "tearing": "requested",
+        "vrr_cursor_hz": null,
         "hdr": false,
         "hdr_level": 1000,
         "sdr_white_level": 200,
@@ -80,8 +82,15 @@
       },
       "actual_hdr": false,
       "actual_vrr": false,
+      "live_refresh_mhz": 0,
+      "refresh_age_ms": 130,
+      "refresh_source": "present_delta",
       "effective_adaptive_sync": false,
       "adaptive_sync_error": null,
+      "tearing": "requested",
+      "effective_tearing": false,
+      "tearing_active": false,
+      "modeset_error": null,
       "primary": false,
       "configured": {
         "enabled": {
@@ -134,6 +143,20 @@
           "inherit_runtime": true
         },
         "fullscreen_only_adaptive_sync": {
+          "value": null,
+          "declaration": null,
+          "source": null,
+          "fold_order": null,
+          "inherit_runtime": true
+        },
+        "tearing": {
+          "value": null,
+          "declaration": null,
+          "source": null,
+          "fold_order": null,
+          "inherit_runtime": true
+        },
+        "vrr_cursor_hz": {
           "value": null,
           "declaration": null,
           "source": null,
@@ -284,6 +307,8 @@
         "mirror_of": "",
         "adaptive_sync": false,
         "fullscreen_only_adaptive_sync": false,
+        "tearing": "requested",
+        "vrr_cursor_hz": null,
         "hdr": false,
         "hdr_level": 1000,
         "sdr_white_level": 200,
@@ -292,8 +317,15 @@
       },
       "actual_hdr": false,
       "actual_vrr": false,
+      "live_refresh_mhz": 0,
+      "refresh_age_ms": 130,
+      "refresh_source": "present_delta",
       "effective_adaptive_sync": false,
       "adaptive_sync_error": null,
+      "tearing": "requested",
+      "effective_tearing": false,
+      "tearing_active": false,
+      "modeset_error": null,
       "primary": false,
       "configured": {
         "enabled": {
@@ -346,6 +378,20 @@
           "inherit_runtime": true
         },
         "fullscreen_only_adaptive_sync": {
+          "value": null,
+          "declaration": null,
+          "source": null,
+          "fold_order": null,
+          "inherit_runtime": true
+        },
+        "tearing": {
+          "value": null,
+          "declaration": null,
+          "source": null,
+          "fold_order": null,
+          "inherit_runtime": true
+        },
+        "vrr_cursor_hz": {
           "value": null,
           "declaration": null,
           "source": null,
