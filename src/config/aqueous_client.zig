@@ -253,6 +253,11 @@ pub const Client = struct {
         defer arena.deinit();
         try self.keepDraft(try @import("aqueous_draft.zig").field(arena.allocator(), self.baseValue(), self.draft, id, value_));
     }
+    pub fn unsetField(self: *Client, id: []const u8) !void {
+        var arena = std.heap.ArenaAllocator.init(a);
+        defer arena.deinit();
+        try self.keepDraft(try @import("aqueous_draft.zig").unset(arena.allocator(), self.baseValue(), self.draft, id));
+    }
     pub fn begin(self: *Client, op: Operation) !void {
         return self.beginChecked(op, false);
     }
@@ -813,6 +818,29 @@ test "first GTK field edit creates a JSON changes array and retains its base" {
     try std.testing.expectEqual(@as(usize, 1), model.list(model.get(v, "changes")).len);
     try std.testing.expectEqual(@as(i64, 3), model.get(model.list(model.get(v, "changes"))[0], "value").integer);
     try std.testing.expectEqualStrings("123456789abcdef0", model.str(model.get(v, "expected_generation")));
+}
+
+test "client unsetField retains the base and supports a later zero set" {
+    var client: Client = .{ .app = undefined, .context = undefined, .changed = undefined, .reload = undefined, .can_reload = undefined, .can_record = undefined };
+    defer client.free();
+    client.live = try Document.create("{\"ok\":true,\"protocol\":1,\"generation\":\"123456789abcdef0\",\"raw_files\":{},\"fields\":[{\"id\":\"input.mouse.rotation_angle\",\"category\":\"input\",\"label\":\"Rotation\",\"type\":\"double\",\"file\":\"input\",\"removable\":true,\"value\":10}]}");
+    try client.editField("input.mouse.rotation_angle", .{ .float = 12.5 });
+    const revision = client.revision;
+    try client.unsetField("input.mouse.rotation_angle");
+    try std.testing.expect(client.revision > revision);
+    try std.testing.expect(client.base != null);
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const unset_value = try model.parse(arena.allocator(), client.draft.?, 4096);
+    const unset_change = model.list(model.get(unset_value, "changes"))[0];
+    try std.testing.expect(model.isUnset(unset_change));
+    try std.testing.expect(unset_change.object.get("value") == null);
+    try client.editField("input.mouse.rotation_angle", .{ .float = 0 });
+    const set_value = try model.parse(arena.allocator(), client.draft.?, 4096);
+    const set_change = model.list(model.get(set_value, "changes"))[0];
+    try std.testing.expect(!model.isUnset(set_change));
+    try std.testing.expectEqualStrings("set", model.str(model.get(set_change, "operation")));
+    try std.testing.expect(model.get(set_change, "value") != .null);
 }
 
 test "output sync refreshes once per idle change and ignores a job's own traffic" {

@@ -164,6 +164,11 @@ pub const Editor = struct {
         defer arena.deinit();
         try self.keepDraft(try @import("../config/aqueous_draft.zig").field(arena.allocator(), self.baseValue(), self.draft, id, value_));
     }
+    pub fn unsetField(self: *Editor, id: []const u8) !void {
+        var arena = std.heap.ArenaAllocator.init(a);
+        defer arena.deinit();
+        try self.keepDraft(try @import("../config/aqueous_draft.zig").unset(arena.allocator(), self.baseValue(), self.draft, id));
+    }
     pub fn keepDraft(self: *Editor, bytes: []const u8) !void {
         if (!self.ready or self.locked or self.suspended or self.recovery or self.remote_busy or self.pending_receipt) return error.Unavailable;
         if (bytes.len > model.max_request) return error.RequestTooLarge;

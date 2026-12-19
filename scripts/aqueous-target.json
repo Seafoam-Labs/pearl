@@ -1,6 +1,6 @@
 {
   "source_url": "https://github.com/Seafoam-Labs/Aqueous.git",
-  "revision": "e32ab7fc8f6510b393780b811ef92fe1bac6438e",
-  "helper": "1.0.18",
-  "prefix": ".cache/aqueous-zig17-e32ab7f"
+  "revision": "5833b2b269fa872aed6becaa07e0fa5531dc0955",
+  "helper": "1.5.4",
+  "prefix": ".cache/aqueous-zig17-5833b2b"
 }

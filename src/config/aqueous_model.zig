@@ -95,6 +95,35 @@ pub fn field(v: Value, id: []const u8) ?Value {
     for (list(get(v, "fields"))) |f| if (std.mem.eql(u8, str(get(f, "id")), id)) return f;
     return null;
 }
+pub fn isUnset(change: Value) bool {
+    return std.mem.eql(u8, str(get(change, "operation")), "unset");
+}
+/// An unset operation has no desired value, even if a stale value key remains.
+pub fn desiredValue(change: Value) Value {
+    return if (isUnset(change)) .null else get(change, "value");
+}
+pub fn isRemovable(spec: Value) bool {
+    const removable = get(spec, "removable");
+    return removable == .bool and removable.bool;
+}
+const input_source_names = [_][]const u8{ "wm", "layout", "input" };
+
+/// Structured edits and raw replacement of the same source are conflicting.
+/// Input unsets can remove inherited assignments from wm as well as input;
+/// layout is included conservatively for backends that track it there too.
+pub fn rawConflict(raw: Value, spec: Value, unset: bool) bool {
+    const file = str(get(spec, "file"));
+    if (unset and isRemovable(spec) and std.mem.eql(u8, file, "input")) {
+        for (input_source_names) |name| {
+            if (get(raw, name) != .null) return true;
+        }
+        return false;
+    }
+    return get(raw, file) != .null;
+}
+pub fn checkRawOverlap(raw: Value, spec: Value, unset: bool) !void {
+    if (rawConflict(raw, spec, unset)) return error.ConflictingEdits;
+}
 pub fn equal(a: Value, b: Value) bool {
     if (std.meta.activeTag(a) != std.meta.activeTag(b)) return false;
     return switch (a) {
@@ -117,6 +146,36 @@ pub fn equal(a: Value, b: Value) bool {
         },
     };
 }
+fn integerFloatEqual(integer: i64, float: f64) bool {
+    if (!std.math.isFinite(float)) return false;
+    const minimum: f64 = @floatFromInt(std.math.minInt(i64));
+    const maximum_exclusive: f64 = 9223372036854775808.0;
+    if (float < minimum or float >= maximum_exclusive) return false;
+    const converted: i64 = @intFromFloat(float);
+    return converted == integer and @as(f64, @floatFromInt(converted)) == float;
+}
+
+/// JSON integer and floating-point tags can represent the same configured
+/// number after a snapshot round trip. Keep this exception scoped to removable
+/// numeric fields; arbitrary-precision number_strings remain textual here.
+fn fieldValueEqual(spec: Value, a: Value, b: Value) bool {
+    if (equal(a, b)) return true;
+    if (!isRemovable(spec)) return false;
+    const kind = str(get(spec, "type"));
+    if (!std.mem.eql(u8, kind, "integer") and !std.mem.eql(u8, kind, "double")) return false;
+    return switch (a) {
+        .integer => |integer| switch (b) {
+            .float => |float| integerFloatEqual(integer, float),
+            else => false,
+        },
+        .float => |float| switch (b) {
+            .integer => |integer| integerFloatEqual(integer, float),
+            else => false,
+        },
+        else => false,
+    };
+}
+
 pub fn request(a: std.mem.Allocator, base: Value, bytes: []const u8, backups: []const u8) !Value {
     var v = try parse(a, bytes, max_request);
     if (v != .object) return error.InvalidRequest;
@@ -135,9 +194,14 @@ pub fn request(a: std.mem.Allocator, base: Value, bytes: []const u8, backups: []
     }
     const raw = get(v, "raw_files");
     if (raw != .null and raw != .object) return error.InvalidRawFiles;
-    for (list(get(v, "changes"))) |change| {
-        const f = field(base, str(get(change, "id"))) orelse return error.UnknownField;
-        if (get(raw, str(get(f, "file"))) != .null) return error.ConflictingEdits;
+    const changes = list(get(v, "changes"));
+    for (changes, 0..) |change, index| {
+        const id = str(get(change, "id"));
+        const f = field(base, id) orelse return error.UnknownField;
+        for (changes[0..index]) |previous| {
+            if (std.mem.eql(u8, id, str(get(previous, "id")))) return error.DuplicateFieldChange;
+        }
+        try checkRawOverlap(raw, f, isUnset(change));
     }
     inline for (.{ .{ "monitor_changes", "outputs" }, .{ "custom_keybind_changes", "wm" }, .{ "window_rule_changes", "rules" }, .{ "snap_zone_changes", "layout" }, .{ "snap_layouts", "layout" } }) |pair| {
         if (get(v, pair[0]) != .null and list(get(v, pair[0])).len > 0 and get(raw, pair[1]) != .null) return error.ConflictingEdits;
@@ -233,7 +297,21 @@ pub fn rebase(a: std.mem.Allocator, base: Value, live: Value, bytes: []const u8)
         const id = str(get(change, "id"));
         const old = field(base, id) orelse return error.UnknownField;
         const now = field(live, id) orelse return error.UnknownField;
-        if (!equal(get(old, "value"), get(now, "value")) and !equal(get(change, "value"), get(now, "value"))) return error.MergeConflict;
+        if (!fieldValueEqual(old, get(old, "value"), get(now, "value")) and
+            !fieldValueEqual(old, desiredValue(change), get(now, "value"))) return error.MergeConflict;
+        // A removable input set writes only input.toml; an unset also removes
+        // inherited assignments from wm.toml and layout.toml. The projected
+        // value can stay unchanged when another source hides an external edit,
+        // so compare precisely the sources touched by this operation.
+        if (isRemovable(old) and std.mem.eql(u8, str(get(old, "file")), "input")) {
+            if (isUnset(change)) {
+                for (input_source_names) |name| {
+                    if (!equal(get(get(base, "raw_files"), name), get(get(live, "raw_files"), name))) return error.MergeConflict;
+                }
+            } else if (!equal(get(get(base, "raw_files"), "input"), get(get(live, "raw_files"), "input"))) {
+                return error.MergeConflict;
+            }
+        }
     }
     if (get(v, "raw_files") == .object) {
         var it = get(v, "raw_files").object.iterator();
@@ -283,4 +361,148 @@ test "display comparison sees raw-derived monitor changes and ignores unrelated 
     const y = try parse(a, "{\"monitors\":[{\"scale\":2}],\"fields\":[]}", 1024);
     try std.testing.expect(displayChanged(x, y));
     try std.testing.expect(!displayChanged(x, x));
+}
+test "operation helpers and requests handle unset without trusting stale values" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const base = try parse(a, "{\"generation\":\"123456789abcdef0\",\"fields\":[{\"id\":\"input.mouse.rotation_angle\",\"file\":\"input\",\"removable\":true,\"value\":10}]}", 1024);
+    const stale = try parse(a, "{\"id\":\"input.mouse.rotation_angle\",\"operation\":\"unset\",\"value\":45}", 1024);
+    try std.testing.expect(isUnset(stale));
+    try std.testing.expect(desiredValue(stale) == .null);
+    const set = try parse(a, "{\"id\":\"input.mouse.rotation_angle\",\"operation\":\"set\",\"value\":0}", 1024);
+    try std.testing.expect(!isUnset(set));
+    try std.testing.expect(equal(desiredValue(set), .{ .integer = 0 }));
+
+    const valid = "{\"protocol\":1,\"expected_generation\":\"123456789abcdef0\",\"changes\":[{\"id\":\"input.mouse.rotation_angle\",\"operation\":\"unset\"}]}";
+    const prepared = try request(a, base, valid, "/tmp/backups");
+    try std.testing.expectEqualStrings("123456789abcdef0", str(get(prepared, "expected_generation")));
+    const invalid_number = "{\"protocol\":1,\"expected_generation\":\"123456789abcdef0\",\"changes\":[{\"id\":\"input.mouse.rotation_angle\",\"operation\":\"set\",\"value\":360}]}";
+    const preserved = try request(a, base, invalid_number, "/tmp/backups");
+    try std.testing.expectEqual(@as(i64, 360), get(list(get(preserved, "changes"))[0], "value").integer);
+    for ([_][]const u8{ "wm", "layout", "input" }) |name| {
+        var req = try parse(a, valid, 1024);
+        var raw: Value = .{ .object = .empty };
+        try raw.object.put(a, name, .{ .string = "raw" });
+        try req.object.put(a, "raw_files", raw);
+        const bytes = try std.json.Stringify.valueAlloc(a, req, .{});
+        try std.testing.expectError(error.ConflictingEdits, request(a, base, bytes, "/tmp"));
+    }
+}
+test "rebase merges independent unset edits and rejects external value conflicts" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const base = try parse(a, "{\"generation\":\"123456789abcdef0\",\"fields\":[{\"id\":\"input.mouse.rotation_angle\",\"file\":\"input\",\"removable\":true,\"value\":10},{\"id\":\"gap\",\"file\":\"layout\",\"value\":1}]}", 1024);
+    const live = try parse(a, "{\"generation\":\"123456789abcdef1\",\"fields\":[{\"id\":\"input.mouse.rotation_angle\",\"file\":\"input\",\"removable\":true,\"value\":10},{\"id\":\"gap\",\"file\":\"layout\",\"value\":2}]}", 1024);
+    const draft = "{\"protocol\":1,\"expected_generation\":\"123456789abcdef0\",\"changes\":[{\"id\":\"input.mouse.rotation_angle\",\"operation\":\"unset\"}]}";
+    const merged = try parse(a, try rebase(a, base, live, draft), 1024);
+    try std.testing.expectEqualStrings("123456789abcdef1", str(get(merged, "expected_generation")));
+    try std.testing.expect(isUnset(list(get(merged, "changes"))[0]));
+
+    const conflict = try parse(a, "{\"generation\":\"123456789abcdef2\",\"fields\":[{\"id\":\"input.mouse.rotation_angle\",\"file\":\"input\",\"removable\":true,\"value\":20},{\"id\":\"gap\",\"file\":\"layout\",\"value\":1}]}", 1024);
+    try std.testing.expectError(error.MergeConflict, rebase(a, base, conflict, draft));
+    const already_unset = try parse(a, "{\"generation\":\"123456789abcdef3\",\"fields\":[{\"id\":\"input.mouse.rotation_angle\",\"file\":\"input\",\"removable\":true,\"value\":null},{\"id\":\"gap\",\"file\":\"layout\",\"value\":2}]}", 1024);
+    _ = try rebase(a, base, already_unset, draft);
+}
+test "rebase treats stale value plus unset as null during conflict detection" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const base = try parse(a, "{\"generation\":\"123456789abcdef0\",\"fields\":[{\"id\":\"input.mouse.rotation_angle\",\"file\":\"input\",\"removable\":true,\"value\":10}]}", 1024);
+    const draft = "{\"protocol\":1,\"expected_generation\":\"123456789abcdef0\",\"changes\":[{\"id\":\"input.mouse.rotation_angle\",\"operation\":\"unset\",\"value\":45}]}";
+    const external_set = try parse(a, "{\"generation\":\"123456789abcdef1\",\"fields\":[{\"id\":\"input.mouse.rotation_angle\",\"file\":\"input\",\"removable\":true,\"value\":45}]}", 1024);
+    try std.testing.expectError(error.MergeConflict, rebase(a, base, external_set, draft));
+    const external_unset = try parse(a, "{\"generation\":\"123456789abcdef2\",\"fields\":[{\"id\":\"input.mouse.rotation_angle\",\"file\":\"input\",\"removable\":true,\"value\":null}]}", 1024);
+    _ = try rebase(a, base, external_unset, draft);
+}
+
+test "rebase rejects hidden input source edits but merges independent changes" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    var base = try parse(a,
+        \\{"generation":"123456789abcdef0","fields":[{"id":"input.mouse.rotation_angle","file":"input","removable":true,"value":10},{"id":"gap","file":"layout","value":1}],"raw_files":{}}
+    , 1024);
+    var base_raw = get(base, "raw_files");
+    for (input_source_names) |name| try base_raw.object.put(a, name, .{ .string = "rotation_angle = 10" });
+    try base.object.put(a, "raw_files", base_raw);
+    const encoded_base = try std.json.Stringify.valueAlloc(a, base, .{});
+    const draft = "{\"protocol\":1,\"expected_generation\":\"123456789abcdef0\",\"changes\":[{\"id\":\"input.mouse.rotation_angle\",\"operation\":\"unset\"}]}";
+
+    for (input_source_names) |name| {
+        var live = try parse(a, encoded_base, 1024);
+        try live.object.put(a, "generation", .{ .string = "123456789abcdef1" });
+        var live_raw = get(live, "raw_files");
+        var text: []const u8 = "rotation_angle = 10";
+        if (std.mem.eql(u8, name, "input")) {
+            text = "rotation_angle = 10 # external edit";
+        } else {
+            text = "rotation_angle = 20";
+        }
+        try live_raw.object.put(a, name, .{ .string = text });
+        try live.object.put(a, "raw_files", live_raw);
+        try std.testing.expectError(error.MergeConflict, rebase(a, base, live, draft));
+    }
+
+    var independent = try parse(a, encoded_base, 1024);
+    try independent.object.put(a, "generation", .{ .string = "123456789abcdef2" });
+    var gap = field(independent, "gap").?;
+    try gap.object.put(a, "value", .{ .integer = 2 });
+    _ = try rebase(a, base, independent, draft);
+}
+
+test "rebase uses exact numeric equality only for removable numeric fields" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const removable = try parse(a, "{\"id\":\"input.mouse.rotation_angle\",\"type\":\"double\",\"removable\":true}", 1024);
+    try std.testing.expect(fieldValueEqual(removable, .{ .integer = 90 }, .{ .float = 90.0 }));
+    try std.testing.expect(fieldValueEqual(removable, .{ .float = 0 }, .{ .integer = 0 }));
+    try std.testing.expect(!fieldValueEqual(removable, .{ .integer = 9007199254740993 }, .{ .float = 9007199254740992.0 }));
+    try std.testing.expect(!fieldValueEqual(removable, .{ .number_string = "9007199254740993" }, .{ .float = 9007199254740992.0 }));
+    const ordinary = try parse(a, "{\"id\":\"gap\",\"type\":\"integer\"}", 1024);
+    try std.testing.expect(!fieldValueEqual(ordinary, .{ .integer = 0 }, .{ .float = 0 }));
+
+    const base = try parse(a, "{\"generation\":\"123456789abcdef0\",\"fields\":[{\"id\":\"input.mouse.rotation_angle\",\"file\":\"input\",\"type\":\"double\",\"removable\":true,\"value\":0},{\"id\":\"gap\",\"file\":\"layout\",\"type\":\"integer\",\"value\":0}]}", 2048);
+    const live = try parse(a, "{\"generation\":\"123456789abcdef1\",\"fields\":[{\"id\":\"input.mouse.rotation_angle\",\"file\":\"input\",\"type\":\"double\",\"removable\":true,\"value\":0.0},{\"id\":\"gap\",\"file\":\"layout\",\"type\":\"integer\",\"value\":0.0}]}", 2048);
+    const rotation_draft = "{\"protocol\":1,\"expected_generation\":\"123456789abcdef0\",\"changes\":[{\"id\":\"input.mouse.rotation_angle\",\"operation\":\"set\",\"value\":90}]}";
+    _ = try rebase(a, base, live, rotation_draft);
+    const live_rotation = try parse(a, "{\"generation\":\"123456789abcdef2\",\"fields\":[{\"id\":\"input.mouse.rotation_angle\",\"file\":\"input\",\"type\":\"double\",\"removable\":true,\"value\":90.0},{\"id\":\"gap\",\"file\":\"layout\",\"type\":\"integer\",\"value\":0}]}", 2048);
+    _ = try rebase(a, base, live_rotation, rotation_draft);
+    const gap_draft = "{\"protocol\":1,\"expected_generation\":\"123456789abcdef0\",\"changes\":[{\"id\":\"gap\",\"value\":2}]}";
+    try std.testing.expectError(error.MergeConflict, rebase(a, base, live, gap_draft));
+}
+
+test "requests reject duplicate field operations" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const base = try parse(a, "{\"generation\":\"123456789abcdef0\",\"fields\":[{\"id\":\"input.mouse.rotation_angle\",\"file\":\"input\",\"type\":\"double\",\"removable\":true,\"value\":10}]}", 1024);
+    const duplicate = "{\"protocol\":1,\"expected_generation\":\"123456789abcdef0\",\"changes\":[{\"id\":\"input.mouse.rotation_angle\",\"operation\":\"set\",\"value\":20},{\"id\":\"input.mouse.rotation_angle\",\"operation\":\"unset\"}]}";
+    try std.testing.expectError(error.DuplicateFieldChange, request(a, base, duplicate, "/tmp/backups"));
+}
+
+test "rotation set rebase checks only the input source it writes" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const base = try parse(a,
+        \\{"generation":"123456789abcdef0","fields":[{"id":"input.mouse.rotation_angle","file":"input","removable":true,"value":10}],"raw_files":{"wm":"rotation_angle = 10","layout":"rotation_angle = 10","input":"rotation_angle = 10"}}
+    , 1024);
+    const encoded_base = try std.json.Stringify.valueAlloc(a, base, .{});
+    const set_draft = "{\"protocol\":1,\"expected_generation\":\"123456789abcdef0\",\"changes\":[{\"id\":\"input.mouse.rotation_angle\",\"operation\":\"set\",\"value\":20}]}";
+
+    for (input_source_names) |name| {
+        var live = try parse(a, encoded_base, 1024);
+        try live.object.put(a, "generation", .{ .string = "123456789abcdef1" });
+        var live_raw = get(live, "raw_files");
+        try live_raw.object.put(a, name, .{ .string = "rotation_angle = 10 # external edit" });
+        try live.object.put(a, "raw_files", live_raw);
+        if (std.mem.eql(u8, name, "input")) {
+            try std.testing.expectError(error.MergeConflict, rebase(a, base, live, set_draft));
+        } else {
+            _ = try rebase(a, base, live, set_draft);
+        }
+    }
 }
