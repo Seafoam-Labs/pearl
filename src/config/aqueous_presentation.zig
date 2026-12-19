@@ -58,7 +58,7 @@ pub fn spec(g: Group) Spec {
         .borders => .{ .page = "appearance", .en = @import("i18n").mark("Borders and decorations"), .collapsed = false },
         .effects => .{ .page = "appearance", .en = @import("i18n").mark("Window effects"), .collapsed = false },
         .effect_tuning => .{ .page = "appearance", .en = @import("i18n").mark("Effect tuning"), .detail_en = @import("i18n").mark("Borders, blur, opacity and transitions") },
-        .accessibility => .{ .page = "appearance", .en = @import("i18n").mark("Colorblind filter"), .detail_en = @import("i18n").mark("Daltonization for protanopia, deuteranopia and tritanopia") },
+        .accessibility => .{ .page = "appearance", .en = @import("i18n").mark("Colorblind filter"), .detail_en = @import("i18n").mark("Daltonization for protanopia, deuteranopia and tritanopia, plus monochrome") },
         .typography => .{ .page = "appearance", .en = @import("i18n").mark("Fonts and cursor"), .detail_en = @import("i18n").mark("Desktop typography and synchronization") },
         .desktop => .{ .page = "appearance", .en = @import("i18n").mark("Desktop behavior"), .detail_en = @import("i18n").mark("Reserved space, fullscreen and bell") },
         .appearance_extra => extra("appearance"),
