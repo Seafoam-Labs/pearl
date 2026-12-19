@@ -22,7 +22,7 @@ const Clock = @import("clock_view.zig").View;
 const Running = @import("running_apps.zig");
 const pinboard_policy = @import("pinboard_policy.zig");
 pub const Pane = enum { launcher_picker, running_apps, clipboard_capture, emoji, aqueous_settings, settings, launcher, calendar, control, notifications, media, tray, wallpapers, resources, scheduling, weather };
-pub const Event = union(enum) { running_apps: Running.Event, pane: Pane, settings: @import("settings_navigation.zig").Route, workspace: []const u8, keyboard, overview, pinboard_toggle, window_switcher, toggle_theme };
+pub const Event = union(enum) { running_apps: Running.Event, pane: Pane, settings: @import("settings_navigation.zig").Route, workspace: []const u8, keyboard, osk, overview, pinboard_toggle, window_switcher, toggle_theme };
 const Button = struct { owner: *Bar, event: Event, id: ?[]u8 = null };
 /// Manager wiring the optional `dock` widget needs to behave like the
 /// standalone dock: preferences, task matching, and the launcher picker.
@@ -109,6 +109,9 @@ pub const Bar = struct {
     clock_arena: std.heap.ArenaAllocator = .init(a),
     clock_definitions: []const clocks.Definition = &.{},
     keyboard: ?*gtk.Label = null,
+    /// Onscreen keyboard trigger. Enablement and visibility are owned by the
+    /// manager through setOsk; update() never writes them.
+    osk_button: ?*gtk.Button = null,
     islands: bool = true,
     sections: [3]?*gtk.Widget = @splat(null),
     vertical: bool = false,
@@ -180,6 +183,7 @@ pub const Bar = struct {
         self.widgets = @splat(null);
         self.title = null;
         self.keyboard = null;
+        self.osk_button = null;
         self.audio_label = null;
         self.audio_icon = null;
         self.battery_label = null;
@@ -262,6 +266,15 @@ pub const Bar = struct {
         const tip = if (self.theme_dark) @import("i18n").dtr("pearl", "Switch to the light theme") else @import("i18n").dtr("pearl", "Switch to the dark theme");
         widget.setTooltipText(tip);
         w.name(widget, tip);
+    }
+    /// Onscreen keyboard trigger state; the manager is the only writer. Hidden
+    /// and insensitive while the feature is disabled, `pearl-selected` while the
+    /// tray is shown. Reapply after configure(), which rebuilds the button.
+    pub fn setOsk(self: *Bar, enabled: bool, visible: bool) void {
+        const widget = (self.osk_button orelse return).as(gtk.Widget);
+        widget.setVisible(@intFromBool(enabled));
+        widget.setSensitive(@intFromBool(enabled));
+        if (visible) widget.addCssClass("pearl-selected") else widget.removeCssClass("pearl-selected");
     }
     /// Must be set before configure() when a group contains the `dock` widget.
     pub fn setDockDeps(self: *Bar, deps: DockDeps) void {
@@ -544,6 +557,11 @@ pub const Bar = struct {
                         self.keyboard.?.setEllipsize(.end);
                         self.keyboard.?.setMaxWidthChars(if (self.vertical) 2 else 14);
                         button.setChild(self.keyboard.?.as(gtk.Widget));
+                        break :blk button.as(gtk.Widget);
+                    },
+                    .osk => blk: {
+                        const button = try self.makeButton(.osk, "pearl-keyboard-symbolic", @import("i18n").dtr("pearl", "Show onscreen keyboard"), false);
+                        self.osk_button = button;
                         break :blk button.as(gtk.Widget);
                     },
                     .title => blk: {

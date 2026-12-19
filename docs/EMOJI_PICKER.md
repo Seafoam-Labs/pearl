@@ -112,7 +112,13 @@ widget before downgrading.
 
 **Auto-paste is deliberately not implemented.** Inserting the emoji into the
 focused application would require synthetic input (a virtual-keyboard or
-input-method protocol), which Pearl does not bind and the clipboard contract
-explicitly forbids ("no synthetic typing"); it would also need compositor support
-in Aqueous. Copy-then-paste keeps that boundary intact. Revisiting it means a
-deliberate protocol, compositor and contract change, not a picker tweak.
+input-method protocol), which the clipboard contract explicitly forbids for
+the picker ("no synthetic typing"); copy-then-paste keeps that boundary intact.
+Revisiting it means a deliberate contract change, not a picker tweak.
+
+The shell's onscreen keyboard is a separate, deliberate input device: Pearl
+binds `zwp_virtual_keyboard_v1` for it, and its emoji page inserts through that
+injector rather than the clipboard (see
+[ONSCREEN_KEYBOARD_IMPLEMENTATION_PLAN.md](ONSCREEN_KEYBOARD_IMPLEMENTATION_PLAN.md)).
+The picker itself remains clipboard-only; the two surfaces do not share an
+insertion path.

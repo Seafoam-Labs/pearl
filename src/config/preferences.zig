@@ -187,6 +187,7 @@ pub const Preferences = struct {
     weather: @import("../desktop/weather_policy.zig").Config = .{},
     plugins: @import("../plugins/model.zig").Preferences = .{},
     idle: @import("../services/idle_policy.zig").Config = .{},
+    osk: @import("../ui/surfaces/osk_policy.zig").Config = .{},
     theme: Theme = .{},
     qt: @import("pearl-themes").qt.Config = .{},
     matugen: @import("pearl-themes").matugen_profiles.Config = .{},
@@ -279,6 +280,7 @@ pub const Preferences = struct {
             for (self.pinned_apps[0..i]) |previous| if (std.mem.eql(u8, id, previous)) return error.DuplicatePin;
         }
         try self.idle.validate();
+        try self.osk.validate();
         if (self.version != 1) return error.UnsupportedVersion;
         try safeText(self.font, 96);
         try safeText(self.theme.gtk_name, 96);

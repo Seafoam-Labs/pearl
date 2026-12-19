@@ -107,6 +107,11 @@ pub const pearl_manifest = [_]PearlEntry{
     .{ .id = "users.add", .label = "Add user", .description = "Create a new local account", .route = .users, .breadcrumb = "Users › Other users", .keywords = "add create account new user person" },
     .{ .id = "users.remove", .label = "Remove user", .description = "Remove an account and choose whether to keep its files", .route = .users, .breadcrumb = "Users › Other users", .keywords = "remove delete account user files" },
     .{ .id = "users.type", .label = "Account type", .description = "Standard or administrator", .route = .users, .breadcrumb = "Users › Other users", .keywords = "administrator admin standard type privilege account" },
+    .{ .id = "osk.enabled", .label = "Onscreen keyboard", .description = "Make the onscreen keyboard available and show its triggers", .route = .system, .breadcrumb = "System › Onscreen keyboard", .keywords = "osk onscreen on-screen keyboard virtual touch typing enable" },
+    .{ .id = "osk.auto_show", .label = "Auto-show onscreen keyboard", .description = "Show the keyboard when a text field gains focus", .route = .system, .breadcrumb = "System › Onscreen keyboard", .keywords = "osk onscreen keyboard auto show automatic focus text input typing" },
+    .{ .id = "osk.size", .label = "Onscreen keyboard size", .description = "Comfortable or compact keys", .route = .system, .breadcrumb = "System › Onscreen keyboard", .keywords = "osk onscreen keyboard size comfortable compact keys" },
+    .{ .id = "osk.number_row", .label = "Onscreen keyboard number row", .description = "Show a number row above the letters", .route = .system, .breadcrumb = "System › Onscreen keyboard", .keywords = "osk onscreen keyboard number row digits numbers" },
+    .{ .id = "osk.follow_layout", .label = "Onscreen keyboard follows layout", .description = "Mirror the active keyboard layout", .route = .system, .breadcrumb = "System › Onscreen keyboard", .keywords = "osk onscreen keyboard follow layout language mirror" },
 };
 
 /// Append every Pearl manifest entry matching the needle. Labels and

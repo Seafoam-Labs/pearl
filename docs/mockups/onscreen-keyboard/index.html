@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pearl · Onscreen keyboard</title>
+<style>
+/* Palette: libpearl default dark/light roles (theme.zig). Keys reuse the stock
+   button roles: high = letter keys, low = function keys, primary = Enter,
+   primary-container = checked modifiers. No new colors are invented here. */
+:root{color-scheme:dark;
+ --surface:#141218;--low:#1d1b20;--container:#211f26;--high:#2b2930;
+ --text:#e6e0e9;--secondary:#cac4d0;--primary:#d0bcff;--on-primary:#381e72;
+ --primary-container:#4f378b;--on-container:#eaddff;--outline:#79747e;
+ --radius-surface:20px;--radius-control:12px}
+body.light{color-scheme:light;
+ --surface:#fdf7ff;--low:#f7f2fa;--container:#f3edf7;--high:#ece6f0;
+ --text:#1d1b20;--secondary:#49454f;--primary:#6750a4;--on-primary:#ffffff;
+ --primary-container:#eaddff;--on-container:#21005d;--outline:#79747e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--surface);color:var(--text);font:14px/1.5 'Noto Sans',system-ui,sans-serif}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+a{color:var(--primary)}
+h1,h2,h3,p{margin:0}
+header,main,footer{max-width:1360px;margin:auto;padding:24px 40px}
+header{display:flex;justify-content:space-between;gap:20px;align-items:center;flex-wrap:wrap}
+.eyebrow{text-transform:uppercase;letter-spacing:2px;font-size:10px;color:var(--primary)}
+h1{font-size:28px;letter-spacing:-1px;font-weight:550;margin-top:4px}
+.tools{display:flex;gap:12px;align-items:center}
+.tag{border:1px solid color-mix(in srgb,var(--outline) 45%,transparent);border-radius:30px;padding:7px 13px;color:var(--secondary);font-size:12px}
+.outline{border:1px solid color-mix(in srgb,var(--outline) 55%,transparent);background:transparent;border-radius:12px;padding:8px 14px;font-size:12px}
+.outline:hover{background:var(--high)}
+svg.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* Simulated desktop */
+.desktop{position:relative;height:680px;border:1px solid color-mix(in srgb,var(--outline) 40%,transparent);border-radius:24px;overflow:hidden;
+ background:radial-gradient(ellipse at 78% 72%,color-mix(in srgb,var(--primary) 22%,transparent),transparent 62%),
+            radial-gradient(ellipse at 12% 8%,color-mix(in srgb,var(--primary-container) 55%,transparent),transparent 68%),
+            var(--container);
+ box-shadow:0 24px 80px #0004}
+.bar{position:relative;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:14px;gap:12px}
+.island{display:flex;align-items:center;gap:10px;padding:6px 12px;background:color-mix(in srgb,var(--container) 90%,transparent);border:1px solid #ffffff12;border-radius:16px;backdrop-filter:blur(12px);font-size:12px}
+.pearl{height:18px;width:18px;border-radius:50%;background:linear-gradient(135deg,#fff,var(--primary));margin:0 4px;flex:none}
+.workspace{border-radius:8px;color:var(--secondary);padding:3px 8px}
+.workspace.active{background:var(--primary-container);color:var(--on-container)}
+.bar button{border:0;background:transparent;border-radius:9px;padding:4px 8px;color:var(--secondary);display:flex;align-items:center;gap:6px}
+.bar button:hover{background:var(--high);color:var(--text)}
+.bar button[aria-pressed="true"]{background:var(--primary-container);color:var(--on-container)}
+.bar .ic{width:18px;height:18px}
+#bar-layout{font-size:11px;letter-spacing:.5px;text-transform:uppercase}
+
+/* Simulated focused application (Coral text editor) */
+.appwin{position:absolute;z-index:10;left:50%;transform:translateX(-50%);top:76px;width:min(620px,88%);height:222px;
+ background:var(--low);border:1px solid color-mix(in srgb,var(--outline) 42%,transparent);border-radius:16px;overflow:hidden;
+ box-shadow:0 18px 50px #0005;transition:border-color 160ms}
+.appwin:focus-within{border-color:color-mix(in srgb,var(--primary) 65%,transparent)}
+.titlebar{height:38px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;border-bottom:1px solid #ffffff10;font-size:11px;color:var(--secondary);background:var(--container)}
+.titlebar .brand{display:flex;align-items:center;gap:8px}
+.focuschip{font-size:10px;color:var(--primary);border:1px solid color-mix(in srgb,var(--primary) 45%,transparent);border-radius:999px;padding:2px 9px}
+.chrome{letter-spacing:7px;opacity:.6}
+#entry{display:block;width:100%;height:calc(100% - 38px);border:0;resize:none;background:transparent;color:var(--text);
+ padding:14px 16px;font:12.5px/1.75 ui-monospace,'Cascadia Code',monospace;caret-color:var(--primary)}
+#entry:focus{outline:none}
+
+/* Toast for simulated side effects */
+.toast{position:absolute;z-index:40;top:66px;right:20px;max-width:320px;background:var(--container);border:1px solid #ffffff16;border-radius:12px;
+ padding:8px 14px;font-size:12px;color:var(--secondary);box-shadow:0 10px 30px #0004;opacity:0;transform:translateY(-6px);transition:opacity 160ms,transform 160ms;pointer-events:none}
+.toast.shown{opacity:1;transform:none}
+
+/* The keyboard tray */
+.tray{position:absolute;z-index:30;bottom:12px;left:50%;width:min(860px,calc(100% - 32px));
+ background:color-mix(in srgb,var(--container) 94%,transparent);backdrop-filter:blur(18px);
+ border:1px solid #ffffff14;border-radius:var(--radius-surface);padding:10px;
+ box-shadow:0 18px 50px #0007;transform:translate(-50%,calc(100% + 26px));
+ transition:transform 240ms cubic-bezier(.2,.8,.2,1)}
+.tray.shown{transform:translate(-50%,0)}
+.trayhead{display:flex;align-items:center;gap:8px;padding:0 2px 8px}
+.layoutpill{display:flex;align-items:center;gap:7px;border:0;border-radius:999px;background:var(--high);color:var(--text);padding:5px 13px;font-size:12px}
+.layoutpill:hover{background:color-mix(in srgb,var(--high) 86%,var(--primary))}
+.layoutpill .ic{width:15px;height:15px}
+.trayhead .grow{flex:1}
+.trayhead .hint{font-size:10.5px;color:var(--secondary);letter-spacing:.3px}
+.iconbtn{width:30px;height:30px;border:0;border-radius:9px;background:transparent;color:var(--secondary);display:flex;align-items:center;justify-content:center}
+.iconbtn:hover{background:var(--high);color:var(--text)}
+.iconbtn .ic{width:18px;height:18px}
+.krow{display:flex;gap:6px;margin-top:6px}
+.krow:first-of-type{margin-top:0}
+.spacer{pointer-events:none}
+.k{flex:1 1 0;min-width:0;height:52px;border:0;border-radius:var(--radius-control);background:var(--high);color:var(--text);
+ font-size:18px;font-weight:450;display:flex;align-items:center;justify-content:center;position:relative;
+ user-select:none;-webkit-user-select:none;touch-action:none;transition:background 110ms}
+.k:hover{background:color-mix(in srgb,var(--high) 88%,var(--primary))}
+.k:active,.k.flash{background:color-mix(in srgb,var(--high) 78%,var(--primary))}
+.k.fn{background:var(--low);color:var(--secondary);font-size:14px}
+.k.fn:hover{background:color-mix(in srgb,var(--low) 86%,var(--primary))}
+.k.enter{background:var(--primary);color:var(--on-primary)}
+.k.enter:hover{background:color-mix(in srgb,var(--primary) 88%,var(--text))}
+.k.mod[aria-pressed="true"]{background:var(--primary-container);color:var(--on-container)}
+.k.caps::after{content:'';position:absolute;top:6px;right:7px;width:5px;height:5px;border-radius:50%;background:currentColor}
+.k.caps .ic{fill:currentColor;fill-opacity:.28}
+.k.space{color:var(--secondary);font-size:11px;letter-spacing:2px}
+.k .ic{width:22px;height:22px}
+.tray[data-size="compact"] .k{height:40px;font-size:15px}
+.tray[data-size="compact"] .k.fn{font-size:12px}
+.tray[data-size="compact"] .k .ic{width:18px;height:18px}
+.tray[data-size="compact"] .k.space{font-size:10px}
+.catrow{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.catpill{border:0;border-radius:999px;background:var(--high);color:var(--secondary);padding:4px 13px;font-size:12px}
+.catpill[aria-pressed="true"]{background:var(--primary-container);color:var(--on-container)}
+.egrid{display:grid;grid-template-columns:repeat(12,1fr);gap:6px}
+.egrid .k{height:44px;font-size:22px}
+.tray[data-size="compact"] .egrid .k{height:36px;font-size:18px}
+
+/* Long-press accent popup */
+.accents{position:absolute;z-index:50;display:flex;gap:4px;padding:6px;background:var(--container);border:1px solid #ffffff1c;
+ border-radius:14px;box-shadow:0 12px 34px #0006;transform:translateX(-50%)}
+.accents button{width:40px;height:44px;border:0;border-radius:10px;background:var(--high);color:var(--text);font-size:18px}
+.accents button.hover{background:var(--primary-container);color:var(--on-container)}
+
+/* Legend + review controls */
+.legend{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:22px}
+.legend .card{padding:18px;border:1px solid color-mix(in srgb,var(--outline) 32%,transparent);border-radius:16px;background:var(--low)}
+.legend h2{font-size:15px;font-weight:550}
+.legend p{color:var(--secondary);font-size:12px;margin-top:6px}
+.hints{margin-top:14px;color:var(--secondary);font-size:12px}
+kbd{border:1px solid color-mix(in srgb,var(--outline) 55%,transparent);border-radius:5px;padding:2px 7px;font:11px inherit;margin:0 2px}
+.review-controls{margin-top:20px;padding:16px 20px;border:1px solid color-mix(in srgb,var(--outline) 32%,transparent);border-radius:15px;
+ display:flex;gap:22px;align-items:center;flex-wrap:wrap;background:var(--low)}
+.review-controls label{font-size:12px;color:var(--secondary);display:flex;gap:8px;align-items:center}
+.review-controls select{font-size:12px;padding:6px 10px;border-radius:9px;border:1px solid color-mix(in srgb,var(--outline) 55%,transparent);background:var(--container)}
+input[type="checkbox"]{accent-color:var(--primary);width:15px;height:15px}
+footer{font-size:11px;color:var(--secondary);padding-top:0;padding-bottom:32px}
+body.reduced *,body.reduced *::before,body.reduced *::after{transition:none!important}
+@media(prefers-reduced-motion:reduce){.tray,.toast,.appwin{transition:none}}
+@media(max-width:760px){
+ header,main,footer{padding:18px}
+ h1{font-size:23px}
+ .desktop{height:640px}
+ .island.clock{display:none}
+ .appwin{top:66px;height:186px;width:92%}
+ .tray{width:calc(100% - 16px);padding:8px}
+ .k{height:44px;font-size:16px}
+ .k.fn{font-size:12px}
+ .egrid{grid-template-columns:repeat(6,1fr)}
+ .legend{grid-template-columns:1fr}
+ .trayhead .hint{display:none}
+ .review-controls{gap:14px}
+}
+</style>
+<svg class="sr" aria-hidden="true"><defs>
+<symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M6 13.5h.01M18 13.5h.01M9 13.5h6" stroke-width="2"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3.4 2.8 14.6 0 18-2.8-3.4-2.8-14.6 0-18z"/></symbol>
+<symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7 6-7z"/><path d="M12.5 9.5l5 5M17.5 9.5l-5 5"/></symbol>
+<symbol id="i-shift" viewBox="0 0 24 24"><path d="M12 4l7 8h-4v8H9v-8H5l7-8z"/></symbol>
+<symbol id="i-enter" viewBox="0 0 24 24"><path d="M20 5v8a2 2 0 0 1-2 2H6"/><path d="M10 11l-4 4 4 4"/></symbol>
+<symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01" stroke-width="2"/></symbol>
+</defs></svg>
+
+<header>
+ <div><div class="eyebrow">Pearl / Input concept 01</div><h1>Type anywhere, without a keyboard.</h1></div>
+ <div class="tools"><span class="tag">Onscreen keyboard · Design proposal</span><a class="outline" href="../../ONSCREEN_KEYBOARD_IMPLEMENTATION_PLAN.md">Implementation plan ↗</a><button class="outline" id="theme">Light preview</button></div>
+</header>
+<main>
+<section class="desktop" id="desktop" aria-label="Simulated desktop with the onscreen keyboard">
+ <div class="bar">
+  <div class="island"><span class="pearl" aria-hidden="true"></span><span class="workspace">1</span><span class="workspace active">2</span><span class="workspace">3</span></div>
+  <div class="island clock">Sat, Dec 19 · 10:24</div>
+  <div class="island">
+   <button id="bar-layout" title="Switch keyboard layout" aria-label="Switch keyboard layout">us</button>
+   <button id="bar-osk" aria-pressed="false" title="Show onscreen keyboard" aria-label="Show onscreen keyboard"><svg class="ic" aria-hidden="true"><use href="#i-keyboard"/></svg></button>
+   <span aria-hidden="true" style="color:var(--secondary)">▂▄▆ · 92%</span>
+  </div>
+ </div>
+
+ <div class="appwin">
+  <div class="titlebar">
+   <span class="brand"><span class="pearl" style="height:12px;width:12px" aria-hidden="true"></span>Coral — release-notes.md</span>
+   <span style="display:flex;gap:10px;align-items:center"><span class="focuschip" id="focuschip" hidden>● Coral keeps focus</span><span class="chrome" aria-hidden="true">− □ ×</span></span>
+  </div>
+  <textarea id="entry" aria-label="Coral editor, simulated application content" spellcheck="false">Release notes — Pearl 0.9
+
+The shell stays out of your way.
+</textarea>
+ </div>
+
+ <div class="toast" id="toast" aria-hidden="true"></div>
+
+ <section class="tray" id="tray" data-size="comfortable" aria-label="Onscreen keyboard">
+  <div class="trayhead">
+   <button class="layoutpill" id="layout" aria-label="Keyboard layout: English (US). Activate to switch layout."><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg><span id="layout-name">English (US)</span><svg class="ic" style="width:13px;height:13px" aria-hidden="true"><use href="#i-down"/></svg></button>
+   <span class="grow"></span>
+   <span class="hint">Hold a letter for accents · double-tap Shift for Caps</span>
+   <button class="iconbtn" id="prefs" title="Onscreen keyboard settings" aria-label="Onscreen keyboard settings"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg></button>
+   <button class="iconbtn" id="hide" title="Hide keyboard" aria-label="Hide keyboard"><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg></button>
+  </div>
+  <div id="keys"></div>
+ </section>
+</section>
+
+<div class="legend">
+ <div class="card"><h2>Material, not a theme pack.</h2><p>Keys are libpearl buttons: <em>high</em> for letters, <em>low</em> for functions, <em>primary</em> for Enter, <em>primary-container</em> for latched Shift/Ctrl/Alt/Super. The tray follows the wallpaper palette and light/dark scope — try the light preview.</p></div>
+ <div class="card"><h2>Focus stays with the app.</h2><p>The tray is a layer-shell surface with keyboard interactivity <em>none</em>: Coral keeps its caret while you tap. Keys reach the focused app through a virtual keyboard, so terminals and Xwayland apps work too.</p></div>
+ <div class="card"><h2>One tray, three pages.</h2><p>Letters, symbols with a navigation cluster, and emoji. The layout pill mirrors the bar's layout indicator and cycles the same layouts. Auto-show on focus is opt-in; a manual show stays until you hide it.</p></div>
+</div>
+<p class="hints"><kbd>Hold a</kbd> accents &nbsp; <kbd>⇧ ⇧</kbd> Caps lock &nbsp; <kbd>Hold ⌫</kbd> repeat &nbsp; <kbd>?123</kbd> symbols + arrows/Tab/Esc &nbsp; <kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>Super</kbd> toggle until tapped again</p>
+
+<div class="review-controls" aria-label="Mockup controls">
+ <span class="eyebrow">Try the concept</span>
+ <label><input type="checkbox" id="auto"> Auto-show when the note is focused</label>
+ <label>Size <select id="size"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label>
+ <label><input type="checkbox" id="numrow"> Number row</label>
+ <label><input type="checkbox" id="motion"> Reduced motion</label>
+ <button class="outline" id="reset">Reset demo</button>
+</div>
+<p id="announce" class="sr" role="status" aria-live="polite" aria-atomic="true"></p>
+</main>
+<footer>Interactive design mockup · Simulated application contents; no input is sent to your desktop. The real tray is a Pearl layer-shell surface rendered with libpearl. <a href="../../ONSCREEN_KEYBOARD_IMPLEMENTATION_PLAN.md">Read the implementation plan ↗</a></footer>
+
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const entry=$('#entry'), tray=$('#tray'), keysEl=$('#keys'), toastEl=$('#toast');
+const INITIAL=entry.value;
+
+/* Layout tables are data, mirroring the proposed osk_layout.zig. Weights are
+   flex-grow units; every row totals 10u. */
+const L=(k,w,kind,extra)=>Object.assign({k,w:w||1,kind:kind||'letter'},extra||{});
+const letters=s=>s.split(' ').map(k=>L(k));
+const NUMROW=letters('1 2 3 4 5 6 7 8 9 0');
+const BOTTOM=[L('sym',1.2,'fn',{text:'?123',label:'Symbols and numbers'}),L('emoji',.9,'fn',{icon:'smile',label:'Emoji'}),L('ctrl',.9,'mod',{text:'Ctrl',label:'Left Control, toggle'}),L('alt',.9,'mod',{text:'Alt',label:'Left Alt, toggle'}),L('super',.9,'mod',{text:'Super',label:'Left Super, toggle'}),L('space',2.8,'space',{text:'space',label:'Space'}),L('.',.8),L('enter',1.6,'enter',{icon:'enter',label:'Enter'})];
+const LAYOUTS={
+ us:{name:'English (US)',short:'us',rows:[
+  letters('q w e r t y u i o p'),
+  [{sp:.5},...letters('a s d f g h j k l'),{sp:.5}],
+  [L('shift',1.5,'mod',{icon:'shift',label:'Shift'}),...letters('z x c v b n m'),L('back',1.5,'fn',{icon:'back',label:'Backspace'})],
+  BOTTOM]},
+ de:{name:'Deutsch',short:'de',rows:[
+  letters('q w e r t z u i o p ü').map(k=>L(k.k,.909)),
+  [{sp:.27},...letters('a s d f g h j k l ö ä').map(k=>L(k.k,.86)),{sp:.27}],
+  [L('shift',1.4,'mod',{icon:'shift',label:'Shift'}),...letters('y x c v b n m , .').map(k=>L(k.k,.8)),L('back',1.4,'fn',{icon:'back',label:'Backspace'})],
+  BOTTOM]}
+};
+const SYMBOLS=[
+ NUMROW,
+ letters('@ # $ % & - _ + = /'),
+ letters('( ) \' " : ; ! ? ~ …'),
+ [L('left',1.5,'fn',{text:'←',label:'Left arrow'}),L('up',1.5,'fn',{text:'↑',label:'Up arrow'}),L('down',1.5,'fn',{text:'↓',label:'Down arrow'}),L('right',1.5,'fn',{text:'→',label:'Right arrow'}),L('tab',2,'fn',{text:'Tab',label:'Tab'}),L('esc',2,'fn',{text:'Esc',label:'Escape'})],
+ [L('abc',1.2,'fn',{text:'ABC',label:'Letters'}),L('ctrl',1,'mod',{text:'Ctrl',label:'Left Control, toggle'}),L('alt',1,'mod',{text:'Alt',label:'Left Alt, toggle'}),L('super',1,'mod',{text:'Super',label:'Left Super, toggle'}),L('space',3.4,'space',{text:'space',label:'Space'}),L('back',1.2,'fn',{icon:'back',label:'Backspace'}),L('enter',1.2,'enter',{icon:'enter',label:'Enter'})]
+];
+const EMOJI={
+ Smileys:'😀 😄 😊 🙂 😉 😍 🤔 😴 😎 🥳 😭 😅'.split(' '),
+ Animals:'🐶 🐱 🦊 🐻 🐼 🐨 🦁 🐸 🐧 🦄 🐝 🦋'.split(' '),
+ Food:'🍎 🍌 🍇 🍓 🍒 🥑 🍕 🍜 🍩 🍪 ☕ 🍋'.split(' '),
+ Objects:'💡 🎈 🎁 📚 ✏️ 📌 🔑 🧭 ⚙️ 🫧 💜 ✨'.split(' ')
+};
+const ACCENTS={a:'à á â ä å æ',e:'è é ê ë',i:'ì í î ï',o:'ò ó ô ö ø œ',u:'ù ú û ü',c:'ç',n:'ñ',s:'ß ś',y:'ý ÿ',z:'ź ż'};
+
+const S={layout:'us',page:'letters',shift:0,mods:0,visible:false,pinned:false,cat:'Smileys',lastTap:0};
+const MODBIT={ctrl:4,alt:8,super:64};
+const MODNAME={ctrl:'Left Control',alt:'Left Alt',super:'Left Super'};
+let accentState=null,backTimers=[],suppressClick=false,blurTimer=0,toastTimer=0;
+
+function announce(t){$('#announce').textContent=t;}
+function toast(t){toastEl.textContent=t;toastEl.classList.add('shown');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove('shown'),2400);}
+function icon(name){return `<svg class="ic" aria-hidden="true"><use href="#i-${name}"/></svg>`;}
+
+/* Rendering */
+function keyButton(d){
+ if(d.sp){const s=document.createElement('div');s.className='spacer';s.style.flexGrow=d.sp;return s;}
+ const b=document.createElement('button');
+ b.className='k'+(d.kind!=='letter'?' '+d.kind:'');
+ b.style.flexGrow=d.w;
+ b.dataset.k=d.k;
+ const upper=S.shift>0;
+ let label=d.label, content;
+ if(d.icon){content=icon(d.icon);}
+ else if(d.kind==='letter'){content=upper?d.k.toUpperCase():d.k;label=content;}
+ else{content=d.text||d.k;label=label||content;}
+ b.innerHTML=`<span aria-hidden="true">${content}</span>`;
+ b.setAttribute('aria-label',label);
+ if(d.kind==='mod'){b.setAttribute('aria-pressed',String(d.k==='shift'?S.shift>0:(S.mods&MODBIT[d.k])!==0));if(d.k==='shift'&&S.shift===2)b.classList.add('caps');}
+ b.addEventListener('click',e=>{if(suppressClick){suppressClick=false;return;}if(d.k==='back'&&e.detail>0)return;flash(b);dispatch(d);});
+ if(d.k==='back')wireRepeat(b);
+ if(d.kind==='letter'&&ACCENTS[d.k.toLowerCase()])wireLongPress(b,d.k.toLowerCase());
+ return b;
+}
+function row(ds){const r=document.createElement('div');r.className='krow';ds.forEach(d=>r.appendChild(keyButton(d)));return r;}
+function render(){
+ keysEl.innerHTML='';
+ closeAccents();
+ if(S.page==='letters'){
+  if($('#numrow').checked)keysEl.appendChild(row(NUMROW));
+  LAYOUTS[S.layout].rows.forEach(r=>keysEl.appendChild(row(r)));
+ }else if(S.page==='symbols'){
+  SYMBOLS.forEach(r=>keysEl.appendChild(row(r)));
+ }else{
+  const cats=document.createElement('div');cats.className='catrow';
+  Object.keys(EMOJI).forEach(c=>{const p=document.createElement('button');p.className='catpill';p.textContent=c;p.setAttribute('aria-pressed',String(S.cat===c));p.onclick=()=>{S.cat=c;render();announce('Emoji category: '+c);};cats.appendChild(p);});
+  keysEl.appendChild(cats);
+  const grid=document.createElement('div');grid.className='egrid';
+  EMOJI[S.cat].forEach(em=>{const b=document.createElement('button');b.className='k';b.textContent=em;b.setAttribute('aria-label','Emoji '+em);b.onclick=()=>{flash(b);insert(em);};grid.appendChild(b);});
+  keysEl.appendChild(grid);
+  keysEl.appendChild(row([L('abc',1.4,'fn',{text:'ABC',label:'Letters'}),L('back',1.5,'fn',{icon:'back',label:'Backspace'}),L('space',5.6,'space',{text:'space',label:'Space'}),L('enter',1.5,'enter',{icon:'enter',label:'Enter'})]));
+ }
+ const l=LAYOUTS[S.layout];
+ $('#layout-name').textContent=l.name;
+ $('#layout').setAttribute('aria-label','Keyboard layout: '+l.name+'. Activate to switch layout.');
+ $('#bar-layout').textContent=l.short;
+}
+function flash(b){b.classList.add('flash');setTimeout(()=>b.classList.remove('flash'),120);}
+
+/* Text editing in the simulated app */
+function insert(t){entry.setRangeText(t,entry.selectionStart,entry.selectionEnd,'end');entry.focus({preventScroll:true});}
+function doBack(){
+ const s=entry.selectionStart,e=entry.selectionEnd;
+ if(s!==e){entry.setRangeText('',s,e,'end');}
+ else if(s>0){let n=1;const code=entry.value.charCodeAt(s-1);if(code>=0xDC00&&code<=0xDFFF&&s>1)n=2;entry.setRangeText('',s-n,s,'end');}
+ entry.focus({preventScroll:true});
+}
+function moveCaret(dx,dy){
+ const v=entry.value,p=entry.selectionStart;
+ if(dy===0){entry.selectionStart=entry.selectionEnd=Math.max(0,Math.min(v.length,p+dx));}
+ else{
+  const lineStart=v.lastIndexOf('\n',p-1)+1;
+  const col=p-lineStart;
+  const lines=v.split('\n');
+  let idx=0,acc=0;for(let i=0;i<lines.length;i++){if(acc+lines[i].length>=p||i===lines.length-1){idx=i;break;}acc+=lines[i].length+1;}
+  const target=idx+dy;
+  if(target<0||target>=lines.length)return;
+  let base=0;for(let i=0;i<target;i++)base+=lines[i].length+1;
+  const np=Math.min(base+col,base+lines[target].length);
+  entry.selectionStart=entry.selectionEnd=np;
+ }
+ entry.focus({preventScroll:true});
+}
+function combo(ch){
+ const names=[];if(S.mods&4)names.push('Ctrl');if(S.mods&8)names.push('Alt');if(S.mods&64)names.push('Super');
+ const prefix=names.join('+');
+ if(S.mods===4&&ch.toLowerCase()==='a'){entry.focus();entry.select();toast('Ctrl+A — Coral selects all (simulated)');}
+ else toast(prefix+'+'+ch.toUpperCase()+' sent to Coral (simulated)');
+ announce(prefix+' plus '+ch.toUpperCase());
+}
+
+/* Key dispatch */
+function dispatch(d){
+ const k=d.k;
+ if(d.kind==='letter'||k==='.'){
+  let ch=S.shift>0?k.toUpperCase():k;
+  if(S.mods){combo(ch);if(S.shift===1){S.shift=0;}render();return;}
+  insert(ch);
+  if(S.shift===1){S.shift=0;render();}
+  return;
+ }
+ switch(k){
+  case 'space':insert(' ');break;
+  case 'enter':insert('\n');break;
+  case 'back':doBack();break;
+  case 'shift':{
+   const now=Date.now();
+   if(S.shift===0)S.shift=1;
+   else if(S.shift===1&&now-S.lastTap<350)S.shift=2;
+   else S.shift=0;
+   S.lastTap=now;render();
+   announce(S.shift===2?'Caps lock on':S.shift===1?'Shift on':'Shift off');
+   break;}
+  case 'ctrl':case 'alt':case 'super':S.mods^=MODBIT[k];render();announce(MODNAME[k]+((S.mods&MODBIT[k])?' on':' off'));break;
+  case 'sym':S.page='symbols';render();announce('Symbols and numbers');break;
+  case 'abc':S.page='letters';render();announce('Letters');break;
+  case 'emoji':S.page='emoji';render();announce('Emoji');break;
+  case 'left':moveCaret(-1,0);break;
+  case 'right':moveCaret(1,0);break;
+  case 'up':moveCaret(0,-1);break;
+  case 'down':moveCaret(0,1);break;
+  case 'tab':toast('Tab sent to Coral (simulated)');break;
+  case 'esc':toast('Escape sent to Coral (simulated)');break;
+ }
+}
+
+/* Backspace hold-repeat (mirrors input.repeat_delay / repeat_rate) */
+function wireRepeat(b){
+ const stop=()=>{backTimers.forEach(t=>{clearTimeout(t);clearInterval(t);});backTimers=[];};
+ b.addEventListener('pointerdown',e=>{e.preventDefault();doBack();stop();backTimers.push(setTimeout(()=>backTimers.push(setInterval(doBack,40)),400));});
+ ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,stop));
+}
+
+/* Long-press accents: hold, slide to a variant, release */
+function wireLongPress(b,ch){
+ let timer=0;
+ b.addEventListener('pointerdown',()=>{timer=setTimeout(()=>openAccents(b,ch),350);});
+ ['pointerup','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>clearTimeout(timer)));
+ b.addEventListener('pointerleave',()=>clearTimeout(timer));
+}
+function openAccents(b,ch){
+ closeAccents();
+ const variants=(S.shift>0?ACCENTS[ch].toUpperCase():ACCENTS[ch]).split(' ');
+ const pop=document.createElement('div');pop.className='accents';pop.setAttribute('role','menu');
+ const tr=tray.getBoundingClientRect(),br=b.getBoundingClientRect();
+ pop.style.left=Math.max(70,Math.min(tr.width-70,br.left-tr.left+br.width/2))+'px';
+ pop.style.bottom=(tr.bottom-br.top+8)+'px';
+ let hover=null;
+ variants.forEach(v=>{
+  const vb=document.createElement('button');vb.textContent=v;vb.setAttribute('aria-label','Accent '+v);
+  vb.addEventListener('pointerenter',()=>{hover=v;pop.querySelectorAll('button').forEach(x=>x.classList.toggle('hover',x===vb));});
+  vb.addEventListener('pointerleave',()=>{if(hover===v)hover=null;vb.classList.remove('hover');});
+  pop.appendChild(vb);
+ });
+ tray.appendChild(pop);
+ accentState={pop,hover:()=>hover};
+ announce('Accents for '+ch+'. Slide to choose, release to insert.');
+}
+function closeAccents(){if(accentState){accentState.pop.remove();accentState=null;}}
+tray.addEventListener('pointerup',e=>{
+ if(accentState){
+  const h=accentState.hover();
+  suppressClick=true;setTimeout(()=>suppressClick=false,0);
+  closeAccents();
+  if(h)insert(h);
+  e.preventDefault();
+ }
+});
+tray.addEventListener('pointerleave',closeAccents);
+/* Keep focus in the simulated app while tapping keys, like keyboard-mode none */
+tray.addEventListener('pointerdown',e=>{if(e.target.closest('button'))e.preventDefault();});
+
+/* Visibility */
+function show(pinned){
+ S.visible=true;S.pinned=pinned;
+ tray.classList.add('shown');
+ $('#bar-osk').setAttribute('aria-pressed','true');
+ $('#focuschip').hidden=false;
+ entry.focus({preventScroll:true});
+ announce('Onscreen keyboard shown');
+}
+function hide(){
+ S.visible=false;S.pinned=false;
+ tray.classList.remove('shown');
+ $('#bar-osk').setAttribute('aria-pressed','false');
+ $('#focuschip').hidden=true;
+ closeAccents();
+ announce('Onscreen keyboard hidden');
+}
+$('#bar-osk').onclick=()=>S.visible?hide():show(true);
+$('#hide').onclick=hide;
+$('#prefs').onclick=()=>toast('Opens Pearl Settings → System → Onscreen keyboard (simulated)');
+function cycleLayout(){
+ S.layout=S.layout==='us'?'de':'us';render();
+ announce('Layout: '+LAYOUTS[S.layout].name);
+ toast('Layout: '+LAYOUTS[S.layout].name+' — mirrors the bar indicator');
+}
+$('#layout').onclick=cycleLayout;
+$('#bar-layout').onclick=cycleLayout;
+
+/* Auto-show demo: focus summons, blur dismisses unless manually pinned */
+entry.addEventListener('focus',()=>{clearTimeout(blurTimer);if($('#auto').checked&&!S.visible)show(false);});
+entry.addEventListener('blur',()=>{if($('#auto').checked&&S.visible&&!S.pinned)blurTimer=setTimeout(hide,250);});
+$('#desktop').addEventListener('pointerdown',e=>{if(!e.target.closest('.tray,.appwin,.bar'))entry.blur();});
+
+/* Review controls */
+$('#theme').onclick=()=>{document.body.classList.toggle('light');const l=document.body.classList.contains('light');$('#theme').textContent=l?'Dark preview':'Light preview';};
+$('#size').onchange=()=>{tray.dataset.size=$('#size').value;};
+$('#numrow').onchange=render;
+$('#motion').onchange=()=>document.body.classList.toggle('reduced',$('#motion').checked);
+$('#reset').onclick=()=>{
+ Object.assign(S,{layout:'us',page:'letters',shift:0,mods:0,cat:'Smileys',lastTap:0});
+ entry.value=INITIAL;$('#auto').checked=false;$('#numrow').checked=false;$('#motion').checked=false;$('#size').value='comfortable';
+ tray.dataset.size='comfortable';document.body.classList.remove('reduced','light');$('#theme').textContent='Light preview';
+ hide();render();entry.setSelectionRange(INITIAL.length,INITIAL.length);
+};
+render();
+/* Deep links: #show opens the tray, #light previews the light scope (captures). */
+if(location.hash.includes('light')){document.body.classList.add('light');$('#theme').textContent='Dark preview';}
+if(location.hash.includes('show'))show(true);
+</script>
+</html>

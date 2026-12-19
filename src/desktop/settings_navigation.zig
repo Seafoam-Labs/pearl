@@ -110,7 +110,7 @@ pub const entries = [_]Entry{
     .{ .target = .{ .page = .assistant }, .group = .desktop, .keywords = "ai search engine answers" },
     .{ .target = .{ .page = .bar }, .group = .desktop, .keywords = "dock panel widgets" },
     .{ .target = .{ .page = .notifications }, .group = .desktop, .keywords = "dnd disturb alerts history" },
-    .{ .target = .{ .page = .system }, .group = .system, .keywords = "scheduler cpu performance" },
+    .{ .target = .{ .page = .system }, .group = .system, .keywords = "scheduler cpu performance keyboard onscreen osk touch typing" },
     .{ .target = .{ .page = .defaults }, .group = .system, .keywords = "default applications browser web files manager terminal mail editor music video" },
     .{ .target = .{ .page = .startup }, .group = .system, .keywords = "autostart login applications" },
     .{ .target = .{ .page = .users }, .group = .system, .keywords = "users accounts password avatar profile administrator login person" },

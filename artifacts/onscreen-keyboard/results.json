@@ -1,0 +1,9 @@
+{
+  "status": "passed",
+  "checks": {
+    "osk-injection-focus-retention-and-dismissal": true
+  },
+  "pearl_sha256": "e5d005620951f8a27d9879acbb651fc1077832093c8384d313ee51278cb1ebda",
+  "ctl_sha256": "a98c93a4ef3558f3ca2aef0fc5812b5f306b93c0476cf11822530bcbfe78d085",
+  "effects_aqueous_sha256": "41f6522934b1c39e0bbe5fb47cb7ec0c82b1c669ccf2089c8063509bc2a3f76d"
+}

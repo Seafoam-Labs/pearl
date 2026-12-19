@@ -254,6 +254,12 @@ pub fn build(b: *std.Build) void {
     scanner.generate("zwlr_output_manager_v1", 4);
     scanner.addCustomProtocol(b.path("bindings/protocols/ext-idle-notify-v1.xml"));
     scanner.generate("ext_idle_notifier_v1", 1);
+    scanner.addCustomProtocol(b.path("bindings/protocols/virtual-keyboard-unstable-v1.xml"));
+    scanner.generate("zwp_virtual_keyboard_manager_v1", 1);
+    scanner.addCustomProtocol(b.path("bindings/protocols/input-method-unstable-v2.xml"));
+    scanner.generate("zwp_input_method_manager_v2", 1);
+    scanner.addCustomProtocol(b.path("bindings/protocols/text-input-unstable-v3.xml"));
+    scanner.generate("zwp_text_input_manager_v3", 2);
     scanner.addCustomProtocol(b.path("bindings/protocols/wlr-output-power-management-unstable-v1.xml"));
     scanner.generate("zwlr_output_power_manager_v1", 1);
     scanner.addCustomProtocol(b.path("bindings/protocols/ext-data-control-v1.xml"));
