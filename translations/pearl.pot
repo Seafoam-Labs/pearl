@@ -2350,7 +2350,7 @@ msgid "Daltonization filter that remaps confused hues; applied at the display ou
 msgstr ""
 
 #: src/config/aqueous_presentation.zig:61
-msgid "Daltonization for protanopia, deuteranopia and tritanopia"
+msgid "Daltonization for protanopia, deuteranopia and tritanopia, plus monochrome"
 msgstr ""
 
 #: src/settings/palette_editor.zig:37
