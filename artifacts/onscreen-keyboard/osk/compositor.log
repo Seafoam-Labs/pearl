@@ -1,5 +1,6 @@
 debug: failed to detect riverctl usage in init file: FileNotFound
-info: initializing Aqueous version aqueous 1.5.4 -xwayland
+info: initializing Aqueous version aqueous 1.5.4 +xwayland
+info: Xwayland disabled at runtime with -no-xwayland
 info(wlroots): [backend/backend.c:344] Loading user-specified backends due to WLR_BACKENDS: headless
 info(wlroots): [backend/headless/backend.c:60] Creating headless backend
 info(wlroots): [render/vulkan/vulkan.c:862] Vulkan render preference: auto; explicit device: none; software-only: no
@@ -693,14 +694,14 @@ debug(wm): render sequence finish
 debug(aqueous): state-trace sequence=8 source=internal phase=render_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
 debug(wm): finished committing transaction
 info: set Aqueous file descriptor soft limit to hard limit 524288
-info(ipc): protocol=1 listening on /tmp/pearl-dev-fumda_tm/run/aqueous/b667a7b213bb0bf3508e91bfc93d305e/ipc.sock
-info(output_service): output protocol=1 listening on /tmp/pearl-dev-fumda_tm/run/aqueous/outputd.sock
+info(ipc): protocol=1 listening on /tmp/pearl-dev-5c6l5baf/run/aqueous/75c2edc2a2400bf593d2d32ed872ec7b/ipc.sock
+info(output_service): output protocol=1 listening on /tmp/pearl-dev-5c6l5baf/run/aqueous/outputd.sock
 info: running init executable 'printenv WAYLAND_DISPLAY > "$XDG_RUNTIME_DIR/display"; printenv AQUEOUS_SOCKET > "$XDG_RUNTIME_DIR/endpoint"'
 info: running server
-debug(wlroots): [types/wlr_compositor.c:829] New wlr_surface 0x3682c650 (res 0x3708b520)
+debug(wlroots): [types/wlr_compositor.c:829] New wlr_surface 0x341d6650 (res 0x347afaf0)
 debug(input): new virtual input device: keyboard-wlr_virtual_keyboard_v1
-debug(wlroots): [types/wlr_compositor.c:829] New wlr_surface 0x3682f0d0 (res 0x36930320)
-debug(wlroots): [types/wlr_layer_shell_v1.c:502] new layer_surface 0x371bb100 (res 0x36d69070)
+debug(wlroots): [types/wlr_compositor.c:829] New wlr_surface 0x341d90d0 (res 0x3492dba0)
+debug(wlroots): [types/wlr_layer_shell_v1.c:502] new layer_surface 0x34b6c2b0 (res 0x346fb660)
 debug(wm): new layer surface: namespace pearl:wallpaper, layer background, anchor 0000, size 0,0, margin 0,0,0,0, exclusive_zone 0
 debug(wm): manage sequence start
 debug(aqueous): state-trace sequence=9 source=internal phase=manage_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
@@ -714,8 +715,8 @@ debug(aqueous): state-trace sequence=12 source=internal phase=render_finish wind
 debug(wm): finished committing transaction
 debug(wlroots): [types/wlr_xdg_activation_v1.c:113] Rejecting token commit request: serial 0 was never given to client
 debug(wlroots): [types/wlr_xdg_activation_v1.c:310] Rejecting activate request: unknown token
-debug(wlroots): [types/wlr_compositor.c:829] New wlr_surface 0x36841dd0 (res 0x36f1cc60)
-debug(wlroots): [types/wlr_layer_shell_v1.c:502] new layer_surface 0x3700c010 (res 0x36c7cc50)
+debug(wlroots): [types/wlr_compositor.c:829] New wlr_surface 0x341f47d0 (res 0x34a1d4f0)
+debug(wlroots): [types/wlr_layer_shell_v1.c:502] new layer_surface 0x34907a30 (res 0x34a39000)
 debug(wm): new layer surface: namespace pearl:bar, layer top, anchor 0000, size 0,0, margin 0,0,0,0, exclusive_zone 0
 debug(wm): manage sequence start
 debug(aqueous): state-trace sequence=13 source=internal phase=manage_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
@@ -727,8 +728,8 @@ debug(aqueous): state-trace sequence=15 source=internal phase=render_start windo
 debug(wm): render sequence finish
 debug(aqueous): state-trace sequence=16 source=internal phase=render_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
 debug(wm): finished committing transaction
-debug(wlroots): [types/wlr_compositor.c:829] New wlr_surface 0x368421a0 (res 0x371ac7e0)
-debug(wlroots): [types/wlr_layer_shell_v1.c:502] new layer_surface 0x371ec660 (res 0x36eaf3b0)
+debug(wlroots): [types/wlr_compositor.c:829] New wlr_surface 0x341f4ba0 (res 0x3472efb0)
+debug(wlroots): [types/wlr_layer_shell_v1.c:502] new layer_surface 0x34a30f70 (res 0x34a3a110)
 debug(wm): new layer surface: namespace pearl:wallpaper, layer background, anchor 0000, size 0,0, margin 0,0,0,0, exclusive_zone 0
 debug(wm): manage sequence start
 debug(aqueous): state-trace sequence=17 source=internal phase=manage_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
@@ -742,8 +743,8 @@ debug(aqueous): state-trace sequence=20 source=internal phase=render_finish wind
 debug(wm): finished committing transaction
 debug(wlroots): [types/wlr_xdg_activation_v1.c:113] Rejecting token commit request: serial 0 was never given to client
 debug(wlroots): [types/wlr_xdg_activation_v1.c:310] Rejecting activate request: unknown token
-debug(wlroots): [types/wlr_compositor.c:829] New wlr_surface 0x3700f460 (res 0x36f3b6a0)
-debug(wlroots): [types/wlr_layer_shell_v1.c:502] new layer_surface 0x36da6c80 (res 0x37127c60)
+debug(wlroots): [types/wlr_compositor.c:829] New wlr_surface 0x342e8130 (res 0x34a26050)
+debug(wlroots): [types/wlr_layer_shell_v1.c:502] new layer_surface 0x342e7e90 (res 0x34a75850)
 debug(wm): new layer surface: namespace pearl:bar, layer top, anchor 0000, size 0,0, margin 0,0,0,0, exclusive_zone 0
 debug(wm): manage sequence start
 debug(aqueous): state-trace sequence=21 source=internal phase=manage_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
@@ -809,9 +810,9 @@ debug(aqueous): state-trace sequence=43 source=internal phase=render_start windo
 debug(wm): render sequence finish
 debug(aqueous): state-trace sequence=44 source=internal phase=render_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
 debug(wm): finished committing transaction
-debug(wlroots): [types/wlr_compositor.c:829] New wlr_surface 0x36d860e0 (res 0x3709b8a0)
-debug(wlroots): [types/wlr_compositor.c:829] New wlr_surface 0x36f8ca70 (res 0x36d82ae0)
-debug(wlroots): [types/wlr_layer_shell_v1.c:502] new layer_surface 0x3717c5d0 (res 0x36f904e0)
+debug(wlroots): [types/wlr_compositor.c:829] New wlr_surface 0x34883120 (res 0x34824b90)
+debug(wlroots): [types/wlr_compositor.c:829] New wlr_surface 0x3429c740 (res 0x349408e0)
+debug(wlroots): [types/wlr_layer_shell_v1.c:502] new layer_surface 0x3497b390 (res 0x34a465d0)
 debug(wm): new layer surface: namespace pearl:t00-bar, layer top, anchor 0000, size 0,0, margin 0,0,0,0, exclusive_zone 0
 debug(wlroots): [types/wlr_xdg_activation_v1.c:113] Rejecting token commit request: serial 0 was never given to client
 debug(wm): manage sequence start
@@ -825,8 +826,8 @@ debug(wm): render sequence finish
 debug(aqueous): state-trace sequence=48 source=internal phase=render_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
 debug(wm): finished committing transaction
 debug(wlroots): [types/wlr_xdg_activation_v1.c:310] Rejecting activate request: unknown token
-debug(wlroots): [types/wlr_compositor.c:829] New wlr_surface 0x371fc7d0 (res 0x36ea5700)
-debug(wlroots): [types/wlr_layer_shell_v1.c:502] new layer_surface 0x37106300 (res 0x36f3c050)
+debug(wlroots): [types/wlr_compositor.c:829] New wlr_surface 0x34b54140 (res 0x34a127f0)
+debug(wlroots): [types/wlr_layer_shell_v1.c:502] new layer_surface 0x34900a40 (res 0x349e4920)
 debug(wm): new layer surface: namespace pearl:t00-bar, layer top, anchor 0000, size 0,0, margin 0,0,0,0, exclusive_zone 0
 debug(wlroots): [types/wlr_xdg_activation_v1.c:113] Rejecting token commit request: serial 0 was never given to client
 debug(wm): manage sequence start
@@ -840,10 +841,8 @@ debug(wm): render sequence finish
 debug(aqueous): state-trace sequence=52 source=internal phase=render_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
 debug(wm): finished committing transaction
 debug(wlroots): [types/wlr_xdg_activation_v1.c:310] Rejecting activate request: unknown token
-debug(wlroots): [types/wlr_compositor.c:829] New wlr_surface 0x36f37cc0 (res 0x370f8300)
-debug(wlroots): [types/wlr_layer_shell_v1.c:502] new layer_surface 0x37066570 (res 0x36faf4a0)
-debug(wm): new layer surface: namespace pearl:t00-popup, layer overlay, anchor 0000, size 0,0, margin 0,0,0,0, exclusive_zone 0
-debug(wlroots): [types/wlr_xdg_activation_v1.c:113] Rejecting token commit request: serial 0 was never given to client
+debug(wm): layer surface 'pearl:t00-bar' mapped
+debug(wm): layer surface 'pearl:t00-bar' mapped
 debug(wm): manage sequence start
 debug(aqueous): state-trace sequence=53 source=internal phase=manage_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
 debug(wm): manage sequence finish
@@ -854,13 +853,10 @@ debug(aqueous): state-trace sequence=55 source=internal phase=render_start windo
 debug(wm): render sequence finish
 debug(aqueous): state-trace sequence=56 source=internal phase=render_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
 debug(wm): finished committing transaction
-debug(wlroots): [types/wlr_xdg_activation_v1.c:310] Rejecting activate request: unknown token
-debug(input): new text input on seat default
-debug(wm): layer surface 'pearl:t00-bar' mapped
-debug(wm): layer surface 'pearl:t00-bar' mapped
-debug(wlroots): [types/wlr_text_input_v3.c:264] Text input commit received without focus
-error(input): inactive text input tried to commit an update, client bug?
-debug(wm): layer surface 'pearl:t00-popup' mapped
+debug(wlroots): [types/wlr_compositor.c:829] New wlr_surface 0x347b0df0 (res 0x3494d6b0)
+debug(wlroots): [types/wlr_layer_shell_v1.c:502] new layer_surface 0x34988320 (res 0x342d6f40)
+debug(wm): new layer surface: namespace pearl:t00-popup, layer overlay, anchor 0000, size 0,0, margin 0,0,0,0, exclusive_zone 0
+debug(wlroots): [types/wlr_xdg_activation_v1.c:113] Rejecting token commit request: serial 0 was never given to client
 debug(wm): manage sequence start
 debug(aqueous): state-trace sequence=57 source=internal phase=manage_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
 debug(wm): manage sequence finish
@@ -871,9 +867,11 @@ debug(aqueous): state-trace sequence=59 source=internal phase=render_start windo
 debug(wm): render sequence finish
 debug(aqueous): state-trace sequence=60 source=internal phase=render_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
 debug(wm): finished committing transaction
-debug(wlroots): [types/wlr_compositor.c:829] New wlr_surface 0x372912c0 (res 0x36c7a5f0)
-debug(wlroots): [types/wlr_layer_shell_v1.c:502] new layer_surface 0x36ff7850 (res 0x37186f80)
-debug(wm): new layer surface: namespace pearl:osk, layer overlay, anchor 0000, size 0,0, margin 0,0,0,0, exclusive_zone 0
+debug(wlroots): [types/wlr_xdg_activation_v1.c:310] Rejecting activate request: unknown token
+debug(input): new text input on seat default
+debug(wlroots): [types/wlr_text_input_v3.c:264] Text input commit received without focus
+error(input): inactive text input tried to commit an update, client bug?
+debug(wm): layer surface 'pearl:t00-popup' mapped
 debug(wm): manage sequence start
 debug(aqueous): state-trace sequence=61 source=internal phase=manage_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
 debug(wm): manage sequence finish
@@ -884,9 +882,9 @@ debug(aqueous): state-trace sequence=63 source=internal phase=render_start windo
 debug(wm): render sequence finish
 debug(aqueous): state-trace sequence=64 source=internal phase=render_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
 debug(wm): finished committing transaction
-debug(wlroots): [types/wlr_xdg_activation_v1.c:113] Rejecting token commit request: serial 0 was never given to client
-debug(wlroots): [types/wlr_xdg_activation_v1.c:310] Rejecting activate request: unknown token
-debug(wm): layer surface 'pearl:osk' mapped
+debug(wlroots): [types/wlr_compositor.c:829] New wlr_surface 0x34937530 (res 0x349e4280)
+debug(wlroots): [types/wlr_layer_shell_v1.c:502] new layer_surface 0x34aa2850 (res 0x342b4c60)
+debug(wm): new layer surface: namespace pearl:osk, layer overlay, anchor 0000, size 0,0, margin 0,0,0,0, exclusive_zone 0
 debug(wm): manage sequence start
 debug(aqueous): state-trace sequence=65 source=internal phase=manage_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
 debug(wm): manage sequence finish
@@ -897,6 +895,9 @@ debug(aqueous): state-trace sequence=67 source=internal phase=render_start windo
 debug(wm): render sequence finish
 debug(aqueous): state-trace sequence=68 source=internal phase=render_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
 debug(wm): finished committing transaction
+debug(wlroots): [types/wlr_xdg_activation_v1.c:113] Rejecting token commit request: serial 0 was never given to client
+debug(wlroots): [types/wlr_xdg_activation_v1.c:310] Rejecting activate request: unknown token
+debug(wm): layer surface 'pearl:osk' mapped
 debug(wm): manage sequence start
 debug(aqueous): state-trace sequence=69 source=internal phase=manage_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
 debug(wm): manage sequence finish
@@ -906,6 +907,16 @@ debug(wm): render sequence start
 debug(aqueous): state-trace sequence=71 source=internal phase=render_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
 debug(wm): render sequence finish
 debug(aqueous): state-trace sequence=72 source=internal phase=render_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): finished committing transaction
+debug(wm): manage sequence start
+debug(aqueous): state-trace sequence=73 source=internal phase=manage_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): manage sequence finish
+debug(aqueous): state-trace sequence=74 source=internal phase=manage_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): sent 0 tracked configure(s)
+debug(wm): render sequence start
+debug(aqueous): state-trace sequence=75 source=internal phase=render_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): render sequence finish
+debug(aqueous): state-trace sequence=76 source=internal phase=render_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
 debug(wm): finished committing transaction
 debug(wlroots): [render/swapchain.c:103] Allocating new swapchain buffer
 debug(wlroots): [render/allocator/gbm.c:118] Allocated 24x24 GBM buffer with format AR24 (0x34325241), modifier BLOCK_LINEAR_2D,HEIGHT=2,KIND=6,GEN=2,SECTOR=1,COMPRESSION=0 (0x0300000000606012)
@@ -925,21 +936,6 @@ debug(wlroots): [types/output/render.c:148] Disabling direct scan-out on output 
 debug(wlroots): [types/output/render.c:148] Disabling direct scan-out on output 'HEADLESS-2' (locks: 1)
 debug(wlroots): [types/output/output.c:1083] Direct scan-out disabled by lock
 debug(wlroots): [types/output/output.c:1083] Direct scan-out disabled by lock
-debug(wlroots): [types/output/output.c:1083] Direct scan-out disabled by lock
-debug(wlroots): [types/output/output.c:1083] Direct scan-out disabled by lock
-debug(wlroots): [types/output/output.c:1083] Direct scan-out disabled by lock
-debug(wm): manage sequence start
-debug(aqueous): state-trace sequence=73 source=internal phase=manage_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
-debug(wm): manage sequence finish
-debug(aqueous): state-trace sequence=74 source=internal phase=manage_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
-debug(wm): sent 0 tracked configure(s)
-debug(wm): render sequence start
-debug(aqueous): state-trace sequence=75 source=internal phase=render_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
-debug(wm): render sequence finish
-debug(aqueous): state-trace sequence=76 source=internal phase=render_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
-debug(wm): finished committing transaction
-debug(wlroots): [types/output/output.c:1083] Direct scan-out disabled by lock
-debug(wlroots): [types/output/output.c:1083] Direct scan-out disabled by lock
 debug(wm): manage sequence start
 debug(aqueous): state-trace sequence=77 source=internal phase=manage_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
 debug(wm): manage sequence finish
@@ -950,6 +946,8 @@ debug(aqueous): state-trace sequence=79 source=internal phase=render_start windo
 debug(wm): render sequence finish
 debug(aqueous): state-trace sequence=80 source=internal phase=render_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
 debug(wm): finished committing transaction
+debug(wlroots): [types/output/output.c:1083] Direct scan-out disabled by lock
+debug(wlroots): [types/output/output.c:1083] Direct scan-out disabled by lock
 debug(wm): manage sequence start
 debug(aqueous): state-trace sequence=81 source=internal phase=manage_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
 debug(wm): manage sequence finish
@@ -970,11 +968,6 @@ debug(aqueous): state-trace sequence=87 source=internal phase=render_start windo
 debug(wm): render sequence finish
 debug(aqueous): state-trace sequence=88 source=internal phase=render_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
 debug(wm): finished committing transaction
-debug(wlroots): [types/output/render.c:148] Enabling direct scan-out on output 'HEADLESS-1' (locks: 0)
-debug(wlroots): [types/output/render.c:148] Enabling direct scan-out on output 'HEADLESS-2' (locks: 0)
-debug(wlroots): [types/output/render.c:148] Disabling direct scan-out on output 'HEADLESS-1' (locks: 1)
-debug(wlroots): [types/output/render.c:148] Disabling direct scan-out on output 'HEADLESS-2' (locks: 1)
-debug(wlroots): [types/output/output.c:1083] Direct scan-out disabled by lock
 debug(wm): manage sequence start
 debug(aqueous): state-trace sequence=89 source=internal phase=manage_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
 debug(wm): manage sequence finish
@@ -986,6 +979,21 @@ debug(wm): render sequence finish
 debug(aqueous): state-trace sequence=92 source=internal phase=render_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
 debug(wm): finished committing transaction
 debug(wlroots): [types/output/output.c:1083] Direct scan-out disabled by lock
+debug(wm): manage sequence start
+debug(aqueous): state-trace sequence=93 source=internal phase=manage_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): manage sequence finish
+debug(aqueous): state-trace sequence=94 source=internal phase=manage_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): sent 0 tracked configure(s)
+debug(wm): render sequence start
+debug(aqueous): state-trace sequence=95 source=internal phase=render_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): render sequence finish
+debug(aqueous): state-trace sequence=96 source=internal phase=render_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): finished committing transaction
+debug(wlroots): [types/output/output.c:1083] Direct scan-out disabled by lock
+debug(wlroots): [types/output/render.c:148] Enabling direct scan-out on output 'HEADLESS-1' (locks: 0)
+debug(wlroots): [types/output/render.c:148] Enabling direct scan-out on output 'HEADLESS-2' (locks: 0)
+debug(wlroots): [types/output/render.c:148] Disabling direct scan-out on output 'HEADLESS-1' (locks: 1)
+debug(wlroots): [types/output/render.c:148] Disabling direct scan-out on output 'HEADLESS-2' (locks: 1)
 debug(wlroots): [types/output/output.c:1083] Direct scan-out disabled by lock
 debug(wlroots): [types/output/output.c:1083] Direct scan-out disabled by lock
 debug(wlroots): [types/output/output.c:1083] Direct scan-out disabled by lock
@@ -1018,24 +1026,20 @@ debug(wlroots): [types/wlr_text_input_v3.c:264] Text input commit received witho
 error(input): inactive text input tried to commit an update, client bug?
 debug(input): exiting cursor mode down
 debug(input): removed input device: pointer-wlr_virtual_pointer_v1
+debug(input): new virtual input device: pointer-wlr_virtual_pointer_v1
+debug(input): removed input device: pointer-wlr_virtual_pointer_v1
+debug(input): new virtual input device: pointer-wlr_virtual_pointer_v1
+debug(input): entering cursor mode down
+debug(input): exiting cursor mode down
+debug(input): removed input device: pointer-wlr_virtual_pointer_v1
+debug(input): new virtual input device: pointer-wlr_virtual_pointer_v1
+debug(input): removed input device: pointer-wlr_virtual_pointer_v1
+debug(input): new virtual input device: pointer-wlr_virtual_pointer_v1
+debug(input): entering cursor mode down
+debug(input): exiting cursor mode down
+debug(input): removed input device: pointer-wlr_virtual_pointer_v1
 debug(wm): layer surface 'pearl:osk' unmapped
 debug(wm): layer surface 'pearl:osk' destroyed
-debug(wm): manage sequence start
-debug(aqueous): state-trace sequence=93 source=internal phase=manage_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
-debug(wm): manage sequence finish
-debug(aqueous): state-trace sequence=94 source=internal phase=manage_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
-debug(wm): sent 0 tracked configure(s)
-debug(wm): render sequence start
-debug(aqueous): state-trace sequence=95 source=internal phase=render_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
-debug(wm): render sequence finish
-debug(aqueous): state-trace sequence=96 source=internal phase=render_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
-debug(wm): finished committing transaction
-debug(wm): layer surface 'pearl:t00-bar' unmapped
-debug(wm): layer surface 'pearl:t00-bar' destroyed
-debug(wm): layer surface 'pearl:t00-popup' unmapped
-debug(wm): layer surface 'pearl:t00-popup' destroyed
-debug(wm): layer surface 'pearl:t00-bar' unmapped
-debug(wm): layer surface 'pearl:t00-bar' destroyed
 debug(wm): manage sequence start
 debug(aqueous): state-trace sequence=97 source=internal phase=manage_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
 debug(wm): manage sequence finish
@@ -1046,14 +1050,12 @@ debug(aqueous): state-trace sequence=99 source=internal phase=render_start windo
 debug(wm): render sequence finish
 debug(aqueous): state-trace sequence=100 source=internal phase=render_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
 debug(wm): finished committing transaction
-debug(wm): layer surface 'pearl:wallpaper' unmapped
-debug(wm): layer surface 'pearl:wallpaper' destroyed
-debug(wm): layer surface 'pearl:bar' unmapped
-debug(wm): layer surface 'pearl:bar' destroyed
-debug(wm): layer surface 'pearl:wallpaper' unmapped
-debug(wm): layer surface 'pearl:wallpaper' destroyed
-debug(wm): layer surface 'pearl:bar' unmapped
-debug(wm): layer surface 'pearl:bar' destroyed
+debug(wm): layer surface 'pearl:t00-bar' unmapped
+debug(wm): layer surface 'pearl:t00-bar' destroyed
+debug(wm): layer surface 'pearl:t00-bar' unmapped
+debug(wm): layer surface 'pearl:t00-bar' destroyed
+debug(wm): layer surface 'pearl:t00-popup' unmapped
+debug(wm): layer surface 'pearl:t00-popup' destroyed
 debug(wm): manage sequence start
 debug(aqueous): state-trace sequence=101 source=internal phase=manage_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
 debug(wm): manage sequence finish
@@ -1064,8 +1066,26 @@ debug(aqueous): state-trace sequence=103 source=internal phase=render_start wind
 debug(wm): render sequence finish
 debug(aqueous): state-trace sequence=104 source=internal phase=render_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
 debug(wm): finished committing transaction
+debug(wm): layer surface 'pearl:wallpaper' unmapped
+debug(wm): layer surface 'pearl:wallpaper' destroyed
+debug(wm): layer surface 'pearl:bar' unmapped
+debug(wm): layer surface 'pearl:bar' destroyed
+debug(wm): layer surface 'pearl:wallpaper' unmapped
+debug(wm): layer surface 'pearl:wallpaper' destroyed
+debug(wm): layer surface 'pearl:bar' unmapped
+debug(wm): layer surface 'pearl:bar' destroyed
+debug(wm): manage sequence start
+debug(aqueous): state-trace sequence=105 source=internal phase=manage_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): manage sequence finish
+debug(aqueous): state-trace sequence=106 source=internal phase=manage_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): sent 0 tracked configure(s)
+debug(wm): render sequence start
+debug(aqueous): state-trace sequence=107 source=internal phase=render_start windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): render sequence finish
+debug(aqueous): state-trace sequence=108 source=internal phase=render_finish windows=0 order=0xa6a1f9f5b94913af geometry=0x409638ee2bde459 workspace=0x272b50073d5fd26e focus=0xe6b7875d0487a132 fingerprint=0x47c217784d2103ef
+debug(wm): finished committing transaction
 debug(input): removed input device: keyboard-wlr_virtual_keyboard_v1
-debug(aqueous): policy stopped after 104 trace event(s)
+debug(aqueous): policy stopped after 108 trace event(s)
 debug(output): wlr_output 'HEADLESS-2' destroyed
 debug(output): wlr_output 'HEADLESS-1' destroyed
 info: destroyed Vulkan blur after 0 checkpoints, 0 offscreen draws, and 0 composites (0 cache hits, 0 partial rebuilds, 0 full rebuilds, 0 pixels processed)

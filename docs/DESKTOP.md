@@ -628,9 +628,11 @@ working. Keys reach the focused client through a Wayland virtual keyboard, which
 also covers terminals and Xwayland apps.
 
 Pages: letters (active layout, optional number row), symbols with a navigation
-cluster (arrows, Tab, Esc and a latching Ctrl for one combination), and emoji
-from the shared catalog. Shift latches for one character, double-tap is Caps
-lock, holding Backspace repeats, and holding a letter offers accent variants.
+cluster (arrows, Tab, Esc), and emoji from the shared catalog. Left Ctrl, Alt
+and Super appear on the letters and symbols pages as toggles: while checked
+they stay held and apply to every key you tap, until tapped again. Shift
+latches for one character, double-tap is Caps lock, holding Backspace repeats,
+and holding a letter offers accent variants.
 The layout pill mirrors the bar's layout indicator and cycles the same layouts.
 
 Auto-show is opt-in (`osk.auto_show`): Pearl then observes the seat's

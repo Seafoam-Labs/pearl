@@ -19,7 +19,7 @@ const a = std.heap.c_allocator;
 pub const Deps = struct {
     context: ?*anyopaque = null,
     tap: *const fn (?*anyopaque, u32) void,
-    combo: *const fn (?*anyopaque, u32) void,
+    set_modifiers: *const fn (?*anyopaque, u32) void,
     hide: *const fn (?*anyopaque) void,
     settings: *const fn (?*anyopaque) void,
     layout_next: *const fn (?*anyopaque) void,
@@ -60,7 +60,7 @@ pub const View = struct {
     page: layout.Page = .letters,
     emoji_category: u8 = 0,
     shift: layout.Shift = .{},
-    ctrl: bool = false,
+    mods: u32 = 0,
     rebuild_source: c_uint = 0,
     repeat_delay: c_uint = 0,
     repeat_rate: c_uint = 0,
@@ -110,6 +110,8 @@ pub const View = struct {
     }
 
     pub fn destroy(self: *View) void {
+        // Release held modifiers so physical typing is never left modified.
+        self.deps.set_modifiers(self.deps.context, 0);
         self.cancelTimers();
         if (self.rebuild_source != 0) _ = glib.Source.remove(self.rebuild_source);
         self.rebuild_source = 0;
@@ -147,6 +149,10 @@ pub const View = struct {
         if (self.page == page) return;
         self.page = page;
         self.requestRebuild();
+    }
+
+    pub fn modifiers(self: *const View) u32 {
+        return self.mods;
     }
 
     fn requestRebuild(self: *View) void {
@@ -218,7 +224,7 @@ pub const View = struct {
             .letter => if (upper) upperLabel(alloc, key.id) else key.id,
             .space => tr("space"),
             .page => if (std.mem.eql(u8, key.id, "sym")) "?123" else "ABC",
-            .modifier => if (std.mem.eql(u8, key.id, "shift")) "" else "Ctrl",
+            .modifier => if (std.mem.eql(u8, key.id, "shift")) "" else modifierText(key.id),
             .function => functionText(key.id),
             else => "",
         };
@@ -243,7 +249,7 @@ pub const View = struct {
             else => {},
         }
         if (toggle) |t| {
-            const active = if (std.mem.eql(u8, key.id, "shift")) self.shift.latched() else self.ctrl;
+            const active = if (std.mem.eql(u8, key.id, "shift")) self.shift.latched() else (self.mods & layout.modifierBit(key.id)) != 0;
             t.setActive(@intFromBool(active));
             if (std.mem.eql(u8, key.id, "shift") and self.shift.state == .caps) widget.addCssClass("osk-caps");
         }
@@ -251,7 +257,7 @@ pub const View = struct {
             .letter => (alloc.dupeSentinel(u8, label_text, 0) catch empty_z).ptr,
             .space => tr("Space"),
             .enter => tr("Enter"),
-            .modifier => if (std.mem.eql(u8, key.id, "shift")) tr("Shift") else tr("Control"),
+            .modifier => if (std.mem.eql(u8, key.id, "shift")) tr("Shift") else modifierName(key.id),
             .page => if (std.mem.eql(u8, key.id, "sym")) tr("Symbols and numbers") else tr("Letters"),
             .emoji => tr("Emoji"),
             .function => functionLabel(key.id),
@@ -351,10 +357,7 @@ pub const View = struct {
         switch (key.kind) {
             .letter => {
                 const ks = layout.keysymForKey(key, self.shift.upper());
-                if (self.ctrl) {
-                    self.ctrl = false;
-                    self.deps.combo(self.deps.context, ks);
-                } else self.deps.tap(self.deps.context, ks);
+                self.deps.tap(self.deps.context, ks);
                 self.shift.consume();
                 self.requestRebuild();
             },
@@ -370,7 +373,10 @@ pub const View = struct {
             .modifier => {
                 if (std.mem.eql(u8, key.id, "shift")) {
                     self.shift.tap(@divTrunc(glib.getMonotonicTime(), 1000));
-                } else self.ctrl = !self.ctrl;
+                } else {
+                    self.mods ^= layout.modifierBit(key.id);
+                    self.deps.set_modifiers(self.deps.context, self.mods);
+                }
                 self.requestRebuild();
             },
             .page => {
@@ -535,6 +541,20 @@ fn upperLabel(alloc: std.mem.Allocator, text: []const u8) []const u8 {
         i += len;
     }
     return out[0..i];
+}
+
+fn modifierText(id: []const u8) []const u8 {
+    if (std.mem.eql(u8, id, "ctrl")) return "Ctrl";
+    if (std.mem.eql(u8, id, "alt")) return "Alt";
+    if (std.mem.eql(u8, id, "super")) return "Super";
+    return "";
+}
+
+fn modifierName(id: []const u8) [*:0]const u8 {
+    if (std.mem.eql(u8, id, "ctrl")) return tr("Left Control");
+    if (std.mem.eql(u8, id, "alt")) return tr("Left Alt");
+    if (std.mem.eql(u8, id, "super")) return tr("Left Super");
+    return tr("Modifier");
 }
 
 fn functionText(id: []const u8) []const u8 {

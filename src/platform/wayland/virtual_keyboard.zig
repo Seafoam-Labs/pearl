@@ -21,7 +21,6 @@ const a = std.heap.c_allocator;
 /// Keycodes 8..250 are available for symbols; the keymap generator reserves
 /// 251..254 for modifiers. Beyond that the map is rebuilt from scratch.
 const max_symbols = 243;
-const control_keycode = 254 - 8;
 
 pub const VirtualKeyboard = struct {
     display: *gdk.Display,
@@ -35,6 +34,9 @@ pub const VirtualKeyboard = struct {
     keyboard: ?*zwp.VirtualKeyboardV1 = null,
     /// Current keymap universe; the index of a keysym is its evdev keycode.
     symbols: std.ArrayList(u32) = .empty,
+    /// Depressed left-modifier mask (Ctrl 4, Alt 8, Super 64) held for the
+    /// toggleable OSK modifiers; restored after any keymap rebuild.
+    held: u32 = 0,
 
     pub fn create(display: *gdk.Display) !*VirtualKeyboard {
         const self = try a.create(VirtualKeyboard);
@@ -69,6 +71,7 @@ pub const VirtualKeyboard = struct {
         self.registry = null;
         self.symbols.deinit(a);
         self.symbols = .empty;
+        self.held = 0;
     }
 
     pub fn destroy(self: *VirtualKeyboard) void {
@@ -131,7 +134,7 @@ pub const VirtualKeyboard = struct {
         // so ordinary typing and Shift/Caps never rebuild the map mid-word.
         for (&layout.layouts) |*l| {
             for (l.rows) |row| for (row) |key| {
-                if (key.id.len == 0) continue;
+                if (key.id.len == 0 or key.kind == .modifier) continue;
                 for ([_]bool{ false, true }) |upper| {
                     const ks = layout.keysymForKey(key, upper);
                     if (ks != 0) self.appendSymbol(ks);
@@ -139,7 +142,7 @@ pub const VirtualKeyboard = struct {
             };
         }
         for (layout.rows(.symbols, &layout.layouts[0])) |row| for (row) |key| {
-            if (key.id.len == 0) continue;
+            if (key.id.len == 0 or key.kind == .modifier) continue;
             const ks = layout.keysymForKey(key, false);
             if (ks != 0) self.appendSymbol(ks);
         };
@@ -174,6 +177,42 @@ pub const VirtualKeyboard = struct {
         const written = std.c.write(fd, text.ptr, text.len);
         if (written != @as(isize, @intCast(text.len))) return error.KeymapWriteFailed;
         keyboard.keymap(1, fd, @intCast(text.len));
+        // A fresh keymap resets compositor modifier state; re-depress whatever
+        // the toggleable modifiers still hold.
+        if (self.held != 0) self.applyModifiers(self.held);
+    }
+
+    fn applyModifiers(self: *VirtualKeyboard, mask: u32) void {
+        const keyboard = self.keyboard orelse return;
+        const time = stamp();
+        for ([_]struct { bit: u32, code: u32 }{
+            .{ .bit = 4, .code = 254 - 8 },
+            .{ .bit = 8, .code = 252 - 8 },
+            .{ .bit = 64, .code = 251 - 8 },
+        }) |m| {
+            if (mask & m.bit != 0) keyboard.key(time, m.code, 1);
+        }
+        keyboard.modifiers(mask, 0, 0, 0);
+    }
+
+    /// Hold or release the left Ctrl/Alt/Super modifiers (mask bits 4/8/64).
+    /// While held, every injected key carries them, exactly like a physical
+    /// keyboard with the modifier pressed.
+    pub fn setModifiers(self: *VirtualKeyboard, mask: u32) void {
+        const keyboard = self.keyboard orelse return;
+        const time = stamp();
+        for ([_]struct { bit: u32, code: u32 }{
+            .{ .bit = 4, .code = 254 - 8 },
+            .{ .bit = 8, .code = 252 - 8 },
+            .{ .bit = 64, .code = 251 - 8 },
+        }) |m| {
+            const was = self.held & m.bit != 0;
+            const now = mask & m.bit != 0;
+            if (was != now) keyboard.key(time, m.code, @intFromBool(now));
+        }
+        self.held = mask;
+        keyboard.modifiers(mask, 0, 0, 0);
+        self.display.flush();
     }
 
     fn keycodeFor(self: *VirtualKeyboard, ks: u32) ?u32 {
@@ -195,27 +234,14 @@ pub const VirtualKeyboard = struct {
         return @truncate(@as(u64, @intCast(glib.getMonotonicTime())) / 1000);
     }
 
-    /// Press and release one keysym in the focused application.
+    /// Press and release one keysym in the focused application. Held modifiers
+    /// (see setModifiers) apply to it like physical modifier keys.
     pub fn tap(self: *VirtualKeyboard, ks: u32) void {
         const keyboard = self.keyboard orelse return;
         const code = self.keycodeFor(ks) orelse return;
         const time = stamp();
         keyboard.key(time, code, 1);
         keyboard.key(time, code, 0);
-        self.display.flush();
-    }
-
-    /// One Ctrl+key combination: the modifier is held only around the key.
-    pub fn combo(self: *VirtualKeyboard, ks: u32) void {
-        const keyboard = self.keyboard orelse return;
-        const code = self.keycodeFor(ks) orelse return;
-        const time = stamp();
-        keyboard.key(time, control_keycode, 1);
-        keyboard.modifiers(4, 0, 0, 0);
-        keyboard.key(time, code, 1);
-        keyboard.key(time, code, 0);
-        keyboard.key(time, control_keycode, 0);
-        keyboard.modifiers(0, 0, 0, 0);
         self.display.flush();
     }
 };

@@ -634,13 +634,19 @@ def osk(args, checks):
             # Physical typing still reaches the spike popup while the tray is up.
             s.run(['wtype', '-s', '100', 'x', '-s', '100'])
             spike.expect('event=entry text=x')
-            # Period key: bottom row, 71% across (log lines are rstrip'd, so a
+            # Period key: bottom row, 80% across (log lines are rstrip'd, so a
             # trailing space would not survive as evidence).
-            click(s, r['x'] + r['width'] * 71 // 100, r['y'] + r['height'] - 36, ipc.outputs())
+            click(s, r['x'] + r['width'] * 80 // 100, r['y'] + r['height'] - 36, ipc.outputs())
             spike.expect('event=entry text=x.')
             # Backspace: right end of the shift row, one row above the bottom.
             click(s, r['x'] + r['width'] - 10 - r['width'] * 75 // 1000, r['y'] + r['height'] - 94, ipc.outputs())
             spike.expect('event=entry text=x')
+            # Left Ctrl is a toggle: latch it, verify reported state, release it.
+            click(s, r['x'] + r['width'] * 255 // 1000, r['y'] + r['height'] - 36, ipc.outputs())
+            latched = eventually_status(s, args.ctl, lambda v: v['osk'] is not None and v['osk']['mods'] == 4)
+            assert latched['osk']['mods'] == 4
+            click(s, r['x'] + r['width'] * 255 // 1000, r['y'] + r['height'] - 36, ipc.outputs())
+            eventually_status(s, args.ctl, lambda v: v['osk'] is not None and v['osk']['mods'] == 0)
             assert any(e['kind'] == 'seat' and e['focus_kind'] == 'layer_surface' for e in ipc.state())
             ctl(s, args.ctl, 'osk', 'hide')
             eventually_status(s, args.ctl, lambda v: v['osk'] is None)

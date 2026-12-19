@@ -20,9 +20,9 @@ Coral note. Try:
 
 - **Shift** (single tap latches for one letter, double tap is Caps lock),
   **hold Backspace** for repeat, **hold `a`** and slide for accents.
-- **?123** for symbols plus the navigation cluster (arrows, Tab, Esc, a latching
-  Ctrl); the emoji key for the emoji page; the layout pill (or the bar's `us`
-  indicator) to switch US ↔ DE.
+- **?123** for symbols plus the navigation cluster (arrows, Tab, Esc); the
+  Ctrl/Alt/Super keys on both pages toggle held modifiers; the emoji key for
+  the emoji page; the layout pill (or the bar's `us` indicator) to switch US ↔ DE.
 - Review controls: **auto-show on focus**, **compact size**, **number row**,
   **reduced motion**, and the header's **light preview** (the tray re-scopes to
   libpearl's light palette).
@@ -65,7 +65,7 @@ its input region. The tray does not expire on a timer (unlike the OSD).
 | Enter | Return keysym; primary-colored key |
 | Space | Space keysym |
 | Long-press a letter with variants (350 ms) | Accent popup above the key; slide to a variant and release to insert; release without a selection cancels |
-| Ctrl (symbols page), tap | Latch for exactly one combination (e.g. Ctrl+A); released after the next key |
+| Left Ctrl / Alt / Super, tap | Toggle the modifier: while checked it stays held at the compositor and applies to every injected key until tapped again. Present on the letters and symbols pages |
 | Arrows / Tab / Esc (symbols page) | Corresponding keysyms to the focused application |
 | `?123` / `ABC` / emoji key | Switch page; shift state persists across pages, Ctrl does not |
 | Layout pill | Cycle the same layouts as the bar's layout indicator (`keyboard_next`); the tray and bar stay in sync |
@@ -74,8 +74,8 @@ its input region. The tray does not expire on a timer (unlike the OSD).
 
 - **Letters**: the active layout's rows (US and DE ship first; tables are data,
   extensible without code changes). Optional number row.
-- **Symbols**: numbers, punctuation, and a navigation cluster (← ↑ ↓ →, Tab,
-  Esc, latching Ctrl) for terminal and editor use.
+- **Symbols**: numbers, punctuation, a navigation cluster (← ↑ ↓ →, Tab, Esc)
+  and the Ctrl/Alt/Super modifier toggles for terminal and editor use.
 - **Emoji**: the existing emoji catalog rendered as a key grid; insertion goes
   through the injector, not the clipboard.
 
@@ -174,8 +174,10 @@ path.
   which covers every layout and emoji without composition; functional keys use
   named keysyms (Return `0xff0d`, BackSpace `0xff08`, Tab `0xff09`, Escape
   `0xff1b`, arrows `0xff51–54`, Shift_L `0xffe1`, Caps_Lock `0xffe5`,
-  Control_L `0xffe3`). Shift/Caps are UI state selecting the character table;
-  modifier keysyms are sent for latched Ctrl combinations.
+  Control_L `0xffe3`, Alt_L `0xffe9`, Super_L `0xffeb`). Shift/Caps are UI state
+  selecting the character table; the toggleable left modifiers are held as
+  depressed modifier keys plus a `modifiers` mask while latched, restored after
+  any keymap rebuild and released when the tray is destroyed.
 - **Keep the virtual keyboard alive** for the whole session. Pearl's own input
   harness learned that short-lived virtual keyboards deliver unreliably
   (`docs/PROGRESS.md`, `scripts/wayland_test_input.py`); Aqueous's
@@ -347,7 +349,8 @@ evidence like the window-switcher delivery.
    physical typing; taps inject the correct characters into GTK, terminal and
    Xwayland clients.
 3. Shift latches for one character, double-tap is Caps lock with checked
-   styling; Ctrl latches for one combination; Backspace repeats per
+   styling; left Ctrl/Alt/Super toggle and stay held until tapped again
+   (reported as `osk.mods` in control status); Backspace repeats per
    `input.repeat_*`; long-press accents insert the selected variant.
 4. Letters/symbols/emoji pages work; emoji inserts via the injector; the
    layout pill and bar indicator stay in sync and cycle the same layouts.
@@ -390,3 +393,8 @@ Deviations and findings from implementation:
   environmental, not an OSK regression. The OSK gate passes.
 - Lock-screen/greeter embedding, compositor panel-hint forwarding and CJK
   composition remain deferred exactly as scoped above.
+- Left Ctrl/Alt/Super are persistent toggles on the letters and symbols pages
+  (superseding the earlier one-shot Ctrl): the injector holds them as depressed
+  modifier keys with a wire modifier mask, re-applies them after keymap
+  rebuilds, and releases them on tray destruction so physical typing is never
+  left modified. The gate clicks the Ctrl toggle and asserts `osk.mods` 4 → 0.

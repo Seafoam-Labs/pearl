@@ -202,11 +202,11 @@ The shell stays out of your way.
 </section>
 
 <div class="legend">
- <div class="card"><h2>Material, not a theme pack.</h2><p>Keys are libpearl buttons: <em>high</em> for letters, <em>low</em> for functions, <em>primary</em> for Enter, <em>primary-container</em> for latched Shift/Ctrl. The tray follows the wallpaper palette and light/dark scope — try the light preview.</p></div>
+ <div class="card"><h2>Material, not a theme pack.</h2><p>Keys are libpearl buttons: <em>high</em> for letters, <em>low</em> for functions, <em>primary</em> for Enter, <em>primary-container</em> for latched Shift/Ctrl/Alt/Super. The tray follows the wallpaper palette and light/dark scope — try the light preview.</p></div>
  <div class="card"><h2>Focus stays with the app.</h2><p>The tray is a layer-shell surface with keyboard interactivity <em>none</em>: Coral keeps its caret while you tap. Keys reach the focused app through a virtual keyboard, so terminals and Xwayland apps work too.</p></div>
  <div class="card"><h2>One tray, three pages.</h2><p>Letters, symbols with a navigation cluster, and emoji. The layout pill mirrors the bar's layout indicator and cycles the same layouts. Auto-show on focus is opt-in; a manual show stays until you hide it.</p></div>
 </div>
-<p class="hints"><kbd>Hold a</kbd> accents &nbsp; <kbd>⇧ ⇧</kbd> Caps lock &nbsp; <kbd>Hold ⌫</kbd> repeat &nbsp; <kbd>?123</kbd> symbols + arrows/Tab/Esc/Ctrl &nbsp; <kbd>Ctrl</kbd> latches for one combo</p>
+<p class="hints"><kbd>Hold a</kbd> accents &nbsp; <kbd>⇧ ⇧</kbd> Caps lock &nbsp; <kbd>Hold ⌫</kbd> repeat &nbsp; <kbd>?123</kbd> symbols + arrows/Tab/Esc &nbsp; <kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>Super</kbd> toggle until tapped again</p>
 
 <div class="review-controls" aria-label="Mockup controls">
  <span class="eyebrow">Try the concept</span>
@@ -231,7 +231,7 @@ const INITIAL=entry.value;
 const L=(k,w,kind,extra)=>Object.assign({k,w:w||1,kind:kind||'letter'},extra||{});
 const letters=s=>s.split(' ').map(k=>L(k));
 const NUMROW=letters('1 2 3 4 5 6 7 8 9 0');
-const BOTTOM=[L('sym',1.4,'fn',{text:'?123',label:'Symbols and numbers'}),L('emoji',1,'fn',{icon:'smile',label:'Emoji'}),L('space',4.2,'space',{text:'space',label:'Space'}),L('.',1),L('enter',2.4,'enter',{icon:'enter',label:'Enter'})];
+const BOTTOM=[L('sym',1.2,'fn',{text:'?123',label:'Symbols and numbers'}),L('emoji',.9,'fn',{icon:'smile',label:'Emoji'}),L('ctrl',.9,'mod',{text:'Ctrl',label:'Left Control, toggle'}),L('alt',.9,'mod',{text:'Alt',label:'Left Alt, toggle'}),L('super',.9,'mod',{text:'Super',label:'Left Super, toggle'}),L('space',2.8,'space',{text:'space',label:'Space'}),L('.',.8),L('enter',1.6,'enter',{icon:'enter',label:'Enter'})];
 const LAYOUTS={
  us:{name:'English (US)',short:'us',rows:[
   letters('q w e r t y u i o p'),
@@ -248,7 +248,8 @@ const SYMBOLS=[
  NUMROW,
  letters('@ # $ % & - _ + = /'),
  letters('( ) \' " : ; ! ? ~ …'),
- [L('abc',1.2,'fn',{text:'ABC',label:'Letters'}),L('left',.9,'fn',{text:'←',label:'Left arrow'}),L('up',.9,'fn',{text:'↑',label:'Up arrow'}),L('down',.9,'fn',{text:'↓',label:'Down arrow'}),L('right',.9,'fn',{text:'→',label:'Right arrow'}),L('tab',1,'fn',{text:'Tab',label:'Tab'}),L('esc',1,'fn',{text:'Esc',label:'Escape'}),L('ctrl',1,'mod',{text:'Ctrl',label:'Control, latches for one combination'}),L('space',2.2,'space',{text:'space',label:'Space'})]
+ [L('left',1.5,'fn',{text:'←',label:'Left arrow'}),L('up',1.5,'fn',{text:'↑',label:'Up arrow'}),L('down',1.5,'fn',{text:'↓',label:'Down arrow'}),L('right',1.5,'fn',{text:'→',label:'Right arrow'}),L('tab',2,'fn',{text:'Tab',label:'Tab'}),L('esc',2,'fn',{text:'Esc',label:'Escape'})],
+ [L('abc',1.2,'fn',{text:'ABC',label:'Letters'}),L('ctrl',1,'mod',{text:'Ctrl',label:'Left Control, toggle'}),L('alt',1,'mod',{text:'Alt',label:'Left Alt, toggle'}),L('super',1,'mod',{text:'Super',label:'Left Super, toggle'}),L('space',3.4,'space',{text:'space',label:'Space'}),L('back',1.2,'fn',{icon:'back',label:'Backspace'}),L('enter',1.2,'enter',{icon:'enter',label:'Enter'})]
 ];
 const EMOJI={
  Smileys:'😀 😄 😊 🙂 😉 😍 🤔 😴 😎 🥳 😭 😅'.split(' '),
@@ -258,7 +259,9 @@ const EMOJI={
 };
 const ACCENTS={a:'à á â ä å æ',e:'è é ê ë',i:'ì í î ï',o:'ò ó ô ö ø œ',u:'ù ú û ü',c:'ç',n:'ñ',s:'ß ś',y:'ý ÿ',z:'ź ż'};
 
-const S={layout:'us',page:'letters',shift:0,ctrl:false,visible:false,pinned:false,cat:'Smileys',lastTap:0};
+const S={layout:'us',page:'letters',shift:0,mods:0,visible:false,pinned:false,cat:'Smileys',lastTap:0};
+const MODBIT={ctrl:4,alt:8,super:64};
+const MODNAME={ctrl:'Left Control',alt:'Left Alt',super:'Left Super'};
 let accentState=null,backTimers=[],suppressClick=false,blurTimer=0,toastTimer=0;
 
 function announce(t){$('#announce').textContent=t;}
@@ -279,7 +282,7 @@ function keyButton(d){
  else{content=d.text||d.k;label=label||content;}
  b.innerHTML=`<span aria-hidden="true">${content}</span>`;
  b.setAttribute('aria-label',label);
- if(d.kind==='mod'){b.setAttribute('aria-pressed',String((d.k==='shift'&&S.shift>0)||(d.k==='ctrl'&&S.ctrl)));if(d.k==='shift'&&S.shift===2)b.classList.add('caps');}
+ if(d.kind==='mod'){b.setAttribute('aria-pressed',String(d.k==='shift'?S.shift>0:(S.mods&MODBIT[d.k])!==0));if(d.k==='shift'&&S.shift===2)b.classList.add('caps');}
  b.addEventListener('click',e=>{if(suppressClick){suppressClick=false;return;}if(d.k==='back'&&e.detail>0)return;flash(b);dispatch(d);});
  if(d.k==='back')wireRepeat(b);
  if(d.kind==='letter'&&ACCENTS[d.k.toLowerCase()])wireLongPress(b,d.k.toLowerCase());
@@ -335,9 +338,11 @@ function moveCaret(dx,dy){
  entry.focus({preventScroll:true});
 }
 function combo(ch){
- if(ch.toLowerCase()==='a'){entry.focus();entry.select();toast('Ctrl+A — Coral selects all (simulated)');}
- else toast('Ctrl+'+ch.toUpperCase()+' sent to Coral (simulated)');
- announce('Control plus '+ch.toUpperCase());
+ const names=[];if(S.mods&4)names.push('Ctrl');if(S.mods&8)names.push('Alt');if(S.mods&64)names.push('Super');
+ const prefix=names.join('+');
+ if(S.mods===4&&ch.toLowerCase()==='a'){entry.focus();entry.select();toast('Ctrl+A — Coral selects all (simulated)');}
+ else toast(prefix+'+'+ch.toUpperCase()+' sent to Coral (simulated)');
+ announce(prefix+' plus '+ch.toUpperCase());
 }
 
 /* Key dispatch */
@@ -345,7 +350,7 @@ function dispatch(d){
  const k=d.k;
  if(d.kind==='letter'||k==='.'){
   let ch=S.shift>0?k.toUpperCase():k;
-  if(S.ctrl){S.ctrl=false;combo(ch);render();return;}
+  if(S.mods){combo(ch);if(S.shift===1){S.shift=0;}render();return;}
   insert(ch);
   if(S.shift===1){S.shift=0;render();}
   return;
@@ -362,7 +367,7 @@ function dispatch(d){
    S.lastTap=now;render();
    announce(S.shift===2?'Caps lock on':S.shift===1?'Shift on':'Shift off');
    break;}
-  case 'ctrl':S.ctrl=!S.ctrl;render();announce(S.ctrl?'Control latched for one combination':'Control released');break;
+  case 'ctrl':case 'alt':case 'super':S.mods^=MODBIT[k];render();announce(MODNAME[k]+((S.mods&MODBIT[k])?' on':' off'));break;
   case 'sym':S.page='symbols';render();announce('Symbols and numbers');break;
   case 'abc':S.page='letters';render();announce('Letters');break;
   case 'emoji':S.page='emoji';render();announce('Emoji');break;
@@ -460,7 +465,7 @@ $('#size').onchange=()=>{tray.dataset.size=$('#size').value;};
 $('#numrow').onchange=render;
 $('#motion').onchange=()=>document.body.classList.toggle('reduced',$('#motion').checked);
 $('#reset').onclick=()=>{
- Object.assign(S,{layout:'us',page:'letters',shift:0,ctrl:false,cat:'Smileys',lastTap:0});
+ Object.assign(S,{layout:'us',page:'letters',shift:0,mods:0,cat:'Smileys',lastTap:0});
  entry.value=INITIAL;$('#auto').checked=false;$('#numrow').checked=false;$('#motion').checked=false;$('#size').value='comfortable';
  tray.dataset.size='comfortable';document.body.classList.remove('reduced','light');$('#theme').textContent='Light preview';
  hide();render();entry.setSelectionRange(INITIAL.length,INITIAL.length);

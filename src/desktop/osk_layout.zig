@@ -20,11 +20,14 @@ fn letterKeys(comptime ids: []const []const u8, comptime weight: f32) [ids.len]K
 }
 
 const bottom_row = [_]Key{
-    .{ .id = "sym", .kind = .page, .weight = 1.4 },
-    .{ .id = "emoji", .kind = .emoji, .weight = 1 },
-    .{ .id = "space", .kind = .space, .weight = 4.2 },
-    .{ .id = "." },
-    .{ .id = "enter", .kind = .enter, .weight = 2.4 },
+    .{ .id = "sym", .kind = .page, .weight = 1.2 },
+    .{ .id = "emoji", .kind = .emoji, .weight = 0.9 },
+    .{ .id = "ctrl", .kind = .modifier, .weight = 0.9 },
+    .{ .id = "alt", .kind = .modifier, .weight = 0.9 },
+    .{ .id = "super", .kind = .modifier, .weight = 0.9 },
+    .{ .id = "space", .kind = .space, .weight = 2.8 },
+    .{ .id = ".", .weight = 0.8 },
+    .{ .id = "enter", .kind = .enter, .weight = 1.6 },
 };
 const us_row1 = letterKeys(&.{ "q", "w", "e", "r", "t", "y", "u", "i", "o", "p" }, 1);
 const us_row2 = [_]Key{sp(0.5)} ++ letterKeys(&.{ "a", "s", "d", "f", "g", "h", "j", "k", "l" }, 1) ++ [_]Key{sp(0.5)};
@@ -41,18 +44,24 @@ pub const layouts = [_]Layout{
 const number_row = letterKeys(&.{ "1", "2", "3", "4", "5", "6", "7", "8", "9", "0" }, 1);
 const sym_row2 = letterKeys(&.{ "@", "#", "$", "%", "&", "-", "_", "+", "=", "/" }, 1);
 const sym_row3 = letterKeys(&.{ "(", ")", "'", "\"", ":", ";", "!", "?", "~", "…" }, 1);
+const sym_nav = [_]Key{
+    .{ .id = "left", .kind = .function, .weight = 1.5 },
+    .{ .id = "up", .kind = .function, .weight = 1.5 },
+    .{ .id = "down", .kind = .function, .weight = 1.5 },
+    .{ .id = "right", .kind = .function, .weight = 1.5 },
+    .{ .id = "tab", .kind = .function, .weight = 2 },
+    .{ .id = "esc", .kind = .function, .weight = 2 },
+};
 const sym_bottom = [_]Key{
     .{ .id = "abc", .kind = .page, .weight = 1.2 },
-    .{ .id = "left", .kind = .function, .weight = 0.9 },
-    .{ .id = "up", .kind = .function, .weight = 0.9 },
-    .{ .id = "down", .kind = .function, .weight = 0.9 },
-    .{ .id = "right", .kind = .function, .weight = 0.9 },
-    .{ .id = "tab", .kind = .function, .weight = 1 },
-    .{ .id = "esc", .kind = .function, .weight = 1 },
     .{ .id = "ctrl", .kind = .modifier, .weight = 1 },
-    .{ .id = "space", .kind = .space, .weight = 2.2 },
+    .{ .id = "alt", .kind = .modifier, .weight = 1 },
+    .{ .id = "super", .kind = .modifier, .weight = 1 },
+    .{ .id = "space", .kind = .space, .weight = 3.4 },
+    .{ .id = "back", .kind = .function, .weight = 1.2 },
+    .{ .id = "enter", .kind = .enter, .weight = 1.2 },
 };
-const symbol_rows = [_]Row{ &number_row, &sym_row2, &sym_row3, &sym_bottom };
+const symbol_rows = [_]Row{ &number_row, &sym_row2, &sym_row3, &sym_nav, &sym_bottom };
 // The emoji grid itself comes from the emoji catalog in the view; only the
 // persistent bottom row is layout data.
 const emoji_bottom = [_]Key{
@@ -133,7 +142,17 @@ pub const keysym = struct {
     pub const Shift_L: u32 = 0xffe1;
     pub const Caps_Lock: u32 = 0xffe5;
     pub const Control_L: u32 = 0xffe3;
+    pub const Alt_L: u32 = 0xffe9;
+    pub const Super_L: u32 = 0xffeb;
 };
+/// Wire modifier mask bits for the toggleable left modifiers (shift is handled
+/// by character case, not by a held modifier).
+pub fn modifierBit(id: []const u8) u32 {
+    if (std.mem.eql(u8, id, "ctrl")) return 4;
+    if (std.mem.eql(u8, id, "alt")) return 8;
+    if (std.mem.eql(u8, id, "super")) return 64;
+    return 0;
+}
 pub fn keysymForCodepoint(cp: u21) u32 {
     return if (cp <= 0xff) @as(u32, cp) else 0x01000000 | @as(u32, cp);
 }
@@ -158,6 +177,8 @@ pub fn keysymForKey(key: Key, upper: bool) u32 {
         .{ .id = "right", .ks = keysym.Right },
         .{ .id = "shift", .ks = keysym.Shift_L },
         .{ .id = "ctrl", .ks = keysym.Control_L },
+        .{ .id = "alt", .ks = keysym.Alt_L },
+        .{ .id = "super", .ks = keysym.Super_L },
     };
     for (named) |entry| if (std.mem.eql(u8, entry.id, key.id)) return entry.ks;
     // Page keys, emoji and spacers never inject a keysym of their own.
@@ -182,6 +203,8 @@ pub fn keysymName(alloc: std.mem.Allocator, ks: u32) ![]u8 {
         keysym.Shift_L => "Shift_L",
         keysym.Caps_Lock => "Caps_Lock",
         keysym.Control_L => "Control_L",
+        keysym.Alt_L => "Alt_L",
+        keysym.Super_L => "Super_L",
         else => null,
     };
     if (name) |n| return alloc.dupe(u8, n);
@@ -220,6 +243,17 @@ pub fn keymapText(alloc: std.mem.Allocator, symbols: []const u32) ![]u8 {
     }
     try out.appendSlice(alloc, "}; };\x00");
     return out.toOwnedSlice(alloc);
+}
+
+test "left modifier toggles map to wire bits and keysyms" {
+    try std.testing.expectEqual(@as(u32, 4), modifierBit("ctrl"));
+    try std.testing.expectEqual(@as(u32, 8), modifierBit("alt"));
+    try std.testing.expectEqual(@as(u32, 64), modifierBit("super"));
+    try std.testing.expectEqual(@as(u32, 0), modifierBit("shift"));
+    try std.testing.expectEqual(@as(u32, 0), modifierBit("q"));
+    try std.testing.expectEqual(keysym.Control_L, keysymForKey(.{ .id = "ctrl", .kind = .modifier }, false));
+    try std.testing.expectEqual(keysym.Alt_L, keysymForKey(.{ .id = "alt", .kind = .modifier }, false));
+    try std.testing.expectEqual(keysym.Super_L, keysymForKey(.{ .id = "super", .kind = .modifier }, false));
 }
 
 test "keymap compatibility include carries no stray semicolon" {
@@ -263,8 +297,14 @@ test "layout tables mirror the mockup and find resolves ids" {
     try std.testing.expectEqual(@as(f32, 0.27), de.rows[1][0].weight);
     try std.testing.expectEqual(@as(usize, 10), numberRow().len);
     try std.testing.expectEqualStrings("0", numberRow()[9].id);
-    try std.testing.expectEqual(@as(usize, 4), rows(.symbols, us).len);
+    try std.testing.expectEqual(@as(usize, 5), rows(.symbols, us).len);
     try std.testing.expectEqual(@as(usize, 1), rows(.emoji, us).len);
+    // Toggleable left modifiers sit on the letters and symbols bottom rows.
+    try std.testing.expectEqualStrings("ctrl", us.rows[3][2].id);
+    try std.testing.expectEqualStrings("alt", us.rows[3][3].id);
+    try std.testing.expectEqualStrings("super", us.rows[3][4].id);
+    try std.testing.expectEqualStrings("ctrl", rows(.symbols, us)[4][1].id);
+    try std.testing.expectEqualStrings("super", rows(.symbols, us)[4][3].id);
 }
 test "shift latches once, double-taps to caps and releases" {
     var s: Shift = .{};

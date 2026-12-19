@@ -22,6 +22,8 @@ popup, Material keys, primary Enter, checked bar widget), `pearl.log`,
 - clicking the period key injects `.` into that entry (`event=entry text=x.`)
   and clicking Backspace removes it — injection through
   `zwp_virtual_keyboard_v1` with the generated ONE_LEVEL keymap;
+- clicking the left Ctrl toggle latches it (`osk.mods == 4` in control status)
+  and clicking again releases it (`osk.mods == 0`);
 - the seat focus kind never leaves the probe surface (the tray never steals
   focus);
 - `pearlctl osk hide` destroys the surface.
