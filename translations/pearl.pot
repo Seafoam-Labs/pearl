@@ -659,7 +659,7 @@ msgstr ""
 msgid "Application colors"
 msgstr ""
 
-#: src/desktop/launcher.zig:454
+#: src/desktop/launcher.zig:460
 msgid "Application discovery unavailable"
 msgstr ""
 
@@ -831,7 +831,7 @@ msgstr ""
 msgid "Arrangement"
 msgstr ""
 
-#: src/desktop/launcher.zig:371
+#: src/desktop/launcher.zig:377
 msgid "Ask Pearl"
 msgstr ""
 
@@ -1284,7 +1284,7 @@ msgstr ""
 msgid "CPU threads (0 = runtime automatic)"
 msgstr ""
 
-#: src/desktop/launcher.zig:343
+#: src/desktop/launcher.zig:349
 msgid "Calculation · Enter to copy · = to continue"
 msgstr ""
 
@@ -1332,7 +1332,7 @@ msgstr ""
 msgid "Candidate effects, receipts and display rollback"
 msgstr ""
 
-#: src/desktop/launcher.zig:507
+#: src/desktop/launcher.zig:513
 msgid "Cannot divide by zero"
 msgstr ""
 
@@ -1863,7 +1863,7 @@ msgctxt "aqueous.display.rollback_seconds.description"
 msgid "Compatibility rollback timeout."
 msgstr ""
 
-#: src/desktop/launcher.zig:504 src/desktop/launcher.zig:514
+#: src/desktop/launcher.zig:510 src/desktop/launcher.zig:520
 msgid "Complete the expression"
 msgstr ""
 
@@ -2086,7 +2086,7 @@ msgstr ""
 msgid "Could not apply the wallpaper. Try again."
 msgstr ""
 
-#: src/desktop/launcher.zig:543
+#: src/desktop/launcher.zig:561
 msgid "Could not copy: clipboard unavailable or paused. Try again."
 msgstr ""
 
@@ -2114,7 +2114,7 @@ msgstr ""
 msgid "Could not open Pearl Settings. Qt preferences remain available in Advanced."
 msgstr ""
 
-#: src/desktop/launcher.zig:543
+#: src/desktop/launcher.zig:561
 msgid "Could not open this result. Try again or choose another."
 msgstr ""
 
@@ -3123,7 +3123,7 @@ msgstr ""
 msgid "Enter this network’s Wi-Fi password."
 msgstr ""
 
-#: src/desktop/launcher.zig:505
+#: src/desktop/launcher.zig:511
 msgid "Enter to copy"
 msgstr ""
 
@@ -4292,7 +4292,7 @@ msgstr ""
 msgid "Loading Pearl preferences…"
 msgstr ""
 
-#: src/desktop/launcher.zig:231 src/desktop/launcher.zig:454
+#: src/desktop/launcher.zig:233 src/desktop/launcher.zig:460
 msgid "Loading applications…"
 msgstr ""
 
@@ -4632,7 +4632,7 @@ msgstr ""
 msgid "Minimize"
 msgstr ""
 
-#: src/desktop/launcher.zig:315
+#: src/desktop/launcher.zig:321
 msgid "Minimized"
 msgstr ""
 
@@ -4958,7 +4958,7 @@ msgstr ""
 msgid "No matches"
 msgstr ""
 
-#: src/desktop/launcher.zig:454
+#: src/desktop/launcher.zig:460
 msgid "No matches. Try another name."
 msgstr ""
 
@@ -5313,7 +5313,7 @@ msgstr ""
 msgid "Open your browser to sign in to this network."
 msgstr ""
 
-#: src/desktop/launcher.zig:558
+#: src/desktop/launcher.zig:576
 msgid "Opening Assistant…"
 msgstr ""
 
@@ -5369,7 +5369,7 @@ msgstr ""
 msgid "Other users"
 msgstr ""
 
-#: src/desktop/launcher.zig:315
+#: src/desktop/launcher.zig:321
 msgid "Other workspace"
 msgstr ""
 
@@ -5398,7 +5398,7 @@ msgstr ""
 msgid "Output volume"
 msgstr ""
 
-#: src/desktop/launcher.zig:508
+#: src/desktop/launcher.zig:514
 msgid "Outside the function's real-number domain"
 msgstr ""
 
@@ -5524,7 +5524,7 @@ msgctxt "desktop.agent.name"
 msgid "Pearl Assistant"
 msgstr ""
 
-#: src/desktop/launcher.zig:373
+#: src/desktop/launcher.zig:379
 msgid "Pearl Assistant · This session"
 msgstr ""
 
@@ -6193,7 +6193,7 @@ msgstr ""
 msgid "Reduces tearing by matching the refresh rate to the content."
 msgstr ""
 
-#: src/desktop/launcher.zig:455
+#: src/desktop/launcher.zig:461
 msgid "Refine your search for more results"
 msgstr ""
 
@@ -6471,7 +6471,7 @@ msgstr ""
 msgid "Resume automatic idle"
 msgstr ""
 
-#: src/desktop/launcher.zig:373
+#: src/desktop/launcher.zig:379
 msgid "Resume conversation"
 msgstr ""
 
@@ -6895,7 +6895,7 @@ msgstr ""
 msgid "Search for devices"
 msgstr ""
 
-#: src/desktop/launcher.zig:284
+#: src/desktop/launcher.zig:290
 msgid "Search is unavailable"
 msgstr ""
 
@@ -6931,7 +6931,7 @@ msgstr ""
 msgid "Search widgets…"
 msgstr ""
 
-#: src/desktop/launcher.zig:284 src/desktop/launcher.zig:467 src/settings/bar_view.zig:963
+#: src/desktop/launcher.zig:290 src/desktop/launcher.zig:473 src/settings/bar_view.zig:963
 msgid "Searching…"
 msgstr ""
 
@@ -8362,7 +8362,7 @@ msgstr ""
 msgid "The entry could not be removed."
 msgstr ""
 
-#: src/desktop/launcher.zig:510
+#: src/desktop/launcher.zig:516
 msgid "The expression is too long or complex"
 msgstr ""
 
@@ -8447,7 +8447,7 @@ msgstr ""
 msgid "The resized login screen copy is still larger than 16 MiB. Choose a simpler image."
 msgstr ""
 
-#: src/desktop/launcher.zig:509
+#: src/desktop/launcher.zig:515
 msgid "The result is too large"
 msgstr ""
 
@@ -8841,7 +8841,7 @@ msgctxt "aqueous.opacity.unfocused.label"
 msgid "Unfocused opacity"
 msgstr ""
 
-#: src/desktop/launcher.zig:511
+#: src/desktop/launcher.zig:517
 msgid "Unknown function or constant"
 msgstr ""
 
@@ -8873,7 +8873,7 @@ msgstr ""
 msgid "Unsaved layout"
 msgstr ""
 
-#: src/desktop/launcher.zig:513
+#: src/desktop/launcher.zig:519
 msgid "Unsupported expression; check operators and parentheses"
 msgstr ""
 
@@ -8963,7 +8963,7 @@ msgstr ""
 msgid "Use current profile versions on Apply"
 msgstr ""
 
-#: src/desktop/launcher.zig:512
+#: src/desktop/launcher.zig:518
 msgid "Use decimal points, without grouping or currency symbols"
 msgstr ""
 
@@ -9121,7 +9121,7 @@ msgstr ""
 msgid "View saved connections"
 msgstr ""
 
-#: src/desktop/launcher.zig:315
+#: src/desktop/launcher.zig:321
 msgid "Visible window"
 msgstr ""
 
@@ -9231,7 +9231,7 @@ msgstr ""
 msgid "Weather unavailable"
 msgstr ""
 
-#: src/desktop/launcher.zig:371
+#: src/desktop/launcher.zig:377
 msgid "Web answer · Enter to ask"
 msgstr ""
 
@@ -10299,7 +10299,7 @@ msgctxt "aqueous.resize_floating_up.label"
 msgid "resize_floating_up"
 msgstr ""
 
-#: src/desktop/launcher.zig:454
+#: src/desktop/launcher.zig:460
 msgid "results · ↑ ↓ to choose · Enter to open"
 msgstr ""
 
@@ -11001,7 +11001,7 @@ msgstr ""
 msgid "…"
 msgstr ""
 
-#: src/desktop/launcher.zig:456
+#: src/desktop/launcher.zig:462
 msgid "↑ ↓ to choose · Enter to copy calculation · = to continue"
 msgstr ""
 
