@@ -239,15 +239,6 @@ def main() -> int:
 
     api_url = os.environ.get("KELPIE_DEV_API_URL", DEFAULT_API_URL)
     ws_url = os.environ.get("KELPIE_DEV_WS_URL", DEFAULT_WS_URL)
-    secret_file = Path(
-        os.environ.get(
-            "KELPIE_ATTEST_SECRET_FILE",
-            str(DEFAULT_CONFIG_DIR / "app_attest.secret"),
-        )
-    )
-    if not secret_file.is_file() or secret_file.stat().st_size == 0:
-        print(f"missing dev attestation secret: {secret_file}", file=sys.stderr)
-        return 1
 
     health_status, health_body = http_json("GET", api_url.rstrip("/") + "/healthz")
     if (
@@ -299,10 +290,7 @@ def main() -> int:
     machine_id_path.chmod(0o600)
     config_path = root / "kelpie.conf"
     config_path.write_text(
-        f"api_base={api_url}\n"
-        f"ws_url={ws_url}\n"
-        f"attestation_secret_file={secret_file}\n"
-        "log_level=info\n",
+        f"api_base={api_url}\nws_url={ws_url}\nlog_level=info\n",
         encoding="utf-8",
     )
     config_path.chmod(0o600)
@@ -792,12 +780,9 @@ def main() -> int:
             "X-Signature",
             "X-Amz-Signature",
             "PRIVATE KEY",
-            "app_attest.secret",
         ):
             if forbidden in logs:
                 raise AssertionError(f"logs contain sensitive text {forbidden!r}")
-        if "attestation_secret_file" in logs:
-            raise AssertionError("logs leak the configured secret path")
         print("e2e passed")
         return 0
     finally:

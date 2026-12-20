@@ -35,7 +35,6 @@ pub const Config = struct {
     ws_url: []u8,
     app_version: []u8,
     allow_insecure_http: bool,
-    attestation_secret_file: ?[]u8,
     log_level: log.Level,
     state_dir: []u8,
     config_path: []u8,
@@ -46,7 +45,6 @@ pub const Config = struct {
         self.allocator.free(self.api_base);
         self.allocator.free(self.ws_url);
         self.allocator.free(self.app_version);
-        if (self.attestation_secret_file) |path| self.allocator.free(path);
         self.allocator.free(self.state_dir);
         self.allocator.free(self.config_path);
         if (self.machine_id_file) |path| self.allocator.free(path);
@@ -69,7 +67,6 @@ pub const FileValues = struct {
     api_base: ?[]const u8 = null,
     ws_url: ?[]const u8 = null,
     allow_insecure_http: ?bool = null,
-    attestation_secret_file: ?[]const u8 = null,
     log_level: ?log.Level = null,
     unknown_keys: std.ArrayList([]const u8) = .empty,
 
@@ -112,10 +109,6 @@ fn validKey(key: []const u8) bool {
 
 pub fn validPathValue(text: []const u8) bool {
     return text.len > 0 and text.len <= max_path_len and !hasControl(text);
-}
-
-pub fn validSecretFilePath(text: []const u8) bool {
-    return validPathValue(text) and std.fs.path.isAbsolute(text);
 }
 
 fn validUrl(text: []const u8, comptime schemes: []const []const u8) bool {
@@ -186,9 +179,6 @@ pub fn parseFile(allocator: std.mem.Allocator, text: []const u8) !FileValues {
             values.ws_url = value;
         } else if (std.mem.eql(u8, key, "allow_insecure_http")) {
             values.allow_insecure_http = parseBoolean(value) orelse return error.InvalidBoolean;
-        } else if (std.mem.eql(u8, key, "attestation_secret_file")) {
-            if (!validSecretFilePath(value)) return error.InvalidSecretFilePath;
-            values.attestation_secret_file = value;
         } else if (std.mem.eql(u8, key, "log_level")) {
             values.log_level = log.parseLevel(value) orelse return error.InvalidLogLevel;
         } else {
@@ -249,7 +239,6 @@ pub fn resolve(
     const api_base = file_values.api_base orelse defaults.api_base;
     const ws_url = file_values.ws_url orelse defaults.ws_url;
     const allow_insecure_http = file_values.allow_insecure_http orelse defaults.allow_insecure_http;
-    const attestation_secret_file = file_values.attestation_secret_file;
     const log_level = cli.log_level orelse file_values.log_level orelse defaults.log_level;
     const config_path = cli.config_path orelse defaults.config_path;
     const state_dir = cli.state_dir orelse defaults.state_dir;
@@ -260,9 +249,6 @@ pub fn resolve(
     if (!allow_insecure_http and !isSecureHttpUrl(api_base)) return error.InsecureApiUrl;
     if (!validWsUrl(ws_url)) return error.InvalidWsUrl;
     if (!allow_insecure_http and !isSecureWsUrl(ws_url)) return error.InsecureWsUrl;
-    if (attestation_secret_file) |path| {
-        if (!validSecretFilePath(path)) return error.InvalidSecretFilePath;
-    }
     if (!validPathValue(config_path)) return error.InvalidConfigPath;
     if (!validPathValue(state_dir)) return error.InvalidStateDir;
     if (machine_id_file) |path| {
@@ -276,11 +262,6 @@ pub fn resolve(
     errdefer allocator.free(ws_copy);
     const app_version_copy = try allocator.dupe(u8, app_version);
     errdefer allocator.free(app_version_copy);
-    const attestation_copy: ?[]u8 = if (attestation_secret_file) |path|
-        try allocator.dupe(u8, path)
-    else
-        null;
-    errdefer if (attestation_copy) |path| allocator.free(path);
     const state_dir_copy = try allocator.dupe(u8, state_dir);
     errdefer allocator.free(state_dir_copy);
     const config_path_copy = try allocator.dupe(u8, config_path);
@@ -309,7 +290,6 @@ pub fn resolve(
         .ws_url = ws_copy,
         .app_version = app_version_copy,
         .allow_insecure_http = allow_insecure_http,
-        .attestation_secret_file = attestation_copy,
         .log_level = log_level,
         .state_dir = state_dir_copy,
         .config_path = config_path_copy,
@@ -430,7 +410,6 @@ test "build defaults expose the configured endpoints and paths" {
     try std.testing.expectEqualStrings(build_options.app_version, config.app_version);
     try std.testing.expectEqual(log.Level.info, config.log_level);
     try std.testing.expect(!config.allow_insecure_http);
-    try std.testing.expect(config.attestation_secret_file == null);
     try std.testing.expectEqualStrings(paths.state_dir_default, config.state_dir);
     try std.testing.expectEqualStrings(paths.config_path_default, config.config_path);
     try std.testing.expect(config.machine_id_file == null);
@@ -445,7 +424,6 @@ test "config file parses comments, values and deduped unknown keys" {
         \\  api_base = https://example.test/base
         \\ws_url=wss://example.test/prod
         \\allow_insecure_http=false
-        \\attestation_secret_file=/run/kelpie/app_attest.secret
         \\log_level=debug
         \\future_key=ignored
         \\future_key=ignored-again
@@ -457,7 +435,6 @@ test "config file parses comments, values and deduped unknown keys" {
     try std.testing.expectEqualStrings("https://example.test/base", values.api_base.?);
     try std.testing.expectEqualStrings("wss://example.test/prod", values.ws_url.?);
     try std.testing.expectEqual(false, values.allow_insecure_http.?);
-    try std.testing.expectEqualStrings("/run/kelpie/app_attest.secret", values.attestation_secret_file.?);
     try std.testing.expectEqual(log.Level.debug, values.log_level.?);
     try std.testing.expectEqual(@as(usize, 2), values.unknown_keys.items.len);
     try std.testing.expectEqualStrings("future_key", values.unknown_keys.items[0]);
@@ -473,7 +450,6 @@ test "config file rejects malformed lines and invalid values" {
         .{ .text = "ws_url=https://example.test\n", .expected = error.InvalidWsUrl },
         .{ .text = "allow_insecure_http=yes\n", .expected = error.InvalidBoolean },
         .{ .text = "log_level=trace\n", .expected = error.InvalidLogLevel },
-        .{ .text = "attestation_secret_file=relative.secret\n", .expected = error.InvalidSecretFilePath },
         .{ .text = "log_level=info\x01\n", .expected = error.InvalidConfigLine },
         .{ .text = "future_key\n", .expected = error.InvalidConfigLine },
     };
@@ -492,7 +468,6 @@ test "CLI overrides file values which override build defaults" {
         "api_base=http://127.0.0.1:8080\n" ++
             "ws_url=ws://127.0.0.1:8080/ws\n" ++
             "allow_insecure_http=true\n" ++
-            "attestation_secret_file=/tmp/dev-attest.secret\n" ++
             "log_level=warn\n" ++
             "future_config=abc\n" ++
             "future_config=again\n",
@@ -514,7 +489,6 @@ test "CLI overrides file values which override build defaults" {
     try std.testing.expectEqualStrings("http://127.0.0.1:8080", config.api_base);
     try std.testing.expectEqualStrings("ws://127.0.0.1:8080/ws", config.ws_url);
     try std.testing.expect(config.allow_insecure_http);
-    try std.testing.expectEqualStrings("/tmp/dev-attest.secret", config.attestation_secret_file.?);
     try std.testing.expectEqual(log.Level.debug, config.log_level);
     try std.testing.expectEqualStrings("/tmp/kelpie-state", config.state_dir);
     try std.testing.expectEqualStrings("/tmp/kelpie.conf", config.config_path);

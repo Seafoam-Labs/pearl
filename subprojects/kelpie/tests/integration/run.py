@@ -68,19 +68,10 @@ def check(condition: bool, message: str) -> None:
         raise AssertionError(message)
 
 
-@contextmanager
-def secret_file(text: str) -> Generator[str, None, None]:
-    with tempfile.TemporaryDirectory() as directory:
-        path = Path(directory) / "app_attest.secret"
-        path.write_text(text, encoding="utf-8")
-        yield str(path)
-
-
 def run_driver(
     driver: str,
     server: FakeKelpieServer,
     *command: str,
-    attestation_secret_file: str | None = None,
     timeout_ms: int | None = None,
     connect_timeout_ms: int | None = None,
 ) -> tuple[int, dict[str, Any]]:
@@ -97,8 +88,6 @@ def run_driver(
         APP_VERSION,
         "--allow-insecure-http",
     ]
-    if attestation_secret_file is not None:
-        args += ["--attestation-secret-file", attestation_secret_file]
     if timeout_ms is not None:
         args += ["--timeout-ms", str(timeout_ms)]
     if connect_timeout_ms is not None:
@@ -238,7 +227,7 @@ def test_healthz(driver: str) -> None:
         check(record.body == b"", "healthz body must be empty")
 
 
-def test_register_without_and_with_attestation(driver: str) -> None:
+def test_register_tofu_body(driver: str) -> None:
     with FakeKelpieServer(seed_hex=SEED_HEX, machine_id=MACHINE_ID) as server:
         payload = expect_ok(driver, server, "register")
         result = payload["result"]["register"]
@@ -254,8 +243,8 @@ def test_register_without_and_with_attestation(driver: str) -> None:
         check(body["public_key"] == server.public_key_b64, "public_key body field")
         check(body["app_version"] == APP_VERSION, "app_version body field")
         check(
-            "attestation" not in body,
-            "attestation must be omitted when no secret is configured",
+            set(body) == {"machine_id", "public_key", "app_version", "timestamp"},
+            f"register body has exactly the four fields: {sorted(body)}",
         )
         check(
             "x-device-id" not in record.headers,
@@ -270,37 +259,14 @@ def test_register_without_and_with_attestation(driver: str) -> None:
             "user agent format",
         )
 
-    with (
-        FakeKelpieServer(
-            seed_hex=SEED_HEX,
-            machine_id=MACHINE_ID,
-            attestation_secret="dev-secret",
-        ) as server,
-        secret_file("dev-secret\n") as path,
-    ):
-        payload = expect_ok(driver, server, "register", attestation_secret_file=path)
-        check(
-            payload["result"]["register"]["device_id"] == server.device_id,
-            "register ok",
-        )
-        record = server.requests[0]
-        assert record.json_body is not None
-        check(
-            "attestation" in record.json_body, "attestation included with secret file"
-        )
 
-
-def test_register_clock_skew_recomputes_attestation(driver: str) -> None:
-    with (
-        FakeKelpieServer(
-            seed_hex=SEED_HEX,
-            machine_id=MACHINE_ID,
-            attestation_secret="dev-secret",
-            clock_offset_seconds=600,
-        ) as server,
-        secret_file("dev-secret\n") as path,
-    ):
-        payload = expect_ok(driver, server, "register", attestation_secret_file=path)
+def test_register_clock_skew_updates_timestamp(driver: str) -> None:
+    with FakeKelpieServer(
+        seed_hex=SEED_HEX,
+        machine_id=MACHINE_ID,
+        clock_offset_seconds=600,
+    ) as server:
+        payload = expect_ok(driver, server, "register")
         check(payload["clock_offset_updated"] is True, "offset update must be reported")
         check(
             abs(int(payload["clock_offset_seconds"]) - 600) <= 1, "server skew offset"
@@ -317,8 +283,10 @@ def test_register_clock_skew_recomputes_attestation(driver: str) -> None:
             "retry timestamp must include the skew offset",
         )
         check(
-            first.json_body["attestation"] != second.json_body["attestation"],
-            "attestation recomputed",
+            set(first.json_body) == {"machine_id", "public_key", "app_version", "timestamp"}
+            and set(second.json_body)
+            == {"machine_id", "public_key", "app_version", "timestamp"},
+            "register retries keep the four-field body",
         )
         check("x-device-id" not in second.headers, "register remains unsigned")
 
@@ -557,36 +525,30 @@ def test_401_clock_skew_signed_retry(driver: str) -> None:
         )
 
 
-def test_register_invalid_attestation_does_not_retry(driver: str) -> None:
+def test_register_invalid_body_does_not_retry(driver: str) -> None:
     with FakeKelpieServer(seed_hex=SEED_HEX, machine_id=MACHINE_ID) as server:
         server.override(
             "POST",
             r"/v1/devices/register",
             FakeResponse(
-                401,
+                400,
                 {
                     "error": {
-                        "code": "INVALID_ATTESTATION",
-                        "message": "Attestation verification failed",
-                        "server_time": server.server_now(),
+                        "code": "INVALID_BODY",
+                        "message": "machine_id must be 32 lowercase hex characters",
                     }
                 },
             ),
         )
         payload = expect_failure(driver, server, "register")
         error = payload["error"]
-        check(error["code"] == "INVALID_ATTESTATION", "error code surfaced")
-        check(error["http_status"] == 401, "http status surfaced")
-        check(
-            error["server_time"] == server.server_now()
-            or abs(int(error["server_time"]) - server.server_now()) <= 1,
-            "server time parsed",
-        )
+        check(error["code"] == "INVALID_BODY", "error code surfaced")
+        check(error["http_status"] == 400, "http status surfaced")
         check(
             payload["clock_offset_updated"] is False,
-            "no offset update for rejected attestation",
+            "no offset update for rejected body",
         )
-        check(len(server.requests) == 1, "invalid attestation must not retry")
+        check(len(server.requests) == 1, "invalid body must not retry")
 
 
 def test_429_retry_after_precedence(driver: str) -> None:
@@ -792,7 +754,6 @@ class DriverProcess:
         ping_interval_ms: int | None = None,
         rollover_ms: int | None = None,
         timeout_ms: int | None = None,
-        attestation_secret_file: str | None = None,
     ) -> None:
         args = [
             executable,
@@ -818,8 +779,6 @@ class DriverProcess:
             args += ["--rollover-ms", str(rollover_ms)]
         if timeout_ms is not None:
             args += ["--timeout-ms", str(timeout_ms)]
-        if attestation_secret_file is not None:
-            args += ["--attestation-secret-file", attestation_secret_file]
         self.proc = subprocess.Popen(
             args,
             stdin=subprocess.PIPE,
@@ -2907,7 +2866,6 @@ class DaemonHarness:
         *,
         configure: Callable[[FakeKelpieServer, FakeWsServer], None] | None = None,
         dynamic_chat_ids: bool = True,
-        attestation_secret: str | None = None,
         extra_config: str = "",
     ) -> None:
         machine_id = find_machine_id()
@@ -2917,7 +2875,6 @@ class DaemonHarness:
         self.server = FakeKelpieServer(
             seed_hex=SEED_HEX,
             machine_id=machine_id,
-            attestation_secret=attestation_secret,
         )
         self.server.dynamic_chat_ids = dynamic_chat_ids
         self.ws_server = FakeWsServer(seed_hex=SEED_HEX, machine_id=machine_id).start()
@@ -3328,7 +3285,24 @@ def test_b6_dbus_cli_methods_signals_and_errors(
 def test_b6_register_error_envelope_and_retry(daemon_path: str, ctl_path: str) -> None:
     if find_machine_id() is None:
         return
-    with DaemonHarness(daemon_path, attestation_secret="dev-secret") as h:
+
+    def reject_register(server: FakeKelpieServer, _ws_server: FakeWsServer) -> None:
+        server.override(
+            "POST",
+            r"/v1/devices/register",
+            FakeResponse(
+                400,
+                {
+                    "error": {
+                        "code": "INVALID_BODY",
+                        "message": "machine_id must be 32 lowercase hex characters",
+                    }
+                },
+            ),
+            once=False,
+        )
+
+    with DaemonHarness(daemon_path, configure=reject_register) as h:
         wait_until(
             lambda: (
                 ctl(ctl_path, h.env, "status", "--json").returncode == 0
@@ -3338,22 +3312,23 @@ def test_b6_register_error_envelope_and_retry(daemon_path: str, ctl_path: str) -
                 == "unregistered"
             ),
             5,
-            "daemon unregistered after rejected attestation",
+            "daemon unregistered after rejected registration body",
         )
         status = json.loads(ctl(ctl_path, h.env, "status", "--json").stdout)
         last_error = status.get("last_error") or {}
         check(
-            last_error.get("code") == "INVALID_ATTESTATION",
+            last_error.get("code") == "INVALID_BODY",
             f"last error: {status}",
         )
         check(status.get("device_id", "") == "", f"unregistered device_id: {status}")
         failed = bus_call(h.address, "Register")
         check(failed.get("ok") is False, f"Register failure envelope: {failed}")
         check(
-            failed["error"].get("code") == "INVALID_ATTESTATION",
+            failed["error"].get("code") == "INVALID_BODY",
             f"Register failure code: {failed}",
         )
-        h.server.attestation_secret = None
+        with h.server.lock:
+            h.server.overrides.clear()
         retried = bus_call(h.address, "Register")
         check(retried.get("ok") is True, f"Register retry: {retried}")
         check(
@@ -3562,12 +3537,12 @@ def sqlite_query(db_path: Path, query: str, params: tuple[Any, ...] = ()) -> int
 TESTS: list[tuple[str, Callable[[str], None]]] = [
     ("test_healthz", test_healthz),
     (
-        "test_register_without_and_with_attestation",
-        test_register_without_and_with_attestation,
+        "test_register_tofu_body",
+        test_register_tofu_body,
     ),
     (
-        "test_register_clock_skew_recomputes_attestation",
-        test_register_clock_skew_recomputes_attestation,
+        "test_register_clock_skew_updates_timestamp",
+        test_register_clock_skew_updates_timestamp,
     ),
     ("test_list_chats_signed_get", test_list_chats_signed_get),
     (
@@ -3579,8 +3554,8 @@ TESTS: list[tuple[str, Callable[[str], None]]] = [
     ("test_create_attachment_and_url", test_create_attachment_and_url),
     ("test_401_clock_skew_signed_retry", test_401_clock_skew_signed_retry),
     (
-        "test_register_invalid_attestation_does_not_retry",
-        test_register_invalid_attestation_does_not_retry,
+        "test_register_invalid_body_does_not_retry",
+        test_register_invalid_body_does_not_retry,
     ),
     ("test_429_retry_after_precedence", test_429_retry_after_precedence),
     ("test_both_404_shapes", test_both_404_shapes),

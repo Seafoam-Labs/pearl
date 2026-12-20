@@ -163,7 +163,6 @@ fn sensitiveKey(key: []const u8) bool {
         "device_key",
         "private_key",
         "secret",
-        "attestation",
         "signature",
         "url",
         "upload_url",

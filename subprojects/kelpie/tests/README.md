@@ -32,8 +32,7 @@
   `kelpictl`, upload/send/re-download an attachment through real presigned S3 URLs,
   reject oversize/bad-type/incomplete attachments, verify the Fluxer thread,
   post a community reply with the dev session token, wait for the live push, and
-  close the chat. It requires the dev stack,
-  `~/.config/kelpie/app_attest.secret`, and the dev Fluxer token files.
+  close the chat. It requires the dev stack and the dev Fluxer token files.
 - `KELPIE_DEV_DRILLS=1 python3 tests/e2e/drills.py COMMAND` runs the opt-in
   live drills (`wss-rollover`, `network-kill`, `revocation`, `bot-restart`)
   with the same throwaway state and dev files. `network-kill` runs the daemon

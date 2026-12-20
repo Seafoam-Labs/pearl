@@ -9,7 +9,3 @@
 # ws_url=wss://ws.example.invalid/prod
 # allow_insecure_http=false
 # log_level=info
-#
-# attestation_secret_file is a development/QA override for the registration
-# attestation secret. Release packages must not install a secret here.
-# attestation_secret_file=/run/kelpie/attestation.secret

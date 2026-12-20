@@ -313,15 +313,6 @@ class DevHarness:
             getattr(args, "ws_url", None)
             or os.environ.get("KELPIE_DEV_WS_URL", DEFAULT_WS_URL)
         )
-        self.secret_file = Path(
-            getattr(args, "attest_file", None)
-            or os.environ.get(
-                "KELPIE_ATTEST_SECRET_FILE",
-                str(DEFAULT_CONFIG_DIR / "app_attest.secret"),
-            )
-        )
-        if not self.secret_file.is_file() or self.secret_file.stat().st_size == 0:
-            raise AssertionError(f"missing dev attestation secret: {self.secret_file}")
         self.log_level = log_level
         self.work = Path(tempfile.mkdtemp(prefix="kelpie-drill-"))
         self.work.chmod(0o700)
@@ -332,10 +323,7 @@ class DevHarness:
         self.machine_id_path.chmod(0o600)
         self.config_path = self.work / "kelpie.conf"
         self.config_path.write_text(
-            f"api_base={self.api_url}\n"
-            f"ws_url={self.ws_url}\n"
-            f"attestation_secret_file={self.secret_file}\n"
-            f"log_level={log_level}\n",
+            f"api_base={self.api_url}\nws_url={self.ws_url}\nlog_level={log_level}\n",
             encoding="utf-8",
         )
         self.config_path.chmod(0o600)
@@ -1036,7 +1024,6 @@ def cmd_wss_rollover(args: argparse.Namespace) -> int:
             "X-Signature",
             "X-Amz-Signature",
             "PRIVATE KEY",
-            "app_attest.secret",
         ):
             check(f"daemon log does not leak {forbidden}", forbidden not in logs)
         artifact_log = None
@@ -1540,7 +1527,6 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Live dev-stack Kelpie drills.")
     parser.add_argument("--api-url", default=os.environ.get("KELPIE_DEV_API_URL"))
     parser.add_argument("--ws-url", default=os.environ.get("KELPIE_DEV_WS_URL"))
-    parser.add_argument("--attest-file", type=Path)
     parser.add_argument("--bin-dir", type=Path, default=DEFAULT_BIN)
     parser.add_argument("--artifact-dir", type=Path)
     parser.add_argument("--kelpie-root", type=Path)

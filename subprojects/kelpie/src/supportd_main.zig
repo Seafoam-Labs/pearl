@@ -336,16 +336,10 @@ fn run(init: std.process.Init, args: []const []const u8) !void {
     var state_paths = try paths.StatePaths.init(allocator, cfg.state_dir);
     defer state_paths.deinit();
 
-    const secret: ?[]u8 = if (cfg.attestation_secret_file) |path|
-        try api.loadAttestationSecret(init.io, allocator, path)
-    else
-        null;
-    defer if (secret) |value| allocator.free(value);
-
     var db = try store.Store.open(init.io, allocator, state_paths.state_db);
     errdefer db.deinit();
 
-    const credentials = try api.credentialsFromSeed(machine_id, loaded.seed, cfg.app_version, secret);
+    const credentials = try api.credentialsFromSeed(machine_id, loaded.seed, cfg.app_version);
     const key_pair = try loaded.keyPair();
 
     const loop = glib.MainLoop.new(null, 0);

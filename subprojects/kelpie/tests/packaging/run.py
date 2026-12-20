@@ -42,7 +42,6 @@ EXPECTED_FILES = {
 }
 FORBIDDEN_TEXT = (
     "BEGIN PRIVATE KEY",
-    "app_attest.secret",
     "dev-device.json",
     "fluxer-bot.env",
     "FLUXER_SESSION_TOKEN",
@@ -169,7 +168,7 @@ def forbidden_relative_paths(stage: Path) -> list[str]:
         if (
             any(
                 token in lower
-                for token in ("test", "dev-", "secret", "attest", "fixture", ".env")
+                for token in ("test", "dev-", "secret", "fixture", ".env")
             )
             and relative != "usr/share/doc/kelpie/kelpie.conf.example"
         ):
@@ -293,7 +292,6 @@ def verify_manifests(stage: Path) -> None:
         "ws_url",
         "allow_insecure_http",
         "log_level",
-        "attestation_secret_file",
     ):
         check(f"# {key}=" in example, f"config example documents {key}")
 
