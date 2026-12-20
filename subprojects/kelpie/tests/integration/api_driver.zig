@@ -18,7 +18,6 @@ const Args = struct {
     machine_id: ?[]const u8 = null,
     seed_hex: ?[]const u8 = null,
     app_version: []const u8 = build_options.app_version,
-    attestation_secret_file: ?[]const u8 = null,
     allow_insecure_http: bool = false,
     timeout_ms: ?u32 = null,
     connect_timeout_ms: ?u32 = null,
@@ -67,8 +66,6 @@ fn parseArgs(allocator: std.mem.Allocator, raw: []const []const u8) !Args {
             parsed.seed_hex = requireValue(raw, &index);
         } else if (std.mem.eql(u8, arg, "--app-version")) {
             parsed.app_version = requireValue(raw, &index);
-        } else if (std.mem.eql(u8, arg, "--attestation-secret-file")) {
-            parsed.attestation_secret_file = requireValue(raw, &index);
         } else if (std.mem.eql(u8, arg, "--allow-insecure-http")) {
             parsed.allow_insecure_http = true;
         } else if (std.mem.eql(u8, arg, "--timeout-ms")) {
@@ -340,12 +337,8 @@ pub fn main(init: std.process.Init) void {
 
     const machine_id = signing.normalizeMachineId(machine_text) catch failUsage("invalid machine id");
     const seed = decodeHex32(seed_hex) catch failUsage("invalid seed hex");
-    const secret: ?[]const u8 = if (args.attestation_secret_file) |path|
-        api.loadAttestationSecret(init.io, allocator, path) catch failUsage("invalid attestation secret file")
-    else
-        null;
 
-    const credentials = api.credentialsFromSeed(machine_id, seed, args.app_version, secret) catch
+    const credentials = api.credentialsFromSeed(machine_id, seed, args.app_version) catch
         failUsage("invalid credentials");
     const job = buildJob(&args) catch failUsage("invalid command arguments");
 

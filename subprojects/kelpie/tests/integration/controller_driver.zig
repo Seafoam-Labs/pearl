@@ -26,7 +26,6 @@ const Args = struct {
     seed_hex: ?[]const u8 = null,
     state_dir: ?[]const u8 = null,
     app_version: []const u8 = build_options.app_version,
-    attestation_secret_file: ?[]const u8 = null,
     allow_insecure_http: bool = false,
     timeout_ms: ?u32 = null,
     connect_timeout_ms: ?u32 = null,
@@ -63,8 +62,6 @@ fn parseArgs(raw: []const []const u8) !Args {
             parsed.state_dir = requireValue(raw, &index);
         } else if (std.mem.eql(u8, arg, "--app-version")) {
             parsed.app_version = requireValue(raw, &index);
-        } else if (std.mem.eql(u8, arg, "--attestation-secret-file")) {
-            parsed.attestation_secret_file = requireValue(raw, &index);
         } else if (std.mem.eql(u8, arg, "--allow-insecure-http")) {
             parsed.allow_insecure_http = true;
         } else if (std.mem.eql(u8, arg, "--timeout-ms")) {
@@ -691,10 +688,6 @@ fn run(init: std.process.Init, raw_args: []const []const u8) !void {
 
     const machine_id = signing.normalizeMachineId(machine_text) catch usageFail("invalid machine id");
     const seed = decodeHex32(seed_hex) catch usageFail("invalid seed hex");
-    const secret: ?[]const u8 = if (args.attestation_secret_file) |path|
-        api.loadAttestationSecret(init.io, allocator, path) catch usageFail("invalid attestation secret file")
-    else
-        null;
 
     try paths.ensureStateDir(init.io, state_dir_path);
     const state_dir = if (std.fs.path.isAbsolute(state_dir_path))
@@ -711,7 +704,7 @@ fn run(init: std.process.Init, raw_args: []const []const u8) !void {
     var id = try identity.initialIdentity(machine_id, seed, args.app_version);
     if (args.pre_registered) try id.setRegisteredAt("2026-12-17T12:00:00Z");
 
-    const credentials = try api.credentialsFromSeed(machine_id, seed, args.app_version, secret);
+    const credentials = try api.credentialsFromSeed(machine_id, seed, args.app_version);
     const key_pair = try signing.keyPairFromSeed(seed);
 
     var timeouts: api.Timeouts = .{};

@@ -629,12 +629,10 @@ fn computeBanner(a: std.mem.Allocator, state: *const State) !?Banner {
         if (value == .unregistered) {
             if (state.status) |status| {
                 if (status.last_error) |info| {
-                    const rejected = std.mem.eql(u8, info.code, "INVALID_ATTESTATION") or
-                        std.mem.eql(u8, info.code, "INVALID_BODY");
-                    if (rejected) return .{
+                    if (std.mem.eql(u8, info.code, "INVALID_BODY")) return .{
                         .kind = .failure,
                         .title = "Support registration was rejected",
-                        .detail = "This build is not authorized to register with Kelpie.",
+                        .detail = "Kelpie did not accept this machine's registration details.",
                         .action = .retry_registration,
                     };
                     return .{
@@ -1710,10 +1708,16 @@ test "unregistered and registration rejection banners map to the contract copy" 
     try testing.expectEqualStrings("Setting up support…", vm.state.banner.?.title);
 
     var rejected = testStatus(.unregistered);
-    rejected.last_error = .{ .code = "INVALID_ATTESTATION", .message = "bad build" };
+    rejected.last_error = .{ .code = "INVALID_BODY", .message = "bad request" };
     try vm.statusLoaded(rejected);
     try testing.expectEqualStrings("Support registration was rejected", vm.state.banner.?.title);
-    try testing.expectEqualStrings("This build is not authorized to register with Kelpie.", vm.state.banner.?.detail);
+    try testing.expectEqualStrings("Kelpie did not accept this machine's registration details.", vm.state.banner.?.detail);
+    try testing.expectEqual(BannerAction.retry_registration, vm.state.banner.?.action);
+
+    var limited = testStatus(.unregistered);
+    limited.last_error = .{ .code = "RATE_LIMITED", .message = "slow", .retry_after = 42 };
+    try vm.statusLoaded(limited);
+    try testing.expectEqualStrings("Setting up support…", vm.state.banner.?.title);
     try testing.expectEqual(BannerAction.retry_registration, vm.state.banner.?.action);
 
     try vm.connectionChanged(.conflict);

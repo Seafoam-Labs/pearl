@@ -655,7 +655,7 @@ pub const Controller = struct {
                 self.finishRegistrationWaiters(.{ .failure = info });
                 return;
             }
-            if (sameText(info.code, "INVALID_ATTESTATION") or sameText(info.code, "INVALID_BODY")) {
+            if (sameText(info.code, "INVALID_BODY")) {
                 self.setLastError(info);
                 self.registration_halted = true;
                 self.cancelTimer(.registration_retry);
@@ -2760,7 +2760,7 @@ test "controller registers, connects with a signed URL, catches up and goes onli
     try std.testing.expect(env.fake.timer_armed[@backingInt(TimerKind.purge)]);
 }
 
-test "registration retry schedule, terminal conflict and rejected attestation stop rules" {
+test "registration retry schedule, terminal conflict and rejected body stop rules" {
     {
         var tmp = std.testing.tmpDir(.{});
         defer tmp.cleanup();
@@ -2799,11 +2799,11 @@ test "registration retry schedule, terminal conflict and rejected attestation st
 
         try env.controller.start();
         const first = env.fake.findJob(.register).?;
-        env.fake.deliver(first, failureOutcome("INVALID_ATTESTATION", "denied", null, 401, false));
+        env.fake.deliver(first, failureOutcome("INVALID_BODY", "rejected", null, 400, false));
         try std.testing.expectEqual(wire.ConnectionState.unregistered, env.controller.connectionState());
         try std.testing.expect(!env.fake.timer_armed[@backingInt(TimerKind.registration_retry)]);
         try std.testing.expectEqual(@as(usize, 0), env.fake.jobCount());
-        try std.testing.expectEqualStrings("INVALID_ATTESTATION", env.controller.lastError().?.code);
+        try std.testing.expectEqualStrings("INVALID_BODY", env.controller.lastError().?.code);
 
         // Explicit retry is allowed after a halted rejection.
         const action = env.controller.requestRegister();

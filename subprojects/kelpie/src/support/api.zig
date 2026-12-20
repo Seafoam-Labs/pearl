@@ -17,7 +17,6 @@ const signing = @import("signing");
 pub const max_response_bytes: usize = 2 * 1024 * 1024;
 pub const default_connect_timeout_ms: u32 = 5_000;
 pub const default_total_timeout_ms: u32 = 30_000;
-pub const max_attestation_secret_bytes: usize = 4096;
 pub const max_queue_length: usize = 256;
 pub const default_rate_limit_seconds: u32 = 300;
 
@@ -41,14 +40,12 @@ pub const Credentials = struct {
     machine_id: signing.MachineId,
     public_key_b64: signing.PublicKeyBase64,
     app_version: []const u8,
-    attestation_secret: ?[]const u8 = null,
 };
 
 pub fn credentialsFromSeed(
     machine_id: signing.MachineId,
     seed: signing.Seed,
     app_version: []const u8,
-    attestation_secret: ?[]const u8,
 ) !Credentials {
     const key_pair = try signing.keyPairFromSeed(seed);
     return .{
@@ -57,7 +54,6 @@ pub fn credentialsFromSeed(
         .machine_id = machine_id,
         .public_key_b64 = signing.encodePublicKey(signing.publicKeyBytes(key_pair)),
         .app_version = app_version,
-        .attestation_secret = attestation_secret,
     };
 }
 
@@ -430,26 +426,12 @@ fn buildAttempt(
 
     if (prepared.is_register) {
         const timestamp = std.math.add(i64, now, state.clock_offset_seconds) catch return error.ClockOverflow;
-        var ts_buf: [signing.max_timestamp_len]u8 = undefined;
-        const ts_text = std.fmt.bufPrint(&ts_buf, "{d}", .{timestamp}) catch return error.ClockOverflow;
-        var attestation: ?[]const u8 = null;
-        if (credentials.attestation_secret) |secret| {
-            const computed = signing.computeAttestation(
-                secret,
-                credentials.machine_id[0..],
-                credentials.public_key_b64[0..],
-                credentials.app_version,
-                ts_text,
-            ) catch return error.InvalidRequest;
-            attestation = try allocator.dupe(u8, &computed);
-        }
         body = try wire.serializeRegisterBody(
             allocator,
             credentials.machine_id[0..],
             credentials.public_key_b64[0..],
             credentials.app_version,
             timestamp,
-            attestation,
         );
     }
 
@@ -677,9 +659,7 @@ pub fn runJob(
                     response.body,
                     response.retry_after_header,
                 );
-                if (response.status == 401 and !retried and
-                    !std.mem.eql(u8, error_info.code, "INVALID_ATTESTATION"))
-                {
+                if (response.status == 401 and !retried) {
                     if (error_info.server_time) |server_time| {
                         const local_now = ctx.runtime.now_unix(ctx.runtime.context);
                         const diff = @as(i128, server_time) - @as(i128, local_now);
@@ -707,20 +687,6 @@ pub fn runJob(
             },
         }
     }
-}
-
-/// Read the optional attestation secret file (trimmed, bounded).
-pub fn loadAttestationSecret(io: std.Io, allocator: std.mem.Allocator, path: []const u8) ![]u8 {
-    if (path.len == 0) return error.InvalidSecretFile;
-    const bytes = std.Io.Dir.cwd().readFileAlloc(io, path, allocator, .limited(max_attestation_secret_bytes + 1)) catch |err| switch (err) {
-        error.StreamTooLong => return error.SecretTooLarge,
-        else => return err,
-    };
-    defer allocator.free(bytes);
-    if (bytes.len > max_attestation_secret_bytes) return error.SecretTooLarge;
-    const trimmed = std.mem.trim(u8, bytes, std.ascii.whitespace[0..]);
-    if (trimmed.len == 0 or !std.unicode.utf8ValidateSlice(trimmed)) return error.InvalidSecretFile;
-    return try allocator.dupe(u8, trimmed);
 }
 
 // ------------------------------------------------------------- libcurl layer
@@ -1129,9 +1095,6 @@ pub const Worker = struct {
             return error.InvalidAppVersion;
         if (!std.unicode.utf8ValidateSlice(options.credentials.app_version)) return error.InvalidAppVersion;
         if (!signing.validDeviceId(options.credentials.device_id[0..])) return error.InvalidDeviceId;
-        if (options.credentials.attestation_secret) |secret| {
-            if (secret.len == 0 or secret.len > max_attestation_secret_bytes) return error.InvalidSecret;
-        }
 
         const allocator = std.heap.c_allocator;
         const base = try parseApiBase(options.api_base, options.allow_insecure_http);
@@ -1143,11 +1106,6 @@ pub const Worker = struct {
         errdefer allocator.free(origin);
         const base_path = try allocator.dupe(u8, base.base_path);
         errdefer allocator.free(base_path);
-        const secret: ?[]u8 = if (options.credentials.attestation_secret) |value|
-            try allocator.dupe(u8, value)
-        else
-            null;
-        errdefer if (secret) |value| allocator.free(value);
 
         return .{
             .origin = origin,
@@ -1160,7 +1118,6 @@ pub const Worker = struct {
                 .machine_id = options.credentials.machine_id,
                 .public_key_b64 = signing.encodePublicKey(signing.publicKeyBytes(options.credentials.key_pair)),
                 .app_version = app_version,
-                .attestation_secret = secret,
             },
             .timeouts = options.timeouts,
             .main_context = options.main_context orelse glib.MainContext.default(),
@@ -1230,7 +1187,6 @@ pub const Worker = struct {
             glib.Mutex.clear(&self.mutex);
             self.initialized = false;
         }
-        if (self.credentials.attestation_secret) |secret| std.heap.c_allocator.free(secret);
         std.heap.c_allocator.free(self.credentials.app_version);
         std.heap.c_allocator.free(self.user_agent);
         std.heap.c_allocator.free(self.base_path);
@@ -1341,7 +1297,7 @@ test "api base parsing supports path prefixes and requires QA override for http"
 
 test "base path prefixes are part of the signed path" {
     var h: Harness = undefined;
-    try h.init(&.{}, null, 0);
+    try h.init(&.{}, 0);
     defer h.deinit();
     h.ctx.origin = "https://api.example.test";
     h.ctx.base_path = "/base";
@@ -1396,12 +1352,12 @@ fn scriptedSend(context: ?*anyopaque, _: std.mem.Allocator, attempt: *const Atte
     return outcome;
 }
 
-fn testCredentials(attestation_secret: ?[]const u8) !Credentials {
+fn testCredentials() !Credentials {
     var machine_id: signing.MachineId = undefined;
     @memcpy(&machine_id, "0123456789abcdef0123456789abcdef");
     var seed: signing.Seed = undefined;
     for (&seed, 0..) |*byte, index| byte.* = @intCast(index);
-    return credentialsFromSeed(machine_id, seed, "0.1.0", attestation_secret);
+    return credentialsFromSeed(machine_id, seed, "0.1.0");
 }
 
 const Harness = struct {
@@ -1416,7 +1372,6 @@ const Harness = struct {
     fn init(
         self: *Harness,
         responses: []const TransportOutcome,
-        attestation_secret: ?[]const u8,
         initial_offset: i64,
     ) !void {
         self.job_arena = std.heap.ArenaAllocator.init(std.testing.allocator);
@@ -1426,7 +1381,7 @@ const Harness = struct {
         self.runtime = .{ .now = 1_763_500_000 };
         self.scripted = .{ .responses = responses, .allocator = std.testing.allocator };
         self.state = .{ .clock_offset_seconds = initial_offset };
-        self.credentials = try testCredentials(attestation_secret);
+        self.credentials = try testCredentials();
         self.ctx = .{
             .credentials = &self.credentials,
             .origin = "https://api.example.test",
@@ -1513,7 +1468,7 @@ const test_attachment_url_json =
 
 test "signed endpoints build canonical headers, bodies and queries" {
     var h: Harness = undefined;
-    try h.init(&.{}, null, 0);
+    try h.init(&.{}, 0);
     defer h.deinit();
     const a = h.job_arena.allocator();
 
@@ -1548,7 +1503,7 @@ test "signed endpoints build canonical headers, bodies and queries" {
         try std.testing.expect(try verifyAttempt(&h.credentials, &attempt));
     }
 
-    // register without attestation: unsigned with compact JSON body.
+    // register: unsigned with compact four-field JSON body.
     {
         const run = try h.run(.register);
         try std.testing.expect(run.outcome == .register);
@@ -1564,7 +1519,6 @@ test "signed endpoints build canonical headers, bodies and queries" {
             h.credentials.public_key_b64[0..],
             "0.1.0",
             1_763_500_000,
-            null,
         );
         try std.testing.expectEqualStrings(expected_body, attempt.body);
     }
@@ -1688,7 +1642,7 @@ test "signed endpoints build canonical headers, bodies and queries" {
 
 test "local validation rejects malformed requests before transport" {
     var h: Harness = undefined;
-    try h.init(&.{}, null, 0);
+    try h.init(&.{}, 0);
     defer h.deinit();
 
     const long_subject: [101]u8 = @splat('x');
@@ -1730,7 +1684,7 @@ test "local validation rejects malformed requests before transport" {
 
 test "error envelope matrix maps statuses, codes and retry-after" {
     var h: Harness = undefined;
-    try h.init(&.{}, null, 0);
+    try h.init(&.{}, 0);
     defer h.deinit();
 
     const send_job: Job = .{ .send_message = .{ .chat_id = test_chat_id, .body = "hi", .client_msg_id = "abcd1234" } };
@@ -1781,7 +1735,7 @@ test "error envelope matrix maps statuses, codes and retry-after" {
 
 test "401 clock skew updates offset and retries once with a fresh nonce" {
     var h: Harness = undefined;
-    try h.init(&.{}, null, 0);
+    try h.init(&.{}, 0);
     defer h.deinit();
 
     const responses = [_]TransportOutcome{
@@ -1809,9 +1763,9 @@ test "401 clock skew updates offset and retries once with a fresh nonce" {
     try std.testing.expect(try verifyAttempt(&h.credentials, &second));
 }
 
-test "registration retries once on stale attestation timestamp and recomputes attestation" {
+test "registration retries once on stale timestamp" {
     var h: Harness = undefined;
-    try h.init(&.{}, "secret", 0);
+    try h.init(&.{}, 0);
     defer h.deinit();
 
     var reg_response_buf: [256]u8 = undefined;
@@ -1821,7 +1775,7 @@ test "registration retries once on stale attestation timestamp and recomputes at
         .{h.credentials.device_id[0..]},
     );
     const responses = [_]TransportOutcome{
-        .{ .response = .{ .status = 401, .body = "{\"error\":{\"code\":\"ATTESTATION_EXPIRED\",\"message\":\"stale\",\"server_time\":1763500600}}" } },
+        .{ .response = .{ .status = 401, .body = "{\"error\":{\"code\":\"INVALID_TIMESTAMP\",\"message\":\"stale\",\"server_time\":1763500600}}" } },
         .{ .response = .{ .status = 200, .body = reg_response } },
     };
     h.scripted.responses = &responses;
@@ -1834,40 +1788,18 @@ test "registration retries once on stale attestation timestamp and recomputes at
     try std.testing.expect(try verifyAttempt(&h.credentials, &h.scripted.attempts.items[0]));
     try std.testing.expect(try verifyAttempt(&h.credentials, &h.scripted.attempts.items[1]));
 
-    const ParsedBody = struct { timestamp: i64, attestation: []const u8 };
+    const ParsedBody = struct { timestamp: i64 };
     var parsed0 = try std.json.parseFromSlice(ParsedBody, std.testing.allocator, h.scripted.attempts.items[0].body, .{ .ignore_unknown_fields = true });
     defer parsed0.deinit();
     var parsed1 = try std.json.parseFromSlice(ParsedBody, std.testing.allocator, h.scripted.attempts.items[1].body, .{ .ignore_unknown_fields = true });
     defer parsed1.deinit();
     try std.testing.expectEqual(@as(i64, 1_763_500_000), parsed0.value.timestamp);
     try std.testing.expectEqual(@as(i64, 1_763_500_600), parsed1.value.timestamp);
-    try std.testing.expect(!std.mem.eql(u8, parsed0.value.attestation, parsed1.value.attestation));
-
-    var ts0_buf: [20]u8 = undefined;
-    const ts0 = try std.fmt.bufPrint(&ts0_buf, "{d}", .{parsed0.value.timestamp});
-    try std.testing.expect(signing.verifyAttestation(
-        "secret",
-        h.credentials.machine_id[0..],
-        h.credentials.public_key_b64[0..],
-        "0.1.0",
-        ts0,
-        parsed0.value.attestation,
-    ));
-    var ts1_buf: [20]u8 = undefined;
-    const ts1 = try std.fmt.bufPrint(&ts1_buf, "{d}", .{parsed1.value.timestamp});
-    try std.testing.expect(signing.verifyAttestation(
-        "secret",
-        h.credentials.machine_id[0..],
-        h.credentials.public_key_b64[0..],
-        "0.1.0",
-        ts1,
-        parsed1.value.attestation,
-    ));
 }
 
-test "persistent 401 and INVALID_ATTESTATION do not loop" {
+test "persistent 401 does not loop" {
     var h: Harness = undefined;
-    try h.init(&.{}, "secret", 0);
+    try h.init(&.{}, 0);
     defer h.deinit();
 
     const responses = [_]TransportOutcome{
@@ -1883,36 +1815,22 @@ test "persistent 401 and INVALID_ATTESTATION do not loop" {
     try std.testing.expect(run.clock_offset_updated);
 
     var h2: Harness = undefined;
-    try h2.init(&.{}, "secret", 0);
+    try h2.init(&.{}, 0);
     defer h2.deinit();
-    const invalid_attestation = [_]TransportOutcome{
-        .{ .response = .{ .status = 401, .body = "{\"error\":{\"code\":\"INVALID_ATTESTATION\",\"message\":\"denied\",\"server_time\":1763500600}}" } },
-    };
-    h2.scripted.responses = &invalid_attestation;
-    const run2 = try h2.run(.register);
-    try std.testing.expect(run2.outcome == .failure);
-    try std.testing.expectEqualStrings("INVALID_ATTESTATION", run2.outcome.failure.error_info.code);
-    try std.testing.expectEqual(@as(usize, 1), h2.scripted.attempts.items.len);
-    try std.testing.expect(!run2.clock_offset_updated);
-    try std.testing.expectEqual(@as(i64, 0), h2.state.clock_offset_seconds);
-
-    var h3: Harness = undefined;
-    try h3.init(&.{}, null, 0);
-    defer h3.deinit();
     const no_server_time = [_]TransportOutcome{
         .{ .response = .{ .status = 401, .body = "{\"error\":{\"code\":\"INVALID_TIMESTAMP\",\"message\":\"stale\"}}" } },
     };
-    h3.scripted.responses = &no_server_time;
-    const run3 = try h3.run(.list_chats);
-    try std.testing.expect(run3.outcome == .failure);
-    try std.testing.expectEqualStrings("INVALID_TIMESTAMP", run3.outcome.failure.error_info.code);
-    try std.testing.expectEqual(@as(usize, 1), h3.scripted.attempts.items.len);
-    try std.testing.expect(!run3.clock_offset_updated);
+    h2.scripted.responses = &no_server_time;
+    const run2 = try h2.run(.list_chats);
+    try std.testing.expect(run2.outcome == .failure);
+    try std.testing.expectEqualStrings("INVALID_TIMESTAMP", run2.outcome.failure.error_info.code);
+    try std.testing.expectEqual(@as(usize, 1), h2.scripted.attempts.items.len);
+    try std.testing.expect(!run2.clock_offset_updated);
 }
 
 test "create-chat failures distinguish ambiguous timeouts from safe retries" {
     var h: Harness = undefined;
-    try h.init(&.{}, null, 0);
+    try h.init(&.{}, 0);
     defer h.deinit();
     const create_job: Job = .{ .create_chat = .{
         .subject = "s",
@@ -1981,7 +1899,7 @@ test "create-chat failures distinguish ambiguous timeouts from safe retries" {
 
 test "401 retry on create-chat keeps the body and client_msg_id stable" {
     var h: Harness = undefined;
-    try h.init(&.{}, null, 0);
+    try h.init(&.{}, 0);
     defer h.deinit();
     const responses = [_]TransportOutcome{
         .{ .response = .{ .status = 401, .body = "{\"error\":{\"code\":\"INVALID_SIGNATURE\",\"message\":\"stale\",\"server_time\":1763500500}}" } },
@@ -2006,32 +1924,13 @@ test "401 retry on create-chat keeps the body and client_msg_id stable" {
     try std.testing.expectEqual(@as(i64, 500), h.state.clock_offset_seconds);
 }
 
-test "retry-after parser and attestation secret loader validate input" {
+test "retry-after parser validates input" {
     try std.testing.expectEqual(@as(?u32, 42), parseRetryAfterHeader(" 42 "));
     try std.testing.expectEqual(@as(?u32, 0), parseRetryAfterHeader("0"));
     try std.testing.expect(parseRetryAfterHeader("") == null);
     try std.testing.expect(parseRetryAfterHeader("abc") == null);
     try std.testing.expect(parseRetryAfterHeader("-1") == null);
     try std.testing.expect(parseRetryAfterHeader(null) == null);
-
-    const io = std.testing.io;
-    var tmp = std.testing.tmpDir(.{});
-    defer tmp.cleanup();
-    try tmp.dir.writeFile(io, .{ .sub_path = "secret", .data = "  s3cr3t\n" });
-    var path_buf: [std.fs.max_path_bytes]u8 = undefined;
-    const path = try std.fmt.bufPrint(&path_buf, ".zig-cache/tmp/{s}/secret", .{tmp.sub_path});
-    const secret = try loadAttestationSecret(io, std.testing.allocator, path);
-    defer std.testing.allocator.free(secret);
-    try std.testing.expectEqualStrings("s3cr3t", secret);
-
-    try tmp.dir.writeFile(io, .{ .sub_path = "empty", .data = " \n\t " });
-    const empty_path = try std.fmt.bufPrint(&path_buf, ".zig-cache/tmp/{s}/empty", .{tmp.sub_path});
-    try std.testing.expectError(error.InvalidSecretFile, loadAttestationSecret(io, std.testing.allocator, empty_path));
-
-    var huge: [max_attestation_secret_bytes + 10]u8 = @splat('x');
-    try tmp.dir.writeFile(io, .{ .sub_path = "huge", .data = &huge });
-    const huge_path = try std.fmt.bufPrint(&path_buf, ".zig-cache/tmp/{s}/huge", .{tmp.sub_path});
-    try std.testing.expectError(error.SecretTooLarge, loadAttestationSecret(io, std.testing.allocator, huge_path));
 }
 
 const WorkerProbe = struct {
@@ -2060,7 +1959,7 @@ test "worker rejects submissions before start and after stop" {
     var worker = try Worker.init(.{
         .api_base = "http://127.0.0.1:1",
         .allow_insecure_http = true,
-        .credentials = try testCredentials(null),
+        .credentials = try testCredentials(),
     });
     defer worker.deinit();
     const completion: Completion = .{ .function = workerProbeCompletion };
@@ -2074,7 +1973,7 @@ test "worker delivers results on the main loop and restarts cleanly" {
     var worker = try Worker.init(.{
         .api_base = "http://127.0.0.1:1",
         .allow_insecure_http = true,
-        .credentials = try testCredentials(null),
+        .credentials = try testCredentials(),
         .timeouts = .{ .connect_ms = 1000, .total_ms = 3000 },
     });
     defer worker.deinit();

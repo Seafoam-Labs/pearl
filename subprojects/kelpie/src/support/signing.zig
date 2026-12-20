@@ -9,7 +9,6 @@
 const std = @import("std");
 
 const Ed25519 = std.crypto.sign.Ed25519;
-const HmacSha256 = std.crypto.auth.hmac.sha2.HmacSha256;
 const Sha256 = std.crypto.hash.sha2.Sha256;
 
 pub const KeyPair = Ed25519.KeyPair;
@@ -31,7 +30,6 @@ pub const PublicKeyBytes = [public_key_len]u8;
 pub const SignatureBytes = [signature_len]u8;
 pub const PublicKeyBase64 = [std.base64.standard.Encoder.calcSize(public_key_len)]u8;
 pub const SignatureBase64 = [std.base64.standard.Encoder.calcSize(signature_len)]u8;
-pub const AttestationBase64 = [std.base64.standard.Encoder.calcSize(32)]u8;
 pub const Uuid = [uuid_len]u8;
 pub const Nonce = Uuid;
 
@@ -426,54 +424,6 @@ pub fn buildAuthHeaders(
     return headers;
 }
 
-pub const max_attestation_payload_len = 512;
-
-fn attestationMac(
-    secret: []const u8,
-    machine_id: []const u8,
-    public_key_b64: []const u8,
-    app_version: []const u8,
-    timestamp: []const u8,
-) error{PayloadTooLong}![32]u8 {
-    var payload_buf: [max_attestation_payload_len]u8 = undefined;
-    const payload = std.fmt.bufPrint(&payload_buf, "{s}\n{s}\n{s}\n{s}", .{
-        machine_id,
-        public_key_b64,
-        app_version,
-        timestamp,
-    }) catch return error.PayloadTooLong;
-
-    var mac: [32]u8 = undefined;
-    HmacSha256.create(&mac, payload, secret);
-    return mac;
-}
-
-pub fn computeAttestation(
-    secret: []const u8,
-    machine_id: []const u8,
-    public_key_b64: []const u8,
-    app_version: []const u8,
-    timestamp: []const u8,
-) error{PayloadTooLong}!AttestationBase64 {
-    const mac = try attestationMac(secret, machine_id, public_key_b64, app_version, timestamp);
-    var out: AttestationBase64 = undefined;
-    _ = encodeBase64(&out, &mac);
-    return out;
-}
-
-pub fn verifyAttestation(
-    secret: []const u8,
-    machine_id: []const u8,
-    public_key_b64: []const u8,
-    app_version: []const u8,
-    timestamp: []const u8,
-    attestation_b64: []const u8,
-) bool {
-    const expected = attestationMac(secret, machine_id, public_key_b64, app_version, timestamp) catch return false;
-    const given = decodeBase64Exact(32, attestation_b64) catch return false;
-    return std.crypto.timing_safe.eql([32]u8, expected, given);
-}
-
 pub fn parseTimestamp(text: []const u8) ?i64 {
     if (text.len == 0) return null;
     for (text) |c| {
@@ -702,68 +652,6 @@ test "fixed-seed Ed25519 signature matches the PyNaCl interop vector" {
 
     try std.testing.expect(!verifySignatureBase64("not-base64!", &signature_b64, sts));
     try std.testing.expect(!verifySignatureBase64(&public_key_b64, "!!!", sts));
-}
-
-test "attestation vector, tamper and malformed base64 rejection" {
-    const machine_id = "99999999999999999999999999999999";
-    const attestation = try computeAttestation(
-        "secret",
-        machine_id,
-        "pk-b64",
-        "devario/1.4.2",
-        "1763500000",
-    );
-    try std.testing.expectEqualStrings("LMUKDm+Oj/N+mPS+LZg5wQzk5uX7uoeyHknFzbHbUfE=", &attestation);
-
-    try std.testing.expect(verifyAttestation(
-        "secret",
-        machine_id,
-        "pk-b64",
-        "devario/1.4.2",
-        "1763500000",
-        &attestation,
-    ));
-    try std.testing.expect(!verifyAttestation(
-        "wrong-secret",
-        machine_id,
-        "pk-b64",
-        "devario/1.4.2",
-        "1763500000",
-        &attestation,
-    ));
-    try std.testing.expect(!verifyAttestation(
-        "secret",
-        "88888888888888888888888888888888",
-        "pk-b64",
-        "devario/1.4.2",
-        "1763500000",
-        &attestation,
-    ));
-    try std.testing.expect(!verifyAttestation(
-        "secret",
-        machine_id,
-        "pk-b64",
-        "devario/1.4.2",
-        "1763500000",
-        "!!!",
-    ));
-    try std.testing.expect(!verifyAttestation(
-        "secret",
-        machine_id,
-        "pk-b64",
-        "devario/1.4.2",
-        "1763500000",
-        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
-    ));
-
-    var long_timestamp: [max_attestation_payload_len + 1]u8 = @splat('1');
-    try std.testing.expectError(error.PayloadTooLong, computeAttestation(
-        "secret",
-        machine_id,
-        "pk-b64",
-        "devario/1.4.2",
-        long_timestamp[0..],
-    ));
 }
 
 test "derive device id vector" {

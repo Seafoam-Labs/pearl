@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import base64
 import hashlib
-import hmac
 import json
 import re
 import socket
@@ -83,20 +82,6 @@ def string_to_sign(
     return "\n".join(
         [method.upper(), path, canonical_query(query), body_hash, timestamp, nonce]
     )
-
-
-def compute_attestation(
-    secret: str,
-    machine_id: str,
-    public_key_b64: str,
-    app_version: str,
-    timestamp: str,
-) -> str:
-    payload = f"{machine_id}\n{public_key_b64}\n{app_version}\n{timestamp}"
-    mac = hmac.new(
-        secret.encode("utf-8"), payload.encode("utf-8"), hashlib.sha256
-    ).digest()
-    return base64.b64encode(mac).decode("ascii")
 
 
 def verify_signature(public_key_b64: str, signature_b64: str, sts: str) -> bool:
@@ -267,7 +252,6 @@ class FakeKelpieServer:
         seed_hex: str,
         machine_id: str,
         app_version: str = "0.1.0",
-        attestation_secret: str | None = None,
         clock_offset_seconds: int = 0,
     ) -> None:
         self.seed = bytes.fromhex(seed_hex)
@@ -275,7 +259,6 @@ class FakeKelpieServer:
         self.device_id = derive_device_id(self.machine_id)
         self.public_key_b64 = derive_public_key_b64(self.seed)
         self.app_version = app_version
-        self.attestation_secret = attestation_secret
         self.registered_public_key: str | None = None
         self.clock_offset_seconds = clock_offset_seconds
         self.requests: list[RequestRecord] = []
@@ -714,7 +697,6 @@ class FakeKelpieServer:
         public_key = str(body.get("public_key", ""))
         app_version = str(body.get("app_version", ""))
         timestamp_value = body.get("timestamp")
-        attestation = str(body.get("attestation", ""))
         if not re.fullmatch(r"[0-9a-f]{32}", machine_id):
             return self.error_response(
                 400, "INVALID_BODY", "machine_id must be 32 lowercase hex characters"
@@ -740,35 +722,23 @@ class FakeKelpieServer:
         ):
             return self.error_response(
                 401,
-                "ATTESTATION_EXPIRED",
+                "INVALID_TIMESTAMP",
                 "Registration timestamp outside the ±300 s window",
             )
         timestamp_text = str(timestamp_value)
         if not (timestamp_text.isascii() and timestamp_text.isdigit()):
             return self.error_response(
                 401,
-                "ATTESTATION_EXPIRED",
+                "INVALID_TIMESTAMP",
                 "Registration timestamp outside the ±300 s window",
             )
         if abs(self.server_now() - int(timestamp_text)) > 300:
             return self.error_response(
                 401,
-                "ATTESTATION_EXPIRED",
+                "INVALID_TIMESTAMP",
                 "Registration timestamp outside the ±300 s window",
             )
         self.registered_public_key = public_key
-        if self.attestation_secret is not None:
-            expected = compute_attestation(
-                self.attestation_secret,
-                machine_id,
-                public_key,
-                app_version,
-                timestamp_text,
-            )
-            if not hmac.compare_digest(expected, attestation):
-                return self.error_response(
-                    401, "INVALID_ATTESTATION", "Attestation verification failed"
-                )
         return FakeResponse(
             200,
             {

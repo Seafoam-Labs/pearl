@@ -299,20 +299,17 @@ pub fn serializeRegisterBody(
     public_key_b64: []const u8,
     app_version: []const u8,
     timestamp: i64,
-    attestation: ?[]const u8,
 ) ![]u8 {
     return std.json.Stringify.valueAlloc(allocator, struct {
         machine_id: []const u8,
         public_key: []const u8,
         app_version: []const u8,
         timestamp: i64,
-        attestation: ?[]const u8 = null,
     }{
         .machine_id = machine_id,
         .public_key = public_key_b64,
         .app_version = app_version,
         .timestamp = timestamp,
-        .attestation = attestation,
     }, minified_json_options);
 }
 
@@ -957,11 +954,7 @@ test "request serializers produce compact JSON and omit absent optional fields" 
 
     try std.testing.expectEqualStrings(
         "{\"machine_id\":\"m\",\"public_key\":\"pk\",\"app_version\":\"1.0\",\"timestamp\":1763500000}",
-        try serializeRegisterBody(a, "m", "pk", "1.0", 1763500000, null),
-    );
-    try std.testing.expectEqualStrings(
-        "{\"machine_id\":\"m\",\"public_key\":\"pk\",\"app_version\":\"1.0\",\"timestamp\":1763500000,\"attestation\":\"att\"}",
-        try serializeRegisterBody(a, "m", "pk", "1.0", 1763500000, "att"),
+        try serializeRegisterBody(a, "m", "pk", "1.0", 1763500000),
     );
     try std.testing.expectEqualStrings(
         "{\"subject\":\"s\",\"message\":\"m\",\"client_msg_id\":\"abcd1234\"}",
