@@ -456,11 +456,11 @@ msgstr ""
 msgid "Administrator authorization applies to this operation. The accounts service hashes the password; it is never logged."
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:288 src/desktop/aqueous_settings.zig:302 src/desktop/settings.zig:67 src/desktop/settings_navigation.zig:43 src/settings/search_index.zig:42 src/settings/window.zig:582
+#: src/config/aqueous_presentation.zig:288 src/desktop/aqueous_settings.zig:302 src/desktop/settings.zig:68 src/desktop/settings_navigation.zig:43 src/settings/search_index.zig:42 src/settings/window.zig:582
 msgid "Advanced"
 msgstr ""
 
-#: src/desktop/settings.zig:472
+#: src/desktop/settings.zig:476
 msgid "Advanced JSON is invalid. Correct it before using the form."
 msgstr ""
 
@@ -631,7 +631,7 @@ msgstr ""
 msgid "Another profile is being applied."
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:288 src/desktop/settings.zig:65 src/desktop/settings_navigation.zig:34
+#: src/config/aqueous_presentation.zig:288 src/desktop/settings.zig:66 src/desktop/settings_navigation.zig:34
 msgid "Appearance"
 msgstr ""
 
@@ -711,7 +711,7 @@ msgstr ""
 msgid "Apply"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:159 src/desktop/settings.zig:160 src/settings/window.zig:256
+#: src/desktop/aqueous_settings.zig:159 src/desktop/settings.zig:162 src/settings/window.zig:256
 msgid "Apply & save"
 msgstr ""
 
@@ -779,7 +779,7 @@ msgstr ""
 msgid "Approval is for this exact package. Updated packages require a fresh review."
 msgstr ""
 
-#: src/desktop/settings.zig:99 src/settings/preferences_view.zig:295
+#: src/desktop/settings.zig:100 src/settings/preferences_view.zig:295
 msgid "Apps and login"
 msgstr ""
 
@@ -848,11 +848,15 @@ msgstr ""
 msgid "At home in your bar. Or out on your desktop."
 msgstr ""
 
+#: src/settings/preference_pages.zig:398
+msgid "At launcher button"
+msgstr ""
+
 #: src/settings/semantic_view.zig:307
 msgid "At most 16 folders can be indexed."
 msgstr ""
 
-#: src/desktop/settings.zig:118
+#: src/desktop/settings.zig:119
 msgid "Attach bar to screen edge"
 msgstr ""
 
@@ -952,7 +956,7 @@ msgstr ""
 msgid "Back"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:3483 src/ui/surfaces/manager.zig:3488
+#: src/ui/surfaces/manager.zig:3488 src/ui/surfaces/manager.zig:3493
 msgid "Back to control center"
 msgstr ""
 
@@ -970,7 +974,7 @@ msgctxt "aqueous.blur.radius.description"
 msgid "Backdrop blur radius in pixels."
 msgstr ""
 
-#: src/desktop/settings.zig:93 src/settings/preferences_view.zig:271
+#: src/desktop/settings.zig:94 src/settings/preferences_view.zig:271
 msgid "Background color"
 msgstr ""
 
@@ -994,11 +998,11 @@ msgstr ""
 msgid "Balanced"
 msgstr ""
 
-#: src/desktop/settings.zig:110 src/settings/plugins_view.zig:428
+#: src/desktop/settings.zig:111 src/settings/plugins_view.zig:428
 msgid "Bar"
 msgstr ""
 
-#: src/desktop/settings.zig:66
+#: src/desktop/settings.zig:67
 msgid "Bar & behavior"
 msgstr ""
 
@@ -1006,7 +1010,7 @@ msgstr ""
 msgid "Bar & dock"
 msgstr ""
 
-#: src/settings/search_index.zig:135
+#: src/settings/search_index.zig:136
 msgid "Bar & dock › Layout presets"
 msgstr ""
 
@@ -1014,7 +1018,7 @@ msgstr ""
 msgid "Bar appearance"
 msgstr ""
 
-#: src/desktop/settings.zig:116
+#: src/desktop/settings.zig:117
 msgid "Bar corner radius"
 msgstr ""
 
@@ -1022,19 +1026,19 @@ msgstr ""
 msgid "Bar displays"
 msgstr ""
 
-#: src/desktop/settings.zig:114
+#: src/desktop/settings.zig:115
 msgid "Bar edge"
 msgstr ""
 
-#: src/desktop/settings.zig:119
+#: src/desktop/settings.zig:120
 msgid "Bar end offset"
 msgstr ""
 
-#: src/desktop/settings.zig:115
+#: src/desktop/settings.zig:116
 msgid "Bar minimum size"
 msgstr ""
 
-#: src/desktop/settings.zig:112
+#: src/desktop/settings.zig:113
 msgid "Bar opacity and widgets"
 msgstr ""
 
@@ -1332,7 +1336,7 @@ msgstr ""
 msgid "Cannot divide by zero"
 msgstr ""
 
-#: src/desktop/settings.zig:487
+#: src/desktop/settings.zig:491
 msgid "Cannot merge this draft. Correct its JSON and try again."
 msgstr ""
 
@@ -1603,7 +1607,7 @@ msgstr ""
 msgid "Choose an image smaller than 64 MiB."
 msgstr ""
 
-#: src/desktop/settings.zig:279 src/settings/preferences_view.zig:992
+#: src/desktop/settings.zig:281 src/settings/preferences_view.zig:992
 msgid "Choose an image stored on this computer."
 msgstr ""
 
@@ -1635,7 +1639,7 @@ msgstr ""
 msgid "Choose image and sync…"
 msgstr ""
 
-#: src/desktop/settings.zig:86 src/settings/preferences_view.zig:260 src/settings/users_view.zig:677
+#: src/desktop/settings.zig:87 src/settings/preferences_view.zig:260 src/settings/users_view.zig:677
 msgid "Choose image…"
 msgstr ""
 
@@ -1736,7 +1740,7 @@ msgstr ""
 msgid "Color temperature (K)"
 msgstr ""
 
-#: src/desktop/settings.zig:70 src/settings/preferences_view.zig:201
+#: src/desktop/settings.zig:71 src/settings/preferences_view.zig:201
 msgid "Color variant"
 msgstr ""
 
@@ -2038,7 +2042,7 @@ msgctxt "aqueous.blur.contrast.description"
 msgid "Contrast applied to the blurred backdrop; 1 is neutral."
 msgstr ""
 
-#: src/ui/i18n.zig:13 src/ui/surfaces/manager.zig:3483
+#: src/ui/i18n.zig:13 src/ui/surfaces/manager.zig:3488
 msgid "Control center"
 msgstr ""
 
@@ -2102,11 +2106,11 @@ msgstr ""
 msgid "Could not open Assistant. Your question is preserved; retry or check Settings."
 msgstr ""
 
-#: src/desktop/settings.zig:417
+#: src/desktop/settings.zig:421
 msgid "Could not open Pearl Settings. Bar preferences remain available in Advanced."
 msgstr ""
 
-#: src/desktop/settings.zig:425
+#: src/desktop/settings.zig:429
 msgid "Could not open Pearl Settings. Qt preferences remain available in Advanced."
 msgstr ""
 
@@ -2134,7 +2138,7 @@ msgstr ""
 msgid "Could not read the wallpaper image."
 msgstr ""
 
-#: src/desktop/settings.zig:390
+#: src/desktop/settings.zig:394
 msgid "Could not retain this edit. The shared draft has not been overwritten; reopen settings to load it."
 msgstr ""
 
@@ -2419,7 +2423,7 @@ msgctxt "aqueous.layout.default.label"
 msgid "Default layout"
 msgstr ""
 
-#: src/desktop/settings.zig:112
+#: src/desktop/settings.zig:113
 msgid "Default layout for every output. Connector overrides are available in Advanced."
 msgstr ""
 
@@ -2427,7 +2431,7 @@ msgstr ""
 msgid "Default skin tone"
 msgstr ""
 
-#: src/desktop/settings.zig:89
+#: src/desktop/settings.zig:90
 msgid "Default wallpaper for every output. Per-monitor image, fit and color overrides are available in Advanced; right-click a background to crop just that monitor."
 msgstr ""
 
@@ -2471,7 +2475,7 @@ msgstr ""
 msgid "Delivered normally"
 msgstr ""
 
-#: src/desktop/settings.zig:97 src/settings/preferences_view.zig:305
+#: src/desktop/settings.zig:98 src/settings/preferences_view.zig:305
 msgid "Density"
 msgstr ""
 
@@ -2596,7 +2600,7 @@ msgstr ""
 msgid "Discard all Aqueous changes?"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:151 src/desktop/settings.zig:155
+#: src/desktop/aqueous_settings.zig:151 src/desktop/settings.zig:157
 msgid "Discard draft"
 msgstr ""
 
@@ -2640,7 +2644,7 @@ msgstr ""
 msgid "Dismiss"
 msgstr ""
 
-#: src/desktop/settings.zig:129
+#: src/desktop/settings.zig:131
 msgid "Dismiss popups when clicking outside"
 msgstr ""
 
@@ -2737,23 +2741,23 @@ msgstr ""
 msgid "Do not disturb · On"
 msgstr ""
 
-#: src/desktop/settings.zig:121
+#: src/desktop/settings.zig:122
 msgid "Dock"
 msgstr ""
 
-#: src/desktop/settings.zig:126
+#: src/desktop/settings.zig:127
 msgid "Dock distance from edge"
 msgstr ""
 
-#: src/desktop/settings.zig:123
+#: src/desktop/settings.zig:124
 msgid "Dock edge"
 msgstr ""
 
-#: src/desktop/settings.zig:125
+#: src/desktop/settings.zig:126
 msgid "Dock icon size"
 msgstr ""
 
-#: src/desktop/settings.zig:124
+#: src/desktop/settings.zig:125
 msgid "Dock visibility"
 msgstr ""
 
@@ -2797,7 +2801,7 @@ msgstr ""
 msgid "Draft colors · scoped to this preview."
 msgstr ""
 
-#: src/desktop/settings.zig:457
+#: src/desktop/settings.zig:461
 msgid "Draft exceeds 64 KiB. Reduce its size before applying."
 msgstr ""
 
@@ -2809,7 +2813,7 @@ msgstr ""
 msgid "Draft illustration · Not applied"
 msgstr ""
 
-#: src/desktop/settings.zig:446
+#: src/desktop/settings.zig:450
 msgid "Draft is limited to 64 KiB. The insertion was rejected; existing text is retained."
 msgstr ""
 
@@ -2875,7 +2879,7 @@ msgstr ""
 msgid "Dynamic"
 msgstr ""
 
-#: src/desktop/settings.zig:70 src/settings/preferences_view.zig:202
+#: src/desktop/settings.zig:71 src/settings/preferences_view.zig:202
 msgid "Dynamic colors from"
 msgstr ""
 
@@ -2883,7 +2887,7 @@ msgstr ""
 msgid "Dynamic colors need matugen 4.x."
 msgstr ""
 
-#: src/desktop/settings.zig:70
+#: src/desktop/settings.zig:71
 msgid "Dynamic colors use optional matugen 4.x."
 msgstr ""
 
@@ -3406,7 +3410,7 @@ msgstr ""
 msgid "Follows power settings"
 msgstr ""
 
-#: src/desktop/settings.zig:95 src/settings/preferences_view.zig:302
+#: src/desktop/settings.zig:96 src/settings/preferences_view.zig:302
 msgid "Font family"
 msgstr ""
 
@@ -3415,7 +3419,7 @@ msgctxt "aqueous.desktop.font.family.description"
 msgid "Font family synchronized across Noctalia, GTK, qt5ct, and qt6ct."
 msgstr ""
 
-#: src/desktop/settings.zig:96 src/settings/preferences_view.zig:304
+#: src/desktop/settings.zig:97 src/settings/preferences_view.zig:304
 msgid "Font size"
 msgstr ""
 
@@ -3474,7 +3478,7 @@ msgstr ""
 msgid "Full name"
 msgstr ""
 
-#: src/desktop/settings.zig:130 src/desktop/settings.zig:142
+#: src/desktop/settings.zig:132 src/desktop/settings.zig:144
 msgid "Full preferences JSON"
 msgstr ""
 
@@ -3527,7 +3531,7 @@ msgstr ""
 msgid "GTK sample · native theme controls the appearance."
 msgstr ""
 
-#: src/desktop/settings.zig:77 src/settings/preferences_view.zig:204
+#: src/desktop/settings.zig:78 src/settings/preferences_view.zig:204
 msgid "GTK theme name"
 msgstr ""
 
@@ -3787,7 +3791,7 @@ msgstr ""
 msgid "Imported the appearance. Review the changes, then Apply."
 msgstr ""
 
-#: src/desktop/settings.zig:131
+#: src/desktop/settings.zig:133
 msgid "Includes connector overrides, center widgets, popup limits and opt-in exports. Apply validates every field. Export files are owned under pearl/exports; edited files are protected and the first replacement is backed up."
 msgstr ""
 
@@ -4081,6 +4085,10 @@ msgstr ""
 msgid "Launcher icon"
 msgstr ""
 
+#: src/desktop/settings.zig:130
+msgid "Launcher placement"
+msgstr ""
+
 #: src/desktop/launcher_picker.zig:56
 msgid "Launcher search"
 msgstr ""
@@ -4097,7 +4105,7 @@ msgstr ""
 msgid "Layout behavior"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:3471
+#: src/ui/surfaces/manager.zig:3476
 msgid "Layout change unavailable"
 msgstr ""
 
@@ -4180,7 +4188,7 @@ msgstr ""
 msgid "Layouts: normalize stacking aliases"
 msgstr ""
 
-#: src/desktop/settings.zig:77
+#: src/desktop/settings.zig:78
 msgid "Leave empty to follow the system. Installed themes must support GTK4."
 msgstr ""
 
@@ -4340,7 +4348,7 @@ msgstr ""
 msgid "Lock and sleep"
 msgstr ""
 
-#: src/desktop/settings.zig:71
+#: src/desktop/settings.zig:72
 msgid "Lock and suspend"
 msgstr ""
 
@@ -4369,7 +4377,7 @@ msgstr ""
 msgid "Logged in"
 msgstr ""
 
-#: src/desktop/settings.zig:107 src/settings/preferences_view.zig:453
+#: src/desktop/settings.zig:108 src/settings/preferences_view.zig:453
 msgid "Login screen"
 msgstr ""
 
@@ -4508,7 +4516,7 @@ msgstr ""
 msgid "Matugen profiles · per-application colors"
 msgstr ""
 
-#: src/desktop/settings.zig:70 src/settings/preferences_view.zig:203
+#: src/desktop/settings.zig:71 src/settings/preferences_view.zig:203
 msgid "Matugen scheme"
 msgstr ""
 
@@ -4596,7 +4604,7 @@ msgstr ""
 msgid "Merge changes"
 msgstr ""
 
-#: src/desktop/settings.zig:157
+#: src/desktop/settings.zig:159
 msgid "Merge external changes"
 msgstr ""
 
@@ -4739,7 +4747,7 @@ msgstr ""
 msgid "Move up"
 msgstr ""
 
-#: src/desktop/settings.zig:123
+#: src/desktop/settings.zig:124
 msgid "Moves to the opposite edge if the bar uses it"
 msgstr ""
 
@@ -4934,7 +4942,7 @@ msgstr ""
 msgid "No graphs selected. Enable them in Settings → Bar & dock."
 msgstr ""
 
-#: src/desktop/settings.zig:83 src/settings/preferences_view.zig:269 src/settings/preferences_view.zig:623
+#: src/desktop/settings.zig:84 src/settings/preferences_view.zig:269 src/settings/preferences_view.zig:623
 msgid "No image selected"
 msgstr ""
 
@@ -5193,7 +5201,7 @@ msgstr ""
 msgid "One configuration for Qt 5 and Qt 6 in this account. Turning it off restores previous values you have not changed elsewhere."
 msgstr ""
 
-#: src/desktop/settings.zig:120
+#: src/desktop/settings.zig:121
 msgid "One taskbar button per window"
 msgstr ""
 
@@ -5309,7 +5317,7 @@ msgstr ""
 msgid "Opening Assistant…"
 msgstr ""
 
-#: src/desktop/settings.zig:100 src/desktop/settings.zig:111
+#: src/desktop/settings.zig:101 src/desktop/settings.zig:112
 msgid "Open…"
 msgstr ""
 
@@ -5619,7 +5627,7 @@ msgstr ""
 msgid "Pearl session unavailable. Start Pearl, then choose Retry."
 msgstr ""
 
-#: src/desktop/panels.zig:401 src/desktop/settings.zig:60
+#: src/desktop/panels.zig:401 src/desktop/settings.zig:61
 msgid "Pearl settings"
 msgstr ""
 
@@ -5655,7 +5663,7 @@ msgstr ""
 msgid "Pearl · Demo gallery"
 msgstr ""
 
-#: src/desktop/settings.zig:72
+#: src/desktop/settings.zig:73
 msgid "Pearl's native lock screen uses your shell theme. Zero disables an automatic timeout. Suspend must follow the lock timeout; Pearl waits for verified lock acquisition."
 msgstr ""
 
@@ -5676,7 +5684,7 @@ msgctxt "aqueous.layout.options.scrolling.allow_overscroll.description"
 msgid "Permit edge columns beyond the centered bound."
 msgstr ""
 
-#: src/desktop/settings.zig:122
+#: src/desktop/settings.zig:123
 msgid "Pin applications using their dock action menu. Per-output dock overrides and pinned desktop IDs are available in Advanced."
 msgstr ""
 
@@ -5831,11 +5839,11 @@ msgctxt "aqueous.layout.options.float.placement.description"
 msgid "Policy used for newly opened freeform windows."
 msgstr ""
 
-#: src/desktop/settings.zig:128
+#: src/desktop/settings.zig:129
 msgid "Popup placement"
 msgstr ""
 
-#: src/desktop/settings.zig:127
+#: src/desktop/settings.zig:128
 msgid "Popups"
 msgstr ""
 
@@ -6041,7 +6049,7 @@ msgstr ""
 msgid "Qix"
 msgstr ""
 
-#: src/desktop/settings.zig:102
+#: src/desktop/settings.zig:103
 msgid "Qt appearance"
 msgstr ""
 
@@ -6169,7 +6177,7 @@ msgstr ""
 msgid "Reduce brightness before the screen turns off"
 msgstr ""
 
-#: src/ui/i18n.zig:10 src/desktop/settings.zig:98
+#: src/ui/i18n.zig:10 src/desktop/settings.zig:99
 msgid "Reduce motion"
 msgstr ""
 
@@ -6944,7 +6952,7 @@ msgstr ""
 msgid "Secured · Strong signal"
 msgstr ""
 
-#: src/desktop/settings.zig:78 src/settings/preferences_view.zig:206
+#: src/desktop/settings.zig:79 src/settings/preferences_view.zig:206
 msgid "Seed color"
 msgstr ""
 
@@ -6998,7 +7006,7 @@ msgstr ""
 msgid "Semantic search uses the runtime and acceleration selected above. PDF indexing requires Poppler (pdftotext); text documents work without it. The index stays in your user data directory and is never exported."
 msgstr ""
 
-#: src/desktop/settings.zig:117
+#: src/desktop/settings.zig:118
 msgid "Separate rounded bar islands"
 msgstr ""
 
@@ -7019,7 +7027,7 @@ msgstr ""
 msgid "Service controls take effect immediately. Pearl preference draft retained."
 msgstr ""
 
-#: src/desktop/settings.zig:68 src/settings/power_view.zig:225
+#: src/desktop/settings.zig:69 src/settings/power_view.zig:225
 msgid "Session"
 msgstr ""
 
@@ -7755,7 +7763,7 @@ msgstr ""
 msgid "Show album art instead of the media icon"
 msgstr ""
 
-#: src/desktop/settings.zig:122
+#: src/desktop/settings.zig:123
 msgid "Show applications dock"
 msgstr ""
 
@@ -8238,7 +8246,7 @@ msgstr ""
 msgid "Text & layout"
 msgstr ""
 
-#: src/desktop/settings.zig:94
+#: src/desktop/settings.zig:95
 msgid "Text & motion"
 msgstr ""
 
@@ -8374,7 +8382,7 @@ msgstr ""
 msgid "The image path is too long or is not valid UTF-8."
 msgstr ""
 
-#: src/desktop/settings.zig:284
+#: src/desktop/settings.zig:286
 msgid "The image path must be valid UTF-8 and at most 1024 bytes."
 msgstr ""
 
@@ -8443,7 +8451,7 @@ msgstr ""
 msgid "The result is too large"
 msgstr ""
 
-#: src/desktop/settings.zig:487
+#: src/desktop/settings.zig:491
 msgid "The same field changed in both versions. Draft retained; review Advanced before discarding or resolving it."
 msgstr ""
 
@@ -8483,7 +8491,7 @@ msgstr ""
 msgid "The session is locked. Account changes are unavailable."
 msgstr ""
 
-#: src/desktop/settings.zig:497
+#: src/desktop/settings.zig:501
 msgid "The shared draft changed. Reopen settings before discarding it."
 msgstr ""
 
@@ -8511,7 +8519,7 @@ msgstr ""
 msgid "The wallpaper image is too large to share."
 msgstr ""
 
-#: src/desktop/settings.zig:69 src/desktop/settings.zig:70
+#: src/desktop/settings.zig:70 src/desktop/settings.zig:71
 msgid "Theme"
 msgstr ""
 
@@ -9171,7 +9179,7 @@ msgstr ""
 msgid "Waits for pending Aqueous edits. Turning off keeps the last colors; GTK mode pauses synchronization."
 msgstr ""
 
-#: src/desktop/bar.zig:483 src/desktop/settings.zig:79 src/desktop/wallpapers.zig:60
+#: src/desktop/bar.zig:483 src/desktop/settings.zig:80 src/desktop/wallpapers.zig:60
 msgid "Wallpaper"
 msgstr ""
 
@@ -9183,11 +9191,11 @@ msgstr ""
 msgid "Wallpaper draft preview"
 msgstr ""
 
-#: src/desktop/settings.zig:92 src/settings/preferences_view.zig:270
+#: src/desktop/settings.zig:93 src/settings/preferences_view.zig:270
 msgid "Wallpaper fit"
 msgstr ""
 
-#: src/desktop/settings.zig:89 src/desktop/settings.zig:90 src/settings/preferences_view.zig:268
+#: src/desktop/settings.zig:90 src/desktop/settings.zig:91 src/settings/preferences_view.zig:268
 msgid "Wallpaper image"
 msgstr ""
 
