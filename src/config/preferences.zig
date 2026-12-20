@@ -216,7 +216,7 @@ pub const Preferences = struct {
     /// devices so they can be shown again. Keyed by name, not index, so the
     /// list survives reconnects, hotplug and restarts.
     sound_hidden_devices: []const []const u8 = &.{},
-    popup: struct { dismiss_outside: bool = true, placement: enum { anchored, centered } = .anchored, max_width: u16 = 720, max_height: u16 = 800 } = .{},
+    popup: struct { dismiss_outside: bool = true, placement: enum { anchored, centered } = .anchored, launcher_placement: enum { centered, button, window } = .centered, max_width: u16 = 720, max_height: u16 = 800 } = .{},
     // Only explicitly listed files in Pearl's export directory are managed.
     exports: []const Export = &.{},
     /// The bar for one output: its own override when set, else the global bar.

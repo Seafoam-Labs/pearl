@@ -9,14 +9,14 @@ pub const Reservation = struct {
     frames: [4]u16 = .{ 0, 0, 0, 0 },
     pub fn bar(self: *Reservation, edge: Edge, size: u16) !void {
         if (size < 32 or size > 160) return error.InvalidSize;
-        if (self.frames[@intFromEnum(edge)] != 0) return error.EdgeOccupied;
+        if (self.frames[@backingInt(edge)] != 0) return error.EdgeOccupied;
         self.bar_edge = edge;
         self.bar_size = size;
     }
     pub fn frame(self: *Reservation, edge: Edge, size: u16) !void {
         if (size > 160) return error.InvalidSize;
         if (size != 0 and edge == self.bar_edge) return error.EdgeOccupied;
-        self.frames[@intFromEnum(edge)] = size;
+        self.frames[@backingInt(edge)] = size;
     }
 };
 /// Intersect usable space with the space beyond the bar, without double subtraction.
@@ -108,6 +108,39 @@ test "edge-anchored control and calendar remain inside usable bounds" {
     const tiny = anchored(bounds, usable, 600, 800, .bottom, false);
     try std.testing.expectEqual(@as(i32, 48), tiny.y);
     try std.testing.expectEqual(@as(i32, 672), tiny.height);
+}
+
+/// Launcher beside the focused window: prefer the right side, then the left,
+/// aligned to the window's top and clamped to usable space. When neither side
+/// fits, fall back to the centered placement. The window is output-local.
+pub fn besideWindow(bounds: Rect, usable: Rect, width: i32, height: i32, window: Rect) Rect {
+    const left = @max(0, usable.x - bounds.x);
+    const top = @max(0, usable.y - bounds.y);
+    const right = @min(bounds.width, usable.x - bounds.x + usable.width);
+    const bottom = @min(bounds.height, usable.y - bounds.y + usable.height);
+    const w = @min(@max(width, 1), @max(right - left, 1));
+    const h = @min(@max(height, 1), @max(bottom - top, 1));
+    const gap = 8;
+    const y = @min(@max(window.y, top), @max(top, bottom - h));
+    if (window.x + window.width + gap + w <= right) return .{ .x = window.x + window.width + gap, .y = y, .width = w, .height = h };
+    if (window.x - gap - w >= left) return .{ .x = window.x - gap - w, .y = y, .width = w, .height = h };
+    return popup(bounds, usable, w, h);
+}
+
+test "launcher beside window prefers right, then left, and centers when neither fits" {
+    const t = std.testing;
+    const bounds: Rect = .{ .x = 0, .y = 0, .width = 1920, .height = 1080 };
+    const usable: Rect = .{ .x = 0, .y = 48, .width = 1920, .height = 1032 };
+    const window: Rect = .{ .x = 100, .y = 100, .width = 800, .height = 600 };
+    try t.expectEqual(Rect{ .x = 908, .y = 100, .width = 620, .height = 600 }, besideWindow(bounds, usable, 620, 600, window));
+    const left = besideWindow(bounds, usable, 620, 600, .{ .x = 700, .y = 100, .width = 1200, .height = 600 });
+    try t.expectEqual(Rect{ .x = 72, .y = 100, .width = 620, .height = 600 }, left);
+    const full = besideWindow(bounds, usable, 620, 600, .{ .x = 0, .y = 48, .width = 1920, .height = 1032 });
+    try t.expectEqual(popup(bounds, usable, 620, 600), full);
+    const low = besideWindow(bounds, usable, 620, 600, .{ .x = 100, .y = 900, .width = 800, .height = 180 });
+    try t.expectEqual(@as(i32, 480), low.y);
+    const negative = besideWindow(.{ .x = -1280, .y = 0, .width = 1280, .height = 720 }, .{ .x = -1280, .y = 48, .width = 1280, .height = 672 }, 620, 600, .{ .x = 100, .y = 100, .width = 400, .height = 300 });
+    try t.expectEqual(Rect{ .x = 508, .y = 100, .width = 620, .height = 600 }, negative);
 }
 
 /// Align a bar popup with its invoking widget, clamped to usable output space.

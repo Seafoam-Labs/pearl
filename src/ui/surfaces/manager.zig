@@ -2259,8 +2259,14 @@ pub const Manager = struct {
         const prefs = self.preferences.prefs().popup;
         const launcher = self.pane == .launcher or self.pane == .launcher_picker;
         const settings = self.pane == .settings or self.pane == .aqueous_settings;
-        // Keybind panes are centered regardless of the popup placement preference.
-        const centered = (prefs.placement == .centered and self.pane != .tray) or launcher or self.pane == .clipboard_capture or self.pane == .emoji;
+        // The launcher has its own placement preference; the picker stays
+        // centered. Other keybind panes follow the popup placement preference.
+        const launcher_centered = self.pane == .launcher_picker or (self.pane == .launcher and prefs.launcher_placement == .centered);
+        const centered = (prefs.placement == .centered and self.pane != .tray and self.pane != .launcher) or launcher_centered or self.pane == .clipboard_capture or self.pane == .emoji;
+        const beside_window = self.pane == .launcher and prefs.launcher_placement == .window;
+        if (self.pane == .launcher and prefs.launcher_placement == .button) {
+            if (o.bar) |surface| if (surface.bar) |bar| bar.anchorLauncher();
+        }
         var width = @min(@as(i32, if (launcher) 620 else if (settings or self.pane == .control) 700 else if (self.pane == .clipboard_capture) 600 else if (self.pane == .emoji) 520 else if (self.pane == .wallpapers or self.pane == .resources) 640 else 440), prefs.max_width);
         var height = @min(@as(i32, if (launcher) 600 else if (settings or self.pane == .control) 800 else if (self.pane == .calendar) 480 else if (self.pane == .resources) 280 else 560), prefs.max_height);
         if (self.pane == .tray) {
@@ -2280,9 +2286,11 @@ pub const Manager = struct {
         }
         var rect = if (centered) policy.popup(o.bounds, o.usable, width, height) else policy.anchored(o.bounds, barPlacementBounds(o), width, height, o.reservations.bar_edge, self.pane != .calendar);
         // Any pane opened from a bar widget sits under that widget, whatever
-        // island it lives in; centered panes (launcher, capture) and panes
-        // opened elsewhere keep their placement.
-        if (!centered) if (o.bar) |surface| if (surface.bar) |bar| if (bar.pane_anchor) |anchor| {
+        // island it lives in; centered panes (capture) and panes opened
+        // elsewhere keep their placement.
+        if (beside_window) {
+            rect = if (self.focusedWindowRect(o)) |window| policy.besideWindow(o.bounds, o.usable, width, height, window) else policy.popup(o.bounds, o.usable, width, height);
+        } else if (!centered) if (o.bar) |surface| if (surface.bar) |bar| if (bar.pane_anchor) |anchor| {
             rect = policy.followAnchor(rect, o.bounds, o.usable, .{
                 .x = anchor.x,
                 .y = anchor.y,
@@ -2297,6 +2305,22 @@ pub const Manager = struct {
         fixed.move(positioned, @floatFromInt(rect.x - (o.usable.x - o.bounds.x)), @floatFromInt(rect.y - (o.usable.y - o.bounds.y)));
         positioned.setSizeRequest(rect.width, rect.height);
         self.positionNotifications();
+    }
+    /// Focused window geometry in output-local coordinates, for the launcher's
+    /// beside-window placement. Null when focus is elsewhere or ambiguous.
+    fn focusedWindowRect(self: *Manager, o: *Output) ?policy.Rect {
+        const focus = self.client.model.focus(null) catch return null;
+        const w = focus.window orelse return null;
+        if (w.minimized or !w.visible) return null;
+        const output = w.output orelse return null;
+        if (!std.mem.eql(u8, output, o.id)) return null;
+        const g = w.outer_geometry;
+        return .{
+            .x = @intCast(g.x - o.bounds.x),
+            .y = @intCast(g.y - o.bounds.y),
+            .width = @intCast(g.width),
+            .height = @intCast(g.height),
+        };
     }
     fn syncPopupDismissRegions(self: *Manager) void {
         // Wallpapers normally pass all input through to the compositor. While
