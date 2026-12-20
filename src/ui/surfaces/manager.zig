@@ -2263,7 +2263,6 @@ pub const Manager = struct {
         // centered. Other keybind panes follow the popup placement preference.
         const launcher_centered = self.pane == .launcher_picker or (self.pane == .launcher and prefs.launcher_placement == .centered);
         const centered = (prefs.placement == .centered and self.pane != .tray and self.pane != .launcher) or launcher_centered or self.pane == .clipboard_capture or self.pane == .emoji;
-        const beside_window = self.pane == .launcher and prefs.launcher_placement == .window;
         if (self.pane == .launcher and prefs.launcher_placement == .button) {
             if (o.bar) |surface| if (surface.bar) |bar| bar.anchorLauncher();
         }
@@ -2288,9 +2287,7 @@ pub const Manager = struct {
         // Any pane opened from a bar widget sits under that widget, whatever
         // island it lives in; centered panes (capture) and panes opened
         // elsewhere keep their placement.
-        if (beside_window) {
-            rect = if (self.focusedWindowRect(o)) |window| policy.besideWindow(o.bounds, o.usable, width, height, window) else policy.popup(o.bounds, o.usable, width, height);
-        } else if (!centered) if (o.bar) |surface| if (surface.bar) |bar| if (bar.pane_anchor) |anchor| {
+        if (!centered) if (o.bar) |surface| if (surface.bar) |bar| if (bar.pane_anchor) |anchor| {
             rect = policy.followAnchor(rect, o.bounds, o.usable, .{
                 .x = anchor.x,
                 .y = anchor.y,
@@ -2305,22 +2302,6 @@ pub const Manager = struct {
         fixed.move(positioned, @floatFromInt(rect.x - (o.usable.x - o.bounds.x)), @floatFromInt(rect.y - (o.usable.y - o.bounds.y)));
         positioned.setSizeRequest(rect.width, rect.height);
         self.positionNotifications();
-    }
-    /// Focused window geometry in output-local coordinates, for the launcher's
-    /// beside-window placement. Null when focus is elsewhere or ambiguous.
-    fn focusedWindowRect(self: *Manager, o: *Output) ?policy.Rect {
-        const focus = self.client.model.focus(null) catch return null;
-        const w = focus.window orelse return null;
-        if (w.minimized or !w.visible) return null;
-        const output = w.output orelse return null;
-        if (!std.mem.eql(u8, output, o.id)) return null;
-        const g = w.outer_geometry;
-        return .{
-            .x = @intCast(g.x - o.bounds.x),
-            .y = @intCast(g.y - o.bounds.y),
-            .width = @intCast(g.width),
-            .height = @intCast(g.height),
-        };
     }
     fn syncPopupDismissRegions(self: *Manager) void {
         // Wallpapers normally pass all input through to the compositor. While

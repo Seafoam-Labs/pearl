@@ -127,7 +127,7 @@ pub const View = struct {
         self.dock_margin = spin(dock, @import("i18n").dtr("pearl", "Dock distance from edge"), 4, 32);
         const popups = group(bar, @import("i18n").dtr("pearl", "Popups"));
         self.placement = dropdown(popups, @import("i18n").dtr("pearl", "Popup placement"), null, &.{ "Follow bar edge", "Centered" });
-        self.launcher_placement = dropdown(popups, @import("i18n").dtr("pearl", "Launcher placement"), null, &.{ "Centered", "At launcher button", "Near focused window" });
+        self.launcher_placement = dropdown(popups, @import("i18n").dtr("pearl", "Launcher placement"), null, &.{ "Centered", "At launcher button" });
         self.outside = toggle(popups, @import("i18n").dtr("pearl", "Dismiss popups when clicking outside"), null);
         const raw_group = group(advanced, @import("i18n").dtr("pearl", "Full preferences JSON"));
         raw_group.append(wrapped(@import("i18n").dtr("pearl", "Includes connector overrides, center widgets, popup limits and opt-in exports. Apply validates every field. Export files are owned under pearl/exports; edited files are protected and the first replacement is backed up.")).as(gtk.Widget));
