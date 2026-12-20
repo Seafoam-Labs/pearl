@@ -9,14 +9,14 @@ pub const Reservation = struct {
     frames: [4]u16 = .{ 0, 0, 0, 0 },
     pub fn bar(self: *Reservation, edge: Edge, size: u16) !void {
         if (size < 32 or size > 160) return error.InvalidSize;
-        if (self.frames[@intFromEnum(edge)] != 0) return error.EdgeOccupied;
+        if (self.frames[@backingInt(edge)] != 0) return error.EdgeOccupied;
         self.bar_edge = edge;
         self.bar_size = size;
     }
     pub fn frame(self: *Reservation, edge: Edge, size: u16) !void {
         if (size > 160) return error.InvalidSize;
         if (size != 0 and edge == self.bar_edge) return error.EdgeOccupied;
-        self.frames[@intFromEnum(edge)] = size;
+        self.frames[@backingInt(edge)] = size;
     }
 };
 /// Intersect usable space with the space beyond the bar, without double subtraction.
