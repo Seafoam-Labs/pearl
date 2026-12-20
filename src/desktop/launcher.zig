@@ -97,7 +97,7 @@ pub const Launcher = struct {
     render_started: ?i64 = null,
     clock: ?*gdk.FrameClock = null,
     paint_signal: c_ulong = 0,
-    connections: [10]struct { instance: *object.Object, id: c_ulong } = undefined,
+    connections: [11]struct { instance: *object.Object, id: c_ulong } = undefined,
     connection_count: usize = 0,
     pub fn observeFrame(self: *Launcher, clock: *gdk.FrameClock) void {
         self.clock = clock;
@@ -220,7 +220,9 @@ pub const Launcher = struct {
         _ = selection.ref();
         const factory = gtk.SignalListItemFactory.new();
         const list = gtk.ListView.new(selection.as(gtk.SelectionModel), factory.as(gtk.ListItemFactory));
-        list.setSingleClickActivate(1);
+        // GTK's single-click mode also selects rows on hover. Use the explicit
+        // row gesture below to preserve click activation without wheel selection.
+        list.setSingleClickActivate(0);
         list.setTabBehavior(.item);
         list.as(gtk.Widget).addCssClass("pearl-launcher-list");
         const scroll = gtk.ScrolledWindow.new();
@@ -236,6 +238,10 @@ pub const Launcher = struct {
         self.connect(search.as(object.Object), gtk.SearchEntry.signals.search_changed.connect(search, *Launcher, changed, self, .{}));
         self.connect(search.as(object.Object), gtk.SearchEntry.signals.activate.connect(search, *Launcher, entered, self, .{}));
         self.connect(list.as(object.Object), gtk.ListView.signals.activate.connect(list, *Launcher, activated, self, .{}));
+        const click = gtk.GestureClick.new();
+        click.as(gtk.GestureSingle).setButton(1);
+        self.connect(click.as(object.Object), gtk.GestureClick.signals.released.connect(click, *Launcher, rowClicked, self, .{}));
+        list.as(gtk.Widget).addController(click.as(gtk.EventController));
         const keys = gtk.EventControllerKey.new();
         keys.as(gtk.EventController).setPropagationPhase(.capture);
         self.connect(keys.as(object.Object), gtk.EventControllerKey.signals.key_pressed.connect(keys, *Launcher, key, self, .{}));
@@ -520,6 +526,18 @@ pub const Launcher = struct {
     }
     fn activated(_: *gtk.ListView, position: c_uint, self: *Launcher) callconv(.c) void {
         self.activate(position);
+    }
+    fn rowClicked(_: *gtk.GestureClick, presses: c_int, x: f64, y: f64, self: *Launcher) callconv(.c) void {
+        if (presses != 1) return;
+
+        var widget = self.list.as(gtk.Widget).pick(x, y, .{}) orelse return;
+        while (widget != self.list.as(gtk.Widget)) {
+            if (widget.hasCssClass("pearl-launcher-row") != 0) {
+                self.activate(self.selection.getSelected());
+                return;
+            }
+            widget = widget.getParent() orelse return;
+        }
     }
     fn key(_: *gtk.EventControllerKey, value: c_uint, _: c_uint, _: gdk.ModifierType, self: *Launcher) callconv(.c) c_int {
         if (value != 0xff54 and value != 0xff52) return 0;
