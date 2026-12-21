@@ -7,6 +7,7 @@ const a = u.a;
 const Context = @import("../context.zig").Context;
 const Window = @import("../window.zig").Window;
 const Command = @import("../actions.zig").Command;
+const admin_policy = @import("admin.zig");
 pub fn available(program: [*:0]const u8) bool {
     const p = glib.findProgramInPath(program) orelse return false;
     glib.free(p);
@@ -672,8 +673,11 @@ fn adminMounted(_: ?*u.object.Object, result: *gio.AsyncResult, data: ?*anyopaqu
         a.destroy(r);
     }
     var err: ?*glib.Error = null;
-    if (r.file.mountEnclosingVolumeFinish(result, &err) == 0) {
-        defer if (err) |e| e.free();
+    const mounted = r.file.mountEnclosingVolumeFinish(result, &err) != 0;
+    defer if (err) |e| e.free();
+    // The admin backend is mounted once per client at `/`; other directories
+    // report ALREADY_MOUNTED even though the existing mount can serve them.
+    if (!admin_policy.shouldOpen(mounted, err)) {
         r.owner.message("Could not open as administrator", if (err) |e| e.f_message orelse "Authentication failed or the admin backend is unavailable." else "Authentication failed or the admin backend is unavailable.");
         return;
     }

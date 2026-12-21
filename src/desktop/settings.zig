@@ -31,6 +31,7 @@ pub const View = struct {
     density: *gtk.DropDown,
     edge: *gtk.DropDown,
     placement: *gtk.DropDown,
+    launcher_placement: *gtk.DropDown = undefined,
     entries: [5]*gtk.Entry,
     wallpaper_button: *gtk.Button = undefined,
     wallpaper_picker: ?*gtk.Dialog = null,
@@ -146,6 +147,7 @@ pub const View = struct {
         self.dock_margin = spin(dock, @import("i18n").dtr("pearl", "Dock distance from edge"), 4, 32);
         const popups = group(bar, @import("i18n").dtr("pearl", "Popups"));
         self.placement = dropdown(popups, @import("i18n").dtr("pearl", "Popup placement"), null, &.{ "Follow bar edge", "Centered" });
+        self.launcher_placement = dropdown(popups, @import("i18n").dtr("pearl", "Launcher placement"), null, &.{ "Centered", "At launcher button" });
         self.outside = toggle(popups, @import("i18n").dtr("pearl", "Dismiss popups when clicking outside"), null);
         const raw_group = group(advanced, @import("i18n").dtr("pearl", "Full preferences JSON"));
         raw_group.append(wrapped(@import("i18n").dtr("pearl", "Includes connector overrides, center widgets, popup limits and opt-in exports. Apply validates every field. Export files are owned under pearl/exports; edited files are protected and the first replacement is backed up.")).as(gtk.Widget));
@@ -184,7 +186,7 @@ pub const View = struct {
         _ = gtk.Button.signals.clicked.connect(discard, *View, discarded, self, .{});
         _ = gtk.Button.signals.clicked.connect(self.apply_button, *View, applied, self, .{});
         for (self.entries) |e| _ = gtk.Editable.signals.changed.connect(e.as(gtk.Editable), *View, edited, self, .{});
-        for ([_]*gtk.DropDown{ self.mode, self.variant, self.source, self.scheme, self.fit, self.density, self.edge, self.placement, self.dock_edge, self.dock_mode }) |d| _ = object.Object.signals.notify.connect(d.as(object.Object), *View, selected, self, .{ .detail = "selected" });
+        for ([_]*gtk.DropDown{ self.mode, self.variant, self.source, self.scheme, self.fit, self.density, self.edge, self.placement, self.launcher_placement, self.dock_edge, self.dock_mode }) |d| _ = object.Object.signals.notify.connect(d.as(object.Object), *View, selected, self, .{ .detail = "selected" });
         for ([_]*gtk.SpinButton{ self.font_size, self.bar_size, self.bar_radius, self.bar_offset, self.dock_size, self.dock_margin }) |s| _ = gtk.SpinButton.signals.value_changed.connect(s, *View, spun, self, .{});
         for ([_]*gtk.Switch{ self.motion, self.outside, self.islands, self.attached, self.running_apps_per_window, self.dock_enabled }) |c| _ = object.Object.signals.notify.connect(c.as(object.Object), *View, selected, self, .{ .detail = "active" });
         _ = gtk.TextBuffer.signals.insert_text.connect(self.raw, *View, inserting, self, .{});
@@ -361,6 +363,7 @@ pub const View = struct {
         self.dock_margin.setValue(@floatFromInt(p.dock.margin));
         self.edge.setSelected(@backingInt(p.bar.edge));
         self.placement.setSelected(@backingInt(p.popup.placement));
+        self.launcher_placement.setSelected(@backingInt(p.popup.launcher_placement));
         for (self.idle_spins, [_]u32{ p.idle.ac.lock_seconds, p.idle.ac.suspend_seconds, p.idle.battery.lock_seconds, p.idle.battery.suspend_seconds }) |control, value| control.setValue(@floatFromInt(value));
         self.font_size.setValue(@floatFromInt(p.font_size));
         self.bar_size.setValue(@floatFromInt(p.bar.size));
@@ -395,6 +398,7 @@ pub const View = struct {
         p.dock = .{ .enabled = self.dock_enabled.getActive() != 0, .edge = @fromBackingInt(@intCast(self.dock_edge.getSelected())), .mode = @fromBackingInt(@intCast(self.dock_mode.getSelected())), .icon_size = @intCast(self.dock_size.getValueAsInt()), .margin = @intCast(self.dock_margin.getValueAsInt()) };
         p.bar.edge = @fromBackingInt(@intCast(self.edge.getSelected()));
         p.popup.placement = @fromBackingInt(@intCast(self.placement.getSelected()));
+        p.popup.launcher_placement = @fromBackingInt(@intCast(self.launcher_placement.getSelected()));
         p.theme.gtk_name = text(self.entries[0]);
         p.theme.seed = text(self.entries[1]);
         const new_path = text(self.entries[2]);

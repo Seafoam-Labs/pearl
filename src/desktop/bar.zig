@@ -1064,6 +1064,12 @@ pub const Bar = struct {
         if (data.event == .pane or data.event == .settings) data.owner.recordPaneAnchor(button.as(gtk.Widget));
         data.owner.action(data.owner.context, data.event);
     }
+    /// Keyboard and CLI launcher opens have no click anchor; record the
+    /// launcher button's geometry so button placement still sits under it.
+    pub fn anchorLauncher(self: *Bar) void {
+        if (self.pane_anchor != null) return;
+        if (self.widgets[@backingInt(policy.Item.launcher)]) |widget| self.recordPaneAnchor(widget);
+    }
     /// Root-relative geometry of the widget that opened a pane, so the popup can
     /// sit under the icon that was clicked. The bar spans the whole edge, so the
     /// cross-axis coordinate is already output-relative.

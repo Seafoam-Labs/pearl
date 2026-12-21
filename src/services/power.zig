@@ -18,7 +18,8 @@ const paths = [_][:0]const u8{ "/org/freedesktop/UPower/devices/DisplayDevice", 
 const interfaces = [_][:0]const u8{ "org.freedesktop.UPower.Device", "org.freedesktop.UPower", "org.freedesktop.login1.Manager", "org.freedesktop.login1.Session", "org.freedesktop.UPower.PowerProfiles", "net.hadess.PowerProfiles" };
 const Slot = struct { service: *Power, tag: Tag, proxy: ?*gio.DBusProxy = null, creating: bool = false, generation: u64 = 0, owner: Text(256) = .{}, bus_signal: c_ulong = 0, signals: [3]c_ulong = .{ 0, 0, 0 } };
 const Creation = struct { slot: *Slot, generation: u64 };
-const Purpose = enum { can_off, can_reboot, brightness, profile, power_off, reboot };
+const Purpose = enum { can_off, can_reboot, brightness, profile, power_off, reboot, charge_end, charge_enable };
+pub const ChargeLimit = struct { enabled: bool, percent: u8 };
 const Call = struct { service: *Power, tag: Tag, generation: u64, purpose: Purpose };
 pub const brightness_model = @import("brightness_model.zig");
 const brightness_io = @import("brightness_io.zig");
@@ -115,6 +116,13 @@ pub const Power = struct {
     brightness_pending: bool = false,
     profile_wanted: ?u8 = null,
     profile_pending: bool = false,
+    charge_supported: bool = false,
+    charge_end_supported: bool = false,
+    charge_enabled: bool = false,
+    charge_end: u8 = 80,
+    charge_wanted: ?ChargeLimit = null,
+    charge_pending: bool = false,
+    charge_follow_enable: bool = false,
     action_pending: bool = false,
     write_source: c_uint = 0,
     err: ?[]const u8 = null,
@@ -259,6 +267,9 @@ pub const Power = struct {
         self.profile_pending = false;
         self.profile_wanted = null;
         self.action_pending = false;
+        self.charge_pending = false;
+        self.charge_follow_enable = false;
+        self.charge_wanted = null;
         self.err = "System bus disconnected; pending changes were discarded.";
         self.refresh();
         if (self.retry_source == 0) self.retry_source = glib.timeoutAdd(5000, retry, self);
@@ -292,7 +303,12 @@ pub const Power = struct {
             slot.owner.set(name);
             if (name.len != 0) self.err = null;
             switch (slot.tag) {
-                .battery => self.history.len = 0,
+                .battery => {
+                    self.history.len = 0;
+                    self.charge_pending = false;
+                    self.charge_follow_enable = false;
+                    self.charge_wanted = null;
+                },
                 .login => {
                     self.capability_pending = .{ false, false };
                     self.can_off = false;
@@ -409,6 +425,24 @@ pub const Power = struct {
         if (self.prop(.battery, "TimeToFull", "x")) |v| {
             defer v.unref();
             self.time_to_full = @max(0, v.getInt64());
+        }
+        self.charge_supported = false;
+        self.charge_end_supported = false;
+        self.charge_enabled = false;
+        if (self.battery_present) {
+            self.charge_supported = self.boolean(.battery, "ChargeThresholdSupported");
+            // Bit 1 is the end threshold; firmware that only offers a start
+            // threshold cannot express a Steam-Deck-style charge cap.
+            if (self.prop(.battery, "ChargeThresholdSettingsSupported", "u")) |v| {
+                defer v.unref();
+                self.charge_end_supported = v.getUint32() & 2 != 0;
+            }
+            self.charge_enabled = self.boolean(.battery, "ChargeThresholdEnabled");
+            if (self.prop(.battery, "ChargeEndThreshold", "u")) |v| {
+                defer v.unref();
+                const n = v.getUint32();
+                if (n >= 1 and n <= 100) self.charge_end = @intCast(n);
+            }
         }
         // Only a reachable DisplayDevice can confirm charge state. An outage must
         // neither warn nor silently clear an in-progress low-battery episode.
@@ -629,6 +663,21 @@ pub const Power = struct {
         self.err = null;
         self.arm();
     }
+    pub fn setChargeLimit(self: *Power, enabled: bool, percent: u8) !void {
+        if (!self.battery_present or !self.charge_supported or !self.charge_end_supported) return error.Unavailable;
+        if (percent < 50 or percent > 100) return error.InvalidValue;
+        if (self.charge_pending) return error.Busy;
+        self.charge_wanted = .{ .enabled = enabled, .percent = percent };
+        self.err = null;
+        self.arm();
+    }
+    pub fn chargeGeneration(self: *Power) u64 {
+        const slot = self.available(.battery) orelse return 0;
+        var hash = std.hash.Wyhash.init(slot.generation);
+        hash.update(std.mem.asBytes(&self.charge_supported));
+        hash.update(std.mem.asBytes(&self.charge_end_supported));
+        return hash.final();
+    }
     pub fn brightnessGeneration(self: *Power) u64 {
         var hash = std.hash.Wyhash.init(self.slots[@backingInt(Tag.session)].generation);
         hash.update(self.selected_display.slice());
@@ -703,6 +752,27 @@ pub const Power = struct {
                 self.profile_pending = true;
             }
         };
+        if (!self.charge_pending) if (self.charge_wanted) |want| {
+            self.charge_wanted = null;
+            if (self.available(.battery)) |slot| {
+                if (want.enabled and want.percent != self.charge_end) {
+                    self.call(slot, .charge_end, "Set", tuple(&.{ glib.Variant.newString("org.freedesktop.UPower.Device"), glib.Variant.newString("ChargeEndThreshold"), glib.Variant.newVariant(glib.Variant.newUint32(want.percent)) }), "org.freedesktop.DBus.Properties") catch {
+                        self.err = "Battery charge limit request failed.";
+                        self.changed(self.context, .failure);
+                        return 0;
+                    };
+                    self.charge_pending = true;
+                    self.charge_follow_enable = true;
+                } else if (want.enabled != self.charge_enabled) {
+                    self.call(slot, .charge_enable, "EnableChargeThreshold", tuple(&.{glib.Variant.newBoolean(@intFromBool(want.enabled))}), null) catch {
+                        self.err = "Battery charge limit request failed.";
+                        self.changed(self.context, .failure);
+                        return 0;
+                    };
+                    self.charge_pending = true;
+                }
+            }
+        };
         return 0;
     }
     fn call(self: *Power, slot: *Slot, purpose: Purpose, method: [:0]const u8, parameters: ?*glib.Variant, interface: ?[:0]const u8) !void {
@@ -732,11 +802,15 @@ pub const Power = struct {
         if (!self.running or self.slots[@backingInt(job.tag)].generation != job.generation) return;
         if (job.purpose == .can_off) self.capability_pending[0] = false;
         if (job.purpose == .can_reboot) self.capability_pending[1] = false;
-        const mutation = job.purpose == .brightness or job.purpose == .profile or job.purpose == .power_off or job.purpose == .reboot;
+        const mutation = job.purpose == .brightness or job.purpose == .profile or job.purpose == .power_off or job.purpose == .reboot or job.purpose == .charge_end or job.purpose == .charge_enable;
         switch (job.purpose) {
             .brightness => self.brightness_pending = false,
             .profile => self.profile_pending = false,
             .power_off, .reboot => self.action_pending = false,
+            .charge_enable => {
+                self.charge_pending = false;
+                self.charge_follow_enable = false;
+            },
             else => {},
         }
         if (value) |v| {
@@ -750,6 +824,20 @@ pub const Power = struct {
                 .brightness => {
                     self.feedback = .brightness;
                     self.scan();
+                },
+                .charge_end => {
+                    // The cap only takes effect once the firmware threshold is
+                    // enabled, so chain the enable call behind the write.
+                    if (self.charge_follow_enable) {
+                        self.charge_follow_enable = false;
+                        if (self.available(.battery)) |slot| {
+                            self.call(slot, .charge_enable, "EnableChargeThreshold", tuple(&.{glib.Variant.newBoolean(1)}), null) catch {
+                                self.charge_pending = false;
+                                self.err = "Battery charge limit request failed.";
+                                self.changed(self.context, .failure);
+                            };
+                        } else self.charge_pending = false;
+                    } else self.charge_pending = false;
                 },
                 else => {},
             }
@@ -772,12 +860,16 @@ pub const Power = struct {
                     self.profile_wanted = null;
                     self.saver.failed();
                 },
+                .charge_end, .charge_enable => {
+                    self.charge_pending = false;
+                    self.charge_follow_enable = false;
+                },
                 else => {},
             }
             self.changed(self.context, .failure);
         }
         self.refresh();
-        if (self.brightness_wanted != null or self.profile_wanted != null) self.arm();
+        if (self.brightness_wanted != null or self.profile_wanted != null or self.charge_wanted != null) self.arm();
     }
     pub fn acquireView(self: *Power) !Owner {
         const token = try self.interest.acquire();

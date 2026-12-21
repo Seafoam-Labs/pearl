@@ -356,7 +356,7 @@ pub const Backend = struct {
                 if (std.mem.eql(u8, v.action, "cancel")) service.cancel();
                 return std.json.Stringify.valueAlloc(alloc, service.statusSnapshot(), .{});
             },
-            .@"launcher-icon.retry", .@"night-light.action", .@"plugin.refresh", .@"plugin.action", .@"audio.set", .@"brightness.set", .@"profile.set", .@"network.action", .@"network.editor", .@"bluetooth.action", .@"bluetooth.service", .@"prompt.answer", .@"notifications.action", .@"lifecycle.action", .@"power.action", .@"media.action", .@"layout.get", .@"layout.set" => return self.liveMutate(peer, request, alloc),
+            .@"launcher-icon.retry", .@"night-light.action", .@"plugin.refresh", .@"plugin.action", .@"audio.set", .@"brightness.set", .@"charge-limit.set", .@"profile.set", .@"network.action", .@"network.editor", .@"bluetooth.action", .@"bluetooth.service", .@"prompt.answer", .@"notifications.action", .@"lifecycle.action", .@"power.action", .@"media.action", .@"layout.get", .@"layout.set" => return self.liveMutate(peer, request, alloc),
             .@"document.get" => {
                 const v = try p.fields(p.GetDocument, alloc, params);
                 if (peer.transfer != null) return error.TransferBusy;
@@ -454,7 +454,7 @@ pub const Backend = struct {
         try self.allowed(self.context);
         if (try p.number(view) != peer.view or peer.target == null) return error.StaleView;
         const canonical = switch (request.op) {
-            inline .@"launcher-icon.retry", .@"night-light.action", .@"plugin.refresh", .@"plugin.action", .@"audio.set", .@"brightness.set", .@"profile.set", .@"network.action", .@"network.editor", .@"bluetooth.action", .@"bluetooth.service", .@"prompt.answer", .@"notifications.action", .@"lifecycle.action", .@"power.action", .@"media.action", .@"layout.get", .@"layout.set" => |op| blk: {
+            inline .@"launcher-icon.retry", .@"night-light.action", .@"plugin.refresh", .@"plugin.action", .@"audio.set", .@"brightness.set", .@"charge-limit.set", .@"profile.set", .@"network.action", .@"network.editor", .@"bluetooth.action", .@"bluetooth.service", .@"prompt.answer", .@"notifications.action", .@"lifecycle.action", .@"power.action", .@"media.action", .@"layout.get", .@"layout.set" => |op| blk: {
                 const T = switch (op) {
                     .@"launcher-icon.retry" => ui.LauncherIconRetry,
                     .@"night-light.action" => ui.NightLight,
@@ -462,6 +462,7 @@ pub const Backend = struct {
                     .@"plugin.action" => ui.Plugin,
                     .@"audio.set" => ui.Audio,
                     .@"brightness.set" => ui.Brightness,
+                    .@"charge-limit.set" => ui.ChargeLimit,
                     .@"profile.set" => ui.Profile,
                     .@"network.action" => ui.Network,
                     .@"network.editor" => ui.NetworkEditor,

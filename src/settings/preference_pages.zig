@@ -390,12 +390,12 @@ fn patch(alloc: std.mem.Allocator, text: []const u8, path: []const u8, value: st
 fn choiceLabel(choice: [:0]const u8) [*:0]const u8 {
     const i18n = @import("i18n");
     const pairs = .{
-        .{ "top", i18n.mark("Top") },             .{ "bottom", i18n.mark("Bottom") },
-        .{ "left", i18n.mark("Left") },           .{ "right", i18n.mark("Right") },
-        .{ "always", i18n.mark("Always") },       .{ "autohide", i18n.mark("Autohide") },
+        .{ "top", i18n.mark("Top") },                 .{ "bottom", i18n.mark("Bottom") },
+        .{ "left", i18n.mark("Left") },               .{ "right", i18n.mark("Right") },
+        .{ "always", i18n.mark("Always") },           .{ "autohide", i18n.mark("Autohide") },
         .{ "intelligent", i18n.mark("Intelligent") }, .{ "automatic", i18n.mark("Automatic") },
-        .{ "custom", i18n.mark("Custom") },       .{ "anchored", i18n.mark("Anchored") },
-        .{ "centered", i18n.mark("Centered") },
+        .{ "custom", i18n.mark("Custom") },           .{ "anchored", i18n.mark("Anchored") },
+        .{ "centered", i18n.mark("Centered") },       .{ "button", i18n.mark("At launcher button") },
     };
     inline for (pairs) |pair| if (std.mem.eql(u8, choice, pair[0])) return i18n.tr(pair[1]);
     return choice;

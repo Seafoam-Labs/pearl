@@ -2330,8 +2330,13 @@ pub const Manager = struct {
         const prefs = self.preferences.prefs().popup;
         const launcher = self.pane == .launcher or self.pane == .launcher_picker;
         const settings = self.pane == .settings or self.pane == .aqueous_settings;
-        // Keybind panes are centered regardless of the popup placement preference.
-        const centered = (prefs.placement == .centered and self.pane != .tray) or launcher or self.pane == .clipboard_capture or self.pane == .emoji;
+        // The launcher has its own placement preference; the picker stays
+        // centered. Other keybind panes follow the popup placement preference.
+        const launcher_centered = self.pane == .launcher_picker or (self.pane == .launcher and prefs.launcher_placement == .centered);
+        const centered = (prefs.placement == .centered and self.pane != .tray and self.pane != .launcher) or launcher_centered or self.pane == .clipboard_capture or self.pane == .emoji;
+        if (self.pane == .launcher and prefs.launcher_placement == .button) {
+            if (o.bar) |surface| if (surface.bar) |bar| bar.anchorLauncher();
+        }
         var width = @min(@as(i32, if (launcher) 620 else if (settings or self.pane == .control) 700 else if (self.pane == .clipboard_capture) 600 else if (self.pane == .emoji) 520 else if (self.pane == .wallpapers or self.pane == .resources) 640 else 440), prefs.max_width);
         var height = @min(@as(i32, if (launcher) 600 else if (settings or self.pane == .control) 800 else if (self.pane == .calendar) 480 else if (self.pane == .resources) 280 else 560), prefs.max_height);
         if (self.pane == .tray) {
@@ -2351,8 +2356,8 @@ pub const Manager = struct {
         }
         var rect = if (centered) policy.popup(o.bounds, o.usable, width, height) else policy.anchored(o.bounds, barPlacementBounds(o), width, height, o.reservations.bar_edge, self.pane != .calendar);
         // Any pane opened from a bar widget sits under that widget, whatever
-        // island it lives in; centered panes (launcher, capture) and panes
-        // opened elsewhere keep their placement.
+        // island it lives in; centered panes (capture) and panes opened
+        // elsewhere keep their placement.
         if (!centered) if (o.bar) |surface| if (surface.bar) |bar| if (bar.pane_anchor) |anchor| {
             rect = policy.followAnchor(rect, o.bounds, o.usable, .{
                 .x = anchor.x,
