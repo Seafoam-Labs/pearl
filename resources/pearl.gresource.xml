@@ -14,4 +14,11 @@
     <file>previews/windows.avif</file>
     <file>previews/windows-10.avif</file>
   </gresource>
+  <gresource prefix="/org/libpearl">
+    <file alias="icons/scalable/actions/pearl-sticky-notes-symbolic.svg">notes/icons/scalable/actions/pearl-sticky-notes-symbolic.svg</file>
+    <file alias="icons/scalable/apps/org.aqueous.Pearl.StickyNotes.svg">notes/icons/scalable/apps/org.aqueous.Pearl.StickyNotes.svg</file>
+  </gresource>
+  <gresource prefix="/org/aqueous/Pearl/notes">
+    <file alias="notes.css">notes/notes.css</file>
+  </gresource>
 </gresources>

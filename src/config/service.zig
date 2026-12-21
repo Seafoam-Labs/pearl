@@ -773,7 +773,9 @@ pub const Service = struct {
             // Tier 1: installed component stylesheet overrides the bundle.
             const raw = @import("libpearl").styleCss();
             if (raw.len == 0) return error.MissingResource;
-            const template = try std.mem.concat(alloc, u8, &.{ raw, "\n", try resourceText(alloc, "/org/aqueous/Pearl/settings.css") });
+            // Sticky Notes shares the shell's scoped sheet: expanding notes.css
+            // for `pearl-custom` lets notes windows follow the live palette.
+            const template = try std.mem.concat(alloc, u8, &.{ raw, "\n", try resourceText(alloc, "/org/aqueous/Pearl/settings.css"), "\n", try resourceText(alloc, "/org/aqueous/Pearl/notes/notes.css") });
             break :blk try std.mem.concatWithSentinel(alloc, u8, &.{ try theme.scopedCss(alloc, template, "pearl-custom", j.palette), "\n", layout }, 0);
         };
         const font = if (p.font.len > 0) try std.fmt.allocPrint(alloc, ".pearl-root.pearl-shell {{ font-family: \"{s}\", sans-serif; font-size: {d}px; }}\n", .{ p.font, p.font_size }) else if (p.theme.mode != .gtk or p.font_size != 14) try std.fmt.allocPrint(alloc, ".pearl-root.pearl-shell {{ font-size: {d}px; }}\n", .{p.font_size}) else "";

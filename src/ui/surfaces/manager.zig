@@ -197,6 +197,8 @@ pub const Manager = struct {
     password: @import("../../services/password.zig").Service = undefined,
     night_light: @import("../../services/night_light.zig").NightLight = undefined,
     weather: @import("../../services/weather.zig").Service = .{},
+    notes: @import("../../notes/service.zig").Service = .{},
+    notes_desktop: ?*@import("../../notes/ui/desktop.zig").Desktop = null,
     scheduling: @import("../../services/scheduling.zig").Service = undefined,
     power: @import("../../services/power.zig").Power = undefined,
     accounts: @import("../../services/accounts.zig").Service = undefined,
@@ -361,6 +363,16 @@ pub const Manager = struct {
         self.plugins.?.broker = self.activity;
         if (self.activity) |broker| self.plugins.?.setActivity(broker.state());
         self.plugins.?.configure(self.preferences.prefs().plugins, self.preferences.prefs().reduced_motion);
+        self.notes.context = self;
+        self.notes.changed = notesChanged;
+        self.notes.document_changed = notesDocumentChanged;
+        self.notes.notify = notesNotify;
+        self.notes.present = notesPresent;
+        self.notes.start();
+        if (glib.getenv("XDG_RUNTIME_DIR")) |runtime| {
+            const session = self.client.model.session;
+            if (session.len >= 32) self.notes.startServer(std.mem.span(runtime), session[0..32]);
+        }
         self.syncClipboardPrivacy();
         self.armClock();
         gtk.IconTheme.getForDisplay(self.display).addResourcePath("/org/libpearl/icons");
@@ -402,6 +414,13 @@ pub const Manager = struct {
         if (self.gtk_settings_signal != 0) object.signalHandlerDisconnect(gtk.Settings.getForDisplay(self.display).as(object.Object), self.gtk_settings_signal);
         self.unwatchMonitors();
         self.monitor_watches.deinit(a);
+        if (self.notes_desktop) |desk| desk.destroy();
+        self.notes_desktop = null;
+        self.notes.changed = null;
+        self.notes.document_changed = null;
+        self.notes.notify = null;
+        self.notes.present = null;
+        self.notes.stop();
         self.clear();
         if (self.desktop_directory) |store| store.destroy();
         self.desktop_directory = null;
@@ -857,10 +876,13 @@ pub const Manager = struct {
         };
         try self.clipboard.copyText(text);
     }
-    pub fn syncClipboardPrivacy(self: *Manager) void {
+    fn privacyLocked(self: *Manager) bool {
         const gate = self.lifecycle.gate;
         const matched = if (self.effects.display_session) |identity| std.mem.eql(u8, &identity, self.client.model.session) else false;
-        const locked = (if (self.activity) |broker| broker.inhibited() else false) or !matched or self.client.availability != .ready or !gate.available or !gate.active or gate.locked or gate.requesting or gate.preparing or self.auth.request != null or self.password.state == .running or (if (self.client.model.get(.session, "session")) |session| session.locked else true);
+        return (if (self.activity) |broker| broker.inhibited() else false) or !matched or self.client.availability != .ready or !gate.available or !gate.active or gate.locked or gate.requesting or gate.preparing or self.auth.request != null or self.password.state == .running or (if (self.client.model.get(.session, "session")) |session| session.locked else true);
+    }
+    pub fn syncClipboardPrivacy(self: *Manager) void {
+        const locked = self.privacyLocked();
         for (self.outputs.items) |output| if (output.bar) |surface| if (surface.autohide) |controller| controller.inhibit(self.barInhibited(), self.lifecycle.saver_on);
         // A lock request may originate inside a flyout button callback. Revoke
         // reveal immediately, but destroy that callback's view from syncIdle.
@@ -870,6 +892,10 @@ pub const Manager = struct {
         self.agent.setLocked(locked);
         self.semantic.setLocked(locked);
         self.capture.setLocked(locked);
+        // Lock immediately so note surfaces disappear with the session; unlock
+        // waits for the update pass below, after notifications are unlocked,
+        // so catch-up reminders can toast.
+        if (locked and self.notes.started) self.notes.setLocked(true);
         if (self.plugins) |plugins| plugins.setLocked(locked);
         if (locked) for (self.outputs.items) |output| {
             for (output.plugin_overlays.items) |overlay| overlay.window.as(gtk.Widget).setVisible(0);
@@ -958,6 +984,7 @@ pub const Manager = struct {
             if (o.bar) |surface| self.styleSurface(surface);
         }
         for ([_]?*Surface{ self.popup, self.osd, self.osk, self.notification, self.switcher }) |maybe| if (maybe) |surface| self.styleSurface(surface);
+        if (self.notes_desktop) |desk| styleNotesDesktop(self, desk);
         if (self.popup) |surface| if (surface.settings) |view| view.update();
         if (self.popup) |surface| if (surface.wallpapers) |view| view.update();
         if (self.popup) |surface| if (surface.resources) |view| view.update(self.preferences.prefs().forOutput(surface.output.connector).resource_series);
@@ -1758,6 +1785,7 @@ pub const Manager = struct {
             _ = self.control(.{ .op = .osd_show, .text = @import("i18n").dtr("pearl", "The desktop action could not be completed."), .duration_ms = 3000 }, arena.allocator()) catch "";
         }
         self.session_services.notifications.setLocked(self.client.model.get(.session, "session").?.locked);
+        if (self.notes.started) self.notes.setLocked(self.privacyLocked());
         try self.syncNotifications();
         if (self.client.model.get(.session, "session").?.locked) {
             self.syncSettingsAccess();
@@ -1871,7 +1899,7 @@ pub const Manager = struct {
                 panel_widget.addCssClass("pearl-bar-panel");
                 const bar_pref = self.preferences.prefs().forOutput(output.connector);
                 if (bar_pref.attached) panel_widget.addCssClass("pearl-bar-attached");
-                s.bar = try Bar.Bar.create(panel, self.client, output.id, .{ .bounds = &output.bounds, .edge = &s.edge }, s, barAction, &self.audio, &self.power, &self.network, &self.bluetooth, &self.session_services, self.plugins, &self.tasks.snapshot, &self.index, &self.scheduling, &self.weather);
+                s.bar = try Bar.Bar.create(panel, self.client, output.id, .{ .bounds = &output.bounds, .edge = &s.edge }, s, barAction, &self.audio, &self.power, &self.network, &self.bluetooth, &self.session_services, self.plugins, &self.tasks.snapshot, &self.index, &self.scheduling, &self.weather, &self.notes);
                 s.bar.?.pinboard = self.pinboard;
                 s.bar.?.setDockDeps(.{ .preferences = &self.preferences, .tasks = &self.tasks, .context = self, .changed = appsChanged, .choose_launcher = chooseLauncher, .pinboard = self.pinboard });
                 s.bar.?.setThemeVariant(self.preferences.prefs().theme.variant == .dark);
@@ -3373,6 +3401,89 @@ fn measured(_: *gdk.FrameClock, s: *Surface) callconv(.c) void {
         }
     }
 }
+fn notesChanged(context: *anyopaque) void {
+    const self: *Manager = @ptrCast(@alignCast(context));
+    if (!self.running) return;
+    const summary = self.notes.core.summary();
+    for (self.outputs.items) |output| if (output.bar) |surface| if (surface.bar) |bar| bar.notesChanged(summary);
+    if (self.notes_desktop) |desk| desk.sync();
+}
+fn notesDocumentChanged(context: *anyopaque) void {
+    const self: *Manager = @ptrCast(@alignCast(context));
+    if (!self.running) return;
+    if (self.notes_desktop) |desk| desk.sync();
+}
+fn ensureNotesDesktop(self: *Manager) ?*@import("../../notes/ui/desktop.zig").Desktop {
+    if (self.notes_desktop) |desk| return desk;
+    const desk = @import("../../notes/ui/desktop.zig").Desktop.create(&self.notes, false, null) catch |err| {
+        log.warn("event=notes-desktop-open-failed error={s}", .{@errorName(err)});
+        return null;
+    };
+    desk.style_window = notesStyleWindow;
+    desk.style_ctx = self;
+    self.notes_desktop = desk;
+    styleNotesDesktop(self, desk);
+    return desk;
+}
+/// Apply the same scope classes/preferences the shell uses to Sticky Notes
+/// windows. With a live palette they join the `pearl-custom` scope; otherwise
+/// they take the stock dark/light palette matching the theme variant.
+fn notesStyleWindow(context: *anyopaque, window: *gtk.Window) void {
+    const self: *Manager = @ptrCast(@alignCast(context));
+    const widget = window.as(gtk.Widget);
+    for ([_][*:0]const u8{ "pearl-dark", "pearl-light", "pearl-custom", "pearl-gtk", "pearl-compact", "pearl-reduced-motion" }) |class| widget.removeCssClass(class);
+    const prefs = self.preferences.prefs();
+    if (self.preferences.live != null and prefs.theme.mode != .gtk) widget.addCssClass("pearl-custom");
+    if (prefs.reduced_motion) widget.addCssClass("pearl-reduced-motion");
+    widget.addCssClass(if (prefs.theme.variant == .light) "pearl-light" else "pearl-dark");
+}
+fn styleNotesDesktop(self: *Manager, desk: *@import("../../notes/ui/desktop.zig").Desktop) void {
+    if (desk.board_win) |board| notesStyleWindow(self, board.window);
+    for (desk.entries.items) |win| notesStyleWindow(self, win.window);
+}
+fn notesPresent(context: *anyopaque, note_id: ?[]const u8) void {
+    const self: *Manager = @ptrCast(@alignCast(context));
+    if (!self.running or self.notes.locked) return;
+    const desk = ensureNotesDesktop(self) orelse return;
+    desk.present(note_id);
+}
+fn notesNotify(context: *anyopaque, summary: []const u8, body: []const u8, urgent: bool, replaces: u32) u32 {
+    const self: *Manager = @ptrCast(@alignCast(context));
+    const notifications = &self.session_services.notifications;
+    notifications.local_context = self;
+    notifications.local_invoke = notesLocalAction;
+    const actions = [_]@import("../../services/notifications.zig").LocalAction{
+        .{ .key = "open", .label = tr("Open") },
+        .{ .key = "snooze-short", .label = tr("Snooze 10 min") },
+        .{ .key = "snooze-long", .label = tr("Snooze 1 h") },
+        .{ .key = "dismiss", .label = tr("Dismiss") },
+    };
+    return notifications.warnLocal(summary, body, "pearl-sticky-notes-symbolic", urgent, replaces, &actions) orelse 0;
+}
+fn notesLocalAction(context: *anyopaque, notifications: *@import("../../services/notifications.zig").Notifications, id: u32, key: []const u8) void {
+    const self: *Manager = @ptrCast(@alignCast(context));
+    var id_buf: [64]u8 = undefined;
+    const nid: ?[]const u8 = if (self.notes.noteForNotification(id)) |raw| blk: {
+        if (raw.len > id_buf.len) break :blk null;
+        @memcpy(id_buf[0..raw.len], raw);
+        break :blk id_buf[0..raw.len];
+    } else null;
+    const target = nid orelse {
+        _ = notifications.close(id, 2);
+        return;
+    };
+    if (std.mem.eql(u8, key, "open")) {
+        notesPresent(self, target);
+    } else if (std.mem.eql(u8, key, "snooze-short")) {
+        _ = self.notes.reminderAction(.snooze_short, target) catch {};
+    } else if (std.mem.eql(u8, key, "snooze-long")) {
+        _ = self.notes.reminderAction(.snooze_long, target) catch {};
+    } else if (std.mem.eql(u8, key, "dismiss")) {
+        _ = self.notes.reminderAction(.dismiss, target) catch {};
+    }
+    _ = notifications.close(id, 2);
+}
+
 fn barAction(context: *anyopaque, event: Bar.Event) void {
     const s: *Surface = @ptrCast(@alignCast(context));
     const self = s.manager;
@@ -3413,6 +3524,26 @@ fn barAction(context: *anyopaque, event: Bar.Event) void {
         .pinboard_toggle => {
             // Wayland protocol, not IPC: the seat object owns visibility.
             if (self.pinboard) |broker| broker.toggle();
+        },
+        .notes_board => {
+            if (self.notes.locked) return;
+            if (ensureNotesDesktop(self)) |desk| desk.toggleBoard();
+            self.hidePopup();
+        },
+        .notes_open_board => {
+            if (self.notes.locked) return;
+            if (ensureNotesDesktop(self)) |desk| desk.present(null);
+            self.hidePopup();
+        },
+        .notes_new => {
+            if (self.notes.locked) return;
+            const id = self.notes.createNote(.yellow, "", null) catch |err| {
+                log.warn("event=notes-new-failed error={s}", .{@errorName(err)});
+                return;
+            };
+            defer a.free(id);
+            if (ensureNotesDesktop(self)) |desk| desk.present(id);
+            self.hidePopup();
         },
         .toggle_theme => {
             // Same lever the Settings "Color variant" dropdown edits: flip the

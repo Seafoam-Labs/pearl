@@ -111,4 +111,11 @@ test {
 
 test {
     _ = @import("cli/journal.zig");
+    _ = @import("notes/model.zig");
+    _ = @import("notes/store.zig");
+    _ = @import("notes/scheduler.zig");
+    _ = @import("notes/service_core.zig");
+    _ = @import("notes/image.zig");
+    _ = @import("notes/rich.zig");
+    _ = @import("notes/fuzz_tests.zig");
 }

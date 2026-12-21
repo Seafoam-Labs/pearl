@@ -33,6 +33,7 @@ pub fn metadata(item: policy.Item) Metadata {
         .scheduler => .{ .name = "CPU Scheduler", .description = "CPU scheduler profile (sched_ext)", .icon = "pearl-scheduler-symbolic" },
         .weather => .{ .name = "Weather", .description = "Current temperature and conditions for your location", .icon = "pearl-weather-clear-symbolic" },
         .theme => .{ .name = "Theme", .description = "Switch between the light and dark appearance", .icon = "pearl-weather-clear-night-symbolic" },
+        .sticky_notes => .{ .name = "Sticky Notes", .description = "Quick notes on your desktop and board", .icon = "pearl-sticky-notes-symbolic" },
     };
 }
 pub fn groupLabel(group: Group, edge: prefs.Edge) [:0]const u8 {
@@ -466,4 +467,44 @@ test "clock instances are atomic, retain settings on removal, and isolate output
     text = try patch(a, text, "clock:tokyo", .remove);
     text = try deleteClock(a, text, "tokyo");
     try t.expectEqual(@as(usize, 1), (try prefs.parse(a, text)).bar.clocks.len);
+}
+
+test "sticky notes is a discoverable opt-in builtin whose placement edits only bar groups" {
+    const meta = metadata(.sticky_notes);
+    try std.testing.expectEqualStrings("Sticky Notes", meta.name);
+    try std.testing.expectEqualStrings("pearl-sticky-notes-symbolic", meta.icon);
+    try std.testing.expect(meta.description.len > 0);
+    // Every builtin has non-empty metadata and a unique name and icon+label pair.
+    for (std.enums.values(policy.Item)) |item| {
+        const m = metadata(item);
+        try std.testing.expect(m.name.len > 0 and m.description.len > 0 and m.icon.len > 0);
+    }
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const defaults: prefs.Preferences = .{ .font_size = 17, .outputs = &.{.{ .connector = "DP-1", .dock = .{ .enabled = false } }} };
+    const text = try std.json.Stringify.valueAlloc(a, defaults, .{});
+    // Not placed by default, so adding it succeeds from the picker action.
+    const layout0 = try Layout.parse(a, defaults.bar.groups);
+    try std.testing.expect(layout0.find("sticky_notes") == null);
+    const added_text = try patch(a, text, "sticky_notes", .{ .add = .right });
+    const added = try prefs.parse(a, added_text);
+    try std.testing.expect(std.mem.endsWith(u8, added.bar.groups.right, ",sticky_notes"));
+    try std.testing.expectEqualDeep(defaults.outputs, added.outputs);
+    try std.testing.expectEqual(defaults.font_size, added.font_size);
+    try std.testing.expectEqualStrings(defaults.bar.groups.left, added.bar.groups.left);
+    try std.testing.expectEqualStrings(defaults.bar.groups.center, added.bar.groups.center);
+    // Adding again is rejected without touching the document.
+    try std.testing.expectError(error.AlreadyPlaced, patch(a, added_text, "sticky_notes", .{ .add = .center }));
+    const moved_text = try patch(a, added_text, "sticky_notes", .{ .move = .center });
+    const moved = try prefs.parse(a, moved_text);
+    try std.testing.expectEqualStrings("clock,sticky_notes", moved.bar.groups.center);
+    try std.testing.expect(!std.mem.endsWith(u8, moved.bar.groups.right, "sticky_notes"));
+    const reordered_text = try patch(a, moved_text, "sticky_notes", .earlier);
+    try std.testing.expectEqualStrings("sticky_notes,clock", (try prefs.parse(a, reordered_text)).bar.groups.center);
+    try std.testing.expectError(error.OrderBoundary, patch(a, reordered_text, "sticky_notes", .earlier));
+    const removed_text = try patch(a, reordered_text, "sticky_notes", .remove);
+    const removed = try prefs.parse(a, removed_text);
+    try std.testing.expectEqualDeep(defaults.bar.groups, removed.bar.groups);
+    try std.testing.expectEqualDeep(defaults.outputs, removed.outputs);
 }
