@@ -92,7 +92,7 @@ pub fn add_choices(r: [*c]Request, raw: ?*ffi.GVariant) callconv(.c) ffi.gboolea
         ffi.g_ptr_array_add(d.*.choices, @ptrCast(@alignCast(c)));
         const n: ffi.guint = @truncate(ffi.g_variant_n_children(options));
         if (n == 0) {
-            if ((ffi.strcmp(selected, "true") != 0) and (ffi.strcmp(selected, "false") != 0)) return 0;
+            if ((@as(c_int, selected.*) != 0) and (ffi.strcmp(selected, "true") != 0) and (ffi.strcmp(selected, "false") != 0)) return 0;
             c.*.widget = ffi.gtk_check_button_new_with_label(title);
             ffi.gtk_check_button_set_active(ffi.cast([*c]ffi.GtkCheckButton, c.*.widget), @intFromBool(ffi.strcmp(selected, "true") == 0));
         } else {

@@ -11,11 +11,11 @@ var loop: *glib.MainLoop = undefined;
 var status: u8 = 0;
 var check_choices = false;
 fn response(dialog: *gtk.Dialog, code: c_int, _: ?*anyopaque) callconv(.c) void {
-    if (code == @intFromEnum(gtk.ResponseType.accept)) {
+    if (code == @backingInt(gtk.ResponseType.accept)) {
         if (check_choices) {
             const choices = chooser.getChoices(dialog);
             defer choices.unref();
-            const expected = glib.Variant.parse(null, "[('remember', 'true'), ('mode', 'dark')]", null, null, null).?;
+            const expected = glib.Variant.parse(null, "[('remember', 'true'), ('single', 'false'), ('mode', 'dark')]", null, null, null).?;
             defer expected.unref();
             if (choices.equal(expected) == 0) status = 3;
         }
@@ -64,7 +64,7 @@ fn cancelled(_: ?*object.Object, result: *gio.AsyncResult, _: ?*anyopaque) callc
     defer if (err) |e| e.free();
     const files = chooser.openFinish(result, &err);
     defer u.unref(files);
-    status = if (files == null and err != null and err.?.matches(gio.ioErrorQuark(), @intFromEnum(gio.IOErrorEnum.cancelled)) != 0) 0 else 2;
+    status = if (files == null and err != null and err.?.matches(gio.ioErrorQuark(), @backingInt(gio.IOErrorEnum.cancelled)) != 0) 0 else 2;
     loop.quit();
 }
 fn destroyParent(data: ?*anyopaque) callconv(.c) c_int {
@@ -115,7 +115,7 @@ pub fn run(args: []const [:0]const u8) u8 {
         if (chooser.getFilter(dialog) != filter) return 3;
     }
     if (std.mem.eql(u8, mode, "choices")) {
-        const choices = glib.Variant.parse(null, "[('remember', 'Remember', @a(ss) [], 'true'), ('mode', 'Mode', [('light', 'Light'), ('dark', 'Dark')], 'dark')]", null, null, null).?;
+        const choices = glib.Variant.parse(null, "[('remember', 'Remember', @a(ss) [], 'true'), ('single', 'Single Title', @a(ss) [], ''), ('mode', 'Mode', [('light', 'Light'), ('dark', 'Dark')], 'dark')]", null, null, null).?;
         defer choices.unref();
         if (chooser.setChoices(dialog, choices, null) == 0) return 3;
         check_choices = true;
