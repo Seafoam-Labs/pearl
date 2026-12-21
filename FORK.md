@@ -40,10 +40,10 @@ zig build build-notes -Doptimize=safe     # pearl-notes CLI + standalone board
 
 `zig build -Doptimize=safe` produces `zig-out/bin/{pearl,pearl-notes,pearlctl,pearl-settings,pearl-lock,pearl-agent,...}`.
 
-An unofficial GitHub fork cannot be created from this workspace (no
-credentials and no `gh`), so there is no `origin` remote: the base clone's
-remote was renamed to `upstream` and `sticky-notes` is a local branch. Add your
-own fork remote before publishing.
+The fork lives at <https://github.com/Shineything/pearl> (`origin`), with
+`upstream` pointing at <https://github.com/Seafoam-Labs/pearl>. Branch
+`sticky-notes` tracks `origin/sticky-notes` and is proposed upstream as
+<https://github.com/Seafoam-Labs/pearl/pull/313>.
 
 ## Where the feature lives
 
