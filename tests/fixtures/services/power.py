@@ -12,6 +12,7 @@ loop=GLib.MainLoop()
 denied=False; delay=180
 battery={'IsPresent':GLib.Variant('b',True),'Percentage':GLib.Variant('d',72.5),'State':GLib.Variant('u',2),'TimeToEmpty':GLib.Variant('x',7200),'TimeToFull':GLib.Variant('x',0)}
 battery.update(Type=GLib.Variant('u',2),Capacity=GLib.Variant('d',92.0),NativePath=GLib.Variant('s','test-battery'))
+battery.update(ChargeThresholdSupported=GLib.Variant('b',False),ChargeThresholdSettingsSupported=GLib.Variant('u',0),ChargeThresholdEnabled=GLib.Variant('b',False),ChargeEndThreshold=GLib.Variant('u',80),ChargeStartThreshold=GLib.Variant('u',78))
 profile={'ActiveProfile':GLib.Variant('s','balanced'),'Profiles':GLib.Variant('aa{sv}',[{'Profile':GLib.Variant('s',n)} for n in ('power-saver','balanced','performance')]),'PerformanceDegraded':GLib.Variant('s','')}
 session={'Active':GLib.Variant('b',True),'Id':GLib.Variant('s','test'),'Class':GLib.Variant('s','user'),'User':GLib.Variant('(uo)',(os.getuid(),'/org/freedesktop/login1/user/test'))}
 upower={'OnBattery':GLib.Variant('b',True)}
@@ -45,6 +46,12 @@ def method(connection,sender,path,interface,name,args,invocation):
         elif name=='Get': invocation.return_value(GLib.Variant('(v)',(properties[values[1]],)))
         elif name=='Set':
             key,value=values[1:]
+            if path=='/org/freedesktop/UPower/devices/DisplayDevice' and key=='ChargeEndThreshold':
+                if not (1<=value<=100):
+                    invocation.return_dbus_error('org.freedesktop.DBus.Error.InvalidArgs','Invalid threshold'); return
+                def apply():
+                    properties[key]=GLib.Variant('u',value); changed(path,target_interface,{key:properties[key]}); record('charge-end',value=value)
+                complete(invocation,'charge',apply); return
             if key!='ActiveProfile' or value not in ('balanced','power-saver','performance'):
                 invocation.return_dbus_error('org.freedesktop.DBus.Error.InvalidArgs','Invalid profile'); return
             def apply():
@@ -61,6 +68,11 @@ def method(connection,sender,path,interface,name,args,invocation):
         def apply():
             (root/device/'brightness').write_text(str(value)+'\n'); record('brightness',value=value)
         complete(invocation,'brightness',apply)
+    elif name=='EnableChargeThreshold':
+        enabled,=values
+        def apply():
+            properties['ChargeThresholdEnabled']=GLib.Variant('b',enabled); changed(path,target_interface,{'ChargeThresholdEnabled':properties['ChargeThresholdEnabled']}); record('charge-enable',enabled=enabled)
+        complete(invocation,'charge',apply)
     elif name in ('PowerOff','Reboot'):
         assert values==(False,),values
         complete(invocation,name,lambda:record(name,accepted=True))
@@ -75,7 +87,7 @@ def register(path,interface,properties,methods=''):
     bus.register_object(path,info.interfaces[0],method,None,None)
 
 register('/org/freedesktop/UPower','org.freedesktop.UPower',upower)
-register('/org/freedesktop/UPower/devices/DisplayDevice','org.freedesktop.UPower.Device',battery)
+register('/org/freedesktop/UPower/devices/DisplayDevice','org.freedesktop.UPower.Device',battery,'<method name="EnableChargeThreshold"><arg type="b" direction="in"/></method>')
 register(PROFILE_PATH,PROFILE_BUS,profile)
 register('/org/freedesktop/login1/session/test','org.freedesktop.login1.Session',session,'<method name="SetBrightness"><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="u" direction="in"/></method>')
 register('/org/freedesktop/login1','org.freedesktop.login1.Manager',{},''.join(f'<method name="{n}"><arg type="s" direction="out"/></method>' for n in ('CanPowerOff','CanReboot'))+'<method name="GetSessionByPID"><arg type="u" direction="in"/><arg type="o" direction="out"/></method>'+''.join(f'<method name="{n}"><arg type="b" direction="in"/></method>' for n in ('PowerOff','Reboot')))
@@ -96,6 +108,15 @@ def command(channel,condition):
     for key,prop,signature in [('battery_type','Type','u'),('battery_state','State','u'),('health','Capacity','d'),('identity','NativePath','s')]:
         if key in data:
             battery[prop]=GLib.Variant(signature,data[key]); changed('/org/freedesktop/UPower/devices/DisplayDevice','org.freedesktop.UPower.Device',battery)
+    if 'charge_supported' in data:
+        supported=bool(data['charge_supported'])
+        battery['ChargeThresholdSupported']=GLib.Variant('b',supported)
+        battery['ChargeThresholdSettingsSupported']=GLib.Variant('u',3 if supported else 0)
+        changed('/org/freedesktop/UPower/devices/DisplayDevice','org.freedesktop.UPower.Device',battery)
+    if 'charge_enabled' in data:
+        battery['ChargeThresholdEnabled']=GLib.Variant('b',bool(data['charge_enabled'])); changed('/org/freedesktop/UPower/devices/DisplayDevice','org.freedesktop.UPower.Device',battery)
+    if 'charge_end' in data:
+        battery['ChargeEndThreshold']=GLib.Variant('u',data['charge_end']); changed('/org/freedesktop/UPower/devices/DisplayDevice','org.freedesktop.UPower.Device',battery)
     if 'on_battery' in data:
         upower['OnBattery']=GLib.Variant('b',data['on_battery']); changed('/org/freedesktop/UPower','org.freedesktop.UPower',upower)
     if 'active' in data:

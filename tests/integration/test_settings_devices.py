@@ -257,6 +257,28 @@ def main():
         assert peer.page()['live']['power']['battery_present']
         command(power,on_battery=True,battery_state=2)
         checks['power-battery-absent-hotplug-zero-and-peripheral']=True
+        command(power,charge_supported=True)
+        wait_for(lambda:'power/charge-limit' in fields())
+        assert peer.page()['live']['power']['charge_limit_supported']
+        assert not peer.page()['live']['power']['charge_limit_enabled']
+        power_log=lambda:[json.loads(line) for line in (s.output/'power-actions.jsonl').read_text().splitlines()]
+        click(s,ipc,'power/charge-limit')
+        wait_for(lambda:peer.page()['live']['power']['charge_limit_enabled'])
+        wait_for(lambda:any(r.get('kind')=='charge-enable' and r.get('enabled') for r in power_log()))
+        click(s,ipc,'power/charge-limit-value');keys(s,'Home');s.run(['wtype','-s','10']+['-k','Right','-s','10']*10)
+        wait_for(lambda:peer.page()['live']['power']['charge_limit']==60)
+        wait_for(lambda:any(r.get('kind')=='charge-end' and r.get('value')==60 for r in power_log()))
+        capture(s,'power-charge-limit',output['name'])
+        command(power,deny='charge')
+        click(s,ipc,'power/charge-limit')
+        wait_for(lambda:peer.page()['live']['power']['error_message']!='')
+        assert peer.page()['live']['power']['charge_limit_enabled']
+        command(power,deny=False)
+        click(s,ipc,'power/charge-limit')
+        wait_for(lambda:not peer.page()['live']['power']['charge_limit_enabled'])
+        command(power,charge_supported=False)
+        wait_for(lambda:'power/charge-limit' not in fields())
+        checks['power-charge-limit-toggle-slider-denial-and-unsupported-hide']=True
         def power_save(field,value,source='ac'):
             state=wait_for(lambda:(v if not (v:=peer.page()['live']['power'])['saving'] else False),45);nonce=uuid.uuid4().hex
             r=peer.call('power.settings',view=peer.view,operation=nonce,revision=state['revision'],source=source,field=field,value=value)

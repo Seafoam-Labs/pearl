@@ -15,7 +15,7 @@ pub const Scope = struct {
     power_confirmation: ?struct { serial: u64, reboot: bool, deadline: i64 } = null,
     bluetooth_service_confirmation: ?struct { serial: u64, deadline: i64 } = null,
 };
-pub const Pending = enum { none, audio, network, scan, bluetooth, discovery, brightness, profile, power, media, lifecycle, layout };
+pub const Pending = enum { none, audio, network, scan, bluetooth, discovery, brightness, charge, profile, power, media, lifecycle, layout };
 pub const Live = struct {
     preferences: ?*@import("../config/service.zig").Service = null,
     night_light: ?*@import("../services/night_light.zig").NightLight = null,
@@ -66,6 +66,7 @@ pub const Live = struct {
             .bluetooth => self.bluetooth.pending or self.bluetooth.unit.pending != null,
             .discovery => self.bluetooth.discovery_waiting,
             .brightness => self.power.brightnessBusy(),
+            .charge => self.power.charge_pending or self.power.charge_wanted != null,
             .profile => self.power.profile_pending or self.power.profile_wanted != null,
             .power => self.power.action_pending,
             .lifecycle => self.lifecycle.action_busy,
@@ -81,7 +82,7 @@ pub const Live = struct {
             .audio => self.audio.err,
             .network, .scan => self.network.err,
             .bluetooth, .discovery => self.bluetooth.err orelse self.bluetooth.unit.err,
-            .brightness, .profile, .power => self.power.err,
+            .brightness, .charge, .profile, .power => self.power.err,
             .lifecycle => self.lifecycle.err,
             .media => self.session.media.err,
             .none => null,
@@ -153,6 +154,13 @@ pub const Live = struct {
                 }
                 try self.power.setDisplayBrightness(v.target, v.percent orelse return error.InvalidRequest);
                 return .brightness;
+            },
+            .@"charge-limit.set" => {
+                if (route != .power or scope.power == null) return error.WrongPage;
+                const v = try p.fields(ui.ChargeLimit, alloc, params);
+                if (try p.number(v.generation) != self.power.chargeGeneration()) return error.Stale;
+                try self.power.setChargeLimit(v.enabled, v.percent orelse self.power.charge_end);
+                return .charge;
             },
             .@"profile.set" => {
                 if (route != .power or scope.power == null) return error.WrongPage;
@@ -510,6 +518,11 @@ pub const Live = struct {
                     .health = if (power.battery_present) power.health else null,
                     .history = if (power.battery_present) try alloc.dupe(@import("../services/power_presentation.zig").Point, power.history.points[0..power.history.len]) else &.{},
                     .on_battery = power.on_battery,
+                    .charge_limit_supported = power.battery_present and power.charge_supported and power.charge_end_supported,
+                    .charge_limit_enabled = power.charge_enabled,
+                    .charge_limit = power.charge_end,
+                    .charge_limit_pending = self.busy(.charge),
+                    .charge_limit_generation = try std.fmt.allocPrint(alloc, "{d}", .{power.chargeGeneration()}),
                     .profile = power.profile.slice(),
                     .profiles = power.profiles,
                     .profile_generation = try std.fmt.allocPrint(alloc, "{d}", .{power.profileGeneration()}),
@@ -528,8 +541,24 @@ pub const Live = struct {
                     .saving = if (self.preferences) |prefs| prefs.job != null or prefs.pending_reload else false,
                     .error_message = power.err orelse "",
                 };
-                pending = self.busy(.brightness) or self.busy(.profile) or self.busy(.power);
-                if (power.battery_present) try rows.append(alloc, .{ .id = "battery", .title = if (power.on_battery) "On battery" else "AC power", .detail = if (power.percentage_valid) try std.fmt.allocPrint(alloc, "{d:.0}%", .{power.percentage}) else "Charge unavailable" });
+                pending = self.busy(.brightness) or self.busy(.charge) or self.busy(.profile) or self.busy(.power);
+                if (power.battery_present) {
+                    var battery_controls: std.ArrayList(ui.Control) = .empty;
+                    if (power.charge_supported and power.charge_end_supported) {
+                        var limit = try ui.button(alloc, "charge-limit", "Enable battery charge limit", .@"charge-limit.set", .{ .generation = p.num(power.chargeGeneration()), .enabled = !power.charge_enabled }, !self.busy(.charge));
+                        limit.kind = .toggle;
+                        limit.field = "enabled";
+                        limit.value = @floatFromInt(@intFromBool(power.charge_enabled));
+                        try battery_controls.append(alloc, limit);
+                        var cap = try ui.button(alloc, "charge-limit-value", "Battery charge limit", .@"charge-limit.set", .{ .generation = p.num(power.chargeGeneration()), .enabled = true }, power.charge_enabled and !self.busy(.charge));
+                        cap.kind = .number;
+                        cap.field = "percent";
+                        cap.min = 50;
+                        cap.value = @floatFromInt(power.charge_end);
+                        try battery_controls.append(alloc, cap);
+                    }
+                    try rows.append(alloc, .{ .id = "battery", .title = if (power.on_battery) "On battery" else "AC power", .detail = if (power.percentage_valid) try std.fmt.allocPrint(alloc, "{d:.0}%", .{power.percentage}) else "Charge unavailable", .controls = battery_controls.items });
+                }
                 var controls: std.ArrayList(ui.Control) = .empty;
                 var brightness = try ui.button(alloc, "brightness", "Brightness", .@"brightness.set", .{ .generation = p.num(power.brightnessGeneration()) }, power.brightnessAvailable());
                 brightness.kind = .number;

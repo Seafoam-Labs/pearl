@@ -66,6 +66,7 @@ pub const List = struct { view: []const u8, list: enum { items }, revision: []co
 pub const Audio = struct { view: []const u8, operation: []const u8, generation: []const u8, device: u32, kind: @import("../services/policy.zig").Kind, volume: ?u8 = null, mute: ?bool = null, make_default: ?bool = null, target: ?u32 = null };
 pub const NightLight = struct { view: []const u8, operation: []const u8, generation: []const u8, action: @import("../services/night_light_policy.zig").Action };
 pub const Brightness = struct { view: []const u8, operation: []const u8, generation: []const u8, percent: ?u8 = null, target: ?[]const u8 = null };
+pub const ChargeLimit = struct { view: []const u8, operation: []const u8, generation: []const u8, enabled: bool, percent: ?u8 = null };
 pub const PowerSettings = struct { view: []const u8, operation: []const u8, revision: []const u8, source: @import("../config/power_patch.zig").Source, field: @import("../config/power_patch.zig").Field, value: u32 };
 pub const SoundHide = struct { view: []const u8, operation: []const u8, revision: []const u8, name: []const u8, hidden: bool };
 pub const Profile = struct { view: []const u8, operation: []const u8, generation: []const u8, profile: []const u8 };
