@@ -734,6 +734,27 @@
     "options": []
   },
   {
+    "id": "test-skwd-wall",
+    "description": "Verify skwd-wall-v2 supervision, socket protocol, stills and Pearl gating against a fake daemon",
+    "groups": [
+      "native"
+    ],
+    "cwd": ".",
+    "targets": [
+      "test-skwd-wall"
+    ],
+    "capabilities": [
+      "zig",
+      "native"
+    ],
+    "fixture": null,
+    "output": "none",
+    "timeout": 900,
+    "sources": [],
+    "args": [],
+    "options": []
+  },
+  {
     "id": "test-steam-library",
     "description": "Verify Steam library scanning, shortcut generation and stale-entry pruning",
     "groups": [
