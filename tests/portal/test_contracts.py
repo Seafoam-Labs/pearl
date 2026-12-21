@@ -150,6 +150,37 @@ def client(binary):
             assert not isinstance(result[0], GLib.Error), (label, result)
             assert result[0].unpack() == (2 if rejected else 1, {}), (label, result[0])
         print('PASS file filter rule and glob limits', flush=True)
+        def choice_listed(*choices):
+            return {'choices': GLib.Variant('a(ssa(ss)s)', list(choices))}
+        choice_cases = [
+            ('handbrake_single', choice_listed(('single', 'Single Title', [], ''), ('recursive', 'Recursively scan directories', [], 'false')), False),
+            ('boolean_true', choice_listed(('remember', 'Remember', [], 'true')), False),
+            ('boolean_false', choice_listed(('remember', 'Remember', [], 'false')), False),
+            ('boolean_invalid', choice_listed(('remember', 'Remember', [], 'maybe')), True),
+            ('dropdown_empty', choice_listed(('mode', 'Mode', [('light', 'Light'), ('dark', 'Dark')], '')), False),
+            ('dropdown_known', choice_listed(('mode', 'Mode', [('light', 'Light'), ('dark', 'Dark')], 'dark')), False),
+            ('dropdown_unknown', choice_listed(('mode', 'Mode', [('light', 'Light'), ('dark', 'Dark')], 'bogus')), True),
+        ]
+        for label, options, rejected in choice_cases:
+            handle = path + '/request/test/choice_' + label
+            result = request('FileChooser', 'OpenFile', GLib.Variant('(osssa{sv})',
+                (handle, 'fr.handbrake.ghb', '', 'Choice test', options)))
+            if not rejected:
+                time.sleep(.3)
+                call('org.freedesktop.impl.portal.Request', 'Close', object_path=handle)
+            pump_until(lambda: result)
+            assert not isinstance(result[0], GLib.Error), (label, result)
+            assert result[0].unpack() == (2 if rejected else 1, {}), (label, result[0])
+        handle = path + '/request/test/choice_access_empty'
+        result = request('Access', 'AccessDialog', GLib.Variant('(osssssa{sv})',
+            (handle, 'org.example.Test', '', 'Permission', 'Allow access?', 'Choice test',
+             choice_listed(('remember', 'Remember this choice', [], '')))))
+        time.sleep(.3)
+        call('org.freedesktop.impl.portal.Request', 'Close', object_path=handle)
+        pump_until(lambda: result)
+        assert not isinstance(result[0], GLib.Error), result
+        assert result[0].unpack() == (1, {}), result[0]
+        print('PASS file chooser and access choices with empty, boolean and dropdown initial selections', flush=True)
         cases=[
             ('FileChooser','OpenFile','(osssa{sv})',('org.example.Test','','Select files',{})),
             ('FileChooser','SaveFile','(osssa{sv})',('org.example.Test','','Save files',{})),
