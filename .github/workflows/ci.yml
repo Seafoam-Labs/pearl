@@ -30,9 +30,6 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Check out libpearl sibling for path dependencies
-        run: git clone --depth 1 https://github.com/Seafoam-Labs/libpearl.git "$GITHUB_WORKSPACE/../libpearl"
-
       # Tag pushes build the non-git release; zig build reads PEARL_VERSION.
       - name: Use tag version
         if: startsWith(github.ref, 'refs/tags/v')
@@ -55,6 +52,9 @@ jobs:
       - name: Verify pinned Zig version
         run: test "$(zig version)" = "$(cat .zigversion)"
 
+      - name: Set up libpearl
+        uses: ./.github/actions/setup-libpearl
+
       - name: Check suite inventory
         run: python3 scripts/test.py check-registry
 
@@ -63,11 +63,6 @@ jobs:
 
       - name: Run fast tests
         run: python3 scripts/test.py run --group fast --output .cache/ci-results
-
-      - name: Install libpearl core to a private prefix
-        run: |
-          cd "$GITHUB_WORKSPACE/../libpearl"
-          zig build install --prefix "$GITHUB_WORKSPACE/.ci-prefix" -Doptimize=safe
 
       - name: Unit tests against the installed core
         env:
@@ -107,6 +102,9 @@ jobs:
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+
+      - name: Set up libpearl
+        uses: ./.github/actions/setup-libpearl
 
       # Tag pushes build the non-git release; zig build reads PEARL_VERSION.
       - name: Use tag version
