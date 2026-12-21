@@ -112,6 +112,7 @@ Negative origins and rotation do not introduce another scale multiplication.
 | Primitive / namespace | Layer | Exclusive zone | Keyboard / input |
 | --- | --- | --- | --- |
 | Wallpaper / `pearl:wallpaper` | background | -1, fills output without reserving space | none / empty |
+| Desktop icons with skwd / `pearl:desktop` | bottom | -1, fills output without reserving space | none / on-demand while icons interactive |
 | Bar / `pearl:bar` | top | measured thickness, default 48 at top | none / rounded panel only |
 | Autohide bar / `pearl:bar` | top; overlay when revealed above fullscreen | -1, no reservation | none / rounded panel or island union while visible |
 | Bar reveal / `pearl:bar-reveal` | overlay; top below fullscreen while hidden | -1, no reservation | none / 2-logical-pixel strip along the configured edge |
@@ -119,6 +120,18 @@ Negative origins and rotation do not introduce another scale multiplication.
 | OSD / `pearl:osd` | overlay | 0 | none / empty |
 | Onscreen keyboard / `pearl:osk` | overlay | 0 | none / rounded panel only |
 | Frame / `pearl:frame-exclusion` | top | configured strip thickness | none / empty |
+
+The `pearl:desktop` surface is used only when `background.provider` is
+`skwd_wall_v2` and skwd is the effective renderer. A layer-shell layer cannot
+change after mapping, so switching provider/effective renderer rebuilds the
+affected background surface. It hosts only desktop icons, menus, popup dismissal
+and focus/arrange behavior in a transparent overlay, with no wallpaper
+pictures, override color, texture stack, transitions or crop gesture; a
+high-priority scoped transparent CSS provider (priority 604) and matching
+base rule keep theme gradients/solid backgrounds from showing through. With
+desktop icons disabled in skwd mode, no background or desktop surface is created
+at all. Open crop windows close on the switch. On fallback, Pearl's normal
+wallpaper surface and painting behavior are restored.
 
 One bar per output may occupy any edge. A frame may reserve each other edge;
 bar/frame conflicts return `EdgeOccupied` without changing the reservation.

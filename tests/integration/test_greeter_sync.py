@@ -57,6 +57,18 @@ def main():
         assert palette_file.stat().st_mode & 0o777 == 0o644
         synced = run(dict(solid, surface_opacity=10))
         assert synced['surface_opacity'] == 10
+        # Optional still provenance is stored without changing version or other fields.
+        assert synced.get('wallpaper_origin') is None and synced.get('wallpaper_kind') is None and synced.get('wallpaper_fingerprint') is None
+        provenance = dict(solid, wallpaper_origin='skwd_wall_v2', wallpaper_kind='video', wallpaper_fingerprint='ab'*32)
+        synced = run(provenance)
+        assert synced['wallpaper_origin'] == 'skwd_wall_v2' and synced['wallpaper_kind'] == 'video'
+        assert synced['wallpaper_fingerprint'] == 'ab'*32 and synced['version'] == 1
+        assert synced['allow_uwsm'] is False and synced['power'] is False
+        for invalid_fields in (dict(wallpaper_origin='unknown'), dict(wallpaper_origin=''), dict(wallpaper_kind='gif'),
+                               dict(wallpaper_fingerprint='ab'*31), dict(wallpaper_fingerprint='zz'*32)):
+            before = config.read_bytes()
+            run(dict(solid, **invalid_fields), ok=False)
+            assert config.read_bytes() == before
         assert run(dict(solid, clock_12h=True))['clock_12h'] is True
         assert run(dict(solid))['clock_12h'] is False
         flat = {'colors': {role: {'dark': {'color': '#777777'}, 'light': {'color': '#777777'}} for role in roles}}
@@ -74,6 +86,7 @@ def main():
         cleared = run(dict(theme='material_light', gtk_theme=None, wallpaper_color=None, image=None))
         assert cleared['wallpaper'] is None and cleared['gtk_theme'] is None and cleared['wallpaper_color'] is None
         assert cleared['surface_opacity'] is None
+        assert cleared['wallpaper_origin'] is None and cleared['wallpaper_kind'] is None and cleared['wallpaper_fingerprint'] is None
         assert cleared['clock_12h'] is False
         assert not palette_file.exists()
         # Refuse a substituted config file, preserving the target.

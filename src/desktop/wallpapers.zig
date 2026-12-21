@@ -8,6 +8,8 @@ const object = @import("gobject2");
 const w = @import("libpearl").widgets;
 const tr = @import("text.zig").tr;
 const slideshow = @import("../config/slideshow.zig");
+const picker = @import("../config/background_picker.zig");
+const background = @import("../config/background_policy.zig");
 const crop_window = @import("wallpaper_crop.zig");
 const Service = @import("../config/service.zig").Service;
 const a = std.heap.c_allocator;
@@ -48,6 +50,7 @@ pub const View = struct {
     names: [][]const u8 = &.{},
     folder: ?[:0]u8 = null,
     selected: ?[:0]u8 = null,
+    provider: background.Provider = .pearl,
     page: usize = 0,
     /// Bumped on every repopulate so a late decode cannot write into stale cells.
     generation: u64 = 0,
@@ -142,16 +145,19 @@ pub const View = struct {
     pub fn update(self: *View) void {
         const prefs = self.service.prefs();
         const folder = prefs.wallpaper.slideshow.folder;
+        const provider = prefs.background.provider;
+        const selected_path = picker.selectedPath(prefs);
         const same_folder = self.folder != null and std.mem.eql(u8, self.folder.?, folder);
-        const same_selected = self.selected != null and std.mem.eql(u8, self.selected.?, prefs.wallpaper.path);
-        if (same_folder and same_selected) return;
-        if (same_folder) {
-            take(&self.selected, prefs.wallpaper.path);
+        const same_selected = self.selected != null and std.mem.eql(u8, self.selected.?, selected_path);
+        if (same_folder and same_selected and provider == self.provider) return;
+        if (same_folder and provider == self.provider) {
+            take(&self.selected, selected_path);
             self.markSelected();
             return;
         }
         take(&self.folder, folder);
-        take(&self.selected, prefs.wallpaper.path);
+        take(&self.selected, selected_path);
+        self.provider = provider;
         self.page = 0;
         if (self.mapped) self.rebuild() else self.dirty = true;
     }
@@ -171,13 +177,13 @@ pub const View = struct {
         self.arena = std.heap.ArenaAllocator.init(a);
         const alloc = self.arena.allocator();
         const folder = self.folder orelse "";
-        self.names = if (folder.len == 0) &.{} else slideshow.listImages(alloc, folder) catch &.{};
+        self.names = if (folder.len == 0) &.{} else slideshow.listImagesFor(alloc, folder, self.provider) catch &.{};
         if (folder.len == 0) {
             self.status.as(gtk.Widget).setVisible(1);
             self.status.setText(@import("i18n").dtr("pearl", "Set a wallpaper folder in Settings → Appearance → Slideshow."));
         } else if (self.names.len == 0) {
             self.status.as(gtk.Widget).setVisible(1);
-            self.status.setText(@import("i18n").dtr("pearl", "No PNG or JPEG images in this folder."));
+            self.status.setText(if (self.provider == .skwd_wall_v2) @import("i18n").dtr("pearl", "No PNG, JPEG or video files in this folder.") else @import("i18n").dtr("pearl", "No PNG or JPEG images in this folder."));
         } else self.status.as(gtk.Widget).setVisible(0);
         const total = self.pages();
         if (self.page >= total) self.page = if (total == 0) 0 else total - 1;
@@ -254,8 +260,11 @@ pub const View = struct {
         defer arena.deinit();
         const alloc = arena.allocator();
         var prefs = self.service.prefs();
-        prefs.wallpaper.path = path;
-        if (prefs.wallpaper.mode != .cover and prefs.wallpaper.mode != .contain) prefs.wallpaper.mode = .cover;
+        picker.select(&prefs, path) catch {
+            self.status.as(gtk.Widget).setVisible(1);
+            self.status.setText(@import("i18n").dtr("pearl", "That selection is not a usable wallpaper."));
+            return;
+        };
         prefs.validate() catch {
             self.status.as(gtk.Widget).setVisible(1);
             self.status.setText(@import("i18n").dtr("pearl", "That selection is not a usable wallpaper."));
@@ -278,6 +287,7 @@ pub const View = struct {
     /// editor for the image that click just made current.
     fn doubleClicked(_: *gtk.GestureClick, presses: c_int, _: f64, _: f64, cell: *Cell) callconv(.c) void {
         if (presses != 2) return;
+        if (cell.view.provider == .skwd_wall_v2) return;
         const path = cell.path orelse return;
         const request = cell.view.request;
         request.open(request.context, path);

@@ -532,6 +532,15 @@ pub fn build(b: *std.Build) void {
     bar_clock.setEnvironmentVariable("LC_ALL", "C");
     b.step("test-bar-clock", "Verify time-zone clocks, DST, formatting and zone discovery").dependOn(&bar_clock.step);
     b.step("test-night-light-clock", "Verify Night Light schedules across timezone and DST transitions").dependOn(&night_clock.step);
+    // Real Unix-socket fake daemon tests for the skwd-wall-v2 supervisor/client.
+    const skwd_wall_module = createModule(b, .{ .root_source_file = b.path("src/skwd_wall_tests.zig"), .target = target, .optimize = optimize, .link_libc = true });
+    for ([_][]const u8{ "gio2", "glib2", "gobject2", "gdkpixbuf2" }) |name| skwd_wall_module.addImport(name, bindings.module(name));
+    skwd_wall_module.linkSystemLibrary("gio-2.0", .{ .use_pkg_config = .yes });
+    skwd_wall_module.linkSystemLibrary("glib-2.0", .{ .use_pkg_config = .yes });
+    skwd_wall_module.linkSystemLibrary("gobject-2.0", .{ .use_pkg_config = .yes });
+    skwd_wall_module.linkSystemLibrary("gdk-pixbuf-2.0", .{ .use_pkg_config = .yes });
+    const skwd_wall_tests = b.addRunArtifact(b.addTest(.{ .root_module = skwd_wall_module }));
+    b.step("test-skwd-wall", "Verify skwd-wall-v2 supervision, socket protocol, stills and Pearl gating against a fake daemon").dependOn(&skwd_wall_tests.step);
     // GIO's file monitor on a private temporary directory, no session needed.
     const catalog_watch_module = createModule(b, .{ .root_source_file = b.path("src/services/catalog_watch.zig"), .target = target, .optimize = optimize, .link_libc = true });
     for ([_][]const u8{ "gio2", "glib2", "gobject2" }) |name| catalog_watch_module.addImport(name, bindings.module(name));

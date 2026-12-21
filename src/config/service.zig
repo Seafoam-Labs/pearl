@@ -12,6 +12,9 @@ const crop = @import("crop_policy.zig");
 const io = @import("pearl-themes").io;
 const theme = @import("libpearl").theme;
 const published = @import("published_appearance.zig");
+const background_policy = @import("background_policy.zig");
+const background_picker = @import("background_picker.zig");
+const SkwdBackground = @import("skwd_wall_background.zig").Supervisor;
 const qt = @import("pearl-themes").qt;
 const qt_integration = @import("qt_integration.zig");
 const generator = @import("pearl-themes").generator;
@@ -136,6 +139,8 @@ pub const Service = struct {
     theme_jobs: @import("../theme/jobs.zig").Manager = .{},
     theme_discovery: @import("pearl-themes").discovery.Discovery = .{},
     draft: @import("draft.zig").Draft = .{},
+    /// Owned only by the shell's appearance service; lock/greeter never probe skwd.
+    skwd: ?*SkwdBackground = null,
     pub fn notify(self: *Service) void {
         self.changed(self.context);
         if (self.observer) |observer| observer(self.observer_context.?);
@@ -188,6 +193,7 @@ pub const Service = struct {
         self.candidate_watch.changed = candidateWallpaperChanged;
         self.publication.mutex.init();
         self.publication_initialized = true;
+        if (self.shell_appearance) self.skwd = SkwdBackground.create(self, backgroundChanged) catch null;
         self.running = true;
         self.theme_jobs.context = self;
         self.theme_jobs.finished = themeJobFinished;
@@ -197,6 +203,11 @@ pub const Service = struct {
     pub fn stop(self: *Service) void {
         if (!self.running) return;
         self.running = false;
+        if (self.skwd) |background| {
+            background.shutdown();
+            a.destroy(background);
+            self.skwd = null;
+        }
         self.wallpaper_watch.stop();
         self.candidate_watch.stop();
         _ = self.publication.advance();
@@ -244,6 +255,41 @@ pub const Service = struct {
             }
             self.notify();
         }
+    }
+    fn backgroundChanged(context: *anyopaque) void {
+        const self: *Service = @ptrCast(@alignCast(context));
+        if (self.running) self.notify();
+    }
+    fn configureBackground(self: *Service, preferences: model.Preferences) void {
+        if (self.skwd) |background| background.configure(preferences);
+    }
+    /// Runtime background renderer for surface/picker decisions.
+    pub fn backgroundMode(self: *const Service) background_policy.Renderer {
+        const provider = self.prefs().background.provider;
+        if (provider != .skwd_wall_v2) return .pearl;
+        if (self.skwd) |background| return background.effective();
+        return .fallback;
+    }
+    pub fn backgroundStatus(self: *Service, alloc: std.mem.Allocator) !background_policy.Status {
+        const current = self.prefs();
+        const provider = current.background.provider;
+        if (provider != .skwd_wall_v2) return .{ .provider = .pearl, .effective = .pearl, .availability = .pearl };
+        var current_status: background_policy.Status = if (self.skwd) |background| background.snapshot(alloc) catch .{ .provider = .skwd_wall_v2, .effective = .fallback, .availability = .unavailable } else .{ .provider = .skwd_wall_v2, .effective = .fallback, .availability = .unavailable };
+        current_status.provider = provider;
+        current_status.effective = self.backgroundMode();
+        if (current.background.item) |item| {
+            current_status.item = .{ .kind = item.kind, .path = try alloc.dupe(u8, item.path), .we_id = try alloc.dupe(u8, item.we_id) };
+        } else current_status.item = null;
+        return current_status;
+    }
+    pub fn retryBackground(self: *Service) void {
+        if (self.skwd) |background| background.retry();
+    }
+    pub fn backgroundStatusAvailable(self: *Service) bool {
+        return self.skwd != null;
+    }
+    pub fn backgroundTargets(self: *Service, alloc: std.mem.Allocator, out: *std.ArrayList(background_picker.Target)) !void {
+        try background_picker.targets(alloc, self.prefs(), out);
     }
     fn themeJobFinished(context: *anyopaque) void {
         const self: *Service = @ptrCast(@alignCast(context));
@@ -1047,6 +1093,7 @@ pub const Service = struct {
                 self.removeLive();
                 self.application_status = .{ .desired_revision = self.revision, .desired_generation = j.generation, .busy = self.integration_allowed and !j.recovered, .watcher_error = self.watcher_error };
                 self.live = j;
+                self.configureBackground(j.prefs);
                 // The lock reads this at startup so its first frame matches the
                 // palette the shell is showing; best-effort by design.
                 published.write(j.palette);
@@ -1136,7 +1183,7 @@ pub const Service = struct {
     }
     pub fn status(self: *Service, alloc: std.mem.Allocator) ![]const u8 {
         const encoded = try std.json.Stringify.valueAlloc(alloc, self.prefs(), .{});
-        return std.json.Stringify.valueAlloc(alloc, .{ .revision = self.revision, .appearance = self.appearance, .busy = self.job != null or self.pending_reload, .jobs = self.jobs, .err = if (self.err) |e| @errorName(e) else null, .qt = self.qt_status, .export_error = if (self.export_error) |e| @errorName(e) else null, .cache_hit = if (self.live) |j| j.cache_hit else false, .recovered = if (self.live) |j| j.recovered else false, .draft_dirty = self.draft.text != null, .draft_revision = if (self.draft.text != null) @as(?u64, self.draft.base_revision) else null, .draft_serial = self.draft.revision, .path = self.path, .preferences_truncated = encoded.len > 5500, .preferences = if (encoded.len <= 5500) @as(?model.Preferences, self.prefs()) else null }, .{});
+        return std.json.Stringify.valueAlloc(alloc, .{ .revision = self.revision, .appearance = self.appearance, .busy = self.job != null or self.pending_reload, .jobs = self.jobs, .err = if (self.err) |e| @errorName(e) else null, .qt = self.qt_status, .export_error = if (self.export_error) |e| @errorName(e) else null, .cache_hit = if (self.live) |j| j.cache_hit else false, .recovered = if (self.live) |j| j.recovered else false, .draft_dirty = self.draft.text != null, .draft_revision = if (self.draft.text != null) @as(?u64, self.draft.base_revision) else null, .draft_serial = self.draft.revision, .background = self.backgroundStatus(alloc) catch null, .path = self.path, .preferences_truncated = encoded.len > 5500, .preferences = if (encoded.len <= 5500) @as(?model.Preferences, self.prefs()) else null }, .{});
     }
     pub fn style(self: *Service, widget: *gtk.Widget, panel: *gtk.Widget) void {
         const p = self.prefs();

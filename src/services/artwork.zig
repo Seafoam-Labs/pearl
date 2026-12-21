@@ -130,6 +130,25 @@ pub fn dimensions(bytes: []const u8) bool {
 }
 pub fn dimensionsWithin(bytes: []const u8, max_axis: u32, max_pixels: u64) bool {
     if (bytes.len >= 33 and std.mem.eql(u8, bytes[0..8], "\x89PNG\r\n\x1a\n")) return valid(std.mem.readInt(u32, bytes[16..20], .big), std.mem.readInt(u32, bytes[20..24], .big), max_axis, max_pixels);
+    if (bytes.len >= 16 and std.mem.eql(u8, bytes[0..4], "RIFF") and std.mem.eql(u8, bytes[8..12], "WEBP")) {
+        if (bytes.len >= 30 and std.mem.eql(u8, bytes[12..16], "VP8X")) {
+            const w = 1 + (@as(u32, bytes[24]) | (@as(u32, bytes[25]) << 8) | (@as(u32, bytes[26]) << 16));
+            const h = 1 + (@as(u32, bytes[27]) | (@as(u32, bytes[28]) << 8) | (@as(u32, bytes[29]) << 16));
+            return valid(w, h, max_axis, max_pixels);
+        }
+        if (bytes.len >= 25 and std.mem.eql(u8, bytes[12..16], "VP8L") and bytes[20] == 0x2f) {
+            const bits = std.mem.readInt(u32, bytes[21..25], .little);
+            const w = (bits & 0x3fff) + 1;
+            const h = ((bits >> 14) & 0x3fff) + 1;
+            return valid(w, h, max_axis, max_pixels);
+        }
+        if (bytes.len >= 30 and std.mem.eql(u8, bytes[12..16], "VP8 ") and bytes[23] == 0x9d and bytes[24] == 0x01 and bytes[25] == 0x2a) {
+            const w = std.mem.readInt(u16, bytes[26..28], .little) & 0x3fff;
+            const h = std.mem.readInt(u16, bytes[28..30], .little) & 0x3fff;
+            return valid(w, h, max_axis, max_pixels);
+        }
+        return false;
+    }
     if (bytes.len < 4 or bytes[0] != 0xff or bytes[1] != 0xd8) return false;
     var i: usize = 2;
     while (i + 4 <= bytes.len) {
@@ -163,4 +182,35 @@ test "artwork rejects huge dimensions, unsupported formats and truncated JPEG he
     try t.expect(!dimensions("<svg width='1000000'/>"));
     try t.expect(!dimensions(&.{ 0xff, 0xd8, 0xff, 0xc0, 0, 8 }));
     try t.expect(dimensions(&.{ 0xff, 0xd8, 0xff, 0xc0, 0, 8, 8, 0, 32, 0, 32, 0 }));
+
+    // WebP stills (skwd posters/thumbnails) report VP8X, VP8L and VP8 sizes.
+    var vp8x: [30]u8 = @splat(0);
+    @memcpy(vp8x[0..4], "RIFF");
+    @memcpy(vp8x[8..12], "WEBP");
+    @memcpy(vp8x[12..16], "VP8X");
+    vp8x[24] = 0xff;
+    vp8x[25] = 0x03;
+    vp8x[27] = 0xff;
+    vp8x[28] = 0x02;
+    try t.expect(dimensions(&vp8x)); // 1024 x 768
+    vp8x[26] = 0x7f;
+    try t.expect(!dimensions(&vp8x));
+    var vp8l: [25]u8 = @splat(0);
+    @memcpy(vp8l[0..4], "RIFF");
+    @memcpy(vp8l[8..12], "WEBP");
+    @memcpy(vp8l[12..16], "VP8L");
+    vp8l[20] = 0x2f;
+    std.mem.writeInt(u32, vp8l[21..25], (255) | (@as(u32, 127) << 14), .little);
+    try t.expect(dimensions(&vp8l)); // 256 x 128
+    var vp8: [30]u8 = @splat(0);
+    @memcpy(vp8[0..4], "RIFF");
+    @memcpy(vp8[8..12], "WEBP");
+    @memcpy(vp8[12..16], "VP8 ");
+    @memcpy(vp8[23..26], "\x9d\x01\x2a");
+    std.mem.writeInt(u16, vp8[26..28], 640, .little);
+    std.mem.writeInt(u16, vp8[28..30], 360, .little);
+    try t.expect(dimensions(&vp8));
+    std.mem.writeInt(u16, vp8[26..28], 0xffff, .little);
+    try t.expect(!dimensions(&vp8));
+    try t.expect(!dimensions(vp8l[0..20]));
 }

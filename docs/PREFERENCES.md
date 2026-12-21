@@ -577,6 +577,7 @@ Omitted fields use these defaults:
     "mode": "static", "variant": "dark", "seed": "#6750a4",
     "source": "seed", "gtk_name": ""
   },
+  "background": { "provider": "pearl", "item": null },
   "wallpaper": {
     "mode": "gradient", "path": "", "color": "#141218",
     "crops": [],
@@ -705,6 +706,86 @@ workspace mode, an output override omitting these fields falls back to its own
 schema defaults rather than inheriting the global bar object, and removing and
 re-adding the widget retains both choices. Older binaries reject the fields;
 remove them from global and output bar objects before downgrading.
+
+## skwd-wall-v2 background
+
+`background.provider` is `pearl` (default) or `skwd_wall_v2`. With `pearl`,
+Pearl keeps its built-in wallpaper renderer and never probes or connects to
+`skwd-walld`, resolves skwd stills, reads a published lock manifest, or syncs
+skwd wallpapers to the greeter, even if skwd is installed or running. The
+optional `background.item` records the last Pearl-picker selection passed to
+skwd:
+
+```json
+{
+  "background": {
+    "provider": "skwd_wall_v2",
+    "item": { "kind": "video", "path": "/home/user/clip.webm", "we_id": "" }
+  }
+}
+```
+
+`kind` is `static`, `video`, or `we`. Static and video items require a bounded
+absolute `path` and no `we_id`; Wallpaper Engine items require a bounded
+`we_id` and no `path`. Invalid items fail validation with
+`InvalidBackgroundPath`, `InvalidBackgroundWeId` or
+`IncompatibleBackgroundItem`. Missing fields default to provider `pearl` and no
+item. Older strict Pearl binaries reject `background`; remove it before
+downgrading.
+
+With `skwd_wall_v2`, Pearl keeps its bar, dock, popups, icons, themes and
+palette generation, while `skwd-walld` paints the desktop background. Pearl
+connects directly to the newline-delimited JSON socket at
+`$SKWD_WALL_V2_SOCK` or `$XDG_RUNTIME_DIR/skwd-wall-v2/wall.sock`, validates the
+`skwd-wall` protocol version `1` and `skwd-walld` component handshake, then uses
+`status`, `subscribe`, `wall.outputs`, `wall.list` and `wall.apply`. Pearl never
+launches `skwd-wall-v2`, `skwd-helm`, a shell, or any daemon lifecycle command,
+and never edits skwd's own configuration. Missing or incompatible daemons are
+reported in Settings with a `systemctl --user enable --now skwd-walld.service`
+hint; installation and starting the service remain explicit user actions.
+
+Pearl's desktop picker, bar **Wallpaper** pane, Settings chooser and slideshow
+remain the sole selection source. Static and video files selected there become
+`background.item` and are sent to skwd as `wall.apply` params using only the
+relevant fields (`type`, `path` or `we_id`, and `output`, with `*` for the global
+picker item). Static items also keep Pearl's `wallpaper.path` and fit aligned
+for fallback, colors and lock fallback; video/WE items never enter Pearl's
+PNG/JPEG wallpaper path. On connect or provider switch the shell reapplies the
+saved item; without one it initializes skwd from Pearl's valid static wallpaper
+(and per-display static overrides). A saved item is authoritative globally;
+per-display video/WE picker items are not supported. Rapid selections coalesce
+to the newest desired generation, stale apply results are discarded, connection
+loss falls back to Pearl's wallpaper/color (and clears the published lock
+manifest), and reconnects retry with capped backoff. Switching back to `pearl`
+stops all skwd timers/work and removes the manifest.
+
+skwd owns fit, placement, transitions, video/Wallpaper Engine rendering and
+audio. Pearl's fit/color/crop controls apply only to Pearl's renderer or
+fallback and are disabled while skwd is applied; the picker and slideshow stay
+active. With desktop icons enabled, the wallpaper surface is replaced by a
+transparent bottom-layer desktop-icon surface (`pearl:desktop`) below normal
+windows; with icons disabled no background/desktop surface is created. Pearl
+still decodes its configured wallpaper for dynamic colors and matugen, and
+publishes the Pearl theme to the lock screen unchanged.
+
+While `skwd_wall_v2` is active, the shell worker resolves each connected
+output's still under `$XDG_RUNTIME_DIR/pearl/`: static items use the original
+image, videos prefer the matching `wall.list` item's `preview` then `thumb`
+(and sibling-stem poster fallback), and Wallpaper Engine items use `thumb`.
+Stills are bounded, decoded with GdkPixbuf (including WebP posters), normalized
+to PNG within 3840×2160 and published atomically with
+`skwd-background.json` under `$XDG_RUNTIME_DIR/pearl/skwd-stills/`, mapping
+connector names to stills with a default/primary entry. Previous-generation
+stills are retained once then pruned. Provider `pearl` and daemon loss clear
+the publication; lock and greeter readers ignore it unless the saved provider
+is `skwd_wall_v2`. See [LOCK_SCREEN.md](LOCK_SCREEN.md) and
+[GREETER.md](GREETER.md) for the still consumers.
+
+Verification: `zig build test` covers the pure policy, picker, protocol and
+still-resolution tests; `zig build test-skwd-wall` runs the supervisor and
+client against a fake Unix-socket daemon including Pearl gating, manifest
+publication, daemon loss and reconnect; `zig build test-greeter-sync` covers the
+native writer and optional provenance fields.
 
 ## Wallpaper and generator bounds
 

@@ -131,12 +131,17 @@ refresh button in the header to rescan after adding or removing files. Previews
 are decoded off the main thread at 192×108 and cached on disk under
 `$XDG_CACHE_HOME/pearl/wallpaper-thumbs`, keyed by path, size and mtime, so pages
 you have seen before — in this session or a later one — paint without touching
-the source image again. Only PNG and JPEG are listed, matching what the
-wallpaper pipeline accepts. Applying a wallpaper goes through the normal
-preferences commit, so the wallpaper watch, wallpaper-derived colors and every
-output surface stay consistent; if the theme follows the image, each pick
-regenerates its palette. With no folder set the pane shows a hint instead of a
-grid. Before downgrading to a Pearl version without this widget, remove
+the source image again. Only PNG and JPEG are listed while the background
+provider is `pearl`, matching what the Pearl wallpaper pipeline accepts. When
+the provider is `skwd_wall_v2`, local video files are also listed and a generic
+tile or skwd poster is used when a video thumbnail cannot be decoded. Applying a
+wallpaper goes through the normal preferences commit; in skwd mode the clicked
+item is recorded in `background.item` and passed to skwd via `wall.apply`
+(static images still keep Pearl's fallback path/fit aligned). The selection
+outline follows the current skwd item or saved picker item, crop stays disabled
+because skwd owns placement, and slideshow rotation commits each rotated image
+or video through the same path. With no folder set the pane shows a hint instead
+of a grid. Before downgrading to a Pearl version without this widget, remove
 `wallpaper` from saved layouts.
 
 ## Resource monitor in the bar

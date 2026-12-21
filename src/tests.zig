@@ -67,6 +67,10 @@ test {
     _ = @import("config/aqueous_display_mutations.zig");
     _ = @import("config/aqueous_display_setup.zig");
     _ = @import("config/preferences.zig");
+    _ = @import("config/background_policy.zig");
+    _ = @import("config/background_picker.zig");
+    _ = @import("config/skwd_wall_protocol.zig");
+    _ = @import("config/skwd_wall_still.zig");
     _ = @import("config/bar_dock_presets.zig");
     _ = @import("config/appearance_bundle.zig");
     _ = @import("config/slideshow_policy.zig");

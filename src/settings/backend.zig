@@ -137,6 +137,7 @@ pub const Backend = struct {
             .applications = s.application_status,
             .qt_review_text = s.qt_review_text.slice(),
             .qt_review_digest = if (s.qt_review_digest) |*hash| @as(?[]const u8, hash) else null,
+            .background = s.backgroundStatus(alloc) catch null,
             .export_error = if (s.export_error) |err| @errorName(err) else null,
             .locked = self.locked(),
         }, .{});
@@ -287,6 +288,12 @@ pub const Backend = struct {
                     if (digest == null or !std.mem.eql(u8, &expected, &digest.?)) return error.QtReviewChanged;
                 } else if (digest != null) return error.InvalidRequest;
                 try self.service.retryQt(try p.number(v.revision), request.op == .@"qt.review", digest);
+                return "{}";
+            },
+            .@"background.retry" => {
+                _ = try p.fields(struct {}, alloc, params);
+                try self.allowed(self.context);
+                self.service.retryBackground();
                 return "{}";
             },
             .@"aqueous.get" => {

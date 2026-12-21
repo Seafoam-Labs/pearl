@@ -95,6 +95,10 @@ pub const View = struct {
     desktop_preview: *@import("appearance_preview.zig").View,
     wallpaper_summary: *gtk.Label,
     wallpaper_thumbnail: *gtk.Picture,
+    background_provider: *gtk.DropDown,
+    background_help: *gtk.Label,
+    background_status: *gtk.Label,
+    background_retry: *gtk.Button,
     /// Display selector for the wallpaper card: dropdown index 0 edits the
     /// global default; index i (i>0) edits the connector named by that row.
     wallpaper_output: *gtk.DropDown = undefined,
@@ -212,6 +216,25 @@ pub const View = struct {
         const wallpaper_divider = gtk.Separator.new(.horizontal);
         wallpaper_divider.as(gtk.Widget).addCssClass("appearance-stage-divider");
         wallpaper.append(wallpaper_divider.as(gtk.Widget));
+        const background_provider = dropdown(wallpaper, @import("i18n").dtr("pearl", "Background provider"), &.{ "Pearl", "skwd-wall-v2" });
+        const background_help = w.label("", "pearl-secondary");
+        background_help.setWrap(1);
+        background_help.as(gtk.Widget).setMarginStart(20);
+        background_help.as(gtk.Widget).setMarginEnd(20);
+        background_help.as(gtk.Widget).setVisible(0);
+        wallpaper.append(background_help.as(gtk.Widget));
+        const background_status_row = w.row(8);
+        background_status_row.as(gtk.Widget).setMarginStart(20);
+        background_status_row.as(gtk.Widget).setMarginEnd(20);
+        const background_status = w.label("", "pearl-secondary");
+        background_status.setWrap(1);
+        background_status.setSelectable(1);
+        background_status.as(gtk.Widget).setHexpand(1);
+        const background_retry = w.wrappingButton(@import("i18n").dtr("pearl", "Check again"));
+        background_status_row.append(background_status.as(gtk.Widget));
+        background_status_row.append(background_retry.as(gtk.Widget));
+        background_status_row.as(gtk.Widget).setVisible(0);
+        wallpaper.append(background_status_row.as(gtk.Widget));
         // Per-display selector: index 0 edits the global default, the rest edit
         // one connected display's own wallpaper override. The dropdown's string
         // list copies the labels, so the enumerated connectors are temporary.
@@ -277,7 +300,7 @@ pub const View = struct {
         divider.as(gtk.Widget).setMarginBottom(8);
         slideshow.append(divider.as(gtk.Widget));
         const slideshow_enabled = toggle(slideshow, @import("i18n").dtr("pearl", "Slideshow"));
-        w.describeRow(slideshow_enabled.as(gtk.Widget), @import("i18n").dtr("pearl", "Rotates through the PNG and JPEG images in one folder."));
+        w.describeRow(slideshow_enabled.as(gtk.Widget), @import("i18n").dtr("pearl", "Rotates through the images (and videos with skwd-wall-v2) in one folder."));
         const slideshow_folder = entry(slideshow, @import("i18n").dtr("pearl", "Image folder"), 1024);
         slideshow_folder.setPlaceholderText(@import("i18n").dtr("pearl", "No folder selected"));
         const slideshow_choose = w.wrappingButton(@import("i18n").dtr("pearl", "Choose folder…"));
@@ -358,7 +381,7 @@ pub const View = struct {
         raw_view.setRightMargin(24);
         w.name(raw_view.as(gtk.Widget), @import("i18n").dtr("pearl", "Full Pearl preferences JSON"));
         // The caller installs raw_view directly in Advanced's sole viewport.
-        self.* = .{ .editor = editor, .window = window, .host = host, .raw_view = raw_view, .raw = raw_view.getBuffer(), .arena = .init(a), .mode = mode, .desktop_preview = desktop_preview, .wallpaper_summary = wallpaper_summary, .wallpaper_thumbnail = thumbnail, .wallpaper_output = wallpaper_output, .image_section = image_section, .text_section = text_section, .variant = variant, .source = source, .scheme = scheme, .fit = fit, .density = density, .entries = .{ gtk_name, seed, path, color }, .font = font, .font_size = font_size, .motion = motion, .picture = picture, .preview_note = preview_note, .preview_css = gtk.CssProvider.new(), .choose = choose, .message = message, .mode_hint = hint, .qt_enabled = qt_enabled, .qt5 = qt5, .qt6 = qt6, .qt_palette = qt_palette, .qt_font = qt_font, .qt_icon = qt_icon, .qt_radius = qt_radius, .qt_motion = qt_motion, .qt_density = qt_density, .qt_kde = qt_kde, .qt_status = qt_status, .qt_retry = qt_retry, .qt_review = qt_review, .qt_reapply = qt_reapply, .qt_comparison = qt_comparison, .slideshow_enabled = slideshow_enabled, .slideshow_folder = slideshow_folder, .slideshow_choose = slideshow_choose, .slideshow_interval = slideshow_interval, .slideshow_order = slideshow_order, .slideshow_transition = slideshow_transition, .slideshow_duration = slideshow_duration };
+        self.* = .{ .editor = editor, .window = window, .host = host, .raw_view = raw_view, .raw = raw_view.getBuffer(), .arena = .init(a), .mode = mode, .desktop_preview = desktop_preview, .wallpaper_summary = wallpaper_summary, .wallpaper_thumbnail = thumbnail, .background_provider = background_provider, .background_help = background_help, .background_status = background_status, .background_retry = background_retry, .wallpaper_output = wallpaper_output, .image_section = image_section, .text_section = text_section, .variant = variant, .source = source, .scheme = scheme, .fit = fit, .density = density, .entries = .{ gtk_name, seed, path, color }, .font = font, .font_size = font_size, .motion = motion, .picture = picture, .preview_note = preview_note, .preview_css = gtk.CssProvider.new(), .choose = choose, .message = message, .mode_hint = hint, .qt_enabled = qt_enabled, .qt5 = qt5, .qt6 = qt6, .qt_palette = qt_palette, .qt_font = qt_font, .qt_icon = qt_icon, .qt_radius = qt_radius, .qt_motion = qt_motion, .qt_density = qt_density, .qt_kde = qt_kde, .qt_status = qt_status, .qt_retry = qt_retry, .qt_review = qt_review, .qt_reapply = qt_reapply, .qt_comparison = qt_comparison, .slideshow_enabled = slideshow_enabled, .slideshow_folder = slideshow_folder, .slideshow_choose = slideshow_choose, .slideshow_interval = slideshow_interval, .slideshow_order = slideshow_order, .slideshow_transition = slideshow_transition, .slideshow_duration = slideshow_duration };
         self.language = language;
         self.qt_section = qt_section;
         self.profiles_section = profiles_section;
@@ -471,6 +494,8 @@ pub const View = struct {
         _ = object.Object.signals.notify.connect(self.font.dropdown.as(object.Object), *View, selected, self, .{ .detail = "selected" });
         for (mode.buttons) |control| _ = gtk.CheckButton.signals.toggled.connect(control, *View, modeChosen, self, .{});
         for ([_]*gtk.DropDown{ variant, source, scheme, fit, density }) |control| _ = object.Object.signals.notify.connect(control.as(object.Object), *View, selected, self, .{ .detail = "selected" });
+        _ = object.Object.signals.notify.connect(self.background_provider.as(object.Object), *View, providerChosen, self, .{ .detail = "selected" });
+        _ = gtk.Button.signals.clicked.connect(self.background_retry, *View, backgroundRetry, self, .{});
         _ = object.Object.signals.notify.connect(self.wallpaper_output.as(object.Object), *View, displaySelected, self, .{ .detail = "selected" });
         _ = gtk.SpinButton.signals.value_changed.connect(font_size, *View, spun, self, .{});
         _ = object.Object.signals.notify.connect(motion.as(object.Object), *View, selected, self, .{ .detail = "active" });
@@ -595,6 +620,7 @@ pub const View = struct {
     fn presentation(self: *View) void {
         if (self.raw_invalid) return;
         const p = self.prefs;
+        self.greeter_sync.setProvider(p.background.provider);
         // The card previews whichever display is selected, so its override (or
         // the global default) drives the mock desktop and the summary below.
         var preview_prefs = p;
@@ -621,8 +647,72 @@ pub const View = struct {
         const wp = preview_prefs.wallpaper;
         const fit_name = fit_names[@backingInt(wp.mode)];
         const filename = if (wp.path.len > 0) std.fs.path.basename(wp.path) else @import("i18n").dtr("pearl", "No image selected");
-        self.wallpaper_summary.setText(if (@backingInt(wp.mode) < 2) fit_name else std.mem.printSentinel(&buf, "{s}", .{filename}, 0) catch fit_name);
-        self.image_section.summary.setText(std.mem.printSentinel(&buf, "{s} · {s}", .{ fit_name, if (p.wallpaper.slideshow.enabled) @import("i18n").dtr("pearl", "Slideshow on") else @import("i18n").dtr("pearl", "Slideshow off") }, 0) catch fit_name);
+        const draft_skwd = p.background.provider == .skwd_wall_v2;
+        const applied_skwd = self.editor.background_provider == .skwd_wall_v2;
+        self.background_help.as(gtk.Widget).setVisible(@intFromBool(draft_skwd));
+        self.background_help.setText(if (applied_skwd) @import("i18n").dtr("pearl", "skwd-wall-v2 controls fit, placement, transitions, video and Wallpaper Engine rendering and audio. Pearl's picker and slideshow choose items; Pearl's fit and crop controls apply only to the Pearl fallback.") else @import("i18n").dtr("pearl", "Apply & save to switch the background renderer. Pearl's picker and slideshow remain the selection source."));
+        if (draft_skwd) {
+            if (p.background.item) |item| {
+                switch (item.kind) {
+                    .we => self.wallpaper_summary.setText(std.mem.printSentinel(&buf, "skwd-wall-v2 · Wallpaper Engine {s}", .{item.we_id}, 0) catch "skwd-wall-v2"),
+                    .video => self.wallpaper_summary.setText(std.mem.printSentinel(&buf, "skwd-wall-v2 · {s}", .{std.fs.path.basename(item.path)}, 0) catch "skwd-wall-v2"),
+                    .static => self.wallpaper_summary.setText(std.mem.printSentinel(&buf, "skwd-wall-v2 · {s}", .{std.fs.path.basename(item.path)}, 0) catch "skwd-wall-v2"),
+                }
+            } else self.wallpaper_summary.setText(@import("i18n").dtr("pearl", "skwd-wall-v2 · No item selected"));
+            self.image_section.summary.setText(std.mem.printSentinel(&buf, "skwd-wall-v2 · {s}", .{if (p.wallpaper.slideshow.enabled) @import("i18n").dtr("pearl", "Slideshow on") else @import("i18n").dtr("pearl", "Slideshow off")}, 0) catch "skwd-wall-v2");
+        } else {
+            self.wallpaper_summary.setText(if (@backingInt(wp.mode) < 2) fit_name else std.mem.printSentinel(&buf, "{s}", .{filename}, 0) catch fit_name);
+            self.image_section.summary.setText(std.mem.printSentinel(&buf, "{s} · {s}", .{ fit_name, if (p.wallpaper.slideshow.enabled) @import("i18n").dtr("pearl", "Slideshow on") else @import("i18n").dtr("pearl", "Slideshow off") }, 0) catch fit_name);
+        }
+        // Status and retry are only shown once the applied provider is skwd;
+        // a Pearl-applied shell is never probed from Settings.
+        self.background_status.as(gtk.Widget).getParent().?.setVisible(@intFromBool(applied_skwd));
+        if (applied_skwd) {
+            var status_buffer: [2048]u8 = undefined;
+            self.background_status.setText(self.backgroundStatusText(&status_buffer));
+            self.background_retry.as(gtk.Widget).setSensitive(@intFromBool(self.editor.online and self.editor.ready and !self.editor.state.locked));
+        }
+    }
+    fn backgroundStatusText(self: *View, buffer: []u8) [:0]const u8 {
+        var writer = std.Io.Writer.fixed(buffer);
+        switch (self.editor.background_availability) {
+            .pearl => writer.print("{s}", .{@import("i18n").dtr("pearl", "Pearl")}) catch return "",
+            .checking => writer.print("{s}", .{@import("i18n").dtr("pearl", "Checking skwd-walld…")}) catch return "",
+            .connected => {
+                if (self.editor.background_version.len > 0) writer.print("{s} {s}", .{ @import("i18n").dtr("pearl", "Connected to skwd-walld"), self.editor.background_version.slice() }) catch return "";
+                if (self.editor.background_version.len == 0) writer.print("{s}", .{@import("i18n").dtr("pearl", "Connected to skwd-walld")}) catch return "";
+                if (self.editor.background_applying) writer.print("\n{s}", .{@import("i18n").dtr("pearl", "Applying selection…")}) catch {};
+                if (self.editor.background_error.len > 0) writer.print("\n{s}", .{self.editor.background_error.slice()}) catch {};
+                if (self.editor.background_outputs.len > 0) writer.print("\n{s}", .{std.mem.trimEnd(u8, self.editor.background_outputs.slice(), "\n")}) catch {};
+            },
+            .unsupported => {
+                writer.print("{s}", .{@import("i18n").dtr("pearl", "skwd-walld uses an unsupported skwd-wall protocol version.")}) catch return "";
+                if (self.editor.background_error.len > 0) writer.print("\n{s}", .{self.editor.background_error.slice()}) catch {};
+            },
+            .unavailable => {
+                writer.print("{s}", .{@import("i18n").dtr("pearl", "skwd-walld is unavailable. Start it with: systemctl --user enable --now skwd-walld.service")}) catch return "";
+                if (self.editor.background_error.len > 0 and std.mem.indexOf(u8, self.editor.background_error.slice(), "systemctl") == null) writer.print("\n{s}", .{self.editor.background_error.slice()}) catch {};
+            },
+        }
+        const buffered = writer.buffered();
+        const end = @min(buffered.len, buffer.len - 1);
+        buffer[end] = 0;
+        return buffer[0..end :0];
+    }
+    fn providerChosen(_: *object.Object, _: *object.ParamSpec, self: *View) callconv(.c) void {
+        if (self.filling) return;
+        const to_skwd = self.background_provider.getSelected() == 1;
+        self.filling = true;
+        const path = if (to_skwd) blk: {
+            if (self.prefs.background.item) |item| break :blk if (item.kind == .we) "" else item.path;
+            break :blk self.prefs.wallpaper.path;
+        } else self.prefs.wallpaper.path;
+        self.entries[2].as(gtk.Editable).setText(self.arena.allocator().dupeSentinel(u8, path, 0) catch "");
+        self.filling = false;
+        self.saveForm();
+    }
+    fn backgroundRetry(_: *gtk.Button, self: *View) callconv(.c) void {
+        self.editor.retryBackground();
     }
     fn modeChosen(button: *gtk.CheckButton, self: *View) callconv(.c) void {
         if (button.getActive() == 0 or self.filling) return;
@@ -685,6 +775,7 @@ pub const View = struct {
         self.scheme.setSelected(@backingInt(prefs.theme.scheme));
         self.density.setSelected(@backingInt(prefs.density));
         for ([_]*gtk.Entry{ self.entries[0], self.entries[1] }, [_][]const u8{ prefs.theme.gtk_name, prefs.theme.seed }) |control, value| control.as(gtk.Editable).setText(self.arena.allocator().dupeSentinel(u8, value, 0) catch "");
+        self.background_provider.setSelected(if (prefs.background.provider == .skwd_wall_v2) 1 else 0);
         self.font.set(prefs.font);
         self.fillWallpaper(prefs);
         self.font_size.setValue(@floatFromInt(prefs.font_size));
@@ -734,7 +825,11 @@ pub const View = struct {
         const alloc = self.arena.allocator();
         const wp = if (self.selectedOutput()) |connector| prefs.wallpaperForOutput(connector) else prefs.wallpaper;
         self.fit.setSelected(@backingInt(wp.mode));
-        self.entries[2].as(gtk.Editable).setText(alloc.dupeSentinel(u8, wp.path, 0) catch "");
+        const display_path: []const u8 = if (prefs.background.provider == .skwd_wall_v2 and self.selectedOutput() == null) blk: {
+            if (prefs.background.item) |item| break :blk if (item.kind == .we) "" else item.path;
+            break :blk wp.path;
+        } else wp.path;
+        self.entries[2].as(gtk.Editable).setText(alloc.dupeSentinel(u8, display_path, 0) catch "");
         self.entries[3].as(gtk.Editable).setText(alloc.dupeSentinel(u8, wp.color, 0) catch "");
         self.slideshow_enabled.setActive(@intFromBool(prefs.wallpaper.slideshow.enabled));
         self.slideshow_folder.as(gtk.Editable).setText(alloc.dupeSentinel(u8, prefs.wallpaper.slideshow.folder, 0) catch "");
@@ -753,6 +848,10 @@ pub const View = struct {
         const slideshow_on = self.slideshow_enabled.getActive() != 0 and !per_display;
         for ([_]*gtk.Widget{ self.slideshow_folder.as(gtk.Widget), self.slideshow_interval.as(gtk.Widget), self.slideshow_order.as(gtk.Widget), self.slideshow_transition.as(gtk.Widget), self.slideshow_duration.as(gtk.Widget) }) |control| showRow(control, slideshow_on);
         self.slideshow_choose.as(gtk.Widget).setVisible(@intFromBool(slideshow_on));
+        // skwd owns fit and placement; keep picker and slideshow active.
+        const skwd_applied = self.editor.background_provider == .skwd_wall_v2;
+        self.fit.as(gtk.Widget).setSensitive(@intFromBool(!skwd_applied));
+        self.entries[3].as(gtk.Widget).setSensitive(@intFromBool(!skwd_applied));
     }
     /// Switching display re-points the controls at that display's wallpaper; it
     /// must not save, or the outgoing display's values would land on the new one.
@@ -796,10 +895,22 @@ pub const View = struct {
         prefs.theme.seed = text(self.entries[1]);
         // A rotating image is only visible in an image fit, so enabling the
         // slideshow moves a gradient or solid fit to cover rather than failing.
+        const bg = @import("../config/background_policy.zig");
         const slideshow_on = self.slideshow_enabled.getActive() != 0;
         const chosen_fit = self.fit.getSelected();
         const new_path = text(self.entries[2]);
         const new_color = text(self.entries[3]);
+        const old_provider = prefs.background.provider;
+        const provider: bg.Provider = if (self.background_provider.getSelected() == 1) .skwd_wall_v2 else .pearl;
+        prefs.background.provider = provider;
+        const slideshow: @TypeOf(prefs.wallpaper.slideshow) = .{
+            .enabled = slideshow_on,
+            .folder = text(self.slideshow_folder),
+            .interval_seconds = @intCast(self.slideshow_interval.getValueAsInt()),
+            .order = @fromBackingInt(@intCast(self.slideshow_order.getSelected())),
+            .transition = @fromBackingInt(@intCast(self.slideshow_transition.getSelected())),
+            .transition_ms = @intCast(self.slideshow_duration.getValueAsInt()),
+        };
         if (self.selectedOutput()) |connector| {
             // Editing one display's override. The slideshow stays on the global
             // default, and a save must not drop placements the shell recorded.
@@ -813,22 +924,46 @@ pub const View = struct {
                 self.rejectForm();
                 return;
             };
-        } else prefs.wallpaper = .{
-            .mode = @fromBackingInt(@intCast(if (slideshow_on and chosen_fit != 2 and chosen_fit != 3) @as(c_uint, 2) else chosen_fit)),
-            .path = new_path,
-            .color = new_color,
-            // The form has no crop editor, so a save must not drop placements
-            // the shell recorded for other images.
-            .crops = prefs.wallpaper.crops,
-            .slideshow = .{
-                .enabled = slideshow_on,
-                .folder = text(self.slideshow_folder),
-                .interval_seconds = @intCast(self.slideshow_interval.getValueAsInt()),
-                .order = @fromBackingInt(@intCast(self.slideshow_order.getSelected())),
-                .transition = @fromBackingInt(@intCast(self.slideshow_transition.getSelected())),
-                .transition_ms = @intCast(self.slideshow_duration.getValueAsInt()),
-            },
-        };
+        } else {
+            const requested_fit: @TypeOf(prefs.wallpaper.mode) = @fromBackingInt(@intCast(if (slideshow_on and chosen_fit != 2 and chosen_fit != 3) @as(c_uint, 2) else chosen_fit));
+            if (provider == .pearl) {
+                prefs.wallpaper = .{
+                    .mode = requested_fit,
+                    .path = new_path,
+                    .color = new_color,
+                    .crops = prefs.wallpaper.crops,
+                    .slideshow = slideshow,
+                };
+            } else {
+                // Switching to skwd retains the saved item. If there is none,
+                // an unchanged Pearl fallback path initializes skwd on connect
+                // instead of recording a synthetic picker item.
+                const keep_fallback_only = old_provider == .pearl and prefs.background.item == null and std.mem.eql(u8, new_path, prefs.wallpaper.path);
+                const existing_we = if (prefs.background.item) |item| item.kind == .we else false;
+                if (keep_fallback_only) {
+                    prefs.wallpaper = .{ .mode = requested_fit, .path = new_path, .color = new_color, .crops = prefs.wallpaper.crops, .slideshow = slideshow };
+                } else if (new_path.len == 0) {
+                    if (existing_we) {
+                        prefs.wallpaper = .{ .mode = requested_fit, .path = prefs.wallpaper.path, .color = new_color, .crops = prefs.wallpaper.crops, .slideshow = slideshow };
+                    } else {
+                        const had_item = prefs.background.item != null;
+                        prefs.background.item = null;
+                        prefs.wallpaper = .{ .mode = requested_fit, .path = if (had_item) prefs.wallpaper.path else new_path, .color = new_color, .crops = prefs.wallpaper.crops, .slideshow = slideshow };
+                    }
+                } else {
+                    const selected_item = bg.itemForPath(new_path);
+                    prefs.background.item = selected_item;
+                    if (selected_item.kind == .static) {
+                        var mode = requested_fit;
+                        if (mode != .cover and mode != .contain) mode = .cover;
+                        prefs.wallpaper = .{ .mode = mode, .path = new_path, .color = new_color, .crops = prefs.wallpaper.crops, .slideshow = slideshow };
+                    } else {
+                        // Video/WE items never enter Pearl's PNG/JPEG wallpaper path.
+                        prefs.wallpaper = .{ .mode = prefs.wallpaper.mode, .path = prefs.wallpaper.path, .color = new_color, .crops = prefs.wallpaper.crops, .slideshow = slideshow };
+                    }
+                }
+            }
+        }
         prefs.font = self.font.text();
         prefs.language = self.language_codes.items[@min(self.language.getSelected(), self.language_codes.items.len - 1)];
         prefs.font_size = @intCast(self.font_size.getValueAsInt());
@@ -968,10 +1103,15 @@ pub const View = struct {
         window.setDefaultSize(1040, 680);
         files.setLocalOnly(picker, 1);
         const dialog = picker.as(gtk.Dialog);
+        const skwd_draft = self.background_provider.getSelected() == 1;
         const filter = gtk.FileFilter.new();
-        filter.setName("PNG and JPEG images");
+        filter.setName(if (skwd_draft) @import("i18n").dtr("pearl", "Images and videos") else @import("i18n").dtr("pearl", "PNG and JPEG images"));
         filter.addMimeType("image/png");
         filter.addMimeType("image/jpeg");
+        if (skwd_draft) {
+            for ([_][:0]const u8{ "video/mp4", "video/webm", "video/x-matroska", "video/quicktime", "video/x-msvideo", "video/mpeg", "video/ogg", "video/x-m4v" }) |mime| filter.addMimeType(mime);
+            for ([_][:0]const u8{ "*.mp4", "*.webm", "*.mkv", "*.mov", "*.avi", "*.m4v", "*.mpg", "*.mpeg", "*.ogv", "*.3gp", "*.ts" }) |pattern| filter.addPattern(pattern);
+        }
         files.addFilter(picker, filter);
         filter.unref();
         const current = self.entries[2].as(gtk.Editable).getText();
@@ -1001,7 +1141,10 @@ pub const View = struct {
         }
         self.filling = true;
         self.entries[2].as(gtk.Editable).setText(path);
-        self.fit.setSelected(@backingInt(@as(model.Wallpaper, .{ .mode = .cover }).mode));
+        const skwd_draft = self.background_provider.getSelected() == 1;
+        if (!(skwd_draft and @import("../config/background_policy.zig").isVideoPath(std.mem.span(path)))) {
+            self.fit.setSelected(@backingInt(@as(model.Wallpaper, .{ .mode = .cover }).mode));
+        }
         self.filling = false;
         self.saveForm();
     }
@@ -1061,7 +1204,8 @@ pub const View = struct {
         if (self.entries[2].as(gtk.Editable).getText()[0] != '/') {
             var arena = std.heap.ArenaAllocator.init(a);
             defer arena.deinit();
-            if (@import("../config/slideshow.zig").firstImage(arena.allocator(), folder)) |first| self.entries[2].as(gtk.Editable).setText(first.ptr);
+            const provider: @import("../config/background_policy.zig").Provider = if (self.background_provider.getSelected() == 1) .skwd_wall_v2 else .pearl;
+            if (@import("../config/slideshow.zig").firstImageFor(arena.allocator(), folder, provider)) |first| self.entries[2].as(gtk.Editable).setText(first.ptr);
         }
         self.filling = false;
         self.saveForm();
