@@ -1,0 +1,819 @@
+//! Notes board window: search, filters, responsive cards, recovery banner,
+//! undo bar, export/import and new-note action. Used both by the shell (owned
+//! by the notes desktop layer) and by the standalone `pearl-notes --board`
+//! process.
+const std = @import("std");
+const gtk = @import("gtk4");
+const gdk = @import("gdk4");
+const gio = @import("gio2");
+const glib = @import("glib2");
+const gobject = @import("gobject2");
+const gdkpixbuf = @import("gdkpixbuf2");
+const w = @import("libpearl").widgets;
+const tr = @import("../../desktop/text.zig").tr;
+const model = @import("../model.zig");
+const rich = @import("../rich.zig");
+const service_mod = @import("../service.zig");
+const service_core = @import("../service_core.zig");
+const common = @import("common.zig");
+const a = std.heap.c_allocator;
+
+const Service = service_mod.Service;
+
+const FilterData = struct {
+    board: *Board,
+    filter: service_core.Filter,
+};
+
+const EmptyMode = enum { create, clear_search, show_all };
+
+const CardAction = enum { open, duplicate, delete };
+
+const CardActionData = struct {
+    board: *Board,
+    data: *CardData,
+    action: CardAction,
+};
+
+const CardData = struct {
+    board: *Board,
+    id: []u8,
+    actions: [3]CardActionData = undefined,
+};
+
+fn makeCardData(board: *Board, id: []const u8) *CardData {
+    const data = a.create(CardData) catch return undefined;
+    const id_copy = a.dupe(u8, id) catch {
+        a.destroy(data);
+        return undefined;
+    };
+    data.* = .{ .board = board, .id = id_copy };
+    data.actions = .{
+        .{ .board = board, .data = data, .action = .open },
+        .{ .board = board, .data = data, .action = .duplicate },
+        .{ .board = board, .data = data, .action = .delete },
+    };
+    return data;
+}
+
+pub const Board = struct {
+    service: *Service,
+    window: *gtk.Window,
+    root: *gtk.Box,
+    search: *gtk.SearchEntry,
+    flow: *gtk.FlowBox,
+    count: *gtk.Label,
+    warning: *gtk.Label,
+    message: *gtk.Label,
+    empty_box: *gtk.Box,
+    empty_label: *gtk.Label,
+    empty_action: *gtk.Button,
+    empty_mode: EmptyMode = .create,
+    undo_bar: *gtk.Box,
+    filter_buttons: [4]*gtk.ToggleButton,
+    filter_data: [4]FilterData,
+    filter: service_core.Filter = .all,
+    query: [256]u8 = @splat(0),
+    query_len: usize = 0,
+    syncing: bool = false,
+    standalone: bool,
+    destroyed: bool = false,
+
+    pub fn create(service: *Service, standalone: bool, app: ?*gtk.Application) !*Board {
+        const self = try a.create(Board);
+        errdefer a.destroy(self);
+
+        const window: *gtk.Window = if (app) |ap|
+            gtk.ApplicationWindow.new(ap).as(gtk.Window)
+        else
+            gtk.Window.new();
+        window.setTitle(tr("Sticky Notes"));
+        window.setDefaultSize(900, 620);
+        window.as(gtk.Widget).setSizeRequest(480, 420);
+        window.setHideOnClose(@intFromBool(!standalone));
+
+        const root = gtk.Box.new(.vertical, 0);
+        root.as(gtk.Widget).setHexpand(1);
+        root.as(gtk.Widget).setVexpand(1);
+        // Scope the board at the window so the shell can swap pearl-dark for
+        // pearl-light/pearl-custom on the same element the CSS matches.
+        window.as(gtk.Widget).addCssClass("notes-root");
+        common.scopeRoot(window.as(gtk.Widget));
+
+        // Header.
+        const header = gtk.Box.new(.vertical, 8);
+        header.as(gtk.Widget).addCssClass("notes-header");
+        header.as(gtk.Widget).setMarginTop(12);
+        header.as(gtk.Widget).setMarginBottom(10);
+        header.as(gtk.Widget).setMarginStart(16);
+        header.as(gtk.Widget).setMarginEnd(16);
+
+        const title_row = gtk.Box.new(.horizontal, 8);
+        const app_icon = gtk.Image.newFromIconName("pearl-sticky-notes-symbolic");
+        app_icon.setPixelSize(24);
+        title_row.append(app_icon.as(gtk.Widget));
+        const title_box = gtk.Box.new(.vertical, 0);
+        const title = w.label(tr("Sticky Notes"), "notes-title");
+        title_box.append(title.as(gtk.Widget));
+        const subtitle = w.label(tr("Local · saved automatically"), "notes-subtitle");
+        title_box.append(subtitle.as(gtk.Widget));
+        title_row.append(title_box.as(gtk.Widget));
+        const spacer = gtk.Box.new(.horizontal, 0);
+        spacer.as(gtk.Widget).setHexpand(1);
+        title_row.append(spacer.as(gtk.Widget));
+
+        const built_in = w.label(tr("Built into Pearl"), "notes-chip notes-built-in");
+        built_in.as(gtk.Widget).setValign(.center);
+        title_row.append(built_in.as(gtk.Widget));
+
+        const export_button = gtk.Button.newWithLabel(tr("Export").ptr);
+        export_button.as(gtk.Widget).addCssClass("flat");
+        common.setTooltip(export_button.as(gtk.Widget), tr("Export notes to a file"));
+        title_row.append(export_button.as(gtk.Widget));
+        const import_button = gtk.Button.newWithLabel(tr("Import").ptr);
+        import_button.as(gtk.Widget).addCssClass("flat");
+        common.setTooltip(import_button.as(gtk.Widget), tr("Import notes from a file"));
+        title_row.append(import_button.as(gtk.Widget));
+        const new_button = gtk.Button.newFromIconName("list-add-symbolic");
+        new_button.as(gtk.Widget).addCssClass("suggested-action");
+        new_button.as(gtk.Widget).setTooltipText(tr("New note"));
+        w.name(new_button.as(gtk.Widget), tr("New note"));
+        title_row.append(new_button.as(gtk.Widget));
+        const close_button = gtk.Button.newFromIconName("window-close-symbolic");
+        close_button.as(gtk.Widget).addCssClass("flat");
+        close_button.as(gtk.Widget).setTooltipText(tr("Close notes board"));
+        w.name(close_button.as(gtk.Widget), tr("Close notes board"));
+        title_row.append(close_button.as(gtk.Widget));
+        header.append(title_row.as(gtk.Widget));
+
+        // Toolbar: search + filters.
+        const toolbar = gtk.Box.new(.horizontal, 6);
+        toolbar.as(gtk.Widget).addCssClass("notes-toolbar");
+        const search = gtk.SearchEntry.new();
+        search.as(gtk.Widget).addCssClass("notes-search");
+        search.setPlaceholderText(tr("Search notes"));
+        w.name(search.as(gtk.Widget), tr("Search notes"));
+        search.as(gtk.Widget).setHexpand(1);
+        toolbar.append(search.as(gtk.Widget));
+
+        var filter_buttons: [4]*gtk.ToggleButton = undefined;
+        const filter_labels = [_][:0]const u8{ "All", "Pinned", "Reminders", "Images" };
+        const filters = [_]service_core.Filter{ .all, .pinned, .reminders, .images };
+        for (filters, 0..) |filter, i| {
+            const button = gtk.ToggleButton.newWithLabel(tr(filter_labels[i]).ptr);
+            button.as(gtk.Widget).addCssClass("notes-filter");
+            button.as(gtk.Widget).setTooltipText(tr(filter_labels[i]));
+            w.name(button.as(gtk.Widget), tr(filter_labels[i]));
+            if (filter == .all) button.setActive(1);
+            toolbar.append(button.as(gtk.Widget));
+            filter_buttons[i] = button;
+        }
+        header.append(toolbar.as(gtk.Widget));
+
+        // Undo bar.
+        const undo_bar = gtk.Box.new(.horizontal, 8);
+        undo_bar.as(gtk.Widget).addCssClass("notes-undo");
+        const undo_label = w.label(tr("Note deleted"), "notes-meta");
+        undo_label.as(gtk.Widget).setHexpand(1);
+        undo_bar.append(undo_label.as(gtk.Widget));
+        const undo_button = gtk.Button.newWithLabel(tr("Undo").ptr);
+        undo_button.as(gtk.Widget).addCssClass("flat");
+        undo_bar.append(undo_button.as(gtk.Widget));
+        undo_bar.as(gtk.Widget).setVisible(0);
+        header.append(undo_bar.as(gtk.Widget));
+        root.append(header.as(gtk.Widget));
+
+        // Recovery warning and transient message.
+        const warning = w.label("", "notes-warning");
+        warning.setWrap(1);
+        warning.as(gtk.Widget).setVisible(0);
+        warning.as(gtk.Widget).setMarginStart(16);
+        warning.as(gtk.Widget).setMarginEnd(16);
+        warning.as(gtk.Widget).setMarginBottom(8);
+        root.append(warning.as(gtk.Widget));
+
+        const message = w.label("", "notes-meta");
+        message.setWrap(1);
+        message.as(gtk.Widget).setVisible(0);
+        message.as(gtk.Widget).setMarginStart(16);
+        message.as(gtk.Widget).setMarginEnd(16);
+        message.as(gtk.Widget).setMarginBottom(6);
+        root.append(message.as(gtk.Widget));
+
+        // Scrollable responsive card flow.
+        const scroller = gtk.ScrolledWindow.new();
+        scroller.setPolicy(.never, .automatic);
+        scroller.as(gtk.Widget).setVexpand(1);
+        scroller.as(gtk.Widget).setHexpand(1);
+        const content = gtk.Box.new(.vertical, 12);
+        content.as(gtk.Widget).setMarginTop(4);
+        content.as(gtk.Widget).setMarginBottom(16);
+        content.as(gtk.Widget).setMarginStart(16);
+        content.as(gtk.Widget).setMarginEnd(16);
+        const flow = gtk.FlowBox.new();
+        flow.setHomogeneous(1);
+        flow.setMaxChildrenPerLine(3);
+        flow.setColumnSpacing(12);
+        flow.setRowSpacing(12);
+        flow.setSelectionMode(.none);
+        flow.as(gtk.Widget).addCssClass("notes-flow");
+        content.append(flow.as(gtk.Widget));
+        const empty_box = gtk.Box.new(.vertical, 10);
+        empty_box.as(gtk.Widget).addCssClass("notes-empty-box");
+        empty_box.as(gtk.Widget).setHalign(.center);
+        empty_box.as(gtk.Widget).setMarginTop(32);
+        empty_box.as(gtk.Widget).setVisible(0);
+        const empty = w.label("", "notes-empty");
+        empty.as(gtk.Widget).setHalign(.center);
+        empty_box.append(empty.as(gtk.Widget));
+        const empty_action = gtk.Button.newWithLabel(tr("Create a note").ptr);
+        empty_action.as(gtk.Widget).addCssClass("notes-empty-action");
+        empty_action.as(gtk.Widget).setHalign(.center);
+        empty_box.append(empty_action.as(gtk.Widget));
+        content.append(empty_box.as(gtk.Widget));
+        scroller.setChild(content.as(gtk.Widget));
+        root.append(scroller.as(gtk.Widget));
+
+        // Footer summary.
+        const footer = gtk.Box.new(.horizontal, 8);
+        footer.as(gtk.Widget).setMarginTop(6);
+        footer.as(gtk.Widget).setMarginBottom(10);
+        footer.as(gtk.Widget).setMarginStart(16);
+        footer.as(gtk.Widget).setMarginEnd(16);
+        const count = w.label("", "notes-meta");
+        count.as(gtk.Widget).setHexpand(1);
+        footer.append(count.as(gtk.Widget));
+        const hint = w.label(tr("Images and reminders stay on this device"), "notes-meta");
+        footer.append(hint.as(gtk.Widget));
+        root.append(footer.as(gtk.Widget));
+
+        window.setChild(root.as(gtk.Widget));
+
+        self.* = .{
+            .service = service,
+            .window = window,
+            .root = root,
+            .search = search,
+            .flow = flow,
+            .count = count,
+            .warning = warning,
+            .message = message,
+            .empty_box = empty_box,
+            .empty_label = empty,
+            .empty_action = empty_action,
+            .undo_bar = undo_bar,
+            .filter_buttons = filter_buttons,
+            .filter_data = undefined,
+            .standalone = standalone,
+        };
+        for (filters, 0..) |filter, i| {
+            self.filter_data[i] = .{ .board = self, .filter = filter };
+            _ = gtk.ToggleButton.signals.toggled.connect(filter_buttons[i], *FilterData, filterToggled, &self.filter_data[i], .{});
+        }
+        _ = gtk.SearchEntry.signals.search_changed.connect(search, *Board, searchChanged, self, .{});
+        _ = gtk.Button.signals.clicked.connect(new_button, *Board, newClicked, self, .{});
+        _ = gtk.Button.signals.clicked.connect(close_button, *Board, closeClicked, self, .{});
+        _ = gtk.Button.signals.clicked.connect(export_button, *Board, exportClicked, self, .{});
+        _ = gtk.Button.signals.clicked.connect(import_button, *Board, importClicked, self, .{});
+        _ = gtk.Button.signals.clicked.connect(undo_button, *Board, undoClicked, self, .{});
+        _ = gtk.Button.signals.clicked.connect(empty_action, *Board, emptyActionClicked, self, .{});
+        _ = gtk.Window.signals.close_request.connect(window, *Board, closeRequest, self, .{});
+        // Board shortcuts: Ctrl+F focuses search, Ctrl+N creates a note,
+        // Esc clears a non-empty search and otherwise closes the board.
+        const key_ctl = gtk.EventControllerKey.new();
+        key_ctl.as(gtk.EventController).setPropagationPhase(.capture);
+        _ = gtk.EventControllerKey.signals.key_pressed.connect(key_ctl, *Board, keyPressed, self, .{});
+        window.as(gtk.Widget).addController(key_ctl.as(gtk.EventController));
+        self.refresh();
+        return self;
+    }
+
+    pub fn destroy(self: *Board) void {
+        if (self.destroyed) return;
+        self.destroyed = true;
+        self.window.destroy();
+        a.destroy(self);
+    }
+
+    pub fn hide(self: *Board) void {
+        if (self.destroyed) return;
+        self.window.as(gtk.Widget).setVisible(0);
+    }
+
+    pub fn present(self: *Board) void {
+        if (self.destroyed) return;
+        self.refresh();
+        self.window.present();
+    }
+
+    pub fn toggle(self: *Board) void {
+        if (self.destroyed) return;
+        if (self.window.as(gtk.Widget).getVisible() != 0) self.hide() else self.present();
+    }
+
+    pub fn showMessage(self: *Board, text: []const u8) void {
+        if (self.destroyed) return;
+        if (text.len == 0) {
+            self.message.as(gtk.Widget).setVisible(0);
+            return;
+        }
+        common.setLabel(self.message, text);
+        self.message.as(gtk.Widget).setVisible(1);
+    }
+
+    pub fn refresh(self: *Board) void {
+        if (self.destroyed) return;
+        const summary = self.service.core.summary();
+        var count_buf: [160]u8 = undefined;
+        const count_text = std.fmt.bufPrint(&count_buf, "{d} notes · {d} pinned · {d} reminders", .{ summary.total, summary.pinned, summary.reminders }) catch "";
+        common.setLabel(self.count, count_text);
+
+        if (self.service.core.recovered) {
+            common.setLabel(self.warning, tr("Notes were recovered from a backup. Check recent notes for anything missing."));
+            self.warning.as(gtk.Widget).setVisible(1);
+        } else {
+            self.warning.as(gtk.Widget).setVisible(0);
+        }
+        self.undo_bar.as(gtk.Widget).setVisible(@intFromBool(self.service.core.undo != null));
+
+        self.flow.removeAll();
+
+        var arena = std.heap.ArenaAllocator.init(a);
+        defer arena.deinit();
+        const alloc = arena.allocator();
+        const query = self.query[0..self.query_len];
+        const ordered = service_core.boardOrder(alloc, self.service.core.doc, self.filter, query) catch &[_]model.Note{};
+
+        for (ordered) |note| {
+            self.flow.insert(buildCard(self, note), -1);
+        }
+        if (ordered.len == 0) {
+            if (self.service.core.doc.notes.len == 0) {
+                self.empty_mode = .create;
+                common.setLabel(self.empty_label, tr("No notes yet. Create one to get started."));
+                self.empty_action.setLabel(tr("Create a note").ptr);
+            } else if (query.len > 0) {
+                self.empty_mode = .clear_search;
+                common.setLabel(self.empty_label, tr("No notes match your search."));
+                self.empty_action.setLabel(tr("Clear search").ptr);
+            } else {
+                self.empty_mode = .show_all;
+                common.setLabel(self.empty_label, tr("No notes in this view."));
+                self.empty_action.setLabel(tr("Show all notes").ptr);
+            }
+            self.empty_box.as(gtk.Widget).setVisible(1);
+        } else {
+            self.empty_box.as(gtk.Widget).setVisible(0);
+        }
+    }
+};
+
+fn buildCard(board: *Board, note: model.Note) *gtk.Widget {
+    const card = gtk.Box.new(.vertical, 6);
+    card.as(gtk.Widget).addCssClass("notes-card");
+    card.as(gtk.Widget).setHexpand(1);
+    card.as(gtk.Widget).setSizeRequest(250, -1);
+    card.as(gtk.Widget).setHalign(.fill);
+
+    const strip = gtk.Box.new(.horizontal, 0);
+    strip.as(gtk.Widget).addCssClass("notes-card-strip");
+    strip.as(gtk.Widget).addCssClass(common.colorClass(note.color));
+    strip.as(gtk.Widget).setSizeRequest(-1, 6);
+    card.append(strip.as(gtk.Widget));
+
+    // Up to three thumbnails from the note's content-addressed blobs.
+    if (note.images.len > 0) {
+        const thumbs = gtk.Box.new(.horizontal, 4);
+        thumbs.as(gtk.Widget).addCssClass("notes-card-images");
+        var arena = std.heap.ArenaAllocator.init(a);
+        defer arena.deinit();
+        const alloc = arena.allocator();
+        for (note.images[0..@min(note.images.len, 3)]) |img| {
+            const texture = cardThumbnail(board, alloc, img.id) orelse continue;
+            defer texture.unref();
+            const picture = gtk.Picture.newForPaintable(texture.as(gdk.Paintable));
+            picture.setContentFit(.cover);
+            picture.setCanShrink(1);
+            picture.as(gtk.Widget).setSizeRequest(56, 56);
+            picture.as(gtk.Widget).addCssClass("notes-card-thumb");
+            common.setTooltip(picture.as(gtk.Widget), if (img.name.len > 0) img.name else tr("Note image"));
+            thumbs.append(picture.as(gtk.Widget));
+        }
+        if (thumbs.as(gtk.Widget).getFirstChild() != null) card.append(thumbs.as(gtk.Widget));
+    }
+
+    var preview_buf: [256]u8 = undefined;
+    var preview_len: usize = 0;
+    {
+        var arena = std.heap.ArenaAllocator.init(a);
+        defer arena.deinit();
+        const text = rich.plainPreview(arena.allocator(), note.body, 240) catch "";
+        preview_len = @min(text.len, preview_buf.len);
+        @memcpy(preview_buf[0..preview_len], text[0..preview_len]);
+    }
+    const data = makeCardData(board, note.id);
+    const open = gtk.Button.new();
+    open.as(gtk.Widget).addCssClass("notes-card-open");
+    open.as(gtk.Widget).setHexpand(1);
+    open.as(gtk.Widget).setHalign(.fill);
+    const body = gtk.Box.new(.vertical, 4);
+    if (preview_len > 0) {
+        const label = w.label("", "notes-preview");
+        common.setLabel(label, preview_buf[0..preview_len]);
+        label.setWrap(1);
+        label.setXalign(0.0);
+        body.append(label.as(gtk.Widget));
+    } else {
+        const empty_label = w.label(tr("Empty note"), "notes-preview notes-empty");
+        empty_label.setXalign(0.0);
+        body.append(empty_label.as(gtk.Widget));
+    }
+    open.setChild(body.as(gtk.Widget));
+    common.setTooltip(open.as(gtk.Widget), tr("Open note"));
+    _ = gtk.Button.signals.clicked.connect(open, *CardData, cardClicked, data, .{});
+    card.append(open.as(gtk.Widget));
+    attachCardData(card, data);
+
+    // Meta chips: pinned, reminder, images.
+    const meta = gtk.Box.new(.horizontal, 4);
+    if (note.pinned) {
+        const chip = w.label(tr("Pinned"), "notes-chip");
+        meta.append(chip.as(gtk.Widget));
+    }
+    if (note.reminder) |reminder| {
+        var due_buf: [64]u8 = undefined;
+        var text_buf: [128]u8 = undefined;
+        const chip_text = switch (reminder.state) {
+            .fired => tr("Reminder due"),
+            .missed => tr("Missed reminder"),
+            .scheduled, .snoozed => std.fmt.bufPrint(&text_buf, "{s} {s}", .{ tr("Reminder"), common.formatDue(&due_buf, reminder.due_at) }) catch "Reminder",
+        };
+        const chip = w.label("", "notes-chip");
+        common.setLabel(chip, chip_text);
+        meta.append(chip.as(gtk.Widget));
+    }
+    if (note.images.len > 0) {
+        var text_buf: [48]u8 = undefined;
+        const text = std.fmt.bufPrint(&text_buf, "{d} {s}", .{ note.images.len, if (note.images.len == 1) tr("image") else tr("images") }) catch "Images";
+        const chip = w.label("", "notes-chip");
+        common.setLabel(chip, text);
+        meta.append(chip.as(gtk.Widget));
+    }
+    if (meta.as(gtk.Widget).getFirstChild() != null) card.append(meta.as(gtk.Widget));
+
+    // Footer actions.
+    const actions = gtk.Box.new(.horizontal, 4);
+    const open_btn = gtk.Button.newWithLabel(tr("Open").ptr);
+    open_btn.as(gtk.Widget).addCssClass("flat");
+    open_btn.as(gtk.Widget).setHexpand(1);
+    open_btn.as(gtk.Widget).setHalign(.start);
+    _ = gtk.Button.signals.clicked.connect(open_btn, *CardData, cardClicked, data, .{});
+    actions.append(open_btn.as(gtk.Widget));
+    const dup_btn = gtk.Button.newWithLabel(tr("Duplicate").ptr);
+    dup_btn.as(gtk.Widget).addCssClass("flat");
+    _ = gtk.Button.signals.clicked.connect(dup_btn, *CardActionData, cardActionClicked, &data.actions[1], .{});
+    actions.append(dup_btn.as(gtk.Widget));
+    const del_btn = gtk.Button.newFromIconName("user-trash-symbolic");
+    del_btn.as(gtk.Widget).addCssClass("flat");
+    del_btn.as(gtk.Widget).setTooltipText(tr("Delete note"));
+    w.name(del_btn.as(gtk.Widget), tr("Delete note"));
+    _ = gtk.Button.signals.clicked.connect(del_btn, *CardActionData, cardActionClicked, &data.actions[2], .{});
+    actions.append(del_btn.as(gtk.Widget));
+    card.append(actions.as(gtk.Widget));
+    return card.as(gtk.Widget);
+}
+
+fn cardThumbnail(board: *Board, alloc: std.mem.Allocator, id: []const u8) ?*gdk.Texture {
+    const store_ptr = if (board.service.store_state) |*st| st else return null;
+    const bytes = store_ptr.readImage(alloc, id) catch return null;
+    const loader = gdkpixbuf.PixbufLoader.new();
+    defer loader.as(gobject.Object).unref();
+    var err: ?*glib.Error = null;
+    defer if (err) |e| e.free();
+    if (loader.write(bytes.ptr, bytes.len, &err) == 0) return null;
+    if (loader.close(&err) == 0) return null;
+    const pixbuf = loader.getPixbuf() orelse return null;
+    return gdk.Texture.newForPixbuf(pixbuf);
+}
+
+fn attachCardData(card: *gtk.Box, data: *CardData) void {
+    @as(*gobject.Object, @ptrCast(card)).setDataFull("pearl-notes-card", data, destroyCardData);
+}
+
+fn destroyCardData(raw: ?*anyopaque) callconv(.c) void {
+    const data: *CardData = @ptrCast(@alignCast(raw orelse return));
+    a.free(data.id);
+    a.destroy(data);
+}
+
+fn closeRequest(window: *gtk.Window, self: *Board) callconv(.c) c_int {
+    if (self.standalone) return 0;
+    window.as(gtk.Widget).setVisible(0);
+    return 1;
+}
+
+fn selectFilter(board: *Board, filter: service_core.Filter) void {
+    board.syncing = true;
+    board.filter = filter;
+    for (board.filter_buttons, 0..) |other, i| {
+        other.setActive(@intFromBool(board.filter_data[i].filter == filter));
+    }
+    board.syncing = false;
+    board.refresh();
+}
+
+fn filterToggled(button: *gtk.ToggleButton, data: *FilterData) callconv(.c) void {
+    const board = data.board;
+    if (board.syncing or board.destroyed) return;
+    if (button.getActive() == 0) {
+        // One filter is always active: clicking the active chip keeps it on.
+        if (board.filter == data.filter) {
+            board.syncing = true;
+            button.setActive(1);
+            board.syncing = false;
+        }
+        return;
+    }
+    selectFilter(board, data.filter);
+}
+
+fn keyPressed(_: *gtk.EventControllerKey, keyval: c_uint, _: c_uint, state: gdk.ModifierType, board: *Board) callconv(.c) c_int {
+    if (board.destroyed) return 0;
+    if (state.control_mask and (keyval == gdk.KEY_f or keyval == gdk.KEY_F)) {
+        _ = board.search.as(gtk.Widget).grabFocus();
+        return 1;
+    }
+    if (state.control_mask and (keyval == gdk.KEY_n or keyval == gdk.KEY_N)) {
+        createNoteFromBoard(board);
+        return 1;
+    }
+    if (keyval == gdk.KEY_Escape and !state.control_mask and !state.alt_mask) {
+        if (board.query_len > 0) {
+            const editable: *gtk.Editable = @ptrCast(board.search);
+            editable.setText("");
+            return 1;
+        }
+        board.window.close();
+        return 1;
+    }
+    return 0;
+}
+
+fn emptyActionClicked(_: *gtk.Button, board: *Board) callconv(.c) void {
+    if (board.destroyed) return;
+    switch (board.empty_mode) {
+        .create => createNoteFromBoard(board),
+        .clear_search => {
+            const editable: *gtk.Editable = @ptrCast(board.search);
+            editable.setText("");
+        },
+        .show_all => selectFilter(board, .all),
+    }
+}
+
+fn searchChanged(search: *gtk.SearchEntry, board: *Board) callconv(.c) void {
+    if (board.destroyed) return;
+    const editable: *gtk.Editable = @ptrCast(search);
+    const raw = std.mem.span(editable.getText());
+    const n = @min(raw.len, board.query.len);
+    @memcpy(board.query[0..n], raw[0..n]);
+    board.query_len = n;
+    board.refresh();
+}
+
+fn createNoteFromBoard(board: *Board) void {
+    if (board.destroyed) return;
+    const id = board.service.createNote(.yellow, "", null) catch |err| {
+        board.showMessage(errorText(err));
+        return;
+    };
+    defer a.free(id);
+    board.hide();
+    if (board.service.present) |present| {
+        if (board.service.context) |ctx| present(ctx, id);
+    }
+}
+
+fn newClicked(_: *gtk.Button, board: *Board) callconv(.c) void {
+    createNoteFromBoard(board);
+}
+
+fn closeClicked(_: *gtk.Button, board: *Board) callconv(.c) void {
+    if (board.destroyed) return;
+    board.window.close();
+}
+
+fn undoClicked(_: *gtk.Button, board: *Board) callconv(.c) void {
+    if (board.destroyed) return;
+    _ = board.service.undoDelete() catch |err| {
+        board.showMessage(errorText(err));
+        return;
+    };
+}
+
+fn cardClicked(_: *gtk.Button, data: *CardData) callconv(.c) void {
+    const board = data.board;
+    if (board.destroyed) return;
+    if (board.service.present) |present| {
+        if (board.service.context) |ctx| present(ctx, data.id);
+    }
+    // Opening a card brings its note forward; the board steps out of the way
+    // and stays resident for the next toggle.
+    board.hide();
+}
+
+fn cardActionClicked(_: *gtk.Button, data: *CardActionData) callconv(.c) void {
+    const board = data.board;
+    if (board.destroyed) return;
+    switch (data.action) {
+        .open => {
+            if (board.service.present) |present| {
+                if (board.service.context) |ctx| present(ctx, data.data.id);
+            }
+        },
+        .delete => {
+            _ = board.service.deleteNote(data.data.id) catch |err| board.showMessage(errorText(err));
+        },
+        .duplicate => {
+            const new_id = board.service.duplicateNote(data.data.id) catch |err| {
+                board.showMessage(errorText(err));
+                return;
+            };
+            if (new_id) |id| a.free(id);
+        },
+    }
+}
+
+fn exportClicked(_: *gtk.Button, board: *Board) callconv(.c) void {
+    if (board.destroyed) return;
+    const dialog = gtk.FileDialog.new();
+    dialog.setTitle(tr("Export notes"));
+    dialog.setInitialName("sticky-notes.pearlnotes.json");
+    dialog.save(board.window, null, exportPicked, board);
+}
+
+fn exportPicked(source: ?*gobject.Object, result: *gio.AsyncResult, data: ?*anyopaque) callconv(.c) void {
+    const board: *Board = @ptrCast(@alignCast(data.?));
+    const dialog: *gtk.FileDialog = @ptrCast(@alignCast(source.?));
+    defer @as(*gobject.Object, @ptrCast(@alignCast(dialog))).unref();
+    var err: ?*glib.Error = null;
+    defer if (err) |e| e.free();
+    const file = dialog.saveFinish(result, &err) orelse return;
+    defer @as(*gobject.Object, @ptrCast(@alignCast(file))).unref();
+    const path_z = file.getPath() orelse {
+        board.showMessage(tr("That file could not be written"));
+        return;
+    };
+    var arena = std.heap.ArenaAllocator.init(a);
+    defer arena.deinit();
+    const alloc = arena.allocator();
+    const bytes = board.service.exportJson(alloc) catch |e| {
+        board.showMessage(errorText(e));
+        return;
+    };
+    const path = std.mem.span(path_z);
+    var out = std.Io.Dir.cwd().createFile(std.Options.debug_io, path, .{}) catch {
+        board.showMessage(tr("That file could not be written"));
+        return;
+    };
+    defer out.close(std.Options.debug_io);
+    out.writeStreamingAll(std.Options.debug_io, bytes) catch {
+        board.showMessage(tr("That file could not be written"));
+        return;
+    };
+    const n = board.service.core.doc.notes.len;
+    const msg = std.fmt.allocPrint(alloc, "Exported {d} notes", .{n}) catch "Exported notes";
+    board.showMessage(msg);
+}
+
+fn importClicked(_: *gtk.Button, board: *Board) callconv(.c) void {
+    if (board.destroyed) return;
+    const dialog = gtk.FileDialog.new();
+    dialog.setTitle(tr("Import notes"));
+    dialog.open(board.window, null, importPicked, board);
+}
+
+fn importPicked(source: ?*gobject.Object, result: *gio.AsyncResult, data: ?*anyopaque) callconv(.c) void {
+    const board: *Board = @ptrCast(@alignCast(data.?));
+    const dialog: *gtk.FileDialog = @ptrCast(@alignCast(source.?));
+    defer @as(*gobject.Object, @ptrCast(@alignCast(dialog))).unref();
+    var err: ?*glib.Error = null;
+    defer if (err) |e| e.free();
+    const file = dialog.openFinish(result, &err) orelse return;
+    defer @as(*gobject.Object, @ptrCast(@alignCast(file))).unref();
+    const path_z = file.getPath() orelse {
+        board.showMessage(tr("That file could not be read"));
+        return;
+    };
+    const path = std.mem.span(path_z);
+    const bytes = std.Io.Dir.cwd().readFileAlloc(std.Options.debug_io, path, a, .limited(model.max_export_bytes)) catch {
+        board.showMessage(tr("That file could not be read"));
+        return;
+    };
+    defer a.free(bytes);
+    const info = board.service.importBytes(bytes) catch |e| {
+        board.showMessage(errorText(e));
+        return;
+    };
+    var buf: [128]u8 = undefined;
+    const msg = std.fmt.bufPrint(&buf, "Imported {d} notes ({d} total)", .{ info.added, info.total }) catch "Imported notes";
+    board.showMessage(msg);
+    board.refresh();
+}
+
+fn errorText(err: anyerror) []const u8 {
+    return switch (err) {
+        error.NotesBusy => tr("Notes are busy in another session"),
+        error.TooManyNotes => tr("You have reached the note limit"),
+        error.BodyTooLong => tr("This note is too long to save"),
+        error.TooManyImages => tr("A note can hold up to 8 images"),
+        error.ImageTooLarge => tr("The image could not be added"),
+        error.InvalidExportFormat, error.CorruptExport, error.InvalidExport, error.UnsupportedSchema => tr("That is not a valid Sticky Notes export"),
+        error.ExportTooLarge => tr("That export is too large to import"),
+        error.MissingImageBlob, error.InvalidImageData => tr("That export has a missing or invalid image"),
+        error.Unavailable => tr("Notes storage is unavailable"),
+        error.NoteNotFound => tr("This note no longer exists"),
+        else => tr("The change could not be saved"),
+    };
+}
+
+pub fn runStandalone(alloc: std.mem.Allocator, io: std.Io, command: @import("../cli.zig").Command, env: *const std.process.Environ.Map, now_sec: i64) @import("../cli.zig").Outcome {
+    _ = alloc;
+    _ = io;
+    _ = env;
+    _ = now_sec;
+    var target: ?[]const u8 = null;
+    switch (command) {
+        .board => {},
+        .open => |cmd| target = cmd.id,
+        else => return .{ .code = 2, .err = "pearl-notes: the notes board only handles --board and open\n" },
+    }
+    if (gdk.Display.getDefault() == null) {
+        return .{ .code = 1, .err = "pearl-notes: could not open the notes board (no display available)\n" };
+    }
+
+    const st = a.create(Standalone) catch return .{ .code = 1, .err = "pearl-notes: out of memory\n" };
+    defer a.destroy(st);
+    st.* = .{ .target = target };
+    const app = gtk.Application.new("org.aqueous.Pearl.StickyNotes", .{});
+    defer @as(*gobject.Object, @ptrCast(app)).unref();
+    _ = gio.Application.signals.activate.connect(app.as(gio.Application), *Standalone, standaloneActivate, st, .{});
+    const status = app.as(gio.Application).run(0, null);
+    if (st.startup_error) |msg| return .{ .code = 1, .err = msg };
+    return .{ .code = if (status == 0) 0 else 1 };
+}
+
+const Standalone = struct {
+    service: Service = .{},
+    desktop: ?*@import("desktop.zig").Desktop = null,
+    target: ?[]const u8 = null,
+    started: bool = false,
+    startup_error: ?[]const u8 = null,
+};
+
+fn standaloneActivate(app: *gio.Application, st: *Standalone) callconv(.c) void {
+    if (st.started) {
+        if (st.desktop) |d| d.present(null);
+        return;
+    }
+    st.started = true;
+    const display = gdk.Display.getDefault() orelse return;
+    common.installStandaloneStyle(display);
+    const gtk_app: *gtk.Application = @ptrCast(@alignCast(app));
+    st.service.context = st;
+    st.service.present = standalonePresent;
+    const desk = @import("desktop.zig").Desktop.create(&st.service, true, gtk_app) catch {
+        st.startup_error = "pearl-notes: could not create the notes board\n";
+        app.quit();
+        return;
+    };
+    st.desktop = desk;
+    st.service.changed = standaloneChanged;
+    st.service.document_changed = null;
+    st.service.start();
+    if (!st.service.available) {
+        desk.present(null);
+        if (desk.boardWindow()) |board| board.showMessage(tr("Notes storage is unavailable"));
+        return;
+    }
+    if (st.target) |id| {
+        if (st.service.noteExists(id)) {
+            desk.present(id);
+        } else {
+            desk.present(null);
+            if (desk.boardWindow()) |board| board.showMessage(tr("Note not found"));
+        }
+    } else {
+        desk.present(null);
+    }
+}
+
+fn standalonePresent(context: *anyopaque, note_id: ?[]const u8) void {
+    const st: *Standalone = @ptrCast(@alignCast(context));
+    if (st.desktop) |desk| desk.present(note_id);
+}
+
+fn standaloneChanged(context: *anyopaque) void {
+    const st: *Standalone = @ptrCast(@alignCast(context));
+    if (st.desktop) |desk| desk.sync();
+}

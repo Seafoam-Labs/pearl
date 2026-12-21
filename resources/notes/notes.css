@@ -1,0 +1,93 @@
+/* Sticky Notes surfaces. Kept in the same scoped-token style as settings.css so
+   the shell's palette machinery supplies the light and dark roles. */
+.notes-root.$scope { background: var(--pearl-container); color: var(--pearl-text); }
+.notes-root.$scope .notes-header { background: var(--pearl-surface); border-bottom: 1px solid alpha(var(--pearl-outline), 0.2); }
+.notes-root.$scope .notes-title { font-size: 18px; font-weight: 700; }
+.notes-root.$scope .notes-subtitle, .notes-root.$scope .notes-meta, .notes-root.$scope .notes-secondary { color: var(--pearl-secondary); }
+.notes-root.$scope .notes-chip { background: var(--pearl-high); color: var(--pearl-secondary); border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 600; }
+.notes-root.$scope .notes-chip.notes-built-in { background: var(--pearl-primary-container); color: var(--pearl-on-container); }
+.notes-root.$scope .notes-warning { background: var(--pearl-warning, #e5a50a); color: #201600; padding: 8px 12px; border-radius: 12px; }
+.notes-root.$scope .notes-toolbar { background: transparent; }
+.notes-root.$scope button.notes-filter:checked { background: var(--pearl-primary-container); color: var(--pearl-on-container); }
+.notes-root.$scope .notes-card { background: var(--pearl-high); border: 1px solid alpha(var(--pearl-outline), 0.22); border-radius: 18px; padding: 14px; }
+.notes-root.$scope .notes-card:hover { background: mix(var(--pearl-high), var(--pearl-primary), 0.08); }
+.notes-root.$scope .notes-card.notes-card-colored { border-top: 5px solid transparent; }
+.notes-root.$scope .notes-card .notes-preview { font-size: 14px; }
+.notes-root.$scope .notes-switch { border-radius: 999px; padding: 6px 14px; }
+.notes-root.$scope .notes-empty { color: var(--pearl-secondary); }
+.notes-root.$scope .notes-undo { background: var(--pearl-primary-container); color: var(--pearl-on-container); border-radius: 12px; padding: 8px 12px; }
+.notes-root.$scope entry.notes-search { background: var(--pearl-low); color: var(--pearl-text); border: 1px solid var(--pearl-outline); border-radius: 12px; }
+
+/* Note window (editor). */
+.pearl-root.$scope .note-window { border-radius: 10px; box-shadow: 0 8px 24px alpha(#000000, 0.35); border: 1px solid alpha(var(--pearl-outline), 0.25); }
+.pearl-root.$scope .note-header { padding: 6px 8px 2px 10px; }
+.pearl-root.$scope .note-state { font-size: 11px; font-weight: 600; opacity: 0.72; }
+.pearl-root.$scope .note-header button, .pearl-root.$scope .note-format button { background: transparent; border: 0; box-shadow: none; padding: 4px; min-height: 24px; min-width: 24px; border-radius: 8px; color: inherit; }
+.pearl-root.$scope .note-header button:hover, .pearl-root.$scope .note-format button:hover { background: alpha(#000000, 0.08); }
+.pearl-root.$scope .note-header button:checked, .pearl-root.$scope .note-format button:checked { background: alpha(#000000, 0.14); color: inherit; }
+.pearl-root.$scope .note-text { background: transparent; color: inherit; font-size: 15px; }
+.pearl-root.$scope .note-text text { background: transparent; color: inherit; }
+.pearl-root.$scope .note-text text selection { background: alpha(#000000, 0.18); color: inherit; }
+.pearl-root.$scope .note-footer { padding: 4px 8px 8px 8px; }
+.pearl-root.$scope .note-chip { background: alpha(#000000, 0.08); color: inherit; border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 600; }
+.pearl-root.$scope .note-grip { background: alpha(#000000, 0.10); border-radius: 4px; min-width: 14px; min-height: 14px; }
+.pearl-root.$scope .note-placeholder { color: alpha(#000000, 0.45); font-style: italic; }
+.pearl-root.$scope .note-format { background: alpha(#ffffff, 0.35); border-radius: 999px; padding: 2px; }
+.pearl-root.$scope .note-format button:checked { background: var(--pearl-primary); color: var(--pearl-on-primary); }
+.pearl-root.$scope .note-undo { background: alpha(#000000, 0.72); color: #ffffff; border-radius: 10px; padding: 4px 10px; font-size: 12px; }
+
+/* Sticky palette (same colours on the board, the note and the palette popover). */
+.pearl-root.$scope .note-yellow { background: #ffe37a; color: #3a2e05; }
+.pearl-root.$scope .note-pink { background: #f8c6d7; color: #431726; }
+.pearl-root.$scope .note-green { background: #b9e0bd; color: #10381b; }
+.pearl-root.$scope .note-blue { background: #b7d9f2; color: #0e2b40; }
+.pearl-root.$scope .note-purple { background: #d9c8f5; color: #2b1a4a; }
+.pearl-root.$scope .note-peach { background: #f8d2b4; color: #42210b; }
+.pearl-root.$scope .note-slate { background: #d4d9df; color: #1a2129; }
+.pearl-root.pearl-dark .note-yellow { background: #d9bd5a; color: #221b05; }
+.pearl-root.pearl-dark .note-pink { background: #d7a0b0; color: #2d111a; }
+.pearl-root.pearl-dark .note-green { background: #9fc4a1; color: #0f2513; }
+.pearl-root.pearl-dark .note-blue { background: #9dbfd9; color: #0c2132; }
+.pearl-root.pearl-dark .note-purple { background: #c0aede; color: #211335; }
+.pearl-root.pearl-dark .note-peach { background: #ddb08f; color: #2c190b; }
+.pearl-root.pearl-dark .note-slate { background: #a9b0ba; color: #131920; }
+
+/* Bar widget badge and status dot. */
+.pearl-root.$scope .pearl-bar-item.notes-bar-item { padding: 4px 6px; }
+.pearl-root.$scope .notes-bar-badge { font-size: 9px; font-weight: 700; padding: 0 3px; border-radius: 999px; min-width: 10px; min-height: 10px; background: var(--pearl-primary); color: var(--pearl-on-primary); }
+.pearl-root.$scope .pearl-bar-vertical .notes-bar-badge { margin-top: -6px; margin-left: -6px; }
+.pearl-root.$scope .notes-swatch { border-radius: 999px; min-width: 22px; min-height: 22px; padding: 0; border: 1px solid alpha(var(--pearl-outline), 0.5); }
+.pearl-root.$scope .notes-swatch:checked { outline: 2px solid var(--pearl-primary); outline-offset: 2px; }
+.pearl-root.$scope .notes-reduced * { transition: none; animation: none; }
+
+/* Board card colour strip and open area. */
+.notes-root.$scope .notes-card-strip { border-radius: 8px; min-height: 6px; }
+.notes-root.$scope button.notes-card-open { background: transparent; border: 0; box-shadow: none; padding: 0; }
+.notes-root.$scope .note-yellow { background: #ffe37a; }
+.notes-root.$scope .note-pink { background: #f8c6d7; }
+.notes-root.$scope .note-green { background: #b9e0bd; }
+.notes-root.$scope .note-blue { background: #b7d9f2; }
+.notes-root.$scope .note-purple { background: #d9c8f5; }
+.notes-root.$scope .note-peach { background: #f8d2b4; }
+.notes-root.$scope .note-slate { background: #d4d9df; }
+.notes-root.pearl-dark .note-yellow { background: #d9bd5a; }
+.notes-root.pearl-dark .note-pink { background: #d7a0b0; }
+.notes-root.pearl-dark .note-green { background: #9fc4a1; }
+.notes-root.pearl-dark .note-blue { background: #9dbfd9; }
+.notes-root.pearl-dark .note-purple { background: #c0aede; }
+.notes-root.pearl-dark .note-peach { background: #ddb08f; }
+.notes-root.pearl-dark .note-slate { background: #a9b0ba; }
+
+/* Editor toolbar, image chips and popovers. */
+.pearl-root.$scope .note-toolbar { padding: 2px 8px 6px 8px; }
+.pearl-root.$scope .note-toolbar button { background: transparent; border: 0; box-shadow: none; padding: 4px; min-height: 24px; min-width: 24px; border-radius: 8px; color: inherit; }
+.pearl-root.$scope .note-toolbar button:hover { background: alpha(#000000, 0.08); }
+.pearl-root.$scope .note-images { padding: 0 10px 6px 10px; }
+.pearl-root.$scope .note-image-chip { background: alpha(#ffffff, 0.32); border-radius: 10px; padding: 4px; }
+.pearl-root.$scope .note-image-chip button { background: transparent; border: 0; box-shadow: none; padding: 2px; min-height: 20px; min-width: 20px; }
+.pearl-root.$scope .notes-palette { padding: 6px; }
+.pearl-root.$scope .notes-reminder-menu { padding: 8px; min-width: 210px; }
+.pearl-root.$scope .notes-reminder-menu button { justify-content: flex-start; }
+.pearl-root.$scope .notes-reminder-menu button:disabled { opacity: 0.4; }
+.notes-root.$scope .notes-card-images { padding: 0 10px; }
+.notes-root.$scope .notes-card-thumb { border-radius: 8px; background: alpha(#000000, 0.08); }

@@ -2,7 +2,7 @@
 const std = @import("std");
 const Window = @import("../aqueous/entities.zig").Window;
 pub const Layout = enum { tile, monocle, grid, rows, dwindle, @"reverse-dwindle", scrolling, float, @"game-mode", composable };
-pub const Item = enum { window_switcher, running_apps, dock, clipboard, emoji, launcher, workspaces, title, clock, keyboard, osk, overview, pinboard, control, audio, battery, network, bluetooth, resources, notifications, media, tray, wallpaper, scheduler, weather, theme };
+pub const Item = enum { window_switcher, running_apps, dock, clipboard, emoji, launcher, workspaces, title, clock, keyboard, osk, overview, pinboard, control, audio, battery, network, bluetooth, resources, notifications, media, tray, wallpaper, scheduler, weather, theme, sticky_notes };
 pub const Groups = struct {
     left: []const u8 = "launcher,workspaces,title",
     center: []const u8 = "clock",
@@ -56,6 +56,15 @@ pub fn score(query: []const u8, name: []const u8, keywords: []const u8, recent: 
 }
 test "bar groups reject duplicate and unknown widgets while every builtin stays optional" {
     try (Groups{}).validate();
+    // Upstream defaults stay unchanged; sticky_notes is opt-in like every builtin.
+    try std.testing.expectEqualStrings("launcher,workspaces,title", (Groups{}).left);
+    try std.testing.expectEqualStrings("clock", (Groups{}).center);
+    try std.testing.expectEqualStrings("media,tray,audio,network,battery,notifications,clipboard,keyboard,control", (Groups{}).right);
+    try (Groups{ .right = "media,sticky_notes" }).validate();
+    try (Groups{ .left = "sticky_notes", .center = "", .right = "" }).validate();
+    try (Groups{ .center = "sticky_notes", .right = "audio" }).validate();
+    try std.testing.expectError(error.InvalidGroups, (Groups{ .left = "sticky_notes", .center = "sticky_notes" }).validate());
+    try std.testing.expectError(error.InvalidGroups, (Groups{ .center = "sticky_note" }).validate());
     try (Groups{ .left = "pinboard" }).validate();
     try (Groups{ .right = "media,resources,tray" }).validate();
     try (Groups{ .left = "workspaces" }).validate();

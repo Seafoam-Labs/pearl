@@ -1,0 +1,364 @@
+//! Desktop note layer and window ownership. Notes are host-owned surfaces:
+//! wlr-layer-shell bottom-layer surfaces with namespace `pearl:notes` and
+//! on-demand keyboard when the compositor supports it (Pearl's Aqueous
+//! session), otherwise ordinary undecorated GTK windows. The board is an
+//! ordinary window (`org.aqueous.Pearl.StickyNotes` when standalone).
+const std = @import("std");
+const gtk = @import("gtk4");
+const gdk = @import("gdk4");
+const gio = @import("gio2");
+const gobject = @import("gobject2");
+const glib = @import("glib2");
+const layer = @import("gtk4layershell1");
+const w = @import("libpearl").widgets;
+const tr = @import("../../desktop/text.zig").tr;
+const model = @import("../model.zig");
+const service_mod = @import("../service.zig");
+const editor_mod = @import("editor.zig");
+const board_mod = @import("board.zig");
+const common = @import("common.zig");
+const a = std.heap.c_allocator;
+
+const Service = service_mod.Service;
+const Editor = editor_mod.Editor;
+const Board = board_mod.Board;
+
+const MoveData = struct { win: *Win };
+const ResizeData = struct { win: *Win };
+
+const Win = struct {
+    desktop: *Desktop,
+    editor: *Editor,
+    id: []u8,
+    window: *gtk.Window,
+    layered: bool,
+    shown: bool = true,
+    geometry: model.Geometry,
+    start_x: i32 = 0,
+    start_y: i32 = 0,
+    start_w: i32 = 0,
+    start_h: i32 = 0,
+    move: MoveData = undefined,
+    resize: ResizeData = undefined,
+};
+
+pub const Desktop = struct {
+    service: *Service,
+    standalone: bool,
+    board_win: ?*Board = null,
+    entries: std.ArrayList(*Win) = .empty,
+    destroyed: bool = false,
+    /// Optional host hook that applies shell theme classes to each surface.
+    style_window: ?*const fn (ctx: *anyopaque, window: *gtk.Window) void = null,
+    style_ctx: ?*anyopaque = null,
+
+    pub fn create(service: *Service, standalone: bool, app: ?*gtk.Application) !*Desktop {
+        const self = try a.create(Desktop);
+        errdefer a.destroy(self);
+        self.* = .{ .service = service, .standalone = standalone };
+        const board = Board.create(service, standalone, app) catch |err| {
+            a.destroy(self);
+            return err;
+        };
+        self.board_win = board;
+        return self;
+    }
+
+    pub fn destroy(self: *Desktop) void {
+        if (self.destroyed) return;
+        self.destroyed = true;
+        for (self.entries.items) |win| self.destroyWin(win);
+        self.entries.deinit(a);
+        if (self.board_win) |board| board.destroy();
+        a.destroy(self);
+    }
+
+    pub fn boardWindow(self: *Desktop) ?*Board {
+        return self.board_win;
+    }
+
+    fn destroyWin(self: *Desktop, win: *Win) void {
+        _ = self;
+        win.window.destroy();
+        win.editor.deinit();
+        if (win.geometry.output.len > 0) a.free(@constCast(win.geometry.output));
+        a.free(win.id);
+        a.destroy(win);
+    }
+
+    /// Present the board (`null`) or the given note. Missing notes fall back
+    /// to the board with a short message.
+    pub fn present(self: *Desktop, note_id: ?[]const u8) void {
+        if (self.destroyed) return;
+        if (note_id) |id| {
+            if (self.service.noteExists(id)) {
+                if (self.ensureWin(id)) |win| {
+                    win.shown = true;
+                    if (!self.service.locked) win.window.present();
+                }
+            } else if (self.board_win) |board| {
+                board.present();
+                board.showMessage(tr("Note not found"));
+            }
+            return;
+        }
+        if (self.board_win) |board| board.present();
+    }
+
+    pub fn toggleBoard(self: *Desktop) void {
+        if (self.board_win) |board| board.toggle();
+    }
+
+    pub fn showMessage(self: *Desktop, text: []const u8) void {
+        if (self.board_win) |board| board.showMessage(text);
+    }
+
+    fn findWin(self: *Desktop, id: []const u8) ?*Win {
+        for (self.entries.items) |win| {
+            if (std.mem.eql(u8, win.id, id)) return win;
+        }
+        return null;
+    }
+
+    fn ensureWin(self: *Desktop, id: []const u8) ?*Win {
+        if (self.findWin(id)) |win| return win;
+        const index = model.find(self.service.core.doc, id) orelse return null;
+        const note = self.service.core.doc.notes[index];
+        var geom = note.geometry;
+        if (geom.w <= 0) geom.w = model.default_note_width;
+        if (geom.h <= 0) geom.h = model.default_note_height;
+        if (geom.output.len > 0) {
+            geom.output = a.dupe(u8, geom.output) catch "";
+        } else {
+            geom.output = "";
+        }
+
+        const window = gtk.Window.new();
+        window.setTitle(noteTitle(note));
+        window.setDefaultSize(geom.w, geom.h);
+
+        const layered = layer.isSupported() != 0;
+        if (layered) {
+            layer.initForWindow(window);
+            layer.setNamespace(window, "pearl:notes");
+            layer.setLayer(window, .bottom);
+            layer.setKeyboardMode(window, .on_demand);
+            layer.setExclusiveZone(window, 0);
+            layer.setAnchor(window, .top, 1);
+            layer.setAnchor(window, .left, 1);
+            layer.setAnchor(window, .right, 0);
+            layer.setAnchor(window, .bottom, 0);
+        } else {
+            window.setDecorated(0);
+            window.setResizable(0);
+        }
+
+        const win = a.create(Win) catch {
+            a.free(@constCast(geom.output));
+            window.destroy();
+            return null;
+        };
+        win.* = .{
+            .desktop = self,
+            .editor = undefined,
+            .id = a.dupe(u8, id) catch {
+                a.free(@constCast(geom.output));
+                a.destroy(win);
+                window.destroy();
+                return null;
+            },
+            .window = window,
+            .layered = layered,
+            .geometry = geom,
+        };
+        win.move = .{ .win = win };
+        win.resize = .{ .win = win };
+
+        const editor = Editor.create(.{
+            .service = self.service,
+            .context = self,
+            .message = editorMessage,
+            .new_note = editorNewNote,
+        }, window, id) catch {
+            a.free(@constCast(win.geometry.output));
+            a.free(win.id);
+            a.destroy(win);
+            window.destroy();
+            return null;
+        };
+        win.editor = editor;
+        if (self.style_window) |style| if (self.style_ctx) |ctx| style(ctx, window);
+
+        // Drag the header to move, drag the grip to resize.
+        const move = gtk.GestureDrag.new();
+        _ = gtk.GestureDrag.signals.drag_begin.connect(move, *MoveData, moveBegin, &win.move, .{});
+        _ = gtk.GestureDrag.signals.drag_update.connect(move, *MoveData, moveUpdate, &win.move, .{});
+        _ = gtk.GestureDrag.signals.drag_end.connect(move, *MoveData, moveEnd, &win.move, .{});
+        editor.header.as(gtk.Widget).addController(move.as(gtk.EventController));
+
+        const resize = gtk.GestureDrag.new();
+        _ = gtk.GestureDrag.signals.drag_begin.connect(resize, *ResizeData, resizeBegin, &win.resize, .{});
+        _ = gtk.GestureDrag.signals.drag_update.connect(resize, *ResizeData, resizeUpdate, &win.resize, .{});
+        _ = gtk.GestureDrag.signals.drag_end.connect(resize, *ResizeData, resizeEnd, &win.resize, .{});
+        editor.grip.as(gtk.Widget).addController(resize.as(gtk.EventController));
+
+        _ = gtk.Window.signals.close_request.connect(window, *Win, closeRequest, win, .{});
+
+        self.applyGeometry(win);
+        self.entries.append(a, win) catch {
+            a.free(@constCast(win.geometry.output));
+            window.destroy();
+            editor.deinit();
+            a.free(win.id);
+            a.destroy(win);
+            return null;
+        };
+        return win;
+    }
+
+    fn applyGeometry(self: *Desktop, win: *Win) void {
+        const monitor = self.monitorFor(win.geometry.output, win.geometry.x, win.geometry.y) orelse {
+            win.window.setDefaultSize(win.geometry.w, win.geometry.h);
+            return;
+        };
+        defer @as(*gobject.Object, @ptrCast(@alignCast(monitor))).unref();
+        var rect: gdk.Rectangle = undefined;
+        monitor.getGeometry(&rect);
+        win.geometry = model.clampGeometry(win.geometry, rect.f_width, rect.f_height);
+        win.window.setDefaultSize(win.geometry.w, win.geometry.h);
+        if (win.layered) {
+            layer.setMonitor(win.window, monitor);
+            layer.setMargin(win.window, .left, @max(0, win.geometry.x));
+            layer.setMargin(win.window, .top, @max(0, win.geometry.y));
+        }
+    }
+
+    fn monitorFor(_: *Desktop, output: []const u8, x: i32, y: i32) ?*gdk.Monitor {
+        const display = gdk.Display.getDefault() orelse return null;
+        const monitors = display.getMonitors();
+        const n: usize = @intCast(gio.ListModel.getNItems(monitors.as(gio.ListModel)));
+        if (n == 0) return null;
+        var chosen: ?usize = null;
+        var first: ?usize = null;
+        var containing: ?usize = null;
+        var named: ?usize = null;
+        for (0..n) |i| {
+            const raw = gio.ListModel.getItem(monitors.as(gio.ListModel), @intCast(i)) orelse continue;
+            const monitor: *gdk.Monitor = @ptrCast(@alignCast(raw));
+            defer @as(*gobject.Object, @ptrCast(@alignCast(monitor))).unref();
+            if (first == null) first = i;
+            if (named == null and output.len > 0) {
+                if (monitor.getConnector()) |conn| {
+                    if (std.mem.eql(u8, std.mem.span(conn), output)) named = i;
+                }
+            }
+            if (containing == null) {
+                var rect: gdk.Rectangle = undefined;
+                monitor.getGeometry(&rect);
+                if (x >= rect.f_x and x < rect.f_x + rect.f_width and y >= rect.f_y and y < rect.f_y + rect.f_height) {
+                    containing = i;
+                }
+            }
+        }
+        chosen = named orelse containing orelse first;
+        const index = chosen orelse return null;
+        const raw = gio.ListModel.getItem(monitors.as(gio.ListModel), @intCast(index)) orelse return null;
+        return @ptrCast(@alignCast(raw));
+    }
+
+    fn persistGeometry(self: *Desktop, win: *Win) void {
+        var geom = win.geometry;
+        geom.output = if (geom.output.len > 0) geom.output else "";
+        self.service.setGeometry(win.id, geom) catch {};
+    }
+
+    /// Service document changed: refresh open editors, drop windows for
+    /// deleted notes, hide everything while locked, and refresh the board.
+    pub fn sync(self: *Desktop) void {
+        if (self.destroyed) return;
+        if (self.board_win) |board| {
+            if (self.service.locked) board.hide() else board.refresh();
+        }
+        var i: usize = 0;
+        while (i < self.entries.items.len) {
+            const win = self.entries.items[i];
+            if (model.find(self.service.core.doc, win.id) == null) {
+                _ = self.entries.orderedRemove(i);
+                self.destroyWin(win);
+                continue;
+            }
+            win.editor.refresh();
+            const wanted = win.shown and !self.service.locked;
+            const visible = win.window.as(gtk.Widget).getVisible() != 0;
+            if (wanted and !visible) {
+                win.window.present();
+            } else if (!wanted and visible) {
+                win.window.as(gtk.Widget).setVisible(0);
+            }
+            i += 1;
+        }
+    }
+};
+
+fn noteTitle(note: model.Note) [:0]const u8 {
+    _ = note;
+    return tr("Sticky Note");
+}
+
+fn editorMessage(context: *anyopaque, text: []const u8) void {
+    const self: *Desktop = @ptrCast(@alignCast(context));
+    self.showMessage(text);
+}
+
+/// Ctrl+N on a focused note: create a yellow note on the same output and
+/// bring it forward.
+fn editorNewNote(context: *anyopaque, output: []const u8) void {
+    const self: *Desktop = @ptrCast(@alignCast(context));
+    if (self.destroyed or self.service.locked) return;
+    const id = self.service.createNote(.yellow, output, null) catch |err| {
+        self.showMessage(if (err == error.TooManyNotes) tr("You have reached the note limit") else tr("Could not create a note"));
+        return;
+    };
+    defer a.free(id);
+    self.present(id);
+}
+
+fn moveBegin(_: *gtk.GestureDrag, _: f64, _: f64, data: *MoveData) callconv(.c) void {
+    data.win.start_x = data.win.geometry.x;
+    data.win.start_y = data.win.geometry.y;
+}
+
+fn moveUpdate(_: *gtk.GestureDrag, ox: f64, oy: f64, data: *MoveData) callconv(.c) void {
+    const win = data.win;
+    win.geometry.x = win.start_x + @as(i32, @intFromFloat(@round(ox)));
+    win.geometry.y = win.start_y + @as(i32, @intFromFloat(@round(oy)));
+    win.desktop.applyGeometry(win);
+}
+
+fn moveEnd(gesture: *gtk.GestureDrag, ox: f64, oy: f64, data: *MoveData) callconv(.c) void {
+    moveUpdate(gesture, ox, oy, data);
+    data.win.desktop.persistGeometry(data.win);
+}
+
+fn resizeBegin(_: *gtk.GestureDrag, _: f64, _: f64, data: *ResizeData) callconv(.c) void {
+    data.win.start_w = data.win.geometry.w;
+    data.win.start_h = data.win.geometry.h;
+}
+
+fn resizeUpdate(_: *gtk.GestureDrag, ox: f64, oy: f64, data: *ResizeData) callconv(.c) void {
+    const win = data.win;
+    win.geometry.w = win.start_w + @as(i32, @intFromFloat(@round(ox)));
+    win.geometry.h = win.start_h + @as(i32, @intFromFloat(@round(oy)));
+    win.desktop.applyGeometry(win);
+}
+
+fn resizeEnd(gesture: *gtk.GestureDrag, ox: f64, oy: f64, data: *ResizeData) callconv(.c) void {
+    resizeUpdate(gesture, ox, oy, data);
+    data.win.desktop.persistGeometry(data.win);
+}
+
+fn closeRequest(_: *gtk.Window, win: *Win) callconv(.c) c_int {
+    win.shown = false;
+    win.window.as(gtk.Widget).setVisible(0);
+    return 1;
+}
