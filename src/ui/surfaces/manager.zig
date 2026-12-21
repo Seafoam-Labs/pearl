@@ -35,6 +35,7 @@ const Groups = @import("../../desktop/policy.zig").Groups;
 const slideshow_policy = @import("../../config/slideshow_policy.zig");
 const crop_policy = @import("../../config/crop_policy.zig");
 const prefs_model = @import("../../config/preferences.zig");
+const background_policy = @import("../../config/background_policy.zig");
 const Crop = @import("../../desktop/wallpaper_crop.zig");
 const pixbuf = @import("gdkpixbuf2");
 const tr = @import("../../desktop/text.zig").tr;
@@ -45,7 +46,7 @@ const Rect = policy.Rect;
 const Edge = policy.Edge;
 
 const Switcher = @import("../../desktop/window_switcher.zig");
-const Kind = enum { switcher, wallpaper, bar, popup, osd, osk, frame, notification };
+const Kind = enum { switcher, wallpaper, desktop, bar, popup, osd, osk, frame, notification };
 const Surface = struct {
     manager: *Manager,
     output: *Output,
@@ -97,6 +98,8 @@ const Surface = struct {
     override_key: ?[:0]u8 = null,
     override_css: ?*gtk.CssProvider = null,
     override_color: ?[:0]u8 = null,
+    /// High-priority transparent sheet for the external skwd desktop surface.
+    transparent_css: ?*gtk.CssProvider = null,
     appearance_revision: u64 = std.math.maxInt(u64),
     measure_signal: c_ulong = 0,
     measure_clock: ?*gdk.FrameClock = null,
@@ -136,6 +139,10 @@ const Surface = struct {
             provider.unref();
         }
         if (self.override_color) |color| a.free(color);
+        if (self.transparent_css) |provider| {
+            self.window.as(gtk.Widget).getStyleContext().removeProvider(provider.as(gtk.StyleProvider));
+            provider.unref();
+        }
         self.window.destroy();
         self.window.unref();
         self.panel.unref();
@@ -152,6 +159,7 @@ const Output = struct {
     scale: f64,
     reservations: policy.Reservation = .{},
     wallpaper: ?*Surface = null,
+    background_plan: background_policy.SurfacePlan = .wallpaper,
     bar: ?*Surface = null,
     plugin_overlays: std.ArrayList(*@import("../../plugins/overlay.zig").Overlay) = .empty,
     dock: ?*@import("../../desktop/dock.zig").Dock = null,
@@ -461,10 +469,32 @@ pub const Manager = struct {
     /// it is already unreachable.
     pub fn openCrop(self: *Manager, parent: *gtk.Window, output: *Output, path: []const u8, save_connector: ?[]const u8) void {
         if (self.crop != null) return;
+        // skwd owns placement; Pearl's crop editor is only for its own renderer.
+        if (self.preferences.prefs().background.provider == .skwd_wall_v2) return;
         self.crop = Crop.Window.open(parent, &self.preferences, &self.effects, path, save_connector, output.bounds.width, output.bounds.height, .{ .context = self, .closed = cropClosed }) catch |err| {
             log.warn("event=wallpaper-crop-open-failed path={s} error={s}", .{ path, @errorName(err) });
             return;
         };
+    }
+    fn currentBackgroundPlan(self: *const Manager) background_policy.SurfacePlan {
+        const prefs = self.preferences.prefs();
+        return background_policy.surfacePlan(prefs.background.provider, self.preferences.backgroundMode(), prefs.desktop_icons.enabled);
+    }
+    fn replaceBackgroundSurface(self: *Manager, output: *Output, plan: background_policy.SurfacePlan) !void {
+        const replacement: ?*Surface = if (plan == .none) null else try self.create(output, if (plan == .desktop) .desktop else .wallpaper);
+        if (output.wallpaper) |old| {
+            self.closeCropFor(old.window);
+            old.destroy();
+        }
+        output.wallpaper = replacement;
+        output.background_plan = plan;
+        if (plan != .wallpaper and self.crop != null) self.closeCrop();
+    }
+    fn syncBackgroundPlan(self: *Manager) !void {
+        const plan = self.currentBackgroundPlan();
+        const skwd_selected = self.preferences.prefs().background.provider == .skwd_wall_v2;
+        if ((plan != .wallpaper or skwd_selected) and self.crop != null) self.closeCrop();
+        for (self.outputs.items) |o| if (o.background_plan != plan) try self.replaceBackgroundSurface(o, plan);
     }
     pub fn closeCrop(self: *Manager) void {
         if (self.crop) |window| window.destroy();
@@ -939,6 +969,8 @@ pub const Manager = struct {
     fn preferencesChanged(context: *anyopaque) void {
         const self: *Manager = @ptrCast(@alignCast(context));
         if (!self.running) return;
+        self.syncBackgroundPlan() catch |err| log.debug("event=background-surface-error error={s}", .{@errorName(err)});
+        self.syncDesktop() catch |err| log.debug("event=desktop-surface-error error={s}", .{@errorName(err)});
         self.agent.palette = if (self.preferences.live) |live| live.palette else @import("libpearl").theme.dark;
         self.agent.configure(self.preferences.prefs().assistant);
         self.semantic.configure(self.preferences.prefs().assistant);
@@ -982,6 +1014,7 @@ pub const Manager = struct {
     }
     fn desktopCrop(context: *anyopaque) void {
         const surface: *Surface = @ptrCast(@alignCast(context));
+        if (surface.manager.preferences.prefs().background.provider == .skwd_wall_v2) return;
         const path = surface.manager.preferences.prefs().wallpaperForOutput(surface.output.connector).path;
         if (path.len != 0) surface.manager.openCrop(surface.window, surface.output, path, surface.output.connector);
     }
@@ -1067,8 +1100,12 @@ pub const Manager = struct {
         surface.appearance_revision = self.preferences.appearance;
         self.preferences.style(surface.window.as(gtk.Widget), surface.panel);
         if (surface.autohide) |controller| self.styleReveal(controller);
-        if (surface.kind == .wallpaper or surface.kind == .frame) surface.panel.removeCssClass("background");
+        if (surface.kind == .wallpaper or surface.kind == .desktop or surface.kind == .frame) surface.panel.removeCssClass("background");
         if (surface.bar) |bar| bar.styleIslands();
+        if (surface.kind == .desktop) {
+            releaseOverride(surface);
+            styleWallpaperBackground(surface, .{}, false);
+        }
         if (surface.wallpaper_stack) |stack| {
             const prefs = self.preferences.prefs();
             const connector = surface.output.connector;
@@ -1545,6 +1582,7 @@ pub const Manager = struct {
         }
         try self.tasks.update(&self.client.model, &self.index, self.preferences.prefs().application_launchers, self.preferences.prefs().pinned_apps);
         for (self.outputs.items) |o| o.seen = false;
+        const background_plan = self.currentBackgroundPlan();
         const monitors = self.display.getMonitors();
         var values = self.client.model.entities.valueIterator();
         while (values.next()) |entity| {
@@ -1581,8 +1619,11 @@ pub const Manager = struct {
                 _ = found.?.ref();
                 o.* = .{ .manager = self, .id = id, .connector = connector, .monitor = found.?, .bounds = bounds, .usable = usable, .scale = record.scale };
                 errdefer o.monitor.unref();
-                o.wallpaper = try self.create(o, .wallpaper);
-                errdefer o.wallpaper.?.destroy();
+                o.background_plan = background_plan;
+                if (background_plan != .none) {
+                    o.wallpaper = try self.create(o, if (background_plan == .desktop) .desktop else .wallpaper);
+                    errdefer o.wallpaper.?.destroy();
+                }
                 const bar_pref = self.preferences.prefs().forOutput(o.connector);
                 try o.reservations.bar(bar_pref.edge, bar_pref.size);
                 o.bar = try self.create(o, .bar);
@@ -1599,6 +1640,7 @@ pub const Manager = struct {
             }
             const o = output.?;
             o.seen = true;
+            if (o.background_plan != background_plan) try self.replaceBackgroundSurface(o, background_plan);
             if (o.preferences_revision != self.preferences.appearance) {
                 if (self.popup != null and self.pane == .running_apps) {
                     log.info("event=popup-close-reason reason=running-apps-appearance", .{});
@@ -1787,6 +1829,7 @@ pub const Manager = struct {
         layer.setMonitor(window, output.monitor);
         layer.setNamespace(window, switch (kind) {
             .wallpaper => "pearl:wallpaper",
+            .desktop => "pearl:desktop",
             .bar => "pearl:bar",
             .popup => "pearl:popup",
             .switcher => "pearl:window-switcher",
@@ -1797,6 +1840,7 @@ pub const Manager = struct {
         });
         layer.setLayer(window, switch (kind) {
             .wallpaper => .background,
+            .desktop => .bottom,
             .bar, .frame => .top,
             .switcher, .popup, .osd, .osk, .notification => .overlay,
         });
@@ -1807,7 +1851,7 @@ pub const Manager = struct {
         const panel_widget = panel.as(gtk.Widget);
         _ = panel_widget.ref();
         errdefer panel_widget.unref();
-        if (kind != .wallpaper and kind != .frame) panel_widget.addCssClass("pearl-surface-panel");
+        if (kind != .wallpaper and kind != .desktop and kind != .frame) panel_widget.addCssClass("pearl-surface-panel");
         s.* = .{ .manager = self, .output = output, .kind = kind, .window = window, .panel = panel_widget };
         errdefer {
             if (s.bar) |bar| bar.destroy();
@@ -1829,7 +1873,7 @@ pub const Manager = struct {
             if (s.aqueous_settings) |view| view.destroy();
             if (s.settings) |view| view.destroy();
         }
-        if (kind == .wallpaper or kind == .bar) {
+        if (kind == .wallpaper or kind == .bar or kind == .desktop) {
             const click = gtk.GestureClick.new();
             click.as(gtk.GestureSingle).setButton(0);
             click.as(gtk.EventController).setPropagationPhase(.capture);
@@ -1866,6 +1910,33 @@ pub const Manager = struct {
                 crop_click.as(gtk.GestureSingle).setButton(1);
                 _ = gtk.GestureClick.signals.pressed.connect(crop_click, *Surface, wallpaperPressed, s, .{});
                 window.as(gtk.Widget).addController(crop_click.as(gtk.EventController));
+            },
+            .desktop => {
+                window.as(gtk.Widget).addCssClass("pearl-desktop");
+                anchors(window, null);
+                layer.setExclusiveZone(window, -1);
+                const overlay = gtk.Overlay.new();
+                overlay.as(gtk.Widget).setHexpand(1);
+                overlay.as(gtk.Widget).setVexpand(1);
+                const pixels = glib.Bytes.newStatic(&[_]u8{ 0, 0, 0, 0 }, 4);
+                defer pixels.unref();
+                const texture = gdk.MemoryTexture.new(1, 1, .r8g8b8a8_premultiplied, pixels, 4);
+                defer texture.unref();
+                const fill = gtk.Picture.newForPaintable(texture.as(gdk.Paintable));
+                fill.setCanShrink(1);
+                fill.setContentFit(.fill);
+                fill.as(gtk.Widget).setHexpand(1);
+                fill.as(gtk.Widget).setVexpand(1);
+                overlay.setChild(fill.as(gtk.Widget));
+                panel.append(overlay.as(gtk.Widget));
+                s.wallpaper_overlay = overlay;
+                window.setChild(panel_widget);
+                // Theme gradients and solid colors must not show through the
+                // external painter; override them at a priority above themes.
+                const transparent = gtk.CssProvider.new();
+                transparent.loadFromString(".pearl-root.pearl-shell.pearl-desktop { background: none; background-color: transparent; }");
+                window.as(gtk.Widget).getStyleContext().addProvider(transparent.as(gtk.StyleProvider), 604);
+                s.transparent_css = transparent;
             },
             .bar => {
                 panel_widget.addCssClass("pearl-bar-panel");
@@ -3158,10 +3229,10 @@ pub const Manager = struct {
         return value[0..end];
     }
     fn status(self: *Manager, alloc: std.mem.Allocator) ![]const u8 {
-        const Item = struct { keyboard: []const u8, title: []const u8, groups: Groups, id: []const u8, connector: []const u8, scale: f64, bounds: Rect, usable: Rect, bar_edge: Edge, bar_size: u16, bar_mode: BarVisibility.Mode, bar_visible: bool, bar_visibility_reason: BarVisibility.Reason, bar_sensor_visible: bool, bar_exclusive_zone: i32, frames: [4]u16, islands: bool, island_rects: [3]?Rect, dock: struct { reason: @import("../../desktop/dock_policy.zig").Reason, groups: usize, truncated: bool, rect: Rect, edge: Edge, sensor_layer: []const u8 } };
+        const Item = struct { keyboard: []const u8, title: []const u8, groups: Groups, id: []const u8, connector: []const u8, scale: f64, bounds: Rect, usable: Rect, bar_edge: Edge, bar_size: u16, bar_mode: BarVisibility.Mode, bar_visible: bool, bar_visibility_reason: BarVisibility.Reason, bar_sensor_visible: bool, bar_exclusive_zone: i32, frames: [4]u16, islands: bool, island_rects: [3]?Rect, background_surface: []const u8, background_layer: []const u8, dock: struct { reason: @import("../../desktop/dock_policy.zig").Reason, groups: usize, truncated: bool, rect: Rect, edge: Edge, sensor_layer: []const u8 } };
         var items: std.ArrayList(Item) = .empty;
-        for (self.outputs.items) |o| try items.append(alloc, .{ .keyboard = if (o.bar.?.bar.?.keyboard) |label| std.mem.span(label.getText()) else "", .title = if (o.bar.?.bar.?.title) |label| titlePreview(std.mem.span(label.getText())) else "", .groups = .{ .left = o.bar.?.bar.?.groups[0], .center = o.bar.?.bar.?.groups[1], .right = o.bar.?.bar.?.groups[2] }, .id = o.id, .connector = o.connector, .scale = o.scale, .bounds = o.bounds, .usable = o.usable, .bar_edge = o.reservations.bar_edge, .bar_size = o.reservations.bar_size, .bar_mode = if (o.bar.?.autohide) |c| c.state.mode else .always, .bar_visible = o.bar.?.window.as(gtk.Widget).getVisible() != 0, .bar_visibility_reason = if (o.bar.?.autohide) |c| c.state.reason else .always, .bar_sensor_visible = if (o.bar.?.autohide) |c| c.sensor.as(gtk.Widget).getVisible() != 0 else false, .bar_exclusive_zone = layer.getExclusiveZone(o.bar.?.window), .frames = o.reservations.frames, .islands = o.bar.?.bar.?.islands, .island_rects = o.bar.?.effects.last_shapes, .dock = .{ .reason = o.dock.?.reason, .groups = o.dock.?.count, .truncated = o.dock.?.truncated, .rect = o.dock.?.rect, .edge = o.dock.?.config.edge, .sensor_layer = if (o.dock.?.sensor) |s| @tagName(layer.getLayer(s)) else "" } });
-        return std.json.Stringify.valueAlloc(alloc, .{ .services = try self.serviceStatus(alloc, null), .apps = .{ .ready = self.index.catalog != null, .truncated = if (self.index.catalog) |c| c.truncated else false, .count = if (self.index.catalog) |c| c.entries.items.len else 0, .generation = self.index.generation }, .layout = .{ .available = self.layout.?.global != null, .pending = self.layout.?.manager != null, .output = self.layout.?.output[0..self.layout.?.output_len], .value = self.layout.?.value[0..self.layout.?.value_len], .workspace = self.layout.?.workspace, .err = self.layout.?.err }, .session = self.client.model.session, .availability = self.client.availability, .graphics = .{ .renderer = if (self.outputs.items.len > 0) rendererName(self.outputs.items[0].bar.?.window) else "unrealized", .gpu_agreement = "unverified" }, .blur = self.effects.available, .outputs = items.items, .popup = if (self.popup) |s| @as(?struct { output: []const u8, rect: Rect, pane: Bar.Pane, page: ?navigation.Route, results: usize, latency_us: i64 }, .{ .output = s.output.id, .rect = self.popup_rect.?, .pane = self.pane, .page = self.settings_page, .results = if (s.launcher) |l| l.count else 0, .latency_us = if (s.launcher) |l| l.latency_us else 0 }) else null, .notification = self.notification != null, .media_views = self.session_services.media.viewers, .artwork = self.session_services.media.art.image != null, .artwork_pending = self.session_services.media.art.job != null, .identifying = self.identifiers.items.len, .osd = self.osd != null, .osk = if (self.osk) |s| @as(?struct { output: []const u8, rect: Rect, keyboard_mode: []const u8, pinned: bool, mods: u32 }, .{ .output = s.output.id, .rect = oskRect(s), .keyboard_mode = @tagName(layer.getKeyboardMode(s.window)), .pinned = self.osk_pinned, .mods = if (s.osk) |view| view.modifiers() else 0 }) else null, .osd_text = self.osd_text.slice(), .osd_detail = self.osdStatus(), .window_switcher = if (self.switcher) |surface| @as(?struct { output: []const u8, keyboard_mode: []const u8, text: []const u8, serial: u64, rect: Rect }, .{ .output = surface.output.id, .keyboard_mode = @tagName(layer.getKeyboardMode(surface.window)), .text = surface.switcher_spoken orelse "", .serial = self.switcher_serial, .rect = .{ .x = surface.output.usable.x + @divTrunc(surface.output.usable.width - surface.window.as(gtk.Widget).getWidth(), 2), .y = surface.output.usable.y + surface.output.usable.height - layer.getMargin(surface.window, .bottom) - surface.window.as(gtk.Widget).getHeight(), .width = surface.window.as(gtk.Widget).getWidth(), .height = surface.window.as(gtk.Widget).getHeight() } }) else null }, .{});
+        for (self.outputs.items) |o| try items.append(alloc, .{ .keyboard = if (o.bar.?.bar.?.keyboard) |label| std.mem.span(label.getText()) else "", .title = if (o.bar.?.bar.?.title) |label| titlePreview(std.mem.span(label.getText())) else "", .groups = .{ .left = o.bar.?.bar.?.groups[0], .center = o.bar.?.bar.?.groups[1], .right = o.bar.?.bar.?.groups[2] }, .id = o.id, .connector = o.connector, .scale = o.scale, .bounds = o.bounds, .usable = o.usable, .bar_edge = o.reservations.bar_edge, .bar_size = o.reservations.bar_size, .bar_mode = if (o.bar.?.autohide) |c| c.state.mode else .always, .bar_visible = o.bar.?.window.as(gtk.Widget).getVisible() != 0, .bar_visibility_reason = if (o.bar.?.autohide) |c| c.state.reason else .always, .bar_sensor_visible = if (o.bar.?.autohide) |c| c.sensor.as(gtk.Widget).getVisible() != 0 else false, .bar_exclusive_zone = layer.getExclusiveZone(o.bar.?.window), .frames = o.reservations.frames, .islands = o.bar.?.bar.?.islands, .island_rects = o.bar.?.effects.last_shapes, .background_surface = if (o.wallpaper) |s| @tagName(s.kind) else "none", .background_layer = if (o.wallpaper) |s| @tagName(layer.getLayer(s.window)) else "", .dock = .{ .reason = o.dock.?.reason, .groups = o.dock.?.count, .truncated = o.dock.?.truncated, .rect = o.dock.?.rect, .edge = o.dock.?.config.edge, .sensor_layer = if (o.dock.?.sensor) |s| @tagName(layer.getLayer(s)) else "" } });
+        return std.json.Stringify.valueAlloc(alloc, .{ .background = self.preferences.backgroundStatus(alloc) catch null, .services = try self.serviceStatus(alloc, null), .apps = .{ .ready = self.index.catalog != null, .truncated = if (self.index.catalog) |c| c.truncated else false, .count = if (self.index.catalog) |c| c.entries.items.len else 0, .generation = self.index.generation }, .layout = .{ .available = self.layout.?.global != null, .pending = self.layout.?.manager != null, .output = self.layout.?.output[0..self.layout.?.output_len], .value = self.layout.?.value[0..self.layout.?.value_len], .workspace = self.layout.?.workspace, .err = self.layout.?.err }, .session = self.client.model.session, .availability = self.client.availability, .graphics = .{ .renderer = if (self.outputs.items.len > 0) rendererName(self.outputs.items[0].bar.?.window) else "unrealized", .gpu_agreement = "unverified" }, .blur = self.effects.available, .outputs = items.items, .popup = if (self.popup) |s| @as(?struct { output: []const u8, rect: Rect, pane: Bar.Pane, page: ?navigation.Route, results: usize, latency_us: i64 }, .{ .output = s.output.id, .rect = self.popup_rect.?, .pane = self.pane, .page = self.settings_page, .results = if (s.launcher) |l| l.count else 0, .latency_us = if (s.launcher) |l| l.latency_us else 0 }) else null, .notification = self.notification != null, .media_views = self.session_services.media.viewers, .artwork = self.session_services.media.art.image != null, .artwork_pending = self.session_services.media.art.job != null, .identifying = self.identifiers.items.len, .osd = self.osd != null, .osk = if (self.osk) |s| @as(?struct { output: []const u8, rect: Rect, keyboard_mode: []const u8, pinned: bool, mods: u32 }, .{ .output = s.output.id, .rect = oskRect(s), .keyboard_mode = @tagName(layer.getKeyboardMode(s.window)), .pinned = self.osk_pinned, .mods = if (s.osk) |view| view.modifiers() else 0 }) else null, .osd_text = self.osd_text.slice(), .osd_detail = self.osdStatus(), .window_switcher = if (self.switcher) |surface| @as(?struct { output: []const u8, keyboard_mode: []const u8, text: []const u8, serial: u64, rect: Rect }, .{ .output = surface.output.id, .keyboard_mode = @tagName(layer.getKeyboardMode(surface.window)), .text = surface.switcher_spoken orelse "", .serial = self.switcher_serial, .rect = .{ .x = surface.output.usable.x + @divTrunc(surface.output.usable.width - surface.window.as(gtk.Widget).getWidth(), 2), .y = surface.output.usable.y + surface.output.usable.height - layer.getMargin(surface.window, .bottom) - surface.window.as(gtk.Widget).getHeight(), .width = surface.window.as(gtk.Widget).getWidth(), .height = surface.window.as(gtk.Widget).getHeight() } }) else null }, .{});
     }
 };
 /// Drops a surface's cached override wallpaper, so the texture lives exactly

@@ -49,6 +49,28 @@ all copies inside GTK, an input method or PAM are scrubbed or cannot be swapped.
 Pearl clears its own packet buffers and never logs prompt responses. There is
 no password or unlock endpoint in `pearlctl`.
 
+## skwd-wall-v2 stills
+
+The lock screen still follows Pearl's background/color path by default. All skwd
+behavior is gated by the saved `background.provider`; with `pearl`, the locker
+never reads a skwd manifest even if a stale one exists. With `skwd_wall_v2`, it
+reads `$XDG_RUNTIME_DIR/pearl/skwd-background.json` synchronously at boot
+(alongside the published palette) and decodes the matching connecting monitor's
+bounded normalized PNG still as that output's background texture; per-output
+skwd wallpapers are honored. Static wallpapers use the original image, while
+video and Wallpaper Engine wallpapers use skwd's poster (`preview`, then
+`thumb`, for video; `thumb` for WE) as published by the shell worker.
+
+Missing, unreadable, malformed or undecodable stills fall back to Pearl's
+existing wallpaper/color resolution. The locker never contacts skwd, waits for
+a user service or starts one before acquiring the lock; the default/first
+manifest still only satisfies the first-frame readiness gate when it decodes.
+The lock palette/theme remains Pearl's published theme and PAM/unlock behavior
+is unchanged. A coalesced GFileMonitor watches the manifest directory without a
+recurring timer and refreshes stills on manifest changes and monitor hotplug;
+removed monitors release their textures. Provider `pearl` stops all manifest
+consumption.
+
 ## Output and process ownership
 
 The compositor's session-lock acknowledgement remains the security boundary.

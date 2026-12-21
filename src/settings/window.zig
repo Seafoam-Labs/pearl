@@ -808,6 +808,12 @@ pub const Window = struct {
             .advanced => {
                 if (std.mem.eql(u8, id, "raw")) if (self.preferences_view) |view| return revealWidget(view.raw_view.as(gtk.Widget));
             },
+            .appearance => {
+                const view = self.preferences_view orelse return false;
+                if (std.mem.eql(u8, id, "background.provider")) return revealWidget(view.background_provider.as(gtk.Widget));
+                if (std.mem.eql(u8, id, "background.status")) return revealWidget(view.background_status.as(gtk.Widget));
+                if (std.mem.eql(u8, id, "background.retry")) return revealWidget(view.background_retry.as(gtk.Widget));
+            },
             .defaults => {
                 const view = self.default_apps_view orelse return false;
                 const prefix = "defaults.";
@@ -1929,6 +1935,12 @@ pub const Window = struct {
             }
             try controls.append(alloc, .{ .field = "bar.section.desktop", .focused = focus == view.desktop_section.expander.as(gtk.Widget), .enabled = view.desktop_section.expander.as(gtk.Widget).isSensitive() != 0, .selected = view.desktop_section.expander.getExpanded() != 0, .text = std.mem.span(view.desktop_section.summary.getText()), .bounds = self.bounds(view.desktop_section.expander.getLabelWidget().?) });
             try controls.append(alloc, .{ .field = "appearance.preview", .focused = false, .text = std.mem.span(view.desktop_preview.status.getText()), .bounds = self.bounds(view.desktop_preview.root.as(gtk.Widget)) });
+            const provider_widget = view.background_provider.as(gtk.Widget);
+            try controls.append(alloc, .{ .field = "background.provider", .focused = if (focus) |f| f == provider_widget or f.isAncestor(provider_widget) != 0 else false, .enabled = provider_widget.isSensitive() != 0, .selected = view.background_provider.getSelected() == 1, .bounds = self.bounds(provider_widget) });
+            const status_widget = view.background_status.as(gtk.Widget);
+            try controls.append(alloc, .{ .field = "background.status", .focused = false, .visible = status_widget.getMapped() != 0, .text = std.mem.span(view.background_status.getText()), .bounds = self.bounds(status_widget) });
+            const retry_widget = view.background_retry.as(gtk.Widget);
+            try controls.append(alloc, .{ .field = "background.retry", .focused = if (focus) |f| f == retry_widget else false, .enabled = retry_widget.isSensitive() != 0, .visible = retry_widget.getMapped() != 0, .bounds = self.bounds(retry_widget) });
             for ([_]*gtk.Widget{ view.desktop_enabled.as(gtk.Widget), view.desktop_hidden.as(gtk.Widget), view.desktop_output.as(gtk.Widget), view.desktop_size.as(gtk.Widget), view.desktop_arrangement.as(gtk.Widget) }, [_][]const u8{ "desktop_enabled", "desktop_hidden", "desktop_output", "desktop_size", "desktop_arrangement" }) |widget, name| {
                 try controls.append(alloc, .{ .field = name, .focused = if (focus) |f| f == widget or f.isAncestor(widget) != 0 else false, .bounds = self.bounds(widget), .enabled = widget.isSensitive() != 0 });
             }
@@ -1940,6 +1952,9 @@ pub const Window = struct {
                 try controls.append(alloc, .{ .field = name, .focused = if (focus) |f| f == widget or f.isAncestor(widget) != 0 else false, .enabled = widget.isSensitive() != 0, .bounds = self.bounds(widget) });
             }
             try controls.append(alloc, .{ .field = "sync_borders", .focused = if (focus) |f| f == view.sync_borders.as(gtk.Widget) else false, .bounds = self.bounds(view.sync_borders.as(gtk.Widget)) });
+            for ([_]*gtk.Widget{ view.greeter_sync.choose.as(gtk.Widget), view.greeter_sync.current.as(gtk.Widget) }, [_][]const u8{ "greeter_sync", "greeter_sync.current" }) |widget, name| {
+                try controls.append(alloc, .{ .field = name, .focused = if (focus) |f| f == widget else false, .enabled = widget.isSensitive() != 0, .visible = widget.getMapped() != 0, .bounds = self.bounds(widget) });
+            }
             for ([_]*gtk.Widget{ view.slideshow_enabled.as(gtk.Widget), view.slideshow_folder.as(gtk.Widget), view.slideshow_choose.as(gtk.Widget), view.slideshow_interval.as(gtk.Widget), view.slideshow_order.as(gtk.Widget), view.slideshow_transition.as(gtk.Widget), view.slideshow_duration.as(gtk.Widget) }, [_][]const u8{ "slideshow_enabled", "slideshow_folder", "slideshow_choose", "slideshow_interval", "slideshow_order", "slideshow_transition", "slideshow_duration" }) |widget, name| {
                 try controls.append(alloc, .{ .field = name, .focused = if (focus) |f| f == widget or f.isAncestor(widget) != 0 else false, .enabled = widget.isSensitive() != 0, .bounds = self.bounds(widget) });
             }

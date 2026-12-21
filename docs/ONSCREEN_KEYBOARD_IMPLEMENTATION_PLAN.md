@@ -385,9 +385,11 @@ Deviations and findings from implementation:
 - Key font sizes are `em`-relative so the shell font-size preference scales
   keys; key heights are `min-height` so large text can grow rows.
 - An installed libpearl Tier-1 sheet of the same version shadows the embedded
-  bundle (`resources.zig` `styleCss`); dev sessions need a libpearl reinstall or
-  `PEARL_LIBPEARL_DATA` pointing at current data. The session harness passes
-  that variable through.
+  bundle (`resources.zig` `styleCss`). libpearl 0.1.4 resolves this for the
+  current tree: the stale installed 0.1.3 sheet is older than the build, so the
+  embedded bundle (with the OSK CSS and icons) is used; the gate passes with no
+  override. `PEARL_LIBPEARL_DATA` still passes through the session harness for
+  equally new installed sheets.
 - The full `test-surfaces` gate's `basic()` bar-reservation wait fails on this
   machine (64 px bar measures 68 px) on pristine HEAD as well; pre-existing and
   environmental, not an OSK regression. The OSK gate passes.

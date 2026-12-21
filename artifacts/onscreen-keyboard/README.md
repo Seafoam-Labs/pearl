@@ -5,7 +5,6 @@ Real-compositor gate for the onscreen keyboard (Pearl shell on private Aqueous).
 ## Passing gate
 
 ```sh
-PEARL_LIBPEARL_DATA="$PWD/.cache/libpearl-tier1" \
 PEARL_TEST_AQUEOUS_PREFIX=<aqueous-prefix> \
 ZIG_GLOBAL_CACHE_DIR="$PWD/.cache/zig" \
 zig build test-surfaces -Doptimize=safe -- --osk-only --output artifacts/onscreen-keyboard
@@ -28,12 +27,12 @@ popup, Material keys, primary Enter, checked bar widget), `pearl.log`,
   focus);
 - `pearlctl osk hide` destroys the surface.
 
-`PEARL_LIBPEARL_DATA` points the session at current libpearl Tier-1 data
-(`.cache/libpearl-tier1`, staged from `../libpearl/resources`): an installed
-`/usr/share/libpearl/1` sheet of the same version otherwise shadows the embedded
-bundle, so a dev install must be refreshed (libpearl `zig build install`) or
-overridden for the styling to appear. `scripts/pearl_session.py` passes the
-variable through to session children.
+`PEARL_LIBPEARL_DATA` is not needed for this build: libpearl is version 0.1.4
+while the installed `/usr/share/libpearl/1` Tier-1 sheet is 0.1.3, and
+`resources.zig` only accepts an installed sheet at least as new as the build,
+so the embedded bundle (with the OSK stylesheet and icons) wins. The variable
+still passes through session children (`scripts/pearl_session.py`) for cases
+where an equally new or newer sheet is installed.
 
 ## Known pre-existing environment failure
 

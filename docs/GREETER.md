@@ -150,6 +150,9 @@ adapters and explicitly disabled UWSM profiles remain unavailable in the chooser
 | `wallpaper` | Optional administrator-owned PNG/JPEG; at most 16 MiB input; current shared decoder restricts dimensions to 4096 per axis and 8 Mi pixels |
 | `wallpaper_fit` | `cover` (default) or `contain` |
 | `wallpaper_color` | Optional `#RRGGBB` solid background, also visible around a contained image; null retains the theme gradient |
+| `wallpaper_origin` | Optional provenance: `pearl`, `manual` or `skwd_wall_v2`; absent in older configs |
+| `wallpaper_kind` | Optional source kind: `static`, `video`, `we`, `image` or `color`; describes the synced still/source without changing the single-asset schema |
+| `wallpaper_fingerprint` | Optional 64-hex source fingerprint for detecting a later skwd wallpaper change |
 | `surface_opacity` | Optional 0–100 percent synced from the bar's custom background opacity; applied to the card and cluster frost; null keeps the greeter defaults |
 | `font_size`, `reduced_motion`, `high_contrast` | 12–32 px base font, animation policy, and the startup state of the corner high-contrast toggle |
 | `preferred_output` | Connector preference for initial card placement; output changes never authorize authentication |
@@ -298,6 +301,28 @@ authorization, resizes it to fit 3840×2160, and sends PNG bytes. **Choose image
 and sync…** in the same section picks any PNG/JPEG instead of the desktop
 background and runs the identical privileged sync with it; when colors derive
 from a wallpaper, the picked image also seeds the palette.
+
+When the saved/active background provider is `skwd_wall_v2`, the section adds
+**Sync current background**. It resolves the current published skwd still in
+the user session (`$XDG_RUNTIME_DIR/pearl/skwd-background.json`, default/primary
+output) off the GTK thread, transfers the validated normalized PNG through the
+same 3840×2160 cap and privileged writer, and reports the source kind
+(static/video still/WE still). Video and Wallpaper Engine wallpapers therefore
+sync as a poster still. skwd's fill mode maps to `wallpaper_fit`: `fit` and
+`center` become `contain`, everything else `cover`; palette/theme remains
+Pearl-owned. All no-picker sync paths, including the 12-hour clock toggle's
+`syncNow`, resolve the skwd still rather than silently reverting to Pearl's old
+image. If skwd still resolution fails, the sync falls back to Pearl's
+wallpaper/color and reports the fallback; no invalid image is installed.
+**Choose image and sync…** remains an explicit override that always wins. With
+provider `pearl`, the section hides skwd actions and never reads the manifest
+or probes skwd, even if a stale manifest exists. Syncing stays explicit because
+each sync requires administrator authentication; changes are not auto-synced.
+The privileged writer receives only validated PNG bytes and bounded metadata —
+no skwd socket, manifest path or user file path crosses the boundary. The
+optional `wallpaper_origin`, `wallpaper_kind` and `wallpaper_fingerprint`
+fields record provenance in `greeter.json` (version remains 1, and missing
+fields in older configs are accepted).
 
 Transport: the client prefers the socket-activated root service
 (`pearl-greeter-sync.socket`, `/run/pearl/greeter-sync.sock`). Each connection

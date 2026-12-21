@@ -130,6 +130,7 @@ package_pearl-git() {
                 'bubblewrap: sandbox required for PDF and video previews in Phyto'
                 'hunspell-en_us: English spelling dictionary for Coral (other Enchant dictionaries supported)'
                 'nvidia-utils: optional NVIDIA GPU metrics in Dome'
+                'skwd-wall-v2: optional external desktop background renderer (skwd-walld)'
                 'qtengine: shared Qt 5/6 application appearance management'
                 'pearl-darkly-style: Darkly Qt application styles without KWin decorations'
                 'networkmanager>=1.58.1: network controls'

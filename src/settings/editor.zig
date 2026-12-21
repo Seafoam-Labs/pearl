@@ -37,6 +37,13 @@ pub const Editor = struct {
     qt_summary: Text(1024) = .{},
     qt_review_text: Text(16385) = .{},
     qt_review_digest: Text(65) = .{},
+    background_provider: @import("../config/background_policy.zig").Provider = .pearl,
+    background_effective: @import("../config/background_policy.zig").Renderer = .pearl,
+    background_availability: @import("../config/background_policy.zig").Availability = .pearl,
+    background_version: Text(64) = .{},
+    background_error: Text(256) = .{},
+    background_applying: bool = false,
+    background_outputs: Text(2048) = .{},
     theme_result: ?[]u8 = null,
     profile_result: ?[]u8 = null,
     profile_serial: u64 = 0,
@@ -442,6 +449,10 @@ pub const Editor = struct {
             self.client.request(op, .{ .revision = p.num(self.state.revision), .digest = self.qt_review_digest.slice() }) catch |err| self.error_code.set(@errorName(err));
         } else self.client.request(op, .{ .revision = p.num(self.state.revision) }) catch |err| self.error_code.set(@errorName(err));
     }
+    pub fn retryBackground(self: *Editor) void {
+        if (!self.online or !self.ready or self.suspended or self.state.locked or self.client.waiting) return;
+        self.client.request(.@"background.retry", .{}) catch |err| self.error_code.set(@errorName(err));
+    }
     pub fn act(self: *Editor, action: Action) void {
         if (!self.online or !self.ready or self.state.locked) return;
         self.error_code = .{};
@@ -803,7 +814,7 @@ pub const Editor = struct {
         const v = reply_.result;
         switch (reply_.op) {
             .@"notifications.test" => unreachable,
-            .@"qt.retry", .@"qt.review", .@"qt.reapply" => {
+            .@"qt.retry", .@"qt.review", .@"qt.reapply", .@"background.retry" => {
                 self.needs_snapshot = true;
             },
             .@"page.enter", .@"page.get" => {
@@ -886,6 +897,28 @@ pub const Editor = struct {
                 }
                 self.qt_review_text.set(snapshot.qt_review_text);
                 self.qt_review_digest.set(snapshot.qt_review_digest orelse "");
+                self.background_provider = .pearl;
+                self.background_effective = .pearl;
+                self.background_availability = .pearl;
+                self.background_version.set("");
+                self.background_error.set("");
+                self.background_applying = false;
+                self.background_outputs.set("");
+                if (snapshot.background) |background| {
+                    self.background_provider = background.provider;
+                    self.background_effective = background.effective;
+                    self.background_availability = background.availability;
+                    self.background_version.set(background.version);
+                    self.background_error.set(background.@"error");
+                    self.background_applying = background.applying;
+                    var output_buffer: [2048]u8 = undefined;
+                    var writer = std.Io.Writer.fixed(&output_buffer);
+                    for (background.outputs) |output| {
+                        const source = if (output.path.len > 0) output.path else output.we_id;
+                        writer.print("{s}: {s} · {s} · {s}\n", .{ output.connector, if (output.kind.len > 0) output.kind else "static", source, if (output.fill.len > 0) output.fill else "fill" }) catch break;
+                    }
+                    self.background_outputs.set(writer.buffered());
+                }
                 if (snapshot.error_code) |code| self.error_code.set(code);
                 if (reply_.op == .@"page.enter") {
                     self.target = self.entering.target;

@@ -144,6 +144,9 @@ test "per-screen wallpaper save keeps the left edge and widgets and heals a mate
 pub const Theme = @import("libpearl").selection.Theme;
 pub const Scheme = @import("libpearl").selection.Scheme;
 pub const matugenScheme = @import("libpearl").selection.matugenScheme;
+pub const Background = @import("background_policy.zig").Background;
+pub const BackgroundProvider = @import("background_policy.zig").Provider;
+pub const BackgroundItem = @import("background_policy.zig").Item;
 pub const Wallpaper = struct {
     mode: enum { gradient, solid, cover, contain } = .gradient,
     path: []const u8 = "",
@@ -191,6 +194,10 @@ pub const Preferences = struct {
     theme: Theme = .{},
     qt: @import("pearl-themes").qt.Config = .{},
     matugen: @import("pearl-themes").matugen_profiles.Config = .{},
+    /// Optional external background provider. Default `pearl` keeps Pearl's
+    /// built-in renderer; `skwd_wall_v2` delegates painting while Pearl keeps
+    /// selection, surfaces, lock and greeter integration.
+    background: Background = .{},
     wallpaper: Wallpaper = .{},
     font: []const u8 = "",
     font_size: u8 = 14,
@@ -272,6 +279,7 @@ pub const Preferences = struct {
         try self.plugins.validate();
         try self.qt.validate();
         try self.matugen.validate();
+        try self.background.validate();
         if (self.qt.enabled) for (self.font) |ch| if (ch < 32 or ch == 127) return error.InvalidQtFont;
         try @import("../desktop/dock_policy.zig").validate(self.dock);
         if (self.pinned_apps.len > 16) return error.TooManyPins;
@@ -869,4 +877,40 @@ test "media album art preference defaults off and supports output overrides" {
     try std.testing.expect(!prefs.forOutput("DP-1").media_art);
     const encoded = try std.json.Stringify.valueAlloc(a, prefs, .{});
     try std.testing.expect((try parse(a, encoded)).bar.media_art);
+}
+
+test "background provider defaults pearl, roundtrips skwd items and rejects incompatible fields" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const fresh = try parse(a, "{}");
+    try std.testing.expectEqual(BackgroundProvider.pearl, fresh.background.provider);
+    try std.testing.expect(fresh.background.item == null);
+
+    const static = try parse(a, "{\"background\":{\"provider\":\"skwd_wall_v2\",\"item\":{\"kind\":\"static\",\"path\":\"/p/a.png\",\"we_id\":\"\"}}}");
+    try std.testing.expectEqual(BackgroundProvider.skwd_wall_v2, static.background.provider);
+    try std.testing.expectEqualStrings("/p/a.png", static.background.item.?.path);
+    const again = try parse(a, try std.json.Stringify.valueAlloc(a, static, .{}));
+    try std.testing.expectEqualDeep(static.background, again.background);
+
+    const video = try parse(a, "{\"background\":{\"provider\":\"skwd_wall_v2\",\"item\":{\"kind\":\"video\",\"path\":\"/p/a.mp4\",\"we_id\":\"\"}}}");
+    try std.testing.expectEqual(@import("background_policy.zig").ItemKind.video, video.background.item.?.kind);
+    const we = try parse(a, "{\"background\":{\"provider\":\"skwd_wall_v2\",\"item\":{\"kind\":\"we\",\"path\":\"\",\"we_id\":\"4242\"}}}");
+    try std.testing.expectEqualStrings("4242", we.background.item.?.we_id);
+
+    try std.testing.expectError(error.InvalidEnumTag, parse(a, "{\"background\":{\"provider\":\"skwd\"}}"));
+    try std.testing.expectError(error.InvalidEnumTag, parse(a, "{\"background\":{\"item\":{\"kind\":\"gif\",\"path\":\"/p/a.png\"}}}"));
+    try std.testing.expectError(error.InvalidBackgroundPath, parse(a, "{\"background\":{\"item\":{\"kind\":\"static\",\"path\":\"relative.png\"}}}"));
+    try std.testing.expectError(error.InvalidBackgroundWeId, parse(a, "{\"background\":{\"item\":{\"kind\":\"we\",\"we_id\":\"../bad\"}}}"));
+    try std.testing.expectError(error.IncompatibleBackgroundItem, parse(a, "{\"background\":{\"item\":{\"kind\":\"static\",\"path\":\"/p/a.png\",\"we_id\":\"42\"}}}"));
+
+    // Recovery drops only the broken provider/item and keeps siblings.
+    const broken_provider = try parseRecovering(a, "{\"font_size\":18,\"background\":{\"provider\":\"bogus\",\"item\":{\"kind\":\"static\",\"path\":\"/p/a.png\"}}}");
+    try std.testing.expectEqual(@as(u8, 18), broken_provider.font_size);
+    try std.testing.expectEqual(BackgroundProvider.pearl, broken_provider.background.provider);
+    try std.testing.expectEqualStrings("/p/a.png", broken_provider.background.item.?.path);
+    const broken_item = try parseRecovering(a, "{\"font_size\":18,\"background\":{\"provider\":\"skwd_wall_v2\",\"item\":{\"kind\":\"static\",\"path\":\"relative.png\"}}}");
+    try std.testing.expectEqual(@as(u8, 18), broken_item.font_size);
+    try std.testing.expectEqual(BackgroundProvider.skwd_wall_v2, broken_item.background.provider);
+    try std.testing.expect(broken_item.background.item == null);
 }
