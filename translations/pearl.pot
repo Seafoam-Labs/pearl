@@ -88,15 +88,15 @@ msgstr ""
 msgid "0 keeps the existing value."
 msgstr ""
 
-#: src/settings/power_view.zig:214 src/settings/power_view.zig:413
+#: src/settings/power_view.zig:246 src/settings/power_view.zig:462
 msgid "1 hour"
 msgstr ""
 
-#: src/settings/power_view.zig:214 src/settings/power_view.zig:413
+#: src/settings/power_view.zig:246 src/settings/power_view.zig:462
 msgid "1 minute"
 msgstr ""
 
-#: src/settings/power_view.zig:214 src/settings/power_view.zig:413
+#: src/settings/power_view.zig:246 src/settings/power_view.zig:462
 msgid "10 minutes"
 msgstr ""
 
@@ -108,7 +108,7 @@ msgstr ""
 msgid "12-hour time"
 msgstr ""
 
-#: src/settings/power_view.zig:214 src/settings/power_view.zig:413
+#: src/settings/power_view.zig:246 src/settings/power_view.zig:462
 msgid "15 minutes"
 msgstr ""
 
@@ -124,11 +124,11 @@ msgstr ""
 msgid "270°"
 msgstr ""
 
-#: src/settings/power_view.zig:214 src/settings/power_view.zig:413
+#: src/settings/power_view.zig:246 src/settings/power_view.zig:462
 msgid "30 minutes"
 msgstr ""
 
-#: src/settings/power_view.zig:214 src/settings/power_view.zig:413
+#: src/settings/power_view.zig:246 src/settings/power_view.zig:462
 msgid "5 minutes"
 msgstr ""
 
@@ -223,11 +223,11 @@ msgstr ""
 msgid "About {0} h {1} min left"
 msgstr ""
 
-#: src/desktop/text.zig:28 src/settings/power_view.zig:313
+#: src/desktop/text.zig:28 src/settings/power_view.zig:362
 msgid "About {0} h {1} min remaining"
 msgstr ""
 
-#: src/desktop/text.zig:26 src/settings/power_view.zig:313
+#: src/desktop/text.zig:26 src/settings/power_view.zig:362
 msgid "About {0} h {1} min until full"
 msgstr ""
 
@@ -602,7 +602,7 @@ msgctxt "aqueous.workspace_transition.enabled.description"
 msgid "Animate workspace changes."
 msgstr ""
 
-#: src/settings/power_view.zig:198
+#: src/settings/power_view.zig:230
 msgid "Animates the screen at the turn-off timeout instead of blanking it."
 msgstr ""
 
@@ -763,7 +763,7 @@ msgstr ""
 msgid "Applying brightness…"
 msgstr ""
 
-#: src/settings/power_view.zig:326
+#: src/settings/power_view.zig:375
 msgid "Applying power mode…"
 msgstr ""
 
@@ -936,7 +936,7 @@ msgstr ""
 msgid "Automatic passes run in short bursts when the computer is idle or in low use, and pause when you return. On battery they wait for idle while charging or above 50%. Index now always runs immediately."
 msgstr ""
 
-#: src/settings/power_view.zig:220
+#: src/settings/power_view.zig:252
 msgid "Automatic power saver"
 msgstr ""
 
@@ -994,7 +994,7 @@ msgstr ""
 msgid "Balance performance, battery life, sleep and locking."
 msgstr ""
 
-#: src/desktop/services.zig:244 src/settings/power_view.zig:155
+#: src/desktop/services.zig:244 src/settings/power_view.zig:187
 msgid "Balanced"
 msgstr ""
 
@@ -1051,23 +1051,27 @@ msgctxt "aqueous.desktop.cursor.size.description"
 msgid "Base cursor size in pixels before output scaling."
 msgstr ""
 
-#: src/desktop/text.zig:14 src/settings/power_view.zig:311
+#: src/desktop/text.zig:14 src/settings/power_view.zig:360
 msgid "Battery"
+msgstr ""
+
+#: src/settings/power_view.zig:173 src/settings/power_view.zig:179
+msgid "Battery charge limit"
 msgstr ""
 
 #: src/desktop/text.zig:13
 msgid "Battery empty"
 msgstr ""
 
-#: src/settings/power_view.zig:314
+#: src/settings/power_view.zig:363
 msgid "Battery health unavailable"
 msgstr ""
 
-#: src/settings/power_view.zig:314
+#: src/settings/power_view.zig:363
 msgid "Battery health: {0} ({1}%)"
 msgstr ""
 
-#: src/settings/power_view.zig:392
+#: src/settings/power_view.zig:441
 msgid "Battery service unavailable"
 msgstr ""
 
@@ -1090,15 +1094,15 @@ msgctxt "aqueous.bell.volume.label"
 msgid "Bell volume"
 msgstr ""
 
-#: src/settings/power_view.zig:121
+#: src/settings/power_view.zig:129
 msgid "Below 10%"
 msgstr ""
 
-#: src/settings/power_view.zig:121
+#: src/settings/power_view.zig:129
 msgid "Below 20%"
 msgstr ""
 
-#: src/settings/power_view.zig:121
+#: src/settings/power_view.zig:129
 msgid "Below 30%"
 msgstr ""
 
@@ -1219,7 +1223,7 @@ msgctxt "aqueous.struts.bottom.label"
 msgid "Bottom reserved space"
 msgstr ""
 
-#: src/ui/i18n.zig:27 src/desktop/brightness_controls.zig:28 src/settings/power_view.zig:183 src/settings/power_view.zig:199 src/ui/surfaces/osd.zig:25 src/ui/surfaces/osd.zig:86 src/ui/surfaces/osd.zig:94
+#: src/ui/i18n.zig:27 src/desktop/brightness_controls.zig:28 src/settings/power_view.zig:215 src/settings/power_view.zig:231 src/ui/surfaces/osd.zig:25 src/ui/surfaces/osd.zig:86 src/ui/surfaces/osd.zig:94
 msgid "Brightness"
 msgstr ""
 
@@ -1228,7 +1232,7 @@ msgctxt "aqueous.blur.brightness.description"
 msgid "Brightness applied to the blurred backdrop; 1 is neutral."
 msgstr ""
 
-#: src/settings/power_view.zig:351 src/settings/power_view.zig:352
+#: src/settings/power_view.zig:400 src/settings/power_view.zig:401
 msgid "Brightness control is unavailable for this display"
 msgstr ""
 
@@ -1487,11 +1491,11 @@ msgstr ""
 msgid "Charge is running low."
 msgstr ""
 
-#: src/desktop/services.zig:284 src/settings/power_view.zig:304
+#: src/desktop/services.zig:284 src/settings/power_view.zig:353
 msgid "Charge unavailable"
 msgstr ""
 
-#: src/desktop/text.zig:9 src/settings/power_view.zig:308
+#: src/desktop/text.zig:9 src/settings/power_view.zig:357
 msgid "Charging"
 msgstr ""
 
@@ -1732,7 +1736,7 @@ msgctxt "aqueous.layout.options.float.move_step_coarse.label"
 msgid "Coarse move step"
 msgstr ""
 
-#: src/settings/power_view.zig:316
+#: src/settings/power_view.zig:365
 msgid "Collecting battery history…"
 msgstr ""
 
@@ -2288,7 +2292,7 @@ msgctxt "aqueous.desktop.cursor.theme.label"
 msgid "Cursor theme"
 msgstr ""
 
-#: src/desktop/bar.zig:777 src/settings/power_view.zig:214 src/settings/preference_pages.zig:397 src/settings/scheduler_view.zig:184
+#: src/desktop/bar.zig:777 src/settings/power_view.zig:246 src/settings/preference_pages.zig:397 src/settings/scheduler_view.zig:184
 msgid "Custom"
 msgstr ""
 
@@ -2344,7 +2348,7 @@ msgstr ""
 msgid "Custom value"
 msgstr ""
 
-#: src/settings/power_view.zig:412
+#: src/settings/power_view.zig:461
 msgid "Custom: {0} seconds"
 msgstr ""
 
@@ -2557,7 +2561,7 @@ msgstr ""
 msgid "Devices"
 msgstr ""
 
-#: src/settings/power_view.zig:196
+#: src/settings/power_view.zig:228
 msgid "Dim screen when inactive"
 msgstr ""
 
@@ -2648,7 +2652,7 @@ msgstr ""
 msgid "Dismiss popups when clicking outside"
 msgstr ""
 
-#: src/desktop/brightness_controls.zig:31 src/settings/power_view.zig:180 src/settings/power_view.zig:193 src/settings/preferences_view.zig:231
+#: src/desktop/brightness_controls.zig:31 src/settings/power_view.zig:212 src/settings/power_view.zig:225 src/settings/preferences_view.zig:231
 msgid "Display"
 msgstr ""
 
@@ -3018,6 +3022,10 @@ msgstr ""
 msgid "Enable application themes"
 msgstr ""
 
+#: src/settings/power_view.zig:162 src/settings/power_view.zig:178
+msgid "Enable battery charge limit"
+msgstr ""
+
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.opacity.enabled.description"
 msgid "Enable compositor-controlled opacity."
@@ -3183,7 +3191,7 @@ msgstr ""
 msgid "Exported your appearance."
 msgstr ""
 
-#: src/settings/power_view.zig:156
+#: src/settings/power_view.zig:188
 msgid "Extend battery life"
 msgstr ""
 
@@ -3499,7 +3507,7 @@ msgctxt "aqueous.state.fullscreen_hides_bar.label"
 msgid "Fullscreen hides bar"
 msgstr ""
 
-#: src/desktop/text.zig:12 src/settings/power_view.zig:310
+#: src/desktop/text.zig:12 src/settings/power_view.zig:359
 msgid "Fully charged"
 msgstr ""
 
@@ -3579,7 +3587,7 @@ msgctxt "aqueous.input.pointer_acceleration_factor.description"
 msgid "Global libinput pointer speed."
 msgstr ""
 
-#: src/settings/power_view.zig:314
+#: src/settings/power_view.zig:363
 msgid "Good"
 msgstr ""
 
@@ -3739,7 +3747,7 @@ msgstr ""
 msgid "Identity changed. Authenticate to continue."
 msgstr ""
 
-#: src/settings/power_view.zig:425
+#: src/settings/power_view.zig:474
 msgid "Idle notifications unavailable"
 msgstr ""
 
@@ -4052,7 +4060,7 @@ msgstr ""
 msgid "Larger text"
 msgstr ""
 
-#: src/settings/power_view.zig:316
+#: src/settings/power_view.zig:365
 msgid "Last {0} minutes · this session"
 msgstr ""
 
@@ -4260,7 +4268,7 @@ msgctxt "aqueous.input.touchpad.accel_speed.description"
 msgid "Libinput speed for touchpads."
 msgstr ""
 
-#: src/settings/power_view.zig:197
+#: src/settings/power_view.zig:229
 msgid "Life"
 msgstr ""
 
@@ -4340,7 +4348,7 @@ msgstr ""
 msgid "Lock"
 msgstr ""
 
-#: src/settings/power_view.zig:211
+#: src/settings/power_view.zig:243
 msgid "Lock after"
 msgstr ""
 
@@ -4508,7 +4516,7 @@ msgstr ""
 msgid "Material gradient"
 msgstr ""
 
-#: src/settings/power_view.zig:197
+#: src/settings/power_view.zig:229
 msgid "Matrix"
 msgstr ""
 
@@ -4568,7 +4576,7 @@ msgstr ""
 msgid "May"
 msgstr ""
 
-#: src/settings/power_view.zig:197
+#: src/settings/power_view.zig:229
 msgid "Maze"
 msgstr ""
 
@@ -4661,7 +4669,7 @@ msgctxt "aqueous.layout.options.monocle.show_borders.label"
 msgid "Monocle border"
 msgstr ""
 
-#: src/settings/power_view.zig:235
+#: src/settings/power_view.zig:267
 msgid "More"
 msgstr ""
 
@@ -4759,7 +4767,7 @@ msgstr ""
 msgid "Muted"
 msgstr ""
 
-#: src/settings/power_view.zig:197
+#: src/settings/power_view.zig:229
 msgid "Mystify"
 msgstr ""
 
@@ -4821,7 +4829,7 @@ msgstr ""
 msgid "Network unavailable"
 msgstr ""
 
-#: src/settings/power_view.zig:214 src/settings/power_view.zig:413
+#: src/settings/power_view.zig:246 src/settings/power_view.zig:462
 msgid "Never"
 msgstr ""
 
@@ -5132,7 +5140,7 @@ msgstr ""
 msgid "Objects"
 msgstr ""
 
-#: src/settings/power_view.zig:197
+#: src/settings/power_view.zig:229
 msgid "Ocean Fall"
 msgstr ""
 
@@ -5140,7 +5148,7 @@ msgstr ""
 msgid "October"
 msgstr ""
 
-#: src/ui/i18n.zig:22 src/desktop/bar.zig:806 src/settings/editor.zig:867 src/settings/power_view.zig:121 src/settings/power_view.zig:197 src/settings/preferences_view.zig:606 src/settings/preferences_view.zig:607
+#: src/ui/i18n.zig:22 src/desktop/bar.zig:806 src/settings/editor.zig:867 src/settings/power_view.zig:129 src/settings/power_view.zig:229 src/settings/preferences_view.zig:606 src/settings/preferences_view.zig:607
 msgid "Off"
 msgstr ""
 
@@ -5164,7 +5172,7 @@ msgstr ""
 msgid "On"
 msgstr ""
 
-#: src/desktop/text.zig:11 src/settings/power_view.zig:120 src/settings/power_view.zig:309
+#: src/desktop/text.zig:11 src/settings/power_view.zig:128 src/settings/power_view.zig:358
 msgid "On battery"
 msgstr ""
 
@@ -5671,11 +5679,11 @@ msgstr ""
 msgid "People & Body"
 msgstr ""
 
-#: src/desktop/services.zig:244 src/settings/power_view.zig:155
+#: src/desktop/services.zig:244 src/settings/power_view.zig:187
 msgid "Performance"
 msgstr ""
 
-#: src/settings/power_view.zig:156
+#: src/settings/power_view.zig:188
 msgid "Performance when you need it"
 msgstr ""
 
@@ -5700,7 +5708,7 @@ msgstr ""
 msgid "Pinboard · no window pinned"
 msgstr ""
 
-#: src/settings/power_view.zig:197
+#: src/settings/power_view.zig:229
 msgid "Pipes"
 msgstr ""
 
@@ -5786,7 +5794,7 @@ msgstr ""
 msgid "Please wait before refreshing again."
 msgstr ""
 
-#: src/settings/power_view.zig:120
+#: src/settings/power_view.zig:128
 msgid "Plugged in"
 msgstr ""
 
@@ -5874,7 +5882,7 @@ msgstr ""
 msgid "Power & session"
 msgstr ""
 
-#: src/settings/power_view.zig:152
+#: src/settings/power_view.zig:184
 msgid "Power mode"
 msgstr ""
 
@@ -5906,7 +5914,7 @@ msgstr ""
 msgid "Power profiles unavailable"
 msgstr ""
 
-#: src/desktop/services.zig:244 src/settings/power_view.zig:155
+#: src/desktop/services.zig:244 src/settings/power_view.zig:187
 msgid "Power saver"
 msgstr ""
 
@@ -6021,7 +6029,7 @@ msgstr ""
 msgid "Printer capabilities are unavailable. Choose another destination."
 msgstr ""
 
-#: src/settings/power_view.zig:156
+#: src/settings/power_view.zig:188
 msgid "Prioritize speed"
 msgstr ""
 
@@ -6045,7 +6053,7 @@ msgstr ""
 msgid "Project & support"
 msgstr ""
 
-#: src/settings/power_view.zig:197
+#: src/settings/power_view.zig:229
 msgid "Qix"
 msgstr ""
 
@@ -6173,7 +6181,7 @@ msgstr ""
 msgid "Recording waits for Aqueous to inhibit shortcuts. Escape cancels."
 msgstr ""
 
-#: src/settings/power_view.zig:196
+#: src/settings/power_view.zig:228
 msgid "Reduce brightness before the screen turns off"
 msgstr ""
 
@@ -6181,7 +6189,7 @@ msgstr ""
 msgid "Reduce motion"
 msgstr ""
 
-#: src/settings/power_view.zig:314
+#: src/settings/power_view.zig:363
 msgid "Reduced"
 msgstr ""
 
@@ -6788,7 +6796,7 @@ msgstr ""
 msgid "Saving launcher choice…"
 msgstr ""
 
-#: src/settings/power_view.zig:392
+#: src/settings/power_view.zig:441
 msgid "Saving power settings…"
 msgstr ""
 
@@ -6820,11 +6828,11 @@ msgstr ""
 msgid "Screen is off. Move the mouse or press a key to wake."
 msgstr ""
 
-#: src/settings/power_view.zig:425
+#: src/settings/power_view.zig:474
 msgid "Screen power control unavailable"
 msgstr ""
 
-#: src/settings/power_view.zig:198
+#: src/settings/power_view.zig:230
 msgid "Screensaver when inactive"
 msgstr ""
 
@@ -7027,7 +7035,7 @@ msgstr ""
 msgid "Service controls take effect immediately. Pearl preference draft retained."
 msgstr ""
 
-#: src/desktop/settings.zig:69 src/settings/power_view.zig:225
+#: src/desktop/settings.zig:69 src/settings/power_view.zig:257
 msgid "Session"
 msgstr ""
 
@@ -7099,7 +7107,7 @@ msgstr ""
 msgid "Settings changed. Review the package and reset incompatible settings."
 msgstr ""
 
-#: src/settings/power_view.zig:208
+#: src/settings/power_view.zig:240
 msgid "Settings for"
 msgstr ""
 
@@ -7844,7 +7852,7 @@ msgstr ""
 msgid "Skipping this configuration after any current file verification completes…"
 msgstr ""
 
-#: src/settings/power_view.zig:207
+#: src/settings/power_view.zig:239
 msgid "Sleep & lock"
 msgstr ""
 
@@ -7974,7 +7982,7 @@ msgstr ""
 msgid "Standard"
 msgstr ""
 
-#: src/settings/power_view.zig:197
+#: src/settings/power_view.zig:229
 msgid "Starfield"
 msgstr ""
 
@@ -8075,11 +8083,11 @@ msgstr ""
 msgid "Suspend"
 msgstr ""
 
-#: src/settings/power_view.zig:211
+#: src/settings/power_view.zig:243
 msgid "Suspend after"
 msgstr ""
 
-#: src/settings/power_view.zig:425
+#: src/settings/power_view.zig:474
 msgid "Suspend needs a lock timeout first."
 msgstr ""
 
@@ -8611,7 +8619,7 @@ msgstr ""
 msgid "This plugin requests no optional permissions."
 msgstr ""
 
-#: src/settings/power_view.zig:324
+#: src/settings/power_view.zig:373
 msgid "This power mode is unavailable"
 msgstr ""
 
@@ -8776,7 +8784,7 @@ msgstr ""
 msgid "Turn Wi-Fi on"
 msgstr ""
 
-#: src/settings/power_view.zig:211
+#: src/settings/power_view.zig:243
 msgid "Turn display off during screensaver"
 msgstr ""
 
@@ -8808,7 +8816,7 @@ msgstr ""
 msgid "Turn on two displays to arrange them."
 msgstr ""
 
-#: src/settings/power_view.zig:211
+#: src/settings/power_view.zig:243
 msgid "Turn screen off after"
 msgstr ""
 
