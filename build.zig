@@ -627,21 +627,21 @@ pub fn build(b: *std.Build) void {
     const notes_module = gtkModule(b, bindings, target, optimize, "src/notes_main.zig", pulse_module);
     notes_module.addAnonymousImport("pearl_resources", .{ .root_source_file = resources });
     notes_module.strip = release;
-    const notes_cli = b.addExecutable(.{ .name = "pearl-notes", .root_module = notes_module });
-    notes_cli.step.dependOn(&system_versions.step);
-    b.installArtifact(notes_cli);
-    const notes_step = b.step("build-notes", "Stage the Pearl Sticky Notes CLI and board");
-    notes_step.dependOn(&b.addInstallArtifact(notes_cli, .{}).step);
+    const notes_host = b.addExecutable(.{ .name = "pearl-notes", .root_module = notes_module });
+    notes_host.step.dependOn(&system_versions.step);
+    b.installArtifact(notes_host);
+    const notes_step = b.step("build-notes", "Stage the Pearl Sticky Notes standalone board host and assets");
+    notes_step.dependOn(&b.addInstallArtifact(notes_host, .{}).step);
     for ([_][]const u8{ "applications/org.aqueous.Pearl.StickyNotes.desktop", "icons/hicolor/scalable/apps/org.aqueous.Pearl.StickyNotes.svg" }) |asset| {
         const resource_install = b.addInstallFile(b.path(b.fmt("packaging/{s}", .{asset})), b.fmt("share/{s}", .{asset}));
         notes_step.dependOn(&resource_install.step);
         b.getInstallStep().dependOn(&resource_install.step);
     }
 
-    const notes_rpc_module = gtkModule(b, bindings, target, optimize, "src/notes_rpc_test.zig", pulse_module);
-    const notes_rpc_tests = b.addRunArtifact(b.addTest(.{ .root_module = notes_rpc_module }));
-    b.step("test-notes-rpc", "Run Sticky Notes socket loopback tests").dependOn(&notes_rpc_tests.step);
-    test_step.dependOn(&notes_rpc_tests.step);
+    const notes_ctl_module = gtkModule(b, bindings, target, optimize, "src/notes_ctl_test.zig", pulse_module);
+    const notes_ctl_tests = b.addRunArtifact(b.addTest(.{ .root_module = notes_ctl_module }));
+    b.step("test-notes-ctl", "Run Sticky Notes control loopback tests").dependOn(&notes_ctl_tests.step);
+    test_step.dependOn(&notes_ctl_tests.step);
 
     if (wasm_plugins) {
         const check = b.addSystemCommand(&.{ "python3", "tests/integration/test_plugins.py", "--pearl" });

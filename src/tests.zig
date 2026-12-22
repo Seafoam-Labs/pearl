@@ -118,4 +118,7 @@ test {
     _ = @import("notes/image.zig");
     _ = @import("notes/rich.zig");
     _ = @import("notes/fuzz_tests.zig");
+    _ = @import("notes/paths.zig");
+    _ = @import("notes/spool.zig");
+    _ = @import("cli/notes.zig");
 }

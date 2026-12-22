@@ -368,11 +368,10 @@ pub const Manager = struct {
         self.notes.document_changed = notesDocumentChanged;
         self.notes.notify = notesNotify;
         self.notes.present = notesPresent;
-        self.notes.start();
         if (glib.getenv("XDG_RUNTIME_DIR")) |runtime| {
-            const session = self.client.model.session;
-            if (session.len >= 32) self.notes.startServer(std.mem.span(runtime), session[0..32]);
+            self.notes.setSpoolScope(std.mem.span(runtime), self.client.model.session[0..32]);
         }
+        self.notes.start();
         self.syncClipboardPrivacy();
         self.armClock();
         gtk.IconTheme.getForDisplay(self.display).addResourcePath("/org/libpearl/icons");
@@ -2836,6 +2835,7 @@ pub const Manager = struct {
         if (request.op == .connectivity_status) return @import("../../services/connectivity_status.zig").encode(alloc, &self.network, &self.bluetooth, request.offset orelse 0);
         if (request.op == .night_light_status) return std.json.Stringify.valueAlloc(alloc, try self.night_light.snapshot(alloc), .{});
         if (request.op == .services_status) return std.json.Stringify.valueAlloc(alloc, try self.serviceStatus(alloc, request.offset orelse 0), .{});
+        if (request.op == .notes_status) return self.notes.statusJson(alloc, self.privacyLocked() or self.notes.locked);
         if (self.client.availability != .ready) return error.Unavailable;
         if (request.op != .quit and self.client.model.get(.session, "session").?.locked) return error.Locked;
         if (@import("build_options").test_hooks and request.op == .aqueous_draft and std.mem.startsWith(u8, request.text orelse "", "{\"test_owner\":"))
@@ -2855,7 +2855,33 @@ pub const Manager = struct {
                 try self.night_light.act(std.meta.stringToEnum(@import("../../services/night_light_policy.zig").Action, request.text.?).?);
                 return std.json.Stringify.valueAlloc(alloc, try self.night_light.snapshot(alloc), .{});
             },
-            .night_light_status, .plugin_refresh, .plugin_list, .plugin_inspect, .clipboard_status, .capture_status, .capture_windows, .lifecycle_action, .lifecycle_status, .aqueous_status, .preferences_status, .status, .report, .services_status, .connectivity_status, .session_status => unreachable,
+            .night_light_status, .plugin_refresh, .plugin_list, .plugin_inspect, .clipboard_status, .capture_status, .capture_windows, .lifecycle_action, .lifecycle_status, .aqueous_status, .preferences_status, .status, .report, .services_status, .connectivity_status, .session_status, .notes_status => unreachable,
+            .notes_new => {
+                const notes_model = @import("../../notes/model.zig");
+                const color = if (request.color) |c| try notes_model.parseColor(c) else notes_model.Color.yellow;
+                const text: ?[]const u8 = if (request.blob) |token| self.notes.readSpool(alloc, token, notes_model.max_body_bytes) catch |err| switch (err) {
+                    error.TransferTooLarge => return error.BodyTooLong,
+                    else => return err,
+                } else request.text;
+                if (text) |body| if (!std.unicode.utf8ValidateSlice(body)) return error.InvalidRequest;
+                return self.notes.createNoteJson(alloc, color, request.output orelse "", text);
+            },
+            .notes_open => {
+                try self.notes.openNote(request.note_id);
+                return "{}";
+            },
+            .notes_board => {
+                try self.notes.openBoard();
+                return "{}";
+            },
+            .notes_import => {
+                const notes_model = @import("../../notes/model.zig");
+                const bytes = self.notes.readSpool(alloc, request.blob.?, notes_model.max_export_bytes) catch |err| switch (err) {
+                    error.TransferTooLarge => return error.ExportTooLarge,
+                    else => return err,
+                };
+                return self.notes.importBytesJson(alloc, bytes);
+            },
             .dock_show, .dock_hide, .dock_pin, .dock_unpin => {
                 const dock = (try self.selected(request.output)).dock orelse return error.Unavailable;
                 if (dock.locked) return error.Locked;

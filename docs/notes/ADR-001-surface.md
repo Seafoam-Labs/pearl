@@ -63,33 +63,39 @@ changing the model, store, board or bar widget:
   `org.aqueous.Pearl.StickyNotes` (`.desktop` file
   `org.aqueous.Pearl.StickyNotes.desktop`).
 - Default 900 × 620, minimum 480 × 420, centred on the active output.
-- Single instance: `pearl-notes --board` talks to the already-running notes
-  service through the session-scoped notes socket at
-  `$XDG_RUNTIME_DIR/pearl/<session>/notes.sock` (discovered from the Aqueous
-  `hello` reply) or focuses the existing board when the shell owns it. A
-  second launch activates the existing window instead of creating a second
-  one. The socket lives next to `control.sock`, is created in a 0700 runtime
-  directory, and checks same-UID peer credentials.
+- Single instance: `pearlctl notes board` (and `open`) asks the already-running
+  notes service over the session's `control.sock` (`notes_board` / `notes_open`)
+  to show the shell-owned board. With no shell, it execs the internal board
+  host `pearl-notes --board [--open ID] [--store DIR]`, whose GApplication id
+  activates the existing standalone window instead of creating a second one.
 - The board is a normal window, not a layer surface, because it needs ordinary
   focus for search, pointer navigation and window management.
 
-### 4. `pearl-notes` single-instance and desktop entry
+### 4. `pearlctl notes` CLI, board host and desktop entry
+
+See [ADR-002-pearlctl-cli.md](ADR-002-pearlctl-cli.md) for the full CLI,
+output, routing, control-op and spool contract.
 
 - Launcher entry: `packaging/applications/org.aqueous.Pearl.StickyNotes.desktop`,
-  `Exec=pearl-notes --board`, `Icon=org.aqueous.Pearl.StickyNotes`,
+  `Exec=pearlctl notes board`, `Icon=org.aqueous.Pearl.StickyNotes`,
   `StartupWMClass=org.aqueous.Pearl.StickyNotes`.
 - The dock matches the board's running state through the normal app-id /
   desktop-entry matching path used by other Pearl applications.
-- CLI mutations (`new`, `open`, `board`, `import`) are forwarded to the
-  running shell's notes service through the session-scoped `notes.sock`
-  endpoint beside `control.sock` when a shell is reachable; otherwise the CLI
-  takes `<store>/.lock`, loads, mutates, saves and releases it. `list` and
-  `export` are read-only snapshots.
+- `pearlctl notes` is the only user-facing notes CLI. `new`/`open`/`board`/
+  `import` are forwarded to the running shell through `control.sock` notes ops
+  (with one-shot spool tokens for payloads over 8 KiB) when the shell is
+  reachable and bound to the same canonical store; shell errors never fall
+  back to offline writes. Offline mutations take `<store>/.lock`, load, mutate,
+  save and release it; `list` and `export` are local read-only snapshots.
+- `pearl-notes` is only the internal standalone GTK board host
+  (`--board [--open ID] [--store DIR]`); the separate `notes.sock` RPC and old
+  CLI parser are removed.
 
 ### 5. Packaging
 
-- The fork builds upstream Pearl's existing artifacts plus `pearl-notes` and
-  the `resources/notes` icon/stylesheet bundle. Icons are embedded in the
+- The fork builds upstream Pearl's existing artifacts (including `pearlctl`
+  with `notes` subcommands) plus the `pearl-notes` board host and the
+  `resources/notes` icon/stylesheet bundle. Icons are embedded in the
   binary gresource under `/org/libpearl/icons` so the fork does not need to
   modify `libpearl`.
 - **Fork identity is not yet finalized** (open question 3 in `PLAN.md`). Until
@@ -117,9 +123,10 @@ branch (`notes/stage-0-spike`, never merged) and record pass/fail for:
 This ADR is accepted provisionally so core/store/board/bar work can proceed
 (the plan keeps these independent of the surface choice), and Stages 1–5 are
 implemented behind it: core/store/CLI, editor/layer surfaces, board, bar
-widget, images/reminders, fuzz/property and socket loopback tests all build
-and pass their pure checks. The Stage 0 exit criterion "every spike criterion
-has recorded pass/fail evidence" remains open until the spike runs on a
+widget, images/reminders, fuzz/property, `pearlctl notes` and control v1
+loopback tests all build and pass their autotest checks. The Stage 0 exit
+criterion "every spike criterion has recorded pass/fail evidence" remains open
+until the spike runs on a
 compositor-capable machine; manual UI, focus/IME, lock screen and notification
 behaviour are likewise unverified without a Pearl session. If the spike fails,
 apply the fallback order above and update this ADR.

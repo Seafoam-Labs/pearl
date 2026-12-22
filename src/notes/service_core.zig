@@ -1,5 +1,5 @@
 //! Pure, GTK-free state transitions shared by the GLib service
-//! (`service.zig`), the `pearl-notes` CLI and the tests.
+//! (`service.zig`), `pearlctl notes` and the tests.
 //!
 //! `Core` owns a document plus the small amount of session state that is
 //! testable without a main loop: the undo slot for a recent deletion, the
