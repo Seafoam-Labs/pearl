@@ -67,9 +67,10 @@ external writers. There is no crash recovery journal. File copies do not promise
 ACL/xattr, hard-link, sparse-file or ownership preservation.
 
 Clipboard reads are asynchronous and bounded to 4 MiB/4,096 entries. Phyto exports
-`x-special/gnome-copied-files` plus `text/uri-list`; plain URI lists mean Copy.
-Known Cut payloads are required for Move. External programs use literal argument
-vectors, including filenames containing spaces, quotes and shell syntax.
+`x-special/gnome-copied-files`, `text/uri-list` and newline-separated file paths
+as `text/plain;charset=utf-8` / `text/plain`; plain URI lists mean Copy. Known Cut
+payloads are required for Move. External programs use literal argument vectors,
+including filenames containing spaces, quotes and shell syntax.
 
 ## Review and verification
 
