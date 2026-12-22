@@ -141,6 +141,17 @@ def main():
                 formats = s.run(['wl-paste', '--list-types']).stdout.splitlines()
                 assert 'x-special/gnome-copied-files' not in formats and 'text/uri-list' not in formats, formats
 
+            def expect_file_clipboard(paths, cut=False):
+                expected = '\n'.join(str(p) for p in paths)
+                wait_for(lambda: s.run(['wl-paste', '--no-newline'], check=False).stdout == expected)
+                formats = s.run(['wl-paste', '--list-types']).stdout.splitlines()
+                assert 'text/plain' in formats and 'text/plain;charset=utf-8' in formats, formats
+                assert 'text/uri-list' in formats and 'x-special/gnome-copied-files' in formats, formats
+                uris = s.run(['wl-paste', '--type', 'text/uri-list', '--no-newline']).stdout.splitlines()
+                assert uris == [p.as_uri() for p in paths], uris
+                special = s.run(['wl-paste', '--type', 'x-special/gnome-copied-files', '--no-newline']).stdout.splitlines()
+                assert special == [('cut' if cut else 'copy')] + [p.as_uri() for p in paths], special
+
             def passed(label):
                 report['checks'].append(label)
                 print('PASS', label, flush=True)
@@ -148,6 +159,7 @@ def main():
             click('one.txt')
             key('c', 'ctrl')
             wait_for(lambda: probe()['clipboard_count'] == 1)
+            expect_file_clipboard([source / 'one.txt'])
             navigate(dest)
             key('v', 'ctrl')
             time.sleep(0.5)
@@ -194,6 +206,7 @@ def main():
             passed('Copy path and Copy name preserve multi-selection in view order')
             key('c', 'ctrl')
             wait_for(lambda: probe()['clipboard_count'] == 3)
+            expect_file_clipboard([source / name for name in ('Folder', 'one.txt', 'two.txt')])
             navigate(dest)
             key('v', 'ctrl')
             time.sleep(0.5)
@@ -350,6 +363,7 @@ def main():
             click(odd.name)
             key('x', 'ctrl')
             wait_for(lambda: probe()['clipboard_cut'])
+            expect_file_clipboard([external / odd.name], cut=True)
             from urllib.parse import unquote, urlsplit
             payload = s.run(['wl-paste', '--type', 'x-special/gnome-copied-files']).stdout.splitlines()
             assert payload[0] == 'cut' and unquote(urlsplit(payload[1]).path) == str(external / odd.name)
