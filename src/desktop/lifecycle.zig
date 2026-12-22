@@ -3,7 +3,9 @@ const gtk = @import("gtk4");
 const glib = @import("glib2");
 const object = @import("gobject2");
 const w = @import("libpearl").widgets;
-const Lifecycle = @import("../services/lifecycle.zig").Lifecycle;
+const lifecycle = @import("../services/lifecycle.zig");
+const Lifecycle = lifecycle.Lifecycle;
+const Action = lifecycle.Action;
 const Agent = @import("../services/polkit.zig").Agent;
 const a = std.heap.c_allocator;
 const focus_state = @import("focus_state.zig");
@@ -13,11 +15,12 @@ pub const View = struct {
     confirmation: ?u64 = null,
     auth: *Agent,
     label: *gtk.Label,
-    buttons: [7]*gtk.Button,
-    signals: [7]c_ulong,
-    rows: [7]Row,
+    buttons: [5]*gtk.Button,
+    signals: [5]c_ulong,
+    rows: [5]Row,
+    captions: [4]*gtk.Label,
     const Row = struct { view: *View, index: usize };
-    const labels = [_][:0]const u8{ "Lock", "Suspend", "Hibernate", "Log out", "Pause automatic idle", "Confirm", "Cancel" };
+    const labels = [_][:0]const u8{ "Lock", "Suspend", "Hibernate", "Log out", "Pause automatic idle" };
     /// The idle inhibitor is the Overview's Keep awake tile, not a menu row.
     pub fn create(host: *gtk.Box, service: *Lifecycle, auth: *Agent, power: *@import("../services/power.zig").Power) !*View {
         const self = try a.create(View);
@@ -25,20 +28,22 @@ pub const View = struct {
         const menu = w.column(2);
         menu.as(gtk.Widget).addCssClass("pearl-session-menu");
         host.append(menu.as(gtk.Widget));
-        self.* = .{ .service = service, .auth = auth, .power_actions = undefined, .label = w.label("", "pearl-menu-note"), .buttons = undefined, .signals = undefined, .rows = undefined };
+        self.* = .{ .service = service, .auth = auth, .power_actions = undefined, .label = w.label("", "pearl-menu-note"), .buttons = undefined, .signals = undefined, .rows = undefined, .captions = undefined };
         self.label.setWrap(1);
         menu.append(self.label.as(gtk.Widget));
-        const confirm_row = w.row(6);
-        confirm_row.as(gtk.Widget).addCssClass("pearl-menu-confirm");
-        menu.append(confirm_row.as(gtk.Widget));
         const symbols = [_]?[*:0]const u8{ "pearl-system-lock-screen-symbolic", "pearl-sleep-symbolic", "pearl-weather-snow-symbolic", "pearl-system-log-out-symbolic" };
         const ending = w.column(2);
         for (labels, 0..) |text, i| {
+            var caption: ?*gtk.Label = null;
             const button = switch (i) {
-                0...2 => w.menuItem(symbols[i], text).button,
-                3 => w.menuItem(symbols[i], @import("i18n").dtr("pearl", "Log out…")).button,
+                0...3 => blk: {
+                    const item = w.menuItem(symbols[i], if (i == 3) @import("i18n").dtr("pearl", "Log out…") else text);
+                    caption = item.label;
+                    break :blk item.button;
+                },
                 else => w.wrappingButton(text),
             };
+            if (caption) |label| self.captions[i] = label;
             focus_state.tag(button.as(gtk.Widget), "lifecycle:{d}", .{i});
             button.ref();
             self.buttons[i] = button;
@@ -52,7 +57,7 @@ pub const View = struct {
                     _ = button.as(object.Object).refSink();
                     button.unref();
                 },
-                else => confirm_row.append(button.as(gtk.Widget)),
+                else => unreachable,
             }
         }
         errdefer {
@@ -64,6 +69,9 @@ pub const View = struct {
         menu.append(w.label(@import("i18n").dtr("pearl", "End this session"), "pearl-menu-caption").as(gtk.Widget));
         menu.append(ending.as(gtk.Widget));
         self.power_actions = try @import("services.zig").PowerActions.createList(ending, power);
+        // Session and power confirmations share the menu's Cancel slot.
+        self.power_actions.cancel_context = self;
+        self.power_actions.cancel_hook = cancelConfirmation;
         self.update();
         return self;
     }
@@ -82,42 +90,60 @@ pub const View = struct {
         self.update();
     }
     pub fn update(self: *View) void {
-        self.power_actions.update();
         const s = self.service;
         // Adopting the confirmation here (rather than from the click handler)
         // keeps destroy() able to cancel a confirmation the pane showed, even
         // though clicks now run after the emission that may close the pane.
         if (s.pending != null) self.confirmation = s.confirmation;
+        self.power_actions.cancel_visible = s.pending != null;
+        self.power_actions.update();
         var buffer: [768]u8 = undefined;
-        const text = if (s.pending) |action| std.mem.printSentinel(&buffer, "Confirm {s}? This confirmation expires after 20 seconds.", .{@tagName(action)}, 0) catch "Confirm session action?" else if (s.err) |err| std.mem.printSentinel(&buffer, "{s}", .{err}, 0) catch "Session action failed" else if (self.auth.err) |err| std.mem.printSentinel(&buffer, "{s}", .{err}, 0) catch "Authentication unavailable" else if (s.gate.requesting) "Acquiring native session lock…" else "Pearl lock · Automatic idle follows your AC/battery policy";
+        const text = if (s.err) |err| std.mem.printSentinel(&buffer, "{s}", .{err}, 0) catch "Session action failed" else if (self.auth.err) |err| std.mem.printSentinel(&buffer, "{s}", .{err}, 0) catch "Authentication unavailable" else if (s.gate.requesting) "Acquiring native session lock…" else "Pearl lock · Automatic idle follows your AC/battery policy";
         self.label.setText(text);
         // The idle default only restates policy; the menu shows real state.
-        self.label.as(gtk.Widget).setVisible(@intFromBool(s.pending != null or s.err != null or self.auth.err != null or s.gate.requesting));
+        self.label.as(gtk.Widget).setVisible(@intFromBool(s.err != null or self.auth.err != null or s.gate.requesting));
         self.buttons[0].as(gtk.Widget).setSensitive(@intFromBool(s.gate.available and s.lock_supported and !s.gate.requesting));
         self.buttons[1].as(gtk.Widget).setSensitive(@intFromBool(s.gate.active and s.lock_supported and s.can_suspend and s.delay_fd >= 0 and !s.action_busy));
         self.buttons[2].as(gtk.Widget).setSensitive(@intFromBool(s.gate.active and s.lock_supported and s.can_hibernate and s.delay_fd >= 0 and !s.action_busy));
         self.buttons[3].as(gtk.Widget).setSensitive(@intFromBool(s.gate.active and s.gate.available and s.client.capabilities.commands and !s.gate.locked));
         self.buttons[4].setLabel(if (s.idle_held) @import("i18n").dtr("pearl", "Resume automatic idle") else @import("i18n").dtr("pearl", "Pause automatic idle"));
-        self.buttons[5].as(gtk.Widget).setVisible(@intFromBool(s.pending != null));
-        self.buttons[6].as(gtk.Widget).setVisible(@intFromBool(s.pending != null));
-        self.buttons[5].as(gtk.Widget).getParent().?.setVisible(@intFromBool(s.pending != null));
+        self.captions[1].setText(if (isPending(s, .@"suspend")) @import("i18n").dtr("pearl", "Confirm suspend") else "Suspend");
+        self.captions[2].setText(if (isPending(s, .hibernate)) @import("i18n").dtr("pearl", "Confirm hibernate") else "Hibernate");
+        self.captions[3].setText(if (isPending(s, .logout)) @import("i18n").dtr("pearl", "Confirm log out") else @import("i18n").dtr("pearl", "Log out…"));
     }
     /// For the Keep awake tile: GTK ignores activate() on the unrealized idle button.
     pub fn toggleIdle(self: *View) void {
         const s = self.service;
         queue(s, if (s.idle_held) "uninhibit" else "inhibit", null);
     }
+    fn isPending(service: *Lifecycle, action: Action) bool {
+        return if (service.pending) |pending| pending == action else false;
+    }
+    fn cancelConfirmation(context: *anyopaque) void {
+        const self: *View = @ptrCast(@alignCast(context));
+        if (self.confirmation != null and self.confirmation.? == self.service.confirmation and self.service.pending != null) {
+            self.confirmation = null;
+            queue(self.service, "cancel", null);
+        }
+        self.power_actions.cancel_visible = false;
+    }
     fn clicked(_: *gtk.Button, row: *Row) callconv(.c) void {
         const s = row.view.service;
-        queue(s, switch (row.index) {
+        const confirm = switch (row.index) {
+            1 => isPending(s, .@"suspend"),
+            2 => isPending(s, .hibernate),
+            3 => isPending(s, .logout),
+            else => false,
+        };
+        const command: [:0]const u8 = switch (row.index) {
             0 => "lock",
-            1 => "suspend",
-            2 => "hibernate",
-            3 => "logout",
+            1 => if (confirm) "confirm" else "suspend",
+            2 => if (confirm) "confirm" else "hibernate",
+            3 => if (confirm) "confirm" else "logout",
             4 => if (s.idle_held) "uninhibit" else "inhibit",
-            5 => "confirm",
-            else => "cancel",
-        }, if (row.index == 5) s.confirmation else null);
+            else => unreachable,
+        };
+        queue(s, command, if (confirm) s.confirmation else null);
     }
     fn queue(service: *Lifecycle, command: [:0]const u8, confirmation: ?u64) void {
         // A lifecycle action can synchronously destroy this popup from inside

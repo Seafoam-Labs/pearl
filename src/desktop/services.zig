@@ -338,6 +338,9 @@ pub const PowerActions = struct {
     connections: std.ArrayList(Connection) = .empty,
     confirmation: @import("../services/policy.zig").Confirmation = .{},
     show_status: bool = true,
+    cancel_hook: ?*const fn (*anyopaque) void = null,
+    cancel_context: ?*anyopaque = null,
+    cancel_visible: bool = false,
 
     pub fn create(host: *gtk.Box, power: *Power) !*PowerActions {
         const self = try a.create(PowerActions);
@@ -407,7 +410,7 @@ pub const PowerActions = struct {
         _ = self.confirmation.valid(power.epoch(), glib.getMonotonicTime());
         self.setText(self.off, if (self.confirmation.action != null and !self.confirmation.action.?) @import("i18n").dtr("pearl", "Confirm power off") else @import("i18n").dtr("pearl", "Power off…"));
         self.setText(self.reboot, if (self.confirmation.action != null and self.confirmation.action.?) @import("i18n").dtr("pearl", "Confirm restart") else @import("i18n").dtr("pearl", "Restart…"));
-        if (self.list) |list| list.cancel.as(gtk.Widget).setVisible(@intFromBool(self.confirmation.action != null));
+        if (self.list) |list| list.cancel.as(gtk.Widget).setVisible(@intFromBool(self.confirmation.action != null or self.cancel_visible));
         self.off.as(gtk.Widget).setSensitive(@intFromBool(power.can_off and !power.action_pending and !power.preparing));
         self.reboot.as(gtk.Widget).setSensitive(@intFromBool(power.can_reboot and !power.action_pending and !power.preparing));
         var buffer: [1024]u8 = undefined;
@@ -415,7 +418,12 @@ pub const PowerActions = struct {
         self.error_label.as(gtk.Widget).setVisible(@intFromBool(self.show_status and (power.err != null or power.action_pending)));
     }
     fn cancelClicked(_: *gtk.Button, self: *PowerActions) callconv(.c) void {
+        const session_cancel = self.cancel_visible;
         self.confirmation.action = null;
+        self.cancel_visible = false;
+        if (session_cancel) if (self.cancel_hook) |hook| {
+            if (self.cancel_context) |context| hook(context);
+        };
         self.update();
     }
     fn powerClicked(button: *gtk.Button, self: *PowerActions) callconv(.c) void {
