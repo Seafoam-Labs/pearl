@@ -1304,7 +1304,7 @@ msgstr ""
 msgid "Calculation · Enter to copy · = to continue"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:1025 src/desktop/aqueous_settings.zig:1094 src/desktop/clipboard_capture.zig:146 src/desktop/connectivity.zig:133 src/desktop/services.zig:359 src/desktop/services.zig:374 src/desktop/wallpaper_crop.zig:242 src/services/password.zig:152 src/services/polkit.zig:315 src/settings/assistant_tools_view.zig:250 src/settings/autostart_view.zig:271 src/settings/avatar_crop.zig:170 src/settings/bar_view.zig:1116 src/settings/live_view.zig:445 src/settings/notification_filters_view.zig:434 src/settings/scheduler_view.zig:388 src/settings/scheduler_view.zig:441 src/settings/semantic_view.zig:284 src/settings/users_view.zig:397 src/settings/users_view.zig:582 src/settings/window.zig:1501
+#: src/desktop/aqueous_settings.zig:1025 src/desktop/aqueous_settings.zig:1094 src/desktop/clipboard_capture.zig:146 src/desktop/connectivity.zig:133 src/desktop/services.zig:362 src/desktop/services.zig:377 src/desktop/wallpaper_crop.zig:242 src/services/password.zig:152 src/services/polkit.zig:315 src/settings/assistant_tools_view.zig:250 src/settings/autostart_view.zig:271 src/settings/avatar_crop.zig:170 src/settings/bar_view.zig:1116 src/settings/live_view.zig:445 src/settings/notification_filters_view.zig:434 src/settings/scheduler_view.zig:388 src/settings/scheduler_view.zig:441 src/settings/semantic_view.zig:284 src/settings/users_view.zig:397 src/settings/users_view.zig:582 src/settings/window.zig:1501
 msgid "Cancel"
 msgstr ""
 
@@ -1941,6 +1941,14 @@ msgstr ""
 msgid "Confirm"
 msgstr ""
 
+#: src/desktop/lifecycle.zig:111
+msgid "Confirm hibernate"
+msgstr ""
+
+#: src/desktop/lifecycle.zig:112
+msgid "Confirm log out"
+msgstr ""
+
 #: src/services/password.zig:134
 msgid "Confirm new password"
 msgstr ""
@@ -1949,12 +1957,16 @@ msgstr ""
 msgid "Confirm password"
 msgstr ""
 
-#: src/desktop/services.zig:408
+#: src/desktop/services.zig:411
 msgid "Confirm power off"
 msgstr ""
 
-#: src/desktop/services.zig:409
+#: src/desktop/services.zig:412
 msgid "Confirm restart"
+msgstr ""
+
+#: src/desktop/lifecycle.zig:110
+msgid "Confirm suspend"
 msgstr ""
 
 #: src/settings/live_view.zig:439
@@ -3115,7 +3127,7 @@ msgstr ""
 msgid "End minute"
 msgstr ""
 
-#: src/desktop/lifecycle.zig:64 src/settings/live_view.zig:419 src/settings/live_view.zig:461
+#: src/desktop/lifecycle.zig:69 src/settings/live_view.zig:419 src/settings/live_view.zig:461
 msgid "End this session"
 msgstr ""
 
@@ -4409,7 +4421,7 @@ msgstr ""
 msgid "Locked to bar"
 msgstr ""
 
-#: src/desktop/lifecycle.zig:39 src/settings/live_view.zig:399
+#: src/desktop/lifecycle.zig:40 src/desktop/lifecycle.zig:112 src/settings/live_view.zig:399
 msgid "Log out…"
 msgstr ""
 
@@ -5559,7 +5571,7 @@ msgstr ""
 msgid "Pause automatic dimming, locking and sleep until you turn this off."
 msgstr ""
 
-#: src/desktop/lifecycle.zig:100
+#: src/desktop/lifecycle.zig:109
 msgid "Pause automatic idle"
 msgstr ""
 
@@ -5930,11 +5942,11 @@ msgstr ""
 msgid "Power off"
 msgstr ""
 
-#: src/desktop/services.zig:405
+#: src/desktop/services.zig:408
 msgid "Power off after confirmation"
 msgstr ""
 
-#: src/desktop/services.zig:405
+#: src/desktop/services.zig:408
 msgid "Power off is unavailable or requires permission"
 msgstr ""
 
@@ -5942,7 +5954,7 @@ msgstr ""
 msgid "Power off this computer? Unsaved work in open apps may be lost."
 msgstr ""
 
-#: src/desktop/services.zig:348 src/desktop/services.zig:373 src/desktop/services.zig:408 src/settings/live_view.zig:403
+#: src/desktop/services.zig:351 src/desktop/services.zig:376 src/desktop/services.zig:411 src/settings/live_view.zig:403
 msgid "Power off…"
 msgstr ""
 
@@ -6467,11 +6479,11 @@ msgstr ""
 msgid "Restart"
 msgstr ""
 
-#: src/desktop/services.zig:406
+#: src/desktop/services.zig:409
 msgid "Restart after confirmation"
 msgstr ""
 
-#: src/desktop/services.zig:406
+#: src/desktop/services.zig:409
 msgid "Restart is unavailable or requires permission"
 msgstr ""
 
@@ -6479,7 +6491,7 @@ msgstr ""
 msgid "Restart this computer? Unsaved work in open apps may be lost."
 msgstr ""
 
-#: src/desktop/services.zig:349 src/desktop/services.zig:372 src/desktop/services.zig:409 src/settings/live_view.zig:401
+#: src/desktop/services.zig:352 src/desktop/services.zig:375 src/desktop/services.zig:412 src/settings/live_view.zig:401
 msgid "Restart…"
 msgstr ""
 
@@ -6515,7 +6527,7 @@ msgstr ""
 msgid "Results"
 msgstr ""
 
-#: src/desktop/lifecycle.zig:100
+#: src/desktop/lifecycle.zig:109
 msgid "Resume automatic idle"
 msgstr ""
 
@@ -9231,7 +9243,7 @@ msgstr ""
 msgid "Waiting for the network service to reconnect."
 msgstr ""
 
-#: src/desktop/services.zig:296 src/desktop/services.zig:414
+#: src/desktop/services.zig:296 src/desktop/services.zig:417
 msgid "Waiting for the power service…"
 msgstr ""
 
