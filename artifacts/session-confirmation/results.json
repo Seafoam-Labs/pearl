@@ -1,0 +1,13 @@
+{
+  "status": "passed",
+  "checks": {
+    "logout-confirms-in-its-own-button": true,
+    "shared-cancel-clears-logout": true,
+    "power-and-logout-use-the-same-inline-flow": true,
+    "power-second-click-confirms": true,
+    "dismissing-menu-cancels-logout": true,
+    "second-click-confirms-logout": true
+  },
+  "pearl_sha256": "bc48fab755f826e4f00647ed60ee3e419268cf2d380e51c4680bc17beb24226f",
+  "ctl_sha256": "45ebea6210111ca5a9b4c2aae5a51782c60fb94c43e66f9e52c09dc8923636dd"
+}

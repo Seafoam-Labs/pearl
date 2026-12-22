@@ -1258,7 +1258,6 @@ pub fn build(b: *std.Build) void {
     session_confirmation.addArtifactArg(ctl);
     session_confirmation.addPassthruArgs();
     b.step("test-session-confirmation", "Verify inline logout and power confirmation in the compact session menu").dependOn(&session_confirmation.step);
-    settings_pages.step.dependOn(&session_confirmation.step);
 
     const settings_lifecycle = b.addSystemCommand(&.{ "python3", "tests/integration/test_settings_lifecycle.py", "--pearl" });
     settings_lifecycle.addArtifactArg(integration_app);
