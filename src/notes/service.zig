@@ -1,7 +1,8 @@
 //! Session notes service. Owns the document on the GLib main context, holds
 //! the store lock, debounces autosave (400 ms), checkpoints every 30 s,
-//! reconciles reminders, publishes the bar summary and serves the session
-//! notes socket used by `pearl-notes`.
+//! reconciles reminders and publishes the bar summary. `pearlctl notes`
+//! reaches it through the shell's control endpoint; the standalone board uses
+//! the same service directly.
 //!
 //! All UI surfaces and the CLI observe this one object; no other code writes
 //! the store while the service is available.
@@ -12,7 +13,8 @@ const rich = @import("rich.zig");
 const store = @import("store.zig");
 const scheduler = @import("scheduler.zig");
 const service_core = @import("service_core.zig");
-const rpc = @import("rpc.zig");
+const paths = @import("paths.zig");
+const spool = @import("spool.zig");
 const a = std.heap.c_allocator;
 const log = std.log.scoped(.notes);
 
@@ -49,6 +51,8 @@ pub const Service = struct {
     store_state: ?store.Store = null,
     held: ?store.Lock = null,
     dir_path: ?[]const u8 = null,
+    /// Explicit store selected by the standalone board host (`--store`).
+    store_override: ?[]const u8 = null,
     available: bool = false,
     started: bool = false,
     locked: bool = false,
@@ -59,8 +63,9 @@ pub const Service = struct {
     checkpoint_source: c_uint = 0,
     undo_source: c_uint = 0,
 
-    server: ?rpc.Server = null,
-    import_buf: std.ArrayList(u8) = .empty,
+    spool_runtime: ?[]u8 = null,
+    spool_session: [32]u8 = undefined,
+    spool_ready: bool = false,
     notification_slots: [32]NotificationSlot = @splat(.{}),
 
     fn io(self: *Service) std.Io {
@@ -72,25 +77,32 @@ pub const Service = struct {
         if (self.document_changed) |f| if (self.context) |ctx| f(ctx);
     }
 
-    fn storePath(_: *Service) ![]const u8 {
-        if (glib.getenv("PEARL_NOTES_DIR")) |value| {
-            const path = std.mem.span(value);
-            if (path.len > 0 and path[0] == '/') return a.dupe(u8, path);
+    fn envSlice(name: [*:0]const u8) ?[]const u8 {
+        const value = glib.getenv(name) orelse return null;
+        return std.mem.span(value);
+    }
+
+    fn storePath(self: *Service) ![]const u8 {
+        if (self.store_override) |explicit| return a.dupe(u8, explicit);
+        return paths.resolveValues(a, null, envSlice("PEARL_NOTES_DIR"), envSlice("XDG_DATA_HOME"), envSlice("HOME"));
+    }
+
+    /// Remember the session scope used for one-shot stdin/blob transfers.
+    pub fn setSpoolScope(self: *Service, runtime: []const u8, session: []const u8) void {
+        if (self.spool_runtime) |old| a.free(old);
+        self.spool_runtime = a.dupe(u8, runtime) catch null;
+        if (session.len == 32) {
+            @memcpy(&self.spool_session, session[0..32]);
+            self.spool_ready = self.spool_runtime != null;
+        } else {
+            self.spool_ready = false;
         }
-        if (glib.getenv("XDG_DATA_HOME")) |value| {
-            const xdg = std.mem.span(value);
-            if (xdg.len > 0 and xdg[0] == '/') return std.fmt.allocPrint(a, "{s}/pearl/notes", .{xdg});
-        }
-        if (glib.getenv("HOME")) |value| {
-            const home = std.mem.span(value);
-            if (home.len > 0 and home[0] == '/') return std.fmt.allocPrint(a, "{s}/.local/share/pearl/notes", .{home});
-        }
-        return error.DataDirectoryUnavailable;
     }
 
     pub fn start(self: *Service) void {
         if (self.started) return;
         self.started = true;
+        if (self.spool_ready) if (self.spool_runtime) |runtime| spool.sweep(a, self.io(), runtime, &self.spool_session);
         const path = self.storePath() catch |err| {
             log.warn("event=notes-store-unavailable error={s}", .{@errorName(err)});
             self.publish();
@@ -137,10 +149,6 @@ pub const Service = struct {
         self.reminder_source = 0;
         if (self.undo_source != 0) _ = glib.Source.remove(self.undo_source);
         self.undo_source = 0;
-        if (self.server) |*server| server.deinit();
-        self.server = null;
-        self.import_buf.deinit(a);
-        self.import_buf = .empty;
         if (self.held) |*lock| lock.release();
         self.held = null;
         if (self.store_state) |*s| s.close();
@@ -151,6 +159,11 @@ pub const Service = struct {
     }
 
     pub fn stop(self: *Service) void {
+        if (self.spool_runtime) |runtime| {
+            a.free(runtime);
+            self.spool_runtime = null;
+        }
+        self.spool_ready = false;
         if (!self.started) return;
         if (self.available) _ = self.flushNow();
         self.releaseStore();
@@ -248,6 +261,7 @@ pub const Service = struct {
             _ = self.flushNow();
             self.publish();
         }
+        if (self.spool_ready) if (self.spool_runtime) |runtime| spool.sweepOlder(a, self.io(), runtime, &self.spool_session, 3_600_000_000_000);
         self.checkpoint_source = glib.timeoutAdd(checkpoint_ms, checkpointCb, self);
         return 0;
     }
@@ -511,6 +525,58 @@ pub const Service = struct {
         return .{ .added = added, .total = self.core.doc.notes.len, .written_images = result.written_images };
     }
 
+    /// Small control-v1 status document. The caller supplies the session lock
+    /// state because privacy locking is owned by the surrounding session.
+    pub fn statusJson(self: *Service, alloc: std.mem.Allocator, locked: bool) ![]const u8 {
+        const owned = if (self.dir_path == null) self.storePath() catch null else null;
+        defer if (owned) |path| a.free(path);
+        const Payload = struct {
+            available: bool,
+            locked: bool,
+            store: ?[]const u8 = null,
+            summary: ?SummaryJson = null,
+        };
+        const summary: ?SummaryJson = if (self.available) summaryJson(self.core.summary()) else null;
+        return std.json.Stringify.valueAlloc(alloc, Payload{
+            .available = self.available,
+            .locked = locked,
+            .store = self.dir_path orelse owned,
+            .summary = summary,
+        }, .{ .emit_null_optional_fields = false });
+    }
+
+    pub fn createNoteJson(self: *Service, alloc: std.mem.Allocator, color: model.Color, output: []const u8, text: ?[]const u8) ![]const u8 {
+        const id_owned = try self.createNote(color, output, text);
+        defer a.free(id_owned);
+        const Payload = struct { id: []const u8, summary: SummaryJson };
+        return std.json.Stringify.valueAlloc(alloc, Payload{ .id = id_owned, .summary = summaryJson(self.core.summary()) }, .{});
+    }
+
+    pub fn importBytesJson(self: *Service, alloc: std.mem.Allocator, bytes: []const u8) ![]const u8 {
+        const info = try self.importBytes(bytes);
+        const Payload = struct { added: usize, total: usize, written_images: usize };
+        return std.json.Stringify.valueAlloc(alloc, Payload{ .added = info.added, .total = info.total, .written_images = info.written_images }, .{});
+    }
+
+    pub fn openNote(self: *Service, id: ?[]const u8) !void {
+        if (!self.available) return error.Unavailable;
+        if (id) |note_id| if (!self.noteExists(note_id)) return error.NoteNotFound;
+        const present = self.present orelse return error.Unavailable;
+        const ctx = self.context orelse return error.Unavailable;
+        present(ctx, id);
+    }
+
+    pub fn openBoard(self: *Service) !void {
+        try self.openNote(null);
+    }
+
+    /// Read and consume one staged transfer. The token never names a path on
+    /// disk; the spool helper validates and unlinks it.
+    pub fn readSpool(self: *Service, alloc: std.mem.Allocator, token: []const u8, limit: usize) ![]u8 {
+        if (!self.spool_ready) return error.StaleTransfer;
+        return spool.readAndConsume(alloc, self.io(), self.spool_runtime.?, &self.spool_session, token, limit);
+    }
+
     pub fn exportJson(self: *Service, alloc: std.mem.Allocator) ![]const u8 {
         if (!self.available) return error.Unavailable;
         const s = &(self.store_state orelse return error.Unavailable);
@@ -557,76 +623,6 @@ pub const Service = struct {
             if (self.present) |f| if (self.context) |ctx| f(ctx, id);
         }
         return result;
-    }
-
-    // ---- session socket --------------------------------------------------
-
-    pub fn startServer(self: *Service, runtime: []const u8, session: []const u8) void {
-        if (self.server != null or !self.available) return;
-        const path = rpc.endpoint(a, runtime, session) catch |err| {
-            log.warn("event=notes-socket-path-failed error={s}", .{@errorName(err)});
-            return;
-        };
-        var server = rpc.Server.init(a, path, self, rpcHandle) catch |err| {
-            log.warn("event=notes-socket-failed error={s}", .{@errorName(err)});
-            a.free(path);
-            return;
-        };
-        a.free(path);
-        server.start() catch |err| {
-            log.warn("event=notes-socket-start-failed error={s}", .{@errorName(err)});
-            server.deinit();
-            return;
-        };
-        self.server = server;
-        log.info("event=notes-socket-ready", .{});
-    }
-
-    fn rpcHandle(context: *anyopaque, alloc: std.mem.Allocator, request: rpc.Request) ![]const u8 {
-        const self: *Service = @ptrCast(@alignCast(context));
-        switch (request.op) {
-            .ping => {
-                const Payload = struct { version: []const u8 = service_version, summary: SummaryJson };
-                return std.json.Stringify.valueAlloc(alloc, Payload{ .summary = summaryJson(self.core.summary()) }, .{});
-            },
-            .new => {
-                const color = if (request.color) |c| try model.parseColor(c) else model.Color.yellow;
-                const id_owned = try self.createNote(color, request.output orelse "", request.text);
-                defer a.free(id_owned);
-                const Payload = struct { id: []const u8, summary: SummaryJson };
-                return std.json.Stringify.valueAlloc(alloc, Payload{ .id = id_owned, .summary = summaryJson(self.core.summary()) }, .{});
-            },
-            .open => {
-                if (request.id) |id| if (!self.noteExists(id)) return error.NoteNotFound;
-                if (self.present) |f| if (self.context) |ctx| f(ctx, request.id);
-                return "{}";
-            },
-            .board => {
-                if (self.present) |f| if (self.context) |ctx| f(ctx, null);
-                return "{}";
-            },
-            .import_begin => {
-                self.import_buf.clearRetainingCapacity();
-                return "{}";
-            },
-            .import_chunk => {
-                const data = request.data orelse return error.InvalidRequest;
-                const decoded_len = std.base64.standard.Decoder.calcSizeForSlice(data) catch return error.InvalidImageData;
-                if (self.import_buf.items.len + decoded_len > model.max_export_bytes) return error.ExportTooLarge;
-                const chunk_start = self.import_buf.items.len;
-                try self.import_buf.resize(a, chunk_start + decoded_len);
-                std.base64.standard.Decoder.decode(self.import_buf.items[chunk_start..], data) catch return error.InvalidImageData;
-                const Payload = struct { bytes: usize };
-                return std.json.Stringify.valueAlloc(alloc, Payload{ .bytes = self.import_buf.items.len }, .{});
-            },
-            .import_commit => {
-                const bytes = self.import_buf.items;
-                const info = try self.importBytes(bytes);
-                self.import_buf.clearRetainingCapacity();
-                const Payload = struct { added: usize, total: usize, written_images: usize };
-                return std.json.Stringify.valueAlloc(alloc, Payload{ .added = info.added, .total = info.total, .written_images = info.written_images }, .{});
-            },
-        }
     }
 };
 

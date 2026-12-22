@@ -8,7 +8,9 @@ keep a local store across sessions.
 
 The user-facing design and staged delivery plan live in the parent workspace
 at `../PLAN.md`. The surface decision and its fallbacks are recorded in
-[notes/ADR-001-surface.md](notes/ADR-001-surface.md).
+[notes/ADR-001-surface.md](notes/ADR-001-surface.md); the CLI, control
+protocol and standalone-helper decisions are in
+[notes/ADR-002-pearlctl-cli.md](notes/ADR-002-pearlctl-cli.md).
 
 ## Using notes
 
@@ -90,30 +92,76 @@ the state and local due time.
 - Reminder state lives in the document (`scheduled`, `fired`, `snoozed`,
   `missed`) so DND, restart and lock never duplicate notifications.
 
-## Command line: `pearl-notes`
+## Command line: `pearlctl notes`
 
 ```text
-pearl-notes new [TEXT] [--color yellow|pink|green|blue|purple|peach|slate]
-pearl-notes list [--json]
-pearl-notes open [ID]
-pearl-notes --board
-pearl-notes export [FILE] [--json]
-pearl-notes import FILE
-pearl-notes --store DIR <command>    # use a different notes directory
-pearl-notes version | help
+pearlctl notes [--store DIR] list
+pearlctl notes [--store DIR] new [TEXT] [--color yellow|pink|green|blue|purple|peach|slate] [--output OUTPUT]
+pearlctl notes [--store DIR] open [ID]
+pearlctl notes [--store DIR] board
+pearlctl notes [--store DIR] export [FILE]
+pearlctl notes [--store DIR] import FILE
+pearlctl notes --help
 ```
 
-`list` and `export` are read-only snapshots taken directly from the store
-(under the store lock). Mutations (`new`, `open`, `--board`, `import`) are
-forwarded to the running shell over the session notes socket
-(`$XDG_RUNTIME_DIR/pearl/<session>/notes.sock`) so the board and bar update
-without a restart; if no session service answers, the command falls back to
-the offline store. `--board` and `open` start the standalone board when no
-shell is running. `PEARL_NOTES_DIR` overrides the store path; otherwise it is
-`$XDG_DATA_HOME/pearl/notes` (default `~/.local/share/pearl/notes`).
+`--store` may appear in any position within the notes command and overrides
+`PEARL_NOTES_DIR`, then `$XDG_DATA_HOME/pearl/notes`, then
+`$HOME/.local/share/pearl/notes`. The store directory may be a temporary path
+for manual tests so the real notes store stays untouched.
 
-Exit codes: `0` success, `1` operational error (busy, corrupt import, I/O),
-`2` usage error. Errors go to stderr as `pearl-notes: <message>`.
+All non-streaming commands print a Pearl control v1 JSON envelope on stdout,
+whether the shell or the offline store handled the request:
+
+```json
+{"pearl":1,"id":"1","ok":true,"result":{"schema":1,"notes":[],"summary":{}}}
+{"pearl":1,"id":"1","ok":false,"err":{"code":"NotesBusy"}}
+```
+
+`export` without `FILE` is the single streaming exception and writes the raw
+`pearlnotes` export document to stdout; errors are still envelopes. Result
+shapes are: `list` `{schema, notes, summary}`, `new` `{id, summary}`, `open`
+`{opened, id}` (`opened` is `"note"` or `"board"`), `board` `{opened:true}`,
+`import` `{added, total, written_images}` and `export FILE` `{path, notes}`.
+Exit codes are `0` success, `2` usage, `3` required session/display environment
+unavailable and `4` operational or service error; `err.code` carries the
+stable reason (`NotesBusy`, `Locked`, `BodyTooLong`, `NoteNotFound`,
+`InvalidExport`, spool codes, etc.).
+
+Routing and consistency:
+
+- `list` and `export` are read-only snapshots of the saved store document, so
+  large lists/exports never cross the bounded control channel and do not take
+  the writer lock.
+- `new` and `import` are forwarded to the running shell's notes service over
+  `control.sock` so the board and bar update immediately; with no reachable
+  shell they take the store lock, mutate and save atomically.
+- `open` and `board` ask the running shell to show its board/note; with no
+  shell they exec the internal `pearl-notes --board [--open ID] [--store DIR]`
+  standalone board host (looked up beside `pearlctl` first, then `PATH`).
+- `--store DIR` always bypasses the shell because a running shell is bound to
+  its own store. The client also compares the canonical store path reported by
+  the shell's `notes_status`; a mismatch uses the selected directory offline
+  instead of writing elsewhere.
+- Shell errors (`Locked`, `Unavailable`, `StaleSession`, `DisplayMismatch`,
+  store/spool errors) are reported and never fall back to an offline write. A
+  missing/refused runtime socket means the shell is not running.
+
+Control protocol additions (`src/cli/protocol.zig`) are `notes_status`,
+`notes_new`, `notes_open` (with `note_id`), `notes_board` and `notes_import`.
+`notes_status` remains answerable while locked so it can report
+`locked:true`; the mutations run after the normal session/display checks and
+lock guard. The control frame limit stays 8192 bytes. Larger `new` text or
+import payloads are staged as one-shot 32-hex tokens in
+`$XDG_RUNTIME_DIR/pearl/<session>/notes-spool/<token>` (0700 directory, 0600
+exclusive files, same-UID/no-symlink/mode/size validation); requests carry only
+the token, the shell unlinks the file on every outcome, and stale files are
+swept at service start and after one hour during checkpoints. No filesystem
+paths travel in control requests.
+
+The internal board host keeps the GApplication id
+`org.aqueous.Pearl.StickyNotes`, and the desktop entry launches
+`Exec=pearlctl notes board`. Old `pearl-notes` CLI invocations fail with a
+short usage hint pointing to `pearlctl notes`.
 
 ## Storage and safety
 
@@ -148,14 +196,15 @@ Exit codes: `0` success, `1` operational error (busy, corrupt import, I/O),
 | `src/notes/image.zig` | Header-only pre-decode bounds for PNG/JPEG/WebP/GIF |
 | `src/notes/scheduler.zig` | Reminder due-time math, catch-up, snooze/dismiss/due state machine |
 | `src/notes/service_core.zig` | Pure mutations, undo slot, dirty revisions, board ordering/search |
-| `src/notes/service.zig` | GLib-main-context service: sole in-session writer, debounced autosave, checkpoints, reminders, RPC handler |
-| `src/notes/rpc.zig` | Session-scoped `notes.sock` protocol and forwarding client |
-| `src/notes/cli.zig`, `app.zig` | GTK-free CLI parsing/offline commands and the `pearl-notes` entry point |
+| `src/notes/service.zig` | GLib-main-context service: sole in-session writer, debounced autosave, checkpoints, reminders, control-op helpers and spool consumption |
+| `src/notes/paths.zig`, `spool.zig` | Shared store-path resolution and bounded one-shot session spool |
+| `src/cli/notes.zig` | GTK-free `pearlctl notes` parser, offline executor and control-reply/request helpers |
+| `src/notes/app.zig` | Internal `pearl-notes --board [--open ID] [--store DIR]` standalone board host |
 | `src/notes/ui/common.zig` | Shared CSS/label/time helpers and standalone style install |
 | `src/notes/ui/image_intake.zig` | Bounded decode and metadata-free PNG re-encode |
 | `src/notes/ui/editor.zig` | Note card content: tags, toolbar, palette, reminders, images |
 | `src/notes/ui/desktop.zig` | Note windows (layer-shell bottom surfaces or GTK fallback), move/resize, lock hiding, board ownership |
-| `src/notes/ui/board.zig` | Board window and standalone runner |
+| `src/notes/ui/board.zig` | Board window and standalone runner (direct target/store arguments) |
 | `src/notes/ui/bar_widget.zig` | Built-in bar button: badge, dot, tooltip, click/middle/right-click actions |
 
 Shell integration points are intentionally small: one `policy.Item` variant and
@@ -166,19 +215,20 @@ docs. `src/plugins/**` and the plugin WIT contract are unchanged.
 ## Testing
 
 ```sh
-zig build test -Doptimize=safe          # pure notes modules, fuzz/property tests + policy/bar model tests
-zig build test-notes-rpc -Doptimize=safe # notes socket loopback tests
-zig build build-shell -Doptimize=safe   # shell with notes wired
-zig build build-notes -Doptimize=safe   # pearl-notes CLI + standalone board
+zig build test -Doptimize=safe           # pure notes modules, parser/offline/control checks + policy/bar model tests
+zig build test-notes-ctl -Doptimize=safe  # control v1 loopback tests (needs GLib main loop)
+zig build build-shell -Doptimize=safe    # shell with notes wired
+zig build build-notes -Doptimize=safe    # internal pearl-notes board host + desktop/icon assets
+zig build build-ctl -Doptimize=safe      # pearlctl with `notes` subcommands
 ```
 
 Offline CLI smoke check:
 
 ```sh
 store=$(mktemp -d)
-zig-out/bin/pearl-notes --store "$store" new "hello" --color blue
-zig-out/bin/pearl-notes --store "$store" list --json
-zig-out/bin/pearl-notes --store "$store" export --file "$store/out.pearlnotes.json"
+zig-out/bin/pearlctl notes --store "$store" new "hello" --color blue
+zig-out/bin/pearlctl notes --store "$store" list
+zig-out/bin/pearlctl notes --store "$store" export "$store/out.pearlnotes.json"
 ```
 
 The store lock means one process writes a store at a time; point
@@ -197,7 +247,9 @@ store stays untouched.
 - Images can be added with the image button, by pasting image data with
   Ctrl+V, or by dropping an image file on a note; all three paths share the
   same bounded decode and metadata-free PNG re-encode.
-- Layer-shell surfaces, focus/IME behaviour, lock screen and notifications
+- Layer-shell surfaces, focus/IME behaviour, lock screen, notifications, live
+  shell bar/board refresh and standalone board single-instance activation
   could not be exercised inside this workspace (no compositor or Pearl session
-  available); the compile, unit and offline CLI checks are the recorded
-  evidence. See `../FORK.md` status and `notes/ADR-001-surface.md`.
+  available); the compile, pure/control-loopback tests and offline CLI checks
+  are the recorded evidence. See `FORK.md` status, `notes/ADR-001-surface.md`
+  and `notes/ADR-002-pearlctl-cli.md`.

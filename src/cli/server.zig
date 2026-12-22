@@ -198,6 +198,10 @@ const Slot = struct {
         } catch |err| {
             try self.failure(alloc, request.id, switch (err) {
                 error.OutputColorEligibilityUnavailable, error.SessionInactive, error.ClockUnavailable, error.Stale, error.InvalidRegion, error.InvalidPayload, error.InvalidPath, error.SaveFailed, error.Unavailable, error.OutputUnavailable, error.Locked, error.AmbiguousSeat, error.EdgeOccupied, error.InvalidSize, error.InvalidGroups, error.InvalidValue, error.Conflict, error.Busy, error.Unsupported, error.StaleConfirmation, error.NoConfirmation, error.InhibitorUnavailable, error.LockFailed, error.LockerMissing, error.SettingsNotInstalled, error.SettingsLaunchFailed => err,
+                // Sticky Notes domain and transfer errors keep their specific
+                // code so `pearlctl notes` can report why a mutation failed.
+                error.NotesBusy, error.TooManyNotes, error.BodyTooLong, error.TooManyImages, error.ImageTooLarge, error.StoreQuotaExceeded, error.InvalidImageData, error.NoteNotFound, error.InvalidNoteId, error.InvalidOutput, error.InvalidImageId, error.InvalidReminder, error.InvalidSnooze, error.CorruptExport, error.CorruptStore, error.InvalidExportFormat, error.InvalidExport, error.ExportTooLarge, error.DuplicateNoteId, error.DuplicateImageId, error.MissingImageBlob, error.ImageDigestMismatch, error.UnsupportedSchema, error.NoNotes, error.FileNotFound, error.AccessDenied, error.InvalidRequest, error.InvalidToken, error.StaleTransfer, error.InvalidTransfer, error.UnsafeTransfer, error.InvalidRuntimeDirectory, error.InvalidSession, error.TransferTooLarge, error.DocumentTooLarge, error.ImageQuotaExceeded, error.EmptyImage, error.QuarantineFailed, error.DataDirectoryUnavailable, error.NoSpaceLeft, error.WouldBlock => err,
+                error.UnknownColor => error.InvalidColor,
                 else => if (request.op == .preferences_apply and err != error.OutOfMemory) err else error.Internal,
             });
             return;

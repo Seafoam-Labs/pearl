@@ -95,8 +95,9 @@ pub fn readFile(alloc: std.mem.Allocator, io: std.Io, path: []const u8, limit: u
 }
 
 /// Install the bundled component sheet plus notes.css for the standalone
-/// `pearl-notes --board` process. In the shell, core/application.zig folds
-/// notes.css into the session stylesheet instead.
+/// `pearl-notes --board` host launched by `pearlctl notes board`. In the
+/// shell, core/application.zig folds notes.css into the session stylesheet
+/// instead.
 pub fn installStandaloneStyle(display: *gdk.Display) void {
     const raw = @embedFile("pearl_resources");
     const bytes = glib.Bytes.newStatic(raw.ptr, raw.len);

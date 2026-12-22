@@ -2,8 +2,9 @@
 
 This repository is a feature fork of [Seafoam-Labs/pearl](https://github.com/Seafoam-Labs/pearl)
 that adds **Sticky Notes** as a built-in Pearl feature: an in-process notes
-service, native GTK note windows and board, the `pearl-notes` CLI, and the
-built-in `sticky_notes` bar widget.
+service, native GTK note windows and board, `pearlctl notes` CLI commands, the
+internal `pearl-notes` standalone board host, and the built-in `sticky_notes`
+bar widget.
 
 The design and staged delivery plan live in the parent workspace at
 [`../PLAN.md`](../PLAN.md). That document is the source of truth for scope,
@@ -33,9 +34,10 @@ git clone --depth 1 https://github.com/Seafoam-Labs/pearl.git ../libpearl
 cd pearl
 export ZIG_GLOBAL_CACHE_DIR="$PWD/.cache/zig"
 zig build -Doptimize=safe          # builds the shell, settings, lock, pearlctl, pearl-notes, ...
-zig build test -Doptimize=safe     # pure model/policy tests, including src/notes/*
-zig build test-notes-rpc -Doptimize=safe  # notes socket loopback (needs GLib main loop)
-zig build build-notes -Doptimize=safe     # pearl-notes CLI + standalone board
+zig build test -Doptimize=safe     # pure model/policy tests, including src/notes/* and src/cli/notes.zig
+zig build test-notes-ctl -Doptimize=safe  # control v1 loopback (needs GLib main loop)
+zig build build-ctl -Doptimize=safe       # pearlctl with `notes` subcommands
+zig build build-notes -Doptimize=safe     # internal pearl-notes board host + assets
 ```
 
 `zig build -Doptimize=safe` produces `zig-out/bin/{pearl,pearl-notes,pearlctl,pearl-settings,pearl-lock,pearl-agent,...}`.
@@ -55,9 +57,12 @@ src/notes/
   image.zig         pre-decode container bounds for PNG/JPEG/WebP/GIF
   scheduler.zig     reminder due-time math, catch-up, snooze/dismiss
   service_core.zig  pure mutations, undo slot, dirty revisions, board ordering
-  service.zig       GLib-main-context session service (sole writer, debounce, reminders)
-  app.zig           `pearl-notes` CLI and standalone board entry
+  service.zig       GLib-main-context session service (sole writer, debounce, reminders, spool)
+  paths.zig         shared store-path resolution
+  spool.zig         bounded one-shot session spool for >8 KiB control payloads
+  app.zig           internal `pearl-notes --board [--open ID] [--store DIR]` board host
   ui/               note editor, notes layer, board window, bar widget
+src/cli/notes.zig   GTK-free `pearlctl notes` parser, offline executor and control helpers
 resources/notes/    icons and notes.css (embedded via resources/pearl.gresource.xml)
 docs/notes/         ADR and implementation notes
 docs/STICKY_NOTES.md  user-facing feature documentation
@@ -67,11 +72,15 @@ Integration edits outside `src/notes/` are deliberately small and enumerated in
 `PLAN.md` §4.4: `src/desktop/policy.zig` (one enum variant),
 `src/settings/bar_model.zig` (one metadata arm), `src/desktop/bar.zig` (one
 build arm, two events, a summary refresh hook), `src/ui/surfaces/manager.zig`
-(service ownership, shortcuts and event handling), the shell stylesheet
-template in `src/config/service.zig` and `src/core/application.zig`,
-`build.zig` and resources/docs. `pearl-notes` talks to the session service
-over its own `notes.sock` RPC (`src/notes/rpc.zig`), so `src/cli/protocol.zig`
-is unchanged. `src/plugins/**` and `plugins/wit*` are untouched.
+(service ownership, shortcuts, control handlers and event handling), the shell
+stylesheet template in `src/config/service.zig` and `src/core/application.zig`,
+`build.zig` and resources/docs. `pearlctl notes` uses the existing control v1
+protocol: `src/cli/protocol.zig` adds the `notes_*` ops and
+`src/cli/notes.zig` holds the parser/offline executor; payloads over the 8 KiB
+frame limit use the private session spool. The old `notes.sock` RPC was
+removed and `pearl-notes` is only the standalone GTK board host launched by
+`pearlctl notes board|open` when no shell is running. `src/plugins/**` and
+`plugins/wit*` are untouched.
 
 ## Upstream sync
 

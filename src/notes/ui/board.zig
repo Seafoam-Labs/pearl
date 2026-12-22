@@ -1,7 +1,7 @@
 //! Notes board window: search, filters, responsive cards, recovery banner,
 //! undo bar, export/import and new-note action. Used both by the shell (owned
-//! by the notes desktop layer) and by the standalone `pearl-notes --board`
-//! process.
+//! by the notes desktop layer) and by the standalone `pearlctl notes board`
+//! board host (`pearl-notes --board`).
 const std = @import("std");
 const gtk = @import("gtk4");
 const gdk = @import("gdk4");
@@ -737,30 +737,26 @@ fn errorText(err: anyerror) []const u8 {
     };
 }
 
-pub fn runStandalone(alloc: std.mem.Allocator, io: std.Io, command: @import("../cli.zig").Command, env: *const std.process.Environ.Map, now_sec: i64) @import("../cli.zig").Outcome {
-    _ = alloc;
-    _ = io;
-    _ = env;
-    _ = now_sec;
-    var target: ?[]const u8 = null;
-    switch (command) {
-        .board => {},
-        .open => |cmd| target = cmd.id,
-        else => return .{ .code = 2, .err = "pearl-notes: the notes board only handles --board and open\n" },
-    }
-    if (gdk.Display.getDefault() == null) {
-        return .{ .code = 1, .err = "pearl-notes: could not open the notes board (no display available)\n" };
-    }
+pub const StandaloneResult = struct {
+    code: u8 = 0,
+    error_code: ?[]const u8 = null,
+    message: []const u8 = "",
+};
 
-    const st = a.create(Standalone) catch return .{ .code = 1, .err = "pearl-notes: out of memory\n" };
+pub fn runStandalone(target: ?[]const u8, store_path: ?[]const u8) StandaloneResult {
+    if (gdk.Display.getDefault() == null) {
+        return .{ .code = 3, .error_code = "DisplayUnavailable", .message = "the notes board requires a graphical display" };
+    }
+    const st = a.create(Standalone) catch return .{ .code = 4, .error_code = "OutOfMemory", .message = "out of memory" };
     defer a.destroy(st);
-    st.* = .{ .target = target };
+    st.* = .{ .target = target, .service = .{ .store_override = store_path } };
     const app = gtk.Application.new("org.aqueous.Pearl.StickyNotes", .{});
     defer @as(*gobject.Object, @ptrCast(app)).unref();
     _ = gio.Application.signals.activate.connect(app.as(gio.Application), *Standalone, standaloneActivate, st, .{});
     const status = app.as(gio.Application).run(0, null);
-    if (st.startup_error) |msg| return .{ .code = 1, .err = msg };
-    return .{ .code = if (status == 0) 0 else 1 };
+    if (st.startup_error) |msg| return .{ .code = 4, .error_code = "Unavailable", .message = msg };
+    if (status != 0) return .{ .code = 4, .error_code = "Unavailable", .message = "the notes board could not be opened" };
+    return .{};
 }
 
 const Standalone = struct {
@@ -783,7 +779,7 @@ fn standaloneActivate(app: *gio.Application, st: *Standalone) callconv(.c) void 
     st.service.context = st;
     st.service.present = standalonePresent;
     const desk = @import("desktop.zig").Desktop.create(&st.service, true, gtk_app) catch {
-        st.startup_error = "pearl-notes: could not create the notes board\n";
+        st.startup_error = "could not create the notes board";
         app.quit();
         return;
     };
