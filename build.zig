@@ -1252,6 +1252,13 @@ pub fn build(b: *std.Build) void {
     settings_pages.addPassthruArgs();
     b.step("test-settings-pages", "Verify compact settings page composition and capture private service fixtures").dependOn(&settings_pages.step);
 
+    const session_confirmation = b.addSystemCommand(&.{ "python3", "tests/integration/test_session_confirmation.py", "--pearl" });
+    session_confirmation.addArtifactArg(integration_app);
+    session_confirmation.addArg("--ctl");
+    session_confirmation.addArtifactArg(ctl);
+    session_confirmation.addPassthruArgs();
+    b.step("test-session-confirmation", "Verify inline logout and power confirmation in the compact session menu").dependOn(&session_confirmation.step);
+
     const settings_lifecycle = b.addSystemCommand(&.{ "python3", "tests/integration/test_settings_lifecycle.py", "--pearl" });
     settings_lifecycle.addArtifactArg(integration_app);
     settings_lifecycle.addArg("--ctl");

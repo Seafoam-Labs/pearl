@@ -2259,6 +2259,31 @@
     "options": []
   },
   {
+    "id": "test-session-confirmation",
+    "description": "Verify inline logout and power confirmation in the compact session menu",
+    "groups": [
+      "integration"
+    ],
+    "cwd": ".",
+    "targets": [
+      "test-session-confirmation"
+    ],
+    "capabilities": [
+      "zig",
+      "native",
+      "session",
+      "aqueous"
+    ],
+    "fixture": "production",
+    "output": "directory",
+    "timeout": 900,
+    "sources": [
+      "tests/integration/test_session_confirmation.py"
+    ],
+    "args": [],
+    "options": []
+  },
+  {
     "id": "test-settings-lifecycle",
     "description": "Verify settings popup routing, restored state and independent service owners",
     "groups": [
