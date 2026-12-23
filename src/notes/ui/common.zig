@@ -9,6 +9,7 @@ const glib = @import("glib2");
 const pearl = @import("libpearl");
 const model = @import("../model.zig");
 const a = std.heap.c_allocator;
+const tr = @import("../../desktop/text.zig").tr;
 
 pub fn now() i64 {
     const seconds = std.Io.Clock.real.now(std.Options.debug_io).toSeconds();
@@ -59,12 +60,26 @@ pub fn colorClass(color: model.Color) [:0]const u8 {
     };
 }
 
+/// Translated display name for a note colour. `Color.label` stays raw English
+/// for storage, CLI output and tests; surfaces call this helper instead.
+pub fn colorLabel(color: model.Color) [:0]const u8 {
+    return switch (color) {
+        .yellow => tr("Sunflower"),
+        .pink => tr("Rose"),
+        .green => tr("Sage"),
+        .blue => tr("Sky"),
+        .purple => tr("Lilac"),
+        .peach => tr("Peach"),
+        .slate => tr("Slate"),
+    };
+}
+
 /// Local short timestamp ("Mon 14:05") for a reminder. Writes into `buf` so
 /// callers never own GLib memory.
 pub fn formatDue(buf: []u8, due: i64) []const u8 {
-    const dt = glib.DateTime.newFromUnixLocal(due) orelse return "Reminder";
+    const dt = glib.DateTime.newFromUnixLocal(due) orelse return tr("Reminder");
     defer dt.unref();
-    const raw = dt.format("%a %H:%M") orelse return "Reminder";
+    const raw = dt.format("%a %H:%M") orelse return tr("Reminder");
     defer glib.free(raw);
     const text = std.mem.span(raw);
     const n = @min(buf.len, text.len);
@@ -73,9 +88,9 @@ pub fn formatDue(buf: []u8, due: i64) []const u8 {
 }
 
 pub fn formatDueLong(buf: []u8, due: i64) []const u8 {
-    const dt = glib.DateTime.newFromUnixLocal(due) orelse return "Reminder";
+    const dt = glib.DateTime.newFromUnixLocal(due) orelse return tr("Reminder");
     defer dt.unref();
-    const raw = dt.format("%a %d %b %H:%M") orelse return "Reminder";
+    const raw = dt.format("%a %d %b %H:%M") orelse return tr("Reminder");
     defer glib.free(raw);
     const text = std.mem.span(raw);
     const n = @min(buf.len, text.len);

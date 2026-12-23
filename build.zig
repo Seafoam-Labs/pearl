@@ -806,6 +806,8 @@ pub fn build(b: *std.Build) void {
     release_test.addArtifactArg(app);
     release_test.addArg("--themes");
     release_test.addArtifactArg(themes_tool);
+    release_test.addArg("--notes");
+    release_test.addArtifactArg(notes_host);
     release_test.addArg("--ctl");
     release_test.addArtifactArg(ctl);
     release_test.addArg("--settings");
@@ -982,6 +984,8 @@ pub fn build(b: *std.Build) void {
     settings_integration.addArtifactArg(production_locker);
     settings_integration.addArg("--themes");
     settings_integration.addArtifactArg(themes_tool);
+    settings_integration.addArg("--notes");
+    settings_integration.addArtifactArg(notes_host);
     settings_integration.addArg("--portal");
     settings_integration.addArtifactArg(portal);
     settings_integration.addArg("--capture-picker");

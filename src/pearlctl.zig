@@ -247,9 +247,11 @@ fn notesToolError(alloc: std.mem.Allocator, io: std.Io, err: anyerror) noreturn 
 fn notesFindHelper(alloc: std.mem.Allocator, io: std.Io) []const u8 {
     const exe = std.process.executablePathAlloc(io, alloc) catch return "pearl-notes";
     const dir = std.fs.path.dirname(exe) orelse return "pearl-notes";
-    const sibling = std.fs.path.join(alloc, &.{ dir, "pearl-notes" }) catch return "pearl-notes";
-    const stat = std.Io.Dir.cwd().statFile(io, sibling, .{}) catch return "pearl-notes";
-    if (stat.kind == .file) return sibling;
+    for ([_][]const u8{ "pearl-notes", "pearl-notes-git" }) |name| {
+        const sibling = std.fs.path.join(alloc, &.{ dir, name }) catch continue;
+        const stat = std.Io.Dir.cwd().statFile(io, sibling, .{}) catch continue;
+        if (stat.kind == .file) return sibling;
+    }
     return "pearl-notes";
 }
 

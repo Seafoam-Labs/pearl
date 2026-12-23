@@ -7,6 +7,13 @@ const std = @import("std");
 pub const token_len = 32;
 pub const max_token_len = token_len;
 
+pub fn validScope(runtime: []const u8, session: []const u8) bool {
+    if (runtime.len == 0 or runtime[0] != '/') return false;
+    if (session.len != 32) return false;
+    for (session) |c| if (!std.ascii.isHex(c)) return false;
+    return true;
+}
+
 pub fn dirPath(alloc: std.mem.Allocator, runtime: []const u8, session: []const u8) ![]const u8 {
     if (runtime.len == 0 or runtime[0] != '/') return error.InvalidRuntimeDirectory;
     if (session.len != 32) return error.InvalidSession;

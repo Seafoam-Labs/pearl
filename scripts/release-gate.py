@@ -11,13 +11,13 @@ def read(path):
 
 def evaluate(evidence,project=ROOT):
     checks={};package=read(evidence/'package/metadata.json');binary=package.get('binary_sha256',{})
-    checks['package']=package.get('status')=='passed' and set(binary)=={'pearl','pearlctl','pearl-lock','pearl-settings'}
+    checks['package']=package.get('status')=='passed' and set(binary)=={'pearl','pearlctl','pearl-lock','pearl-settings','pearl-themes','pearl-notes'}
     packaged=evidence/'package'/Path(package.get('package','missing')).name
     checks['package-hash']=packaged.is_file() and hashlib.sha256(packaged.read_bytes()).hexdigest()==package.get('sha256')
     functional=read(evidence/'functional/metadata.json');targets=functional.get('targets',{})
     checks['functional']=functional.get('status')=='passed' and functional.get('source_unchanged') is True and TARGETS<=targets.keys() and all(targets[n].get('exit_code')==0 for n in TARGETS if n in targets)
     installed=read(evidence/'functional/test-release/metadata.json').get('binary_sha256',{})
-    checks['tested-production-binaries']=bool(binary) and installed=={'pearl':binary.get('pearl'),'ctl':binary.get('pearlctl'),'locker':binary.get('pearl-lock'),'settings':binary.get('pearl-settings')}
+    checks['tested-production-binaries']=bool(binary) and installed=={'pearl':binary.get('pearl'),'ctl':binary.get('pearlctl'),'locker':binary.get('pearl-lock'),'settings':binary.get('pearl-settings'),'themes':binary.get('pearl-themes'),'notes':binary.get('pearl-notes')}
     standalone=read(evidence/'functional/test-settings-integration/results.json')
     checks['standalone-settings']=standalone.get('status')=='passed' and standalone.get('binary_sha256',{}).get('production_settings')==binary.get('pearl-settings') and standalone.get('binary_sha256',{}).get('production_pearl')==binary.get('pearl') and bool(binary)
     performance=read(evidence/'performance/metadata.json')

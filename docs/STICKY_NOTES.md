@@ -81,12 +81,21 @@ the state and local due time.
 
 - Due reminders raise a Pearl notification with the note's first line (up to
   80 characters) and actions **Open**, **Snooze 10 min**, **Snooze 1 h** and
-  **Dismiss** (the standard dismiss button). Snoozing replaces the
-  notification once the new due time fires.
+  **Dismiss** (the standard dismiss button). Activating the notification body
+  opens the note. Snoozing replaces the notification once the new due time
+  fires.
 - Reminders that came due while the shell was not running, or while the
   session was locked, coalesce into a single "N reminders due" catch-up
-  notification on start/unlock. Reminders older than 24 hours are marked
-  **missed** and never notify.
+  notification on start/unlock. Activating it opens the board when more than
+  one note is due; Snooze and Dismiss apply to every note tracked by the
+  notification. Reminders older than 24 hours are marked **missed** and never
+  notify.
+- Reminder reconciliation waits until the shell's notification service can
+  actually deliver. While it is unavailable or still starting, due reminders
+  stay scheduled and are delivered once notifications become usable; they are
+  never marked fired without a notification.
+- The standalone `pearl-notes` board host has no session notification service,
+  so due reminders stay pending there and no notification is raised.
 - Note windows and the board are hidden while the session is locked; nothing
   is shown on the lock screen.
 - Reminder state lives in the document (`scheduled`, `fired`, `snoozed`,
@@ -161,7 +170,12 @@ paths travel in control requests.
 The internal board host keeps the GApplication id
 `org.aqueous.Pearl.StickyNotes`, and the desktop entry launches
 `Exec=pearlctl notes board`. Old `pearl-notes` CLI invocations fail with a
-short usage hint pointing to `pearlctl notes`.
+short usage hint pointing to `pearlctl notes`. A second launch for the same
+canonical store forwards `--board`/`--open` to the already-running standalone
+instance through the GApplication command-line signal, reopening its board or
+note instead of creating a second instance. A launch for a different store is
+rejected without touching either store: exit `4` with a control-v1
+`StoreMismatch` error envelope.
 
 ## Storage and safety
 
@@ -184,7 +198,10 @@ short usage hint pointing to `pearlctl notes`.
 - Export format: `{ "format": "pearlnotes", "schema": 1, "exported_at": …,
   "notes": […], "images": [{ "id": …, "data": <base64> }] }`. Imports validate
   the envelope, limits, note fields, image references and PNG bytes; missing
-  or invalid blobs reject the file. Notes receive new ids when they collide.
+  or invalid blobs reject the file. Duplicate or colliding note ids in the
+  export or against existing notes reject the whole import with
+  `DuplicateNoteId`; ids are never reassigned and a failed import leaves the
+  store untouched.
 
 ## Architecture
 
@@ -204,7 +221,7 @@ short usage hint pointing to `pearlctl notes`.
 | `src/notes/ui/image_intake.zig` | Bounded decode and metadata-free PNG re-encode |
 | `src/notes/ui/editor.zig` | Note card content: tags, toolbar, palette, reminders, images |
 | `src/notes/ui/desktop.zig` | Note windows (layer-shell bottom surfaces or GTK fallback), move/resize, lock hiding, board ownership |
-| `src/notes/ui/board.zig` | Board window and standalone runner (direct target/store arguments) |
+| `src/notes/ui/board.zig` | Board window and standalone runner (single-instance command-line forwarding, store-path validation) |
 | `src/notes/ui/bar_widget.zig` | Built-in bar button: badge, dot, tooltip, click/middle/right-click actions |
 
 Shell integration points are intentionally small: one `policy.Item` variant and

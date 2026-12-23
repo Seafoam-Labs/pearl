@@ -125,5 +125,6 @@ test {
     _ = @import("notes/fuzz_tests.zig");
     _ = @import("notes/paths.zig");
     _ = @import("notes/spool.zig");
+    _ = @import("notes/host_args.zig");
     _ = @import("cli/notes.zig");
 }

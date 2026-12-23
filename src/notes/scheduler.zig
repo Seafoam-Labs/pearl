@@ -4,6 +4,7 @@
 //! and restart boundaries.
 const std = @import("std");
 const model = @import("model.zig");
+const i18n = @import("i18n");
 
 pub const snooze_short_seconds: i64 = 10 * 60;
 pub const snooze_long_seconds: i64 = 60 * 60;
@@ -172,11 +173,11 @@ pub fn quickDue(now: i64, quick: Quick, utc_offset_seconds: i64) i64 {
 /// note text.
 pub fn formatRelative(alloc: std.mem.Allocator, due_at: i64, now: i64) ![]const u8 {
     const delta = due_at - now;
-    if (delta <= 0) return alloc.dupe(u8, "due now");
-    if (delta < 60) return alloc.dupe(u8, "in <1 min");
-    if (delta < 3600) return std.fmt.allocPrint(alloc, "in {d} min", .{@divTrunc(delta, 60)});
-    if (delta < 86_400) return std.fmt.allocPrint(alloc, "in {d} h", .{@divTrunc(delta, 3600)});
-    return std.fmt.allocPrint(alloc, "in {d} d", .{@divTrunc(delta, 86_400)});
+    if (delta <= 0) return alloc.dupe(u8, i18n.tr("due now"));
+    if (delta < 60) return alloc.dupe(u8, i18n.tr("in <1 min"));
+    if (delta < 3600) return i18n.fmtAlloc(alloc, "in {d} min", .{@divTrunc(delta, 60)});
+    if (delta < 86_400) return i18n.fmtAlloc(alloc, "in {d} h", .{@divTrunc(delta, 3600)});
+    return i18n.fmtAlloc(alloc, "in {d} d", .{@divTrunc(delta, 86_400)});
 }
 
 pub const Action = enum { open, snooze_short, snooze_long, dismiss };

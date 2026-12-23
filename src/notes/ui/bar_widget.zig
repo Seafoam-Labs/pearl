@@ -8,6 +8,7 @@ const gdk = @import("gdk4");
 const w = @import("libpearl").widgets;
 const model = @import("../model.zig");
 const tr = @import("../../desktop/text.zig").tr;
+const i18n = @import("i18n");
 const a = std.heap.c_allocator;
 
 pub const Action = enum { board, open_board, new };
@@ -54,7 +55,8 @@ pub const Widget = struct {
         if (s.total == 1) {
             append(&buf, &len, tr("Sticky Notes · 1 note"));
         } else {
-            appendFmt(&buf, &len, "{s} · {d} notes", .{ tr("Sticky Notes"), s.total });
+            const text = i18n.fmt(buf[len..], "{s} · {d} notes", .{ tr("Sticky Notes"), s.total });
+            len += text.len;
         }
         if (s.next_due) |due| {
             if (s.reminders > 0) {
@@ -64,11 +66,14 @@ pub const Widget = struct {
                 } else if (delta < 60) {
                     append(&buf, &len, tr(" · Next reminder: in <1 min"));
                 } else if (delta < 3600) {
-                    appendFmt(&buf, &len, " · {s} {d} min", .{ tr("Next reminder:"), @divTrunc(delta, 60) });
+                    const text = i18n.fmt(buf[len..], " · {s} {d} min", .{ tr("Next reminder:"), @divTrunc(delta, 60) });
+                    len += text.len;
                 } else if (delta < 86_400) {
-                    appendFmt(&buf, &len, " · {s} {d} h", .{ tr("Next reminder:"), @divTrunc(delta, 3600) });
+                    const text = i18n.fmt(buf[len..], " · {s} {d} h", .{ tr("Next reminder:"), @divTrunc(delta, 3600) });
+                    len += text.len;
                 } else {
-                    appendFmt(&buf, &len, " · {s} {d} d", .{ tr("Next reminder:"), @divTrunc(delta, 86_400) });
+                    const text = i18n.fmt(buf[len..], " · {s} {d} d", .{ tr("Next reminder:"), @divTrunc(delta, 86_400) });
+                    len += text.len;
                 }
             }
         }
@@ -166,11 +171,6 @@ fn append(buf: []u8, len: *usize, text: []const u8) void {
     const n = @min(buf.len - len.*, text.len);
     @memcpy(buf[len.* .. len.* + n], text[0..n]);
     len.* += n;
-}
-
-fn appendFmt(buf: []u8, len: *usize, comptime fmt: []const u8, args: anytype) void {
-    const text = std.fmt.bufPrint(buf[len.*..], fmt, args) catch return;
-    len.* += text.len;
 }
 
 fn clicked(_: *gtk.Button, self: *Widget) callconv(.c) void {

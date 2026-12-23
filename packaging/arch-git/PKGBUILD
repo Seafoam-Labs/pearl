@@ -174,7 +174,7 @@ package_pearl-git() {
         "$pkgdir/usr/share/applications/org.aqueous.Phyto.Git.desktop"
 
     local binary directory
-    for binary in pearl pearlctl pearl-lock pearl-settings pearl-themes pearl-agent; do
+    for binary in pearl pearlctl pearl-lock pearl-settings pearl-themes pearl-notes pearl-agent; do
         mv "$pkgdir/usr/bin/$binary" "$pkgdir/usr/bin/$binary-git"
     done
     if [[ -f "$pkgdir/usr/bin/pearl-plugin-host" ]]; then
@@ -198,6 +198,13 @@ package_pearl-git() {
            -e 's/org.aqueous.Pearl.Settings/org.aqueous.Pearl.Git.Settings/g' \
            -e 's/org.aqueous.Pearl.Agent/org.aqueous.Pearl.Git.Agent/g' \
            "$pkgdir/usr/share/applications/org.aqueous.Pearl.Git.Agent.desktop"
+    mv "$pkgdir/usr/share/applications/org.aqueous.Pearl.StickyNotes.desktop" \
+       "$pkgdir/usr/share/applications/org.aqueous.Pearl.Git.StickyNotes.desktop"
+    sed -i -e 's/^Name=Sticky Notes$/Name=Sticky Notes Git/' \
+           -e 's/^Exec=pearlctl /Exec=pearlctl-git /' \
+           -e 's/org.aqueous.Pearl.StickyNotes/org.aqueous.Pearl.Git.StickyNotes/g' \
+        "$pkgdir/usr/share/applications/org.aqueous.Pearl.Git.StickyNotes.desktop"
+
     mv "$pkgdir/usr/share/applications/org.aqueous.Pearl.Settings.desktop" \
        "$pkgdir/usr/share/applications/org.aqueous.Pearl.Git.Settings.desktop"
     sed -i -e 's/^Name=Pearl Settings$/Name=Pearl Git Settings/' \
@@ -207,6 +214,8 @@ package_pearl-git() {
 
     mv "$pkgdir/usr/share/icons/hicolor/scalable/apps/org.aqueous.Pearl.Settings.svg" \
        "$pkgdir/usr/share/icons/hicolor/scalable/apps/org.aqueous.Pearl.Git.Settings.svg"
+    mv "$pkgdir/usr/share/icons/hicolor/scalable/apps/org.aqueous.Pearl.StickyNotes.svg" \
+       "$pkgdir/usr/share/icons/hicolor/scalable/apps/org.aqueous.Pearl.Git.StickyNotes.svg"
     mv "$pkgdir/usr/share/metainfo/org.aqueous.Pearl.Settings.metainfo.xml" \
        "$pkgdir/usr/share/metainfo/org.aqueous.Pearl.Git.Settings.metainfo.xml"
     sed -i -e 's/org.aqueous.Pearl.Settings/org.aqueous.Pearl.Git.Settings/g' \

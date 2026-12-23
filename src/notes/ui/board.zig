@@ -11,6 +11,9 @@ const gobject = @import("gobject2");
 const gdkpixbuf = @import("gdkpixbuf2");
 const w = @import("libpearl").widgets;
 const tr = @import("../../desktop/text.zig").tr;
+const i18n = @import("i18n");
+const host_args = @import("../host_args.zig");
+const paths = @import("../paths.zig");
 const model = @import("../model.zig");
 const rich = @import("../rich.zig");
 const service_mod = @import("../service.zig");
@@ -157,13 +160,13 @@ pub const Board = struct {
         toolbar.append(search.as(gtk.Widget));
 
         var filter_buttons: [4]*gtk.ToggleButton = undefined;
-        const filter_labels = [_][:0]const u8{ "All", "Pinned", "Reminders", "Images" };
+        const filter_labels = [_][:0]const u8{ tr("All"), tr("Pinned"), tr("Reminders"), tr("Images") };
         const filters = [_]service_core.Filter{ .all, .pinned, .reminders, .images };
         for (filters, 0..) |filter, i| {
-            const button = gtk.ToggleButton.newWithLabel(tr(filter_labels[i]).ptr);
+            const button = gtk.ToggleButton.newWithLabel(filter_labels[i].ptr);
             button.as(gtk.Widget).addCssClass("notes-filter");
-            button.as(gtk.Widget).setTooltipText(tr(filter_labels[i]));
-            w.name(button.as(gtk.Widget), tr(filter_labels[i]));
+            button.as(gtk.Widget).setTooltipText(filter_labels[i]);
+            w.name(button.as(gtk.Widget), filter_labels[i]);
             if (filter == .all) button.setActive(1);
             toolbar.append(button.as(gtk.Widget));
             filter_buttons[i] = button;
@@ -325,7 +328,7 @@ pub const Board = struct {
         if (self.destroyed) return;
         const summary = self.service.core.summary();
         var count_buf: [160]u8 = undefined;
-        const count_text = std.fmt.bufPrint(&count_buf, "{d} notes · {d} pinned · {d} reminders", .{ summary.total, summary.pinned, summary.reminders }) catch "";
+        const count_text = i18n.fmt(&count_buf, "{d} notes · {d} pinned · {d} reminders", .{ summary.total, summary.pinned, summary.reminders });
         common.setLabel(self.count, count_text);
 
         if (self.service.core.recovered) {
@@ -446,7 +449,7 @@ fn buildCard(board: *Board, note: model.Note) *gtk.Widget {
         const chip_text = switch (reminder.state) {
             .fired => tr("Reminder due"),
             .missed => tr("Missed reminder"),
-            .scheduled, .snoozed => std.fmt.bufPrint(&text_buf, "{s} {s}", .{ tr("Reminder"), common.formatDue(&due_buf, reminder.due_at) }) catch "Reminder",
+            .scheduled, .snoozed => i18n.fmt(&text_buf, "{s} {s}", .{ tr("Reminder"), common.formatDue(&due_buf, reminder.due_at) }),
         };
         const chip = w.label("", "notes-chip");
         common.setLabel(chip, chip_text);
@@ -454,7 +457,7 @@ fn buildCard(board: *Board, note: model.Note) *gtk.Widget {
     }
     if (note.images.len > 0) {
         var text_buf: [48]u8 = undefined;
-        const text = std.fmt.bufPrint(&text_buf, "{d} {s}", .{ note.images.len, if (note.images.len == 1) tr("image") else tr("images") }) catch "Images";
+        const text = i18n.fmt(&text_buf, "{d} {s}", .{ note.images.len, if (note.images.len == 1) tr("image") else tr("images") });
         const chip = w.label("", "notes-chip");
         common.setLabel(chip, text);
         meta.append(chip.as(gtk.Widget));
@@ -672,7 +675,7 @@ fn exportPicked(source: ?*gobject.Object, result: *gio.AsyncResult, data: ?*anyo
         return;
     };
     const path = std.mem.span(path_z);
-    var out = std.Io.Dir.cwd().createFile(std.Options.debug_io, path, .{}) catch {
+    var out = std.Io.Dir.cwd().createFile(std.Options.debug_io, path, .{ .permissions = .fromMode(0o600) }) catch {
         board.showMessage(tr("That file could not be written"));
         return;
     };
@@ -682,7 +685,8 @@ fn exportPicked(source: ?*gobject.Object, result: *gio.AsyncResult, data: ?*anyo
         return;
     };
     const n = board.service.core.doc.notes.len;
-    const msg = std.fmt.allocPrint(alloc, "Exported {d} notes", .{n}) catch "Exported notes";
+    var msg_buf: [128]u8 = undefined;
+    const msg = i18n.fmt(&msg_buf, "Exported {d} notes", .{n});
     board.showMessage(msg);
 }
 
@@ -716,7 +720,7 @@ fn importPicked(source: ?*gobject.Object, result: *gio.AsyncResult, data: ?*anyo
         return;
     };
     var buf: [128]u8 = undefined;
-    const msg = std.fmt.bufPrint(&buf, "Imported {d} notes ({d} total)", .{ info.added, info.total }) catch "Imported notes";
+    const msg = i18n.fmt(&buf, "Imported {d} notes ({d} total)", .{ info.added, info.total });
     board.showMessage(msg);
     board.refresh();
 }
@@ -743,35 +747,67 @@ pub const StandaloneResult = struct {
     message: []const u8 = "",
 };
 
-pub fn runStandalone(target: ?[]const u8, store_path: ?[]const u8) StandaloneResult {
+pub fn runStandalone(store_path: ?[]const u8, env: *const std.process.Environ.Map, args: []const []const u8) StandaloneResult {
+    if (gtk.initCheck() == 0) {
+        return .{ .code = 3, .error_code = "DisplayUnavailable", .message = "the notes board requires a graphical display" };
+    }
     if (gdk.Display.getDefault() == null) {
         return .{ .code = 3, .error_code = "DisplayUnavailable", .message = "the notes board requires a graphical display" };
     }
+    var argv_arena = std.heap.ArenaAllocator.init(a);
+    defer argv_arena.deinit();
+    const argv_alloc = argv_arena.allocator();
+    const argv = argv_alloc.alloc([*:0]u8, @max(args.len, 1)) catch return .{ .code = 4, .error_code = "OutOfMemory", .message = "out of memory" };
+    for (args, 0..) |arg, index| {
+        const z = argv_alloc.dupeSentinel(u8, arg, 0) catch return .{ .code = 4, .error_code = "OutOfMemory", .message = "out of memory" };
+        argv[index] = z.ptr;
+    }
+    if (args.len == 0) {
+        const z = argv_alloc.dupeSentinel(u8, "pearl-notes", 0) catch return .{ .code = 4, .error_code = "OutOfMemory", .message = "out of memory" };
+        argv[0] = z.ptr;
+    }
     const st = a.create(Standalone) catch return .{ .code = 4, .error_code = "OutOfMemory", .message = "out of memory" };
     defer a.destroy(st);
-    st.* = .{ .target = target, .service = .{ .store_override = store_path } };
-    const app = gtk.Application.new("org.aqueous.Pearl.StickyNotes", .{});
+    st.* = .{
+        .service = .{ .store_override = store_path },
+        .store_path = store_path orelse "",
+        .env = env,
+    };
+    const app = gtk.Application.new("org.aqueous.Pearl.StickyNotes", .{ .handles_command_line = true });
     defer @as(*gobject.Object, @ptrCast(app)).unref();
     _ = gio.Application.signals.activate.connect(app.as(gio.Application), *Standalone, standaloneActivate, st, .{});
-    const status = app.as(gio.Application).run(0, null);
+    _ = gio.Application.signals.command_line.connect(app.as(gio.Application), *Standalone, standaloneCommandLine, st, .{});
+    const status = app.as(gio.Application).run(@intCast(@max(args.len, 1)), argv.ptr);
     if (st.startup_error) |msg| return .{ .code = 4, .error_code = "Unavailable", .message = msg };
-    if (status != 0) return .{ .code = 4, .error_code = "Unavailable", .message = "the notes board could not be opened" };
+    if (status != 0) {
+        // A remote invocation's command-line handler already wrote its
+        // diagnostics back through GApplicationCommandLine. Propagate the
+        // status without adding a second envelope.
+        if (!st.started) return .{ .code = @intCast(@min(status, 255)) };
+        return .{ .code = 4, .error_code = "Unavailable", .message = "the notes board could not be opened" };
+    }
     return .{};
 }
 
 const Standalone = struct {
     service: Service = .{},
     desktop: ?*@import("desktop.zig").Desktop = null,
-    target: ?[]const u8 = null,
+    store_path: []const u8 = "",
+    env: *const std.process.Environ.Map = undefined,
     started: bool = false,
     startup_error: ?[]const u8 = null,
 };
 
 fn standaloneActivate(app: *gio.Application, st: *Standalone) callconv(.c) void {
     if (st.started) {
-        if (st.desktop) |d| d.present(null);
+        standaloneShow(st, null);
         return;
     }
+    standaloneStart(app, st, null);
+}
+
+fn standaloneStart(app: *gio.Application, st: *Standalone, target: ?[]const u8) void {
+    if (st.started) return;
     st.started = true;
     const display = gdk.Display.getDefault() orelse return;
     common.installStandaloneStyle(display);
@@ -787,12 +823,17 @@ fn standaloneActivate(app: *gio.Application, st: *Standalone) callconv(.c) void 
     st.service.changed = standaloneChanged;
     st.service.document_changed = null;
     st.service.start();
+    standaloneShow(st, target);
+}
+
+fn standaloneShow(st: *Standalone, target: ?[]const u8) void {
+    const desk = st.desktop orelse return;
     if (!st.service.available) {
         desk.present(null);
         if (desk.boardWindow()) |board| board.showMessage(tr("Notes storage is unavailable"));
         return;
     }
-    if (st.target) |id| {
+    if (target) |id| {
         if (st.service.noteExists(id)) {
             desk.present(id);
         } else {
@@ -802,6 +843,74 @@ fn standaloneActivate(app: *gio.Application, st: *Standalone) callconv(.c) void 
     } else {
         desk.present(null);
     }
+}
+
+/// Forward `--board`/`--open`/`--store` to the primary instance through the
+/// GApplication command-line signal. A second launch for a different store is
+/// rejected rather than silently mixing note stores.
+fn standaloneCommandLine(app: *gio.Application, cmdline: *gio.ApplicationCommandLine, st: *Standalone) callconv(.c) c_int {
+    // GApplication's default command-line class closure would activate the
+    // application and clobber `--open ID`. We handle the whole line ourselves.
+    gobject.signalStopEmissionByName(app.as(gobject.Object), "command-line");
+    var arena = std.heap.ArenaAllocator.init(a);
+    defer arena.deinit();
+    const alloc = arena.allocator();
+
+    var argc: c_int = 0;
+    const argv = cmdline.getArguments(&argc);
+    defer glib.strfreev(@ptrCast(argv));
+    var args: [8][]const u8 = undefined;
+    var len: usize = 0;
+    var index: c_int = 1;
+    while (index < argc) : (index += 1) {
+        if (len >= args.len) {
+            commandLineErr(cmdline, alloc, host_args.usage_hint);
+            return commandLineFail(app, cmdline, 2);
+        }
+        args[len] = std.mem.span(argv[@intCast(index)]);
+        len += 1;
+    }
+    const parsed = host_args.parse(args[0..len]) catch {
+        commandLineErr(cmdline, alloc, host_args.usage_hint);
+        return commandLineFail(app, cmdline, 2);
+    };
+    const wanted = paths.resolve(alloc, st.env, parsed.store) catch |err| {
+        if (std.fmt.allocPrint(alloc, "pearl-notes: {s}\n", .{@errorName(err)})) |msg| {
+            commandLineErr(cmdline, alloc, msg);
+        } else |_| {}
+        if (host_args.errorEnvelope(alloc, @errorName(err))) |envelope| {
+            commandLinePrint(cmdline, alloc, envelope);
+        } else |_| {}
+        return commandLineFail(app, cmdline, 4);
+    };
+    if (!std.mem.eql(u8, wanted, st.store_path)) {
+        commandLineErr(cmdline, alloc, "pearl-notes: the notes board is already open for a different store\n");
+        if (host_args.errorEnvelope(alloc, "StoreMismatch")) |envelope| {
+            commandLinePrint(cmdline, alloc, envelope);
+        } else |_| {}
+        return commandLineFail(app, cmdline, 4);
+    }
+    if (!st.started) {
+        standaloneStart(app, st, parsed.target);
+        return 0;
+    }
+    standaloneShow(st, parsed.target);
+    return 0;
+}
+
+fn commandLineFail(app: *gio.Application, cmdline: *gio.ApplicationCommandLine, status: c_int) c_int {
+    if (cmdline.getIsRemote() == 0) app.quit();
+    return status;
+}
+
+fn commandLinePrint(cmdline: *gio.ApplicationCommandLine, alloc: std.mem.Allocator, bytes: []const u8) void {
+    const z = alloc.dupeSentinel(u8, bytes, 0) catch return;
+    cmdline.printLiteral(z.ptr);
+}
+
+fn commandLineErr(cmdline: *gio.ApplicationCommandLine, alloc: std.mem.Allocator, bytes: []const u8) void {
+    const z = alloc.dupeSentinel(u8, bytes, 0) catch return;
+    cmdline.printerrLiteral(z.ptr);
 }
 
 fn standalonePresent(context: *anyopaque, note_id: ?[]const u8) void {

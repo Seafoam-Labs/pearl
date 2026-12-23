@@ -3,4 +3,5 @@
 //! of the pure test root.
 test {
     _ = @import("notes/ctl_test.zig");
+    _ = @import("notes/service.zig");
 }

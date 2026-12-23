@@ -48,6 +48,7 @@ pub const Desktop = struct {
     board_win: ?*Board = null,
     entries: std.ArrayList(*Win) = .empty,
     destroyed: bool = false,
+    syncing: bool = false,
     /// Optional host hook that applies shell theme classes to each surface.
     style_window: ?*const fn (ctx: *anyopaque, window: *gtk.Window) void = null,
     style_ctx: ?*anyopaque = null,
@@ -89,12 +90,13 @@ pub const Desktop = struct {
     /// Present the board (`null`) or the given note. Missing notes fall back
     /// to the board with a short message.
     pub fn present(self: *Desktop, note_id: ?[]const u8) void {
-        if (self.destroyed) return;
+        if (self.destroyed or self.service.locked) return;
         if (note_id) |id| {
             if (self.service.noteExists(id)) {
                 if (self.ensureWin(id)) |win| {
                     win.shown = true;
-                    if (!self.service.locked) win.window.present();
+                    if (self.applyGeometry(win) or !self.geometryMatchesDoc(win)) self.persistGeometry(win);
+                    win.window.present();
                 }
             } else if (self.board_win) |board| {
                 board.present();
@@ -106,6 +108,7 @@ pub const Desktop = struct {
     }
 
     pub fn toggleBoard(self: *Desktop) void {
+        if (self.destroyed or self.service.locked) return;
         if (self.board_win) |board| board.toggle();
     }
 
@@ -177,7 +180,6 @@ pub const Desktop = struct {
         const editor = Editor.create(.{
             .service = self.service,
             .context = self,
-            .message = editorMessage,
             .new_note = editorNewNote,
         }, window, id) catch {
             a.free(@constCast(win.geometry.output));
@@ -204,7 +206,7 @@ pub const Desktop = struct {
 
         _ = gtk.Window.signals.close_request.connect(window, *Win, closeRequest, win, .{});
 
-        self.applyGeometry(win);
+        _ = self.applyGeometry(win);
         self.entries.append(a, win) catch {
             a.free(@constCast(win.geometry.output));
             window.destroy();
@@ -216,21 +218,38 @@ pub const Desktop = struct {
         return win;
     }
 
-    fn applyGeometry(self: *Desktop, win: *Win) void {
+    /// Clamp to the chosen monitor and record its connector as the owned
+    /// `geometry.output`. Returns whether any field changed so callers can
+    /// persist clamped or migrated geometry.
+    fn applyGeometry(self: *Desktop, win: *Win) bool {
         const monitor = self.monitorFor(win.geometry.output, win.geometry.x, win.geometry.y) orelse {
             win.window.setDefaultSize(win.geometry.w, win.geometry.h);
-            return;
+            return false;
         };
         defer @as(*gobject.Object, @ptrCast(@alignCast(monitor))).unref();
         var rect: gdk.Rectangle = undefined;
         monitor.getGeometry(&rect);
-        win.geometry = model.clampGeometry(win.geometry, rect.f_width, rect.f_height);
+        const before = win.geometry;
+        var next = model.clampGeometry(before, rect.f_width, rect.f_height);
+        var changed = before.x != next.x or before.y != next.y or before.w != next.w or before.h != next.h;
+        if (monitor.getConnector()) |conn| {
+            const connector = std.mem.span(conn);
+            if (!std.mem.eql(u8, before.output, connector)) {
+                if (a.dupe(u8, connector)) |owned| {
+                    if (before.output.len > 0) a.free(@constCast(before.output));
+                    next.output = owned;
+                    changed = true;
+                } else |_| {}
+            }
+        }
+        win.geometry = next;
         win.window.setDefaultSize(win.geometry.w, win.geometry.h);
         if (win.layered) {
             layer.setMonitor(win.window, monitor);
             layer.setMargin(win.window, .left, @max(0, win.geometry.x));
             layer.setMargin(win.window, .top, @max(0, win.geometry.y));
         }
+        return changed;
     }
 
     fn monitorFor(_: *Desktop, output: []const u8, x: i32, y: i32) ?*gdk.Monitor {
@@ -267,15 +286,21 @@ pub const Desktop = struct {
     }
 
     fn persistGeometry(self: *Desktop, win: *Win) void {
-        var geom = win.geometry;
-        geom.output = if (geom.output.len > 0) geom.output else "";
-        self.service.setGeometry(win.id, geom) catch {};
+        self.service.setGeometry(win.id, win.geometry) catch {};
+    }
+
+    fn geometryMatchesDoc(self: *Desktop, win: *Win) bool {
+        const index = model.find(self.service.core.doc, win.id) orelse return true;
+        return sameGeometry(self.service.core.doc.notes[index].geometry, win.geometry);
     }
 
     /// Service document changed: refresh open editors, drop windows for
-    /// deleted notes, hide everything while locked, and refresh the board.
+    /// deleted notes, create windows for document notes, hide everything
+    /// while locked, and refresh the board.
     pub fn sync(self: *Desktop) void {
-        if (self.destroyed) return;
+        if (self.destroyed or self.syncing) return;
+        self.syncing = true;
+        defer self.syncing = false;
         if (self.board_win) |board| {
             if (self.service.locked) board.hide() else board.refresh();
         }
@@ -287,7 +312,24 @@ pub const Desktop = struct {
                 self.destroyWin(win);
                 continue;
             }
+            i += 1;
+        }
+        // The desktop shell shows a window for every note. The standalone
+        // board host only opens note windows on demand via `present`.
+        if (!self.standalone) {
+            var ni: usize = 0;
+            while (ni < self.service.core.doc.notes.len) : (ni += 1) {
+                const id = self.service.core.doc.notes[ni].id;
+                if (self.findWin(id) == null) _ = self.ensureWin(id);
+            }
+        }
+        for (self.entries.items) |win| {
             win.editor.refresh();
+            const geometry_changed = self.applyGeometry(win);
+            // Do not write to the store while the session is locked; any
+            // clamped or re-homed geometry is persisted on the next unlocked
+            // sync because the document still differs from the window.
+            if (!self.service.locked and (geometry_changed or !self.geometryMatchesDoc(win))) self.persistGeometry(win);
             const wanted = win.shown and !self.service.locked;
             const visible = win.window.as(gtk.Widget).getVisible() != 0;
             if (wanted and !visible) {
@@ -295,19 +337,28 @@ pub const Desktop = struct {
             } else if (!wanted and visible) {
                 win.window.as(gtk.Widget).setVisible(0);
             }
-            i += 1;
+        }
+    }
+
+    /// Re-clamp and re-home open note windows after a monitor geometry or
+    /// output-list change; migrated geometry is persisted under the guard.
+    pub fn reapplyGeometry(self: *Desktop) void {
+        if (self.destroyed or self.syncing) return;
+        self.syncing = true;
+        defer self.syncing = false;
+        for (self.entries.items) |win| {
+            if (self.applyGeometry(win) and !self.service.locked) self.persistGeometry(win);
         }
     }
 };
 
+fn sameGeometry(lhs: model.Geometry, rhs: model.Geometry) bool {
+    return lhs.x == rhs.x and lhs.y == rhs.y and lhs.w == rhs.w and lhs.h == rhs.h and std.mem.eql(u8, lhs.output, rhs.output);
+}
+
 fn noteTitle(note: model.Note) [:0]const u8 {
     _ = note;
     return tr("Sticky Note");
-}
-
-fn editorMessage(context: *anyopaque, text: []const u8) void {
-    const self: *Desktop = @ptrCast(@alignCast(context));
-    self.showMessage(text);
 }
 
 /// Ctrl+N on a focused note: create a yellow note on the same output and
@@ -332,7 +383,7 @@ fn moveUpdate(_: *gtk.GestureDrag, ox: f64, oy: f64, data: *MoveData) callconv(.
     const win = data.win;
     win.geometry.x = win.start_x + @as(i32, @intFromFloat(@round(ox)));
     win.geometry.y = win.start_y + @as(i32, @intFromFloat(@round(oy)));
-    win.desktop.applyGeometry(win);
+    _ = win.desktop.applyGeometry(win);
 }
 
 fn moveEnd(gesture: *gtk.GestureDrag, ox: f64, oy: f64, data: *MoveData) callconv(.c) void {
@@ -349,7 +400,7 @@ fn resizeUpdate(_: *gtk.GestureDrag, ox: f64, oy: f64, data: *ResizeData) callco
     const win = data.win;
     win.geometry.w = win.start_w + @as(i32, @intFromFloat(@round(ox)));
     win.geometry.h = win.start_h + @as(i32, @intFromFloat(@round(oy)));
-    win.desktop.applyGeometry(win);
+    _ = win.desktop.applyGeometry(win);
 }
 
 fn resizeEnd(gesture: *gtk.GestureDrag, ox: f64, oy: f64, data: *ResizeData) callconv(.c) void {
