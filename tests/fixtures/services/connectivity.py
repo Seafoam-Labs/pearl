@@ -237,6 +237,15 @@ def command(channel,condition):
             ap=NR+'/AccessPoint/more'+str(i);paths.append(ap)
             register(ap,NM+'.AccessPoint',{'Ssid':V('ay',('Nearby network %02d'%i).encode()),'Flags':V('u',1),'WpaFlags':V('u',0),'RsnFlags':V('u',0x100),'Strength':V('y',45+i%45)})
         changed(ND,NM+'.Device.Wireless',{'AccessPoints':V('ao',paths)})
+    if 'bssid_mesh' in data:
+        paths=list(objects[ND][NM+'.Device.Wireless']['AccessPoints'].unpack())
+        spec=data['bssid_mesh']; networks=spec.get('networks',8); bssids=spec.get('bssids',10)
+        for i in range(networks*bssids):
+            ap=NR+'/AccessPoint/mesh'+str(i); paths.append(ap)
+            register(ap,NM+'.AccessPoint',{'Ssid':V('ay',('Mesh network %02d'%(i%networks)).encode()),'Flags':V('u',1),'WpaFlags':V('u',0),'RsnFlags':V('u',0x100),'Strength':V('y',30+i%40)})
+        guest=NR+'/AccessPoint/guest-portal'; paths.append(guest)
+        register(guest,NM+'.AccessPoint',{'Ssid':V('ay',b'Guest Portal'),'Flags':V('u',0),'WpaFlags':V('u',0),'RsnFlags':V('u',0),'Strength':V('y',55)})
+        changed(ND,NM+'.Device.Wireless',{'AccessPoints':V('ao',paths)})
     if 'duplicate_ap' in data:
         ap=NR+'/AccessPoint/duplicate'
         register(ap,NM+'.AccessPoint',{'Ssid':V('ay',b'Fixture Secure'),'Flags':V('u',1),'WpaFlags':V('u',0),'RsnFlags':V('u',0x100),'Strength':V('y',98)})
