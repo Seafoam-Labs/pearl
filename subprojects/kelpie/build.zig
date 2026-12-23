@@ -462,6 +462,18 @@ pub fn build(b: *std.Build) void {
         notification_driver_module.linkSystemLibrary(lib, .{ .use_pkg_config = .yes });
     const notification_driver_exe = b.addExecutable(.{ .name = "kelpie-notification-driver", .root_module = notification_driver_module });
 
+    const activation_driver_module = b.createModule(.{
+        .root_source_file = b.path("tests/integration/activation_driver.zig"),
+        .target = target,
+        .optimize = optimize,
+        .link_libc = true,
+    });
+    activation_driver_module.addImport("glib2", bindings.module("glib2"));
+    activation_driver_module.addImport("dbus_client", dbus_client);
+    for ([_][]const u8{ "gio-2.0", "glib-2.0" }) |lib|
+        activation_driver_module.linkSystemLibrary(lib, .{ .use_pkg_config = .yes });
+    const activation_driver_exe = b.addExecutable(.{ .name = "kelpie-activation-driver", .root_module = activation_driver_module });
+
     const integration = b.addSystemCommand(&.{ "python3", "tests/integration/run.py" });
     integration.setCwd(b.path("."));
     integration.addArtifactArg(api_driver_exe);
@@ -470,6 +482,7 @@ pub fn build(b: *std.Build) void {
     integration.addArtifactArg(ctl_exe);
     integration.addArtifactArg(s3_driver_exe);
     integration.addArtifactArg(notification_driver_exe);
+    integration.addArtifactArg(activation_driver_exe);
     b.step("test-integration", "Run the opt-in Python fake-server/private-bus harness").dependOn(&integration.step);
 
     const e2e = b.addSystemCommand(&.{ "python3", "tests/e2e/run.py" });

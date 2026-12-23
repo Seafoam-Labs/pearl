@@ -14,11 +14,17 @@ pub const bus_name = "org.devario.Kelpie1";
 pub const object_path = "/org/devario/Kelpie1";
 pub const interface_name = "org.devario.Kelpie1";
 
+pub const bus_driver_name = "org.freedesktop.DBus";
+pub const bus_driver_path = "/org/freedesktop/DBus";
+pub const bus_driver_interface = "org.freedesktop.DBus";
+
 pub const Timeouts = struct {
     /// Cache-only methods and enqueue operations.
     cache_ms: u32 = 5_000,
     /// Network-backed methods (daemon HTTP timeout plus one clock retry).
     network_ms: u32 = 45_000,
+    /// Bus activation request for the system daemon.
+    activation_ms: u32 = 25_000,
 };
 
 pub const default_timeouts: Timeouts = .{};
@@ -161,14 +167,61 @@ pub fn callSync(
     };
 }
 
+fn activationParams() *glib.Variant {
+    const name_v = glib.Variant.newString(bus_name);
+    const flags_v = glib.Variant.newUint32(0);
+    var children = [_]*glib.Variant{ name_v, flags_v };
+    return glib.Variant.newTuple(&children, 2);
+}
+
+/// `StartServiceByName` returns `(u)`: 1 for started and 2 for already running.
+fn activationReplyOk(reply: *glib.Variant) bool {
+    if (reply.nChildren() < 1) return false;
+    const child = reply.getChildValue(0);
+    defer child.unref();
+    if (!std.mem.eql(u8, std.mem.span(child.getTypeString()), "u")) return false;
+    const code = child.getUint32();
+    return code == 1 or code == 2;
+}
+
 // ------------------------------------------------------------- async client
 
 pub const Callbacks = struct {
     context: ?*anyopaque = null,
     /// Called when the service name owner appears (true) or vanishes (false).
     availability_changed: ?*const fn (?*anyopaque, bool) void = null,
+    /// Called when a requested activation succeeds (true) or fails (false).
+    activation_finished: ?*const fn (?*anyopaque, bool) void = null,
     /// Called for each subscribed signal; parameters are borrowed for the call.
     signal_received: ?*const fn (?*anyopaque, []const u8, *glib.Variant) void = null,
+};
+
+const ActivationJob = struct {
+    client: *Client,
+    connection: *gio.DBusConnection,
+    cancellable: *gio.Cancellable,
+    generation: u64,
+
+    fn finished(_: ?*gobject.Object, result: *gio.AsyncResult, data: ?*anyopaque) callconv(.c) void {
+        const job: *@This() = @ptrCast(@alignCast(data.?));
+        const client = job.client;
+        const generation = job.generation;
+        defer {
+            job.connection.unref();
+            job.cancellable.unref();
+            std.heap.c_allocator.destroy(job);
+        }
+        var err: ?*glib.Error = null;
+        const reply = job.connection.callFinish(result, &err);
+        defer if (reply) |reply_v| reply_v.unref();
+        var ok = false;
+        if (err) |e| {
+            e.free();
+        } else if (reply) |reply_v| {
+            ok = activationReplyOk(reply_v);
+        }
+        client.finishActivation(generation, ok);
+    }
 };
 
 pub const Client = struct {
@@ -180,6 +233,9 @@ pub const Client = struct {
     subscription_id: c_uint = 0,
     running: bool = false,
     available: bool = false,
+    activation_pending: bool = false,
+    activation_inflight: bool = false,
+    activation_generation: u64 = 0,
 
     pub fn init(allocator: std.mem.Allocator, callbacks: Callbacks) Client {
         return .{ .allocator = allocator, .callbacks = callbacks };
@@ -196,6 +252,9 @@ pub const Client = struct {
         if (!self.running) return;
         self.running = false;
         self.available = false;
+        self.activation_pending = false;
+        self.activation_inflight = false;
+        self.activation_generation +%= 1;
         if (self.watcher_id != 0) {
             gio.busUnwatchName(self.watcher_id);
             self.watcher_id = 0;
@@ -219,6 +278,69 @@ pub const Client = struct {
         return self.available;
     }
 
+    pub fn isActivationPending(self: *const Client) bool {
+        return self.activation_pending;
+    }
+
+    /// Ask the system bus to activate the Kelpie service. Safe to call before
+    /// the asynchronous bus connection is ready; duplicate requests are
+    /// coalesced while one is pending.
+    pub fn requestActivation(self: *Client) bool {
+        if (!self.running) return false;
+        if (self.available) return true;
+        if (self.activation_pending) return true;
+        self.activation_pending = true;
+        self.activation_generation +%= 1;
+        if (self.connection) |conn| self.sendActivation(conn);
+        return true;
+    }
+
+    fn sendActivation(self: *Client, conn: *gio.DBusConnection) void {
+        if (!self.running or !self.activation_pending or self.activation_inflight) return;
+        const generation = self.activation_generation;
+        const cancel = self.cancellable orelse {
+            self.finishActivation(generation, false);
+            return;
+        };
+        const job = std.heap.c_allocator.create(ActivationJob) catch {
+            self.finishActivation(generation, false);
+            return;
+        };
+        const params = activationParams();
+        _ = params.refSink();
+        defer params.unref();
+        job.* = .{
+            .client = self,
+            .connection = conn,
+            .cancellable = cancel,
+            .generation = generation,
+        };
+        conn.ref();
+        cancel.ref();
+        self.activation_inflight = true;
+        conn.call(
+            bus_driver_name,
+            bus_driver_path,
+            bus_driver_interface,
+            "StartServiceByName",
+            params,
+            null,
+            .{ .no_auto_start = true },
+            @intCast(default_timeouts.activation_ms),
+            cancel,
+            ActivationJob.finished,
+            job,
+        );
+    }
+
+    fn finishActivation(self: *Client, generation: u64, ok: bool) void {
+        if (!self.running or self.activation_generation != generation) return;
+        self.activation_pending = false;
+        self.activation_inflight = false;
+        self.activation_generation +%= 1;
+        if (self.callbacks.activation_finished) |cb| cb(self.callbacks.context, ok);
+    }
+
     fn busConnected(_: ?*gobject.Object, result: *gio.AsyncResult, data: ?*anyopaque) callconv(.c) void {
         const self: *Client = @ptrCast(@alignCast(data.?));
         var err: ?*glib.Error = null;
@@ -240,8 +362,11 @@ pub const Client = struct {
                 self,
                 null,
             );
+            if (self.activation_pending and !self.available) self.sendActivation(c);
         } else {
             if (self.callbacks.availability_changed) |cb| cb(self.callbacks.context, false);
+            if (self.running and self.activation_pending)
+                self.finishActivation(self.activation_generation, false);
         }
     }
 
@@ -423,6 +548,92 @@ test "async client call path type-checks when unavailable" {
     // Reference the lifecycle entry points so they are analyzed without a bus.
     _ = &Client.start;
     _ = &Client.stop;
+}
+
+test "activation request targets the system bus StartServiceByName" {
+    const params = activationParams();
+    _ = params.refSink();
+    defer params.unref();
+    try std.testing.expectEqualStrings("(su)", std.mem.span(params.getTypeString()));
+    try std.testing.expectEqualStrings("org.freedesktop.DBus", bus_driver_name);
+    try std.testing.expectEqualStrings("/org/freedesktop/DBus", bus_driver_path);
+    try std.testing.expectEqualStrings("org.freedesktop.DBus", bus_driver_interface);
+
+    const name_v = params.getChildValue(0);
+    defer name_v.unref();
+    try std.testing.expectEqualStrings("s", std.mem.span(name_v.getTypeString()));
+    var name_len: usize = 0;
+    const name_ptr = name_v.getString(&name_len);
+    try std.testing.expectEqualStrings(bus_name, name_ptr[0..name_len]);
+
+    const flags_v = params.getChildValue(1);
+    defer flags_v.unref();
+    try std.testing.expectEqualStrings("u", std.mem.span(flags_v.getTypeString()));
+    try std.testing.expectEqual(@as(u32, 0), flags_v.getUint32());
+}
+
+test "activation reply accepts started and already-running codes" {
+    for ([_]struct { code: u32, expected: bool }{
+        .{ .code = 1, .expected = true },
+        .{ .code = 2, .expected = true },
+        .{ .code = 0, .expected = false },
+        .{ .code = 3, .expected = false },
+    }) |case| {
+        const code_v = glib.Variant.newUint32(case.code);
+        var children = [_]*glib.Variant{code_v};
+        const reply = glib.Variant.newTuple(&children, 1);
+        _ = reply.refSink();
+        defer reply.unref();
+        try std.testing.expectEqual(case.expected, activationReplyOk(reply));
+    }
+}
+
+test "activation request coalesces while pending and clears on stop" {
+    const Probe = struct {
+        called: bool = false,
+        ok: bool = false,
+
+        fn finished(context: ?*anyopaque, ok: bool) void {
+            const probe: *@This() = @ptrCast(@alignCast(context.?));
+            probe.called = true;
+            probe.ok = ok;
+        }
+    };
+
+    var probe = Probe{};
+    var client = Client.init(std.testing.allocator, .{
+        .context = &probe,
+        .activation_finished = Probe.finished,
+    });
+    try std.testing.expect(!client.requestActivation());
+    try std.testing.expect(!client.isActivationPending());
+
+    client.running = true;
+    try std.testing.expect(client.requestActivation());
+    try std.testing.expect(client.isActivationPending());
+    const generation = client.activation_generation;
+    try std.testing.expect(client.requestActivation());
+    try std.testing.expectEqual(generation, client.activation_generation);
+
+    client.finishActivation(generation, true);
+    try std.testing.expect(!client.isActivationPending());
+    try std.testing.expect(probe.called);
+    try std.testing.expect(probe.ok);
+    probe.called = false;
+    client.finishActivation(generation, false);
+    try std.testing.expect(!probe.called);
+
+    try std.testing.expect(client.requestActivation());
+    try std.testing.expect(client.isActivationPending());
+    client.stop();
+    try std.testing.expect(!client.isActivationPending());
+    try std.testing.expect(!client.running);
+
+    client.running = true;
+    client.available = true;
+    try std.testing.expect(client.requestActivation());
+    try std.testing.expect(!client.isActivationPending());
+    client.stop();
 }
 
 test "shared envelope parsing splits typed results from daemon errors" {

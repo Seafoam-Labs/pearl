@@ -26,7 +26,10 @@
   `kelpie-notification-driver`) on the same private bus and check the Notify
   payload, per-chat id replacement, `ActionInvoked`, `NotificationClosed` and
   explicit dismissal; it needs a `python3` with the `gi` and `dbus` modules and
-  reports SKIP when none is available.
+  reports SKIP when none is available. Activation runs the test-only
+  `kelpie-activation-driver` against a private bus with a service directory,
+  proving the shared client's queued `StartServiceByName` request starts the
+  daemon.
 - `KELPIE_DEV_E2E=1 zig build -Dtest-hooks test-e2e` runs the opt-in dev-stack
   harness under `tests/e2e/`: throwaway machine-id, register, open chat through
   `kelpictl`, upload/send/re-download an attachment through real presigned S3 URLs,
