@@ -244,6 +244,20 @@ pub fn modeText(a: A, mode: m.Value) ![]const u8 {
     if (hz <= 0) return std.fmt.allocPrint(a, "{d:.0}x{d:.0}", .{ num(m.get(mode, "width"), 1920), num(m.get(mode, "height"), 1080) });
     return std.fmt.allocPrint(a, "{d:.0}x{d:.0}@{d:.3}", .{ num(m.get(mode, "width"), 1920), num(m.get(mode, "height"), 1080), hz });
 }
+fn refreshHz(mode: []const u8) f64 {
+    const at = std.mem.indexOfScalar(u8, mode, '@') orelse return 0;
+    return std.fmt.parseFloat(f64, mode[at + 1 ..]) catch 0;
+}
+fn higherRefresh(_: void, lhs: []const u8, rhs: []const u8) bool {
+    return refreshHz(lhs) > refreshHz(rhs);
+}
+pub fn sortedRefreshRates(rates: [][]const u8, current: []const u8) struct { []const []const u8, u32 } {
+    std.mem.sort([]const u8, rates, {}, higherRefresh);
+    for (rates, 0..) |rate, i| {
+        if (std.mem.eql(u8, rate, current)) return .{ rates, @intCast(i) };
+    }
+    unreachable; // The current mode is always included.
+}
 pub fn stage(a: A, base: m.Value, bytes: []const u8, output: m.Value, key: []const u8, v: m.Value) ![]u8 {
     return stageField(a, base, bytes, output, key, v, false);
 }
@@ -405,6 +419,16 @@ pub fn otherChanges(draft: m.Value) usize {
 }
 pub fn number(output: m.Value, fallback: usize) usize {
     return std.fmt.parseInt(usize, m.str(m.get(output, "instance")), 10) catch fallback;
+}
+
+test "refresh rates sort numerically and keep the selected mode" {
+    var modes = [_][]const u8{ "3840x1600@99.970", "3840x1600@59.994", "3840x1600@143.999", "3840x1600@120.000" };
+    const rates, const selected = sortedRefreshRates(&modes, modes[0]);
+    try std.testing.expectEqualStrings("3840x1600@143.999", rates[0]);
+    try std.testing.expectEqualStrings("3840x1600@120.000", rates[1]);
+    try std.testing.expectEqualStrings("3840x1600@99.970", rates[2]);
+    try std.testing.expectEqualStrings("3840x1600@59.994", rates[3]);
+    try std.testing.expectEqual(@as(u32, 2), selected);
 }
 
 test "simple display edits coalesce and leave unrelated fields intact" {
