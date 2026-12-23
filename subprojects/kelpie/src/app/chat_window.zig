@@ -272,7 +272,7 @@ pub const ChatWindow = struct {
         gtk.Orientable.setOrientation(thread_empty_host.as(gtk.Orientable), .vertical);
         thread_empty_host.as(gtk.Widget).setHexpand(1);
         thread_empty_host.as(gtk.Widget).setVexpand(1);
-        thread_empty_host.setEndWidget(thread_empty.as(gtk.Widget));
+        thread_empty_host.setStartWidget(thread_empty.as(gtk.Widget));
 
         // Keep the conversation column at a readable width on wide/fullscreen
         // windows, like the clamped new-chat and settings pages.
@@ -406,8 +406,8 @@ pub const ChatWindow = struct {
             self.thread_content.as(gtk.Widget).setVisible(0);
             self.thread_empty_host.as(gtk.Widget).setVisible(1);
             if (state.chats.len == 0) {
-                ui.setLabel(self.thread_empty_title, i18n.tr("No support chats"));
-                ui.setLabel(self.thread_empty_detail, i18n.tr("Chats you open with the community appear here."));
+                ui.setLabel(self.thread_empty_title, i18n.tr("Start a conversation"));
+                ui.setLabel(self.thread_empty_detail, i18n.tr("Open a new chat to get help from the community."));
             } else {
                 ui.setLabel(self.thread_empty_title, i18n.tr("Select a conversation"));
                 ui.setLabel(self.thread_empty_detail, i18n.tr("Choose a chat from the list to read messages."));

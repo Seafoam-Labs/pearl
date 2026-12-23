@@ -3364,6 +3364,131 @@ def test_b6_cli_service_unavailable(ctl_path: str) -> None:
         )
 
 
+def test_gui_dbus_activation_client(activation_driver: str, daemon_path: str) -> None:
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        bus_dir = root / "activation"
+        bus_dir.mkdir(mode=0o700)
+        state_dir = bus_dir / "state"
+        state_dir.mkdir(mode=0o700)
+        services_dir = bus_dir / "services"
+        services_dir.mkdir()
+        bus_path = bus_dir / "bus"
+        address = f"unix:path={bus_path}"
+        config_path = bus_dir / "kelpie.conf"
+        config_path.write_text(
+            "api_base=https://127.0.0.1:9\nws_url=wss://127.0.0.1:9\nlog_level=info\n",
+            encoding="utf-8",
+        )
+        config_path.chmod(0o600)
+        pid_path = bus_dir / "daemon.pid"
+        log_path = bus_dir / "daemon.log"
+        wrapper_path = bus_dir / "kelpied-wrapper.sh"
+        wrapper_path.write_text(
+            "#!/bin/sh\n"
+            f'echo $$ > "{pid_path}"\n'
+            f'exec "{daemon_path}" --config "{config_path}" --state-dir "{state_dir}"\n',
+            encoding="utf-8",
+        )
+        wrapper_path.chmod(0o755)
+        (services_dir / "org.devario.Kelpie1.service").write_text(
+            f"[D-BUS Service]\nName=org.devario.Kelpie1\nExec={wrapper_path}\n",
+            encoding="utf-8",
+        )
+        bus_config = bus_dir / "bus.conf"
+        bus_config.write_text(
+            '<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN"\n'
+            '        "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">\n'
+            "<busconfig>\n"
+            "  <type>session</type>\n"
+            f"  <listen>{address}</listen>\n"
+            "  <auth>EXTERNAL</auth>\n"
+            f"  <servicedir>{services_dir}</servicedir>\n"
+            '  <policy context="default">\n'
+            '    <allow send_destination="*" eavesdrop="true"/>\n'
+            '    <allow eavesdrop="true"/>\n'
+            '    <allow own="*"/>\n'
+            "  </policy>\n"
+            "</busconfig>\n",
+            encoding="utf-8",
+        )
+        env = os.environ.copy()
+        env["DBUS_SYSTEM_BUS_ADDRESS"] = address
+        log_handle = log_path.open("w", encoding="utf-8")
+        bus = subprocess.Popen(
+            ["dbus-daemon", "--config-file", str(bus_config), "--nofork"],
+            env=env,
+            stdout=log_handle,
+            stderr=log_handle,
+            text=True,
+        )
+        daemon_pid: int | None = None
+        try:
+            wait_until(lambda: bus_path.exists(), 5, "private activation bus ready")
+            result = subprocess.run(
+                [activation_driver],
+                env=env,
+                capture_output=True,
+                text=True,
+                timeout=20,
+                check=False,
+            )
+            lines = [line for line in result.stdout.splitlines() if line.strip()]
+            check(
+                result.returncode == 0 and len(lines) > 0,
+                f"activation driver failed rc={result.returncode} "
+                f"stdout={result.stdout!r} stderr={result.stderr!r}",
+            )
+            payload = json.loads(lines[-1])
+            check(payload.get("queued") is True, f"activation queued early: {payload}")
+            check(
+                payload.get("activation_seen") is True,
+                f"activation reply received: {payload}",
+            )
+            check(
+                payload.get("activation_ok") is True,
+                f"activation accepted: {payload}",
+            )
+            check(
+                payload.get("available") is True,
+                f"service owner appeared: {payload}",
+            )
+            status = bus_call(address, "GetStatus")
+            check(status.get("ok") is True, f"activated daemon GetStatus: {status}")
+            wait_until(lambda: pid_path.exists(), 5, "activated daemon pid written")
+            daemon_pid = int(pid_path.read_text(encoding="utf-8").strip())
+            check(
+                (state_dir / "state.db").is_file(),
+                "activated daemon created state.db",
+            )
+        finally:
+            if daemon_pid is not None:
+                try:
+                    os.kill(daemon_pid, signal.SIGTERM)
+                except ProcessLookupError:
+                    pass
+                deadline = time.monotonic() + 5.0
+                while time.monotonic() < deadline:
+                    try:
+                        os.kill(daemon_pid, 0)
+                    except ProcessLookupError:
+                        break
+                    time.sleep(0.05)
+                else:
+                    try:
+                        os.kill(daemon_pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+            if bus.poll() is None:
+                bus.terminate()
+                try:
+                    bus.wait(timeout=3.0)
+                except subprocess.TimeoutExpired:
+                    bus.kill()
+                    bus.wait(timeout=3.0)
+            log_handle.close()
+
+
 def test_daemon_smoke_against_fake_stack(daemon_path: str) -> None:
     if find_machine_id() is None:
         return
@@ -3675,6 +3800,7 @@ def main() -> int:
         ]
         ctl_path = sys.argv[4] if len(sys.argv) >= 5 else None
         s3_driver = sys.argv[5] if len(sys.argv) >= 6 else None
+        activation_driver = sys.argv[7] if len(sys.argv) >= 8 else None
         if s3_driver is not None:
             if not Path(s3_driver).is_file():
                 print(f"s3 driver binary not found: {s3_driver}", file=sys.stderr)
@@ -3727,6 +3853,19 @@ def main() -> int:
                         ),
                     )
                 )
+        if activation_driver is not None:
+            if not Path(activation_driver).is_file():
+                print(
+                    f"activation driver binary not found: {activation_driver}",
+                    file=sys.stderr,
+                )
+                return 2
+            daemon_tests.append(
+                (
+                    "test_gui_dbus_activation_client",
+                    lambda: test_gui_dbus_activation_client(activation_driver, daemon),
+                )
+            )
         for name, test in daemon_tests:
             total += 1
             try:

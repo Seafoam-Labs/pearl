@@ -610,8 +610,13 @@ fn computeBanner(a: std.mem.Allocator, state: *const State) !?Banner {
     if (state.daemon == .unavailable) return .{
         .kind = .failure,
         .title = "Kelpie is not running",
-        .detail = "Kelpie is installed with the OS. Retry after it starts.",
+        .detail = "Kelpie could not be started. Retry to start the support service.",
         .action = .retry,
+    };
+    if (state.daemon == .connecting and state.status == null and state.connection == null) return .{
+        .kind = .pending,
+        .title = "Connecting…",
+        .detail = "Waiting for Kelpie to start.",
     };
 
     const connection = effectiveConnection(state);
@@ -753,6 +758,17 @@ pub const ViewModel = struct {
     }
 
     // ---------------------------------------------------- daemon lifecycle
+
+    /// Mark the daemon as starting while a bus activation request is pending.
+    pub fn daemonConnecting(self: *ViewModel) !void {
+        var next = try self.begin();
+        errdefer next.arena.deinit();
+        next.state.daemon = .connecting;
+        next.state.transient_error = null;
+        next.state.rate_limit_seconds = null;
+        next.state.rate_limit_call = null;
+        try self.finish(&next);
+    }
 
     pub fn daemonUnavailable(self: *ViewModel) !void {
         var next = try self.begin();
@@ -1656,6 +1672,32 @@ test "view-model starts on main while connecting and supports daemon lifecycle" 
     try testing.expect(vm.state.chats.len == 0);
     try testing.expect(vm.state.banner != null);
     try testing.expectEqualStrings("Kelpie is not running", vm.state.banner.?.title);
+    try testing.expectEqual(BannerAction.retry, vm.state.banner.?.action);
+}
+
+test "view-model returns to connecting while activation is pending and unavailable on failure" {
+    var vm = ViewModel.init(testing.allocator);
+    defer vm.deinit();
+
+    try vm.daemonUnavailable();
+    try testing.expectEqual(DaemonState.unavailable, vm.state.daemon);
+    try testing.expectEqual(BannerAction.retry, vm.state.banner.?.action);
+
+    try vm.daemonConnecting();
+    try testing.expectEqual(DaemonState.connecting, vm.state.daemon);
+    try testing.expect(vm.state.banner != null);
+    try testing.expectEqual(BannerKind.pending, vm.state.banner.?.kind);
+    try testing.expectEqualStrings("Connecting…", vm.state.banner.?.title);
+    try testing.expectEqual(BannerAction.none, vm.state.banner.?.action);
+
+    try vm.daemonReady();
+    try testing.expectEqual(DaemonState.ready, vm.state.daemon);
+    try vm.daemonUnavailable();
+    try testing.expectEqual(DaemonState.unavailable, vm.state.daemon);
+    try testing.expectEqualStrings(
+        "Kelpie could not be started. Retry to start the support service.",
+        vm.state.banner.?.detail,
+    );
     try testing.expectEqual(BannerAction.retry, vm.state.banner.?.action);
 }
 

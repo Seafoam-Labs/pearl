@@ -26,6 +26,8 @@ const notifications_mod = @import("app/notifications.zig");
 
 const allocator = std.heap.c_allocator;
 
+const activation_timeout_ms: u32 = 15_000;
+
 fn printLine(comptime fmt: []const u8, args: anytype) void {
     var buffer: [256]u8 = undefined;
     const text = std.fmt.bufPrintSentinel(&buffer, fmt, args, 0) catch return;
@@ -144,7 +146,7 @@ const App = struct {
     chats_timer: c_uint = 0,
     messages_timer: c_uint = 0,
     toast_timer: c_uint = 0,
-    probe_timer: c_uint = 0,
+    activation_timer: c_uint = 0,
     rate_timer: c_uint = 0,
     new_chat_timer: c_uint = 0,
     status_timer: c_uint = 0,
@@ -180,6 +182,7 @@ const App = struct {
     }
 
     fn handleDaemonUnavailable(self: *App) void {
+        cancelTimer(&self.activation_timer);
         cancelTimer(&self.chats_timer);
         cancelTimer(&self.messages_timer);
         cancelTimer(&self.new_chat_timer);
@@ -1156,7 +1159,7 @@ const App = struct {
         cancelTimer(&self.chats_timer);
         cancelTimer(&self.messages_timer);
         cancelTimer(&self.toast_timer);
-        cancelTimer(&self.probe_timer);
+        cancelTimer(&self.activation_timer);
         cancelTimer(&self.rate_timer);
         cancelTimer(&self.new_chat_timer);
         cancelTimer(&self.status_timer);
@@ -1203,19 +1206,32 @@ const App = struct {
 
     // ----------------------------------------------------------- daemon I/O
 
+    fn daemonAvailable(self: *App) void {
+        cancelTimer(&self.activation_timer);
+        self.vm.daemonReady() catch return;
+        self.render();
+        self.requestStatus();
+        self.requestChats();
+        if (self.vm.state.selected_chat_id != null) self.loadSelected(true);
+    }
+
     fn onAvailability(context: ?*anyopaque, available: bool) void {
         const self: *App = @ptrCast(@alignCast(context.?));
         if (self.shutting_down) return;
         if (available) {
-            cancelTimer(&self.probe_timer);
-            self.vm.daemonReady() catch return;
-            self.render();
-            self.requestStatus();
-            self.requestChats();
-            if (self.vm.state.selected_chat_id != null) self.loadSelected(true);
+            self.daemonAvailable();
         } else {
             self.handleDaemonUnavailable();
         }
+    }
+
+    fn onActivationFinished(context: ?*anyopaque, ok: bool) void {
+        const self: *App = @ptrCast(@alignCast(context.?));
+        if (self.shutting_down) return;
+        if (ok) return;
+        if (self.client.isAvailable()) return;
+        cancelTimer(&self.activation_timer);
+        if (self.vm.state.daemon != .unavailable) self.handleDaemonUnavailable();
     }
 
     fn onNotificationAction(context: ?*anyopaque, chat_id: []const u8) void {
@@ -1337,9 +1353,9 @@ const App = struct {
         }
     }
 
-    fn probeAvailability(data: ?*anyopaque) callconv(.c) c_int {
+    fn activationTimeoutFired(data: ?*anyopaque) callconv(.c) c_int {
         const self: *App = @ptrCast(@alignCast(data.?));
-        self.probe_timer = 0;
+        self.activation_timer = 0;
         if (!self.client.isAvailable() and self.vm.state.daemon != .unavailable) {
             self.handleDaemonUnavailable();
         }
@@ -1922,18 +1938,29 @@ const App = struct {
         return 0;
     }
 
+    fn beginDaemonActivation(self: *App) void {
+        cancelTimer(&self.activation_timer);
+        if (self.client.isAvailable()) {
+            self.daemonAvailable();
+            return;
+        }
+        self.vm.daemonConnecting() catch return;
+        self.render();
+        if (!self.client.requestActivation()) {
+            self.handleDaemonUnavailable();
+            return;
+        }
+        self.activation_timer = glib.timeoutAdd(activation_timeout_ms, activationTimeoutFired, self);
+    }
+
     fn retryDaemon(self: *App) void {
         if (self.client.isAvailable()) {
-            self.requestStatus();
-            self.requestChats();
+            self.daemonAvailable();
             return;
         }
         self.client.stop();
         self.client.start();
-        cancelTimer(&self.probe_timer);
-        self.probe_timer = glib.timeoutAdd(300, probeAvailability, self);
-        self.vm.daemonReady() catch return;
-        self.render();
+        self.beginDaemonActivation();
     }
 
     // ------------------------------------------------------- UI callbacks
@@ -2105,8 +2132,7 @@ const App = struct {
             .close_requested = onWindowClosed,
         });
         self.client.start();
-        self.probe_timer = glib.timeoutAdd(300, probeAvailability, self);
-        self.render();
+        self.beginDaemonActivation();
     }
 };
 
@@ -2186,6 +2212,7 @@ pub fn main(init: std.process.Init) void {
     state.client = dbus_client.Client.init(allocator, .{
         .context = &state,
         .availability_changed = App.onAvailability,
+        .activation_finished = App.onActivationFinished,
         .signal_received = App.onSignal,
     });
     state.notifications = notifications_mod.Notifications.init(allocator, .{
