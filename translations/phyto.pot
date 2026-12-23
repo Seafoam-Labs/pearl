@@ -128,7 +128,11 @@ msgstr ""
 msgid "Copy to"
 msgstr ""
 
-#: subprojects/phyto/src/platform/applications.zig:548
+#: subprojects/phyto/src/platform/extract.zig:180
+msgid "Could not create archive"
+msgstr ""
+
+#: subprojects/phyto/src/platform/applications.zig:548 subprojects/phyto/src/platform/extract.zig:179
 msgid "Could not extract archive"
 msgstr ""
 
@@ -646,6 +650,14 @@ msgstr ""
 
 #: subprojects/phyto/src/platform/applications.zig:333
 msgid "Target"
+msgstr ""
+
+#: subprojects/phyto/src/platform/extract.zig:188
+msgid "The archive could not be created."
+msgstr ""
+
+#: subprojects/phyto/src/platform/extract.zig:187
+msgid "The archive could not be extracted."
 msgstr ""
 
 #: subprojects/phyto/src/platform/applications.zig:548
