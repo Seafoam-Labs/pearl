@@ -130,6 +130,10 @@ pub const Notifications = struct {
             count += 1;
         }
         r.action_count = count;
+        // Activating the notification body (the desktop card itself) invokes
+        // the reserved "default" action key, just like a D-Bus notification
+        // advertising "default". Keep it outside the button list.
+        r.default_key.set("default");
         const record = self.model.add(r, replaces, 0, glib.getMonotonicTime()) catch return null;
         self.update();
         return record.id;

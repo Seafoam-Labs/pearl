@@ -354,6 +354,17 @@ pub const Manager = struct {
         self.power.useSession(self.lifecycle.sessionObjectPath());
         self.network.start();
         self.bluetooth.start();
+        gtk.IconTheme.getForDisplay(self.display).addResourcePath("/org/libpearl/icons");
+        // Notes start before the session services: when the notification bus
+        // name is acquired, the readiness hook must already be listening or
+        // catch-up reminders could fire before delivery is usable.
+        self.notes.context = self;
+        self.notes.changed = notesChanged;
+        self.notes.document_changed = notesDocumentChanged;
+        self.notes.notify = notesNotify;
+        self.notes.present = notesPresent;
+        self.notes.setLocked(self.privacyLocked());
+        self.notes.start();
         try self.session_services.start(if (self.preferences.live != null) self.preferences.prefs().notifications else null);
         self.autostart = .{ .app = self.app.as(gio.Application), .context = self, .changed = autostartChanged };
         self.autostart.start() catch |err| log.warn("event=autostart-unavailable error={s}", .{@errorName(err)});
@@ -363,18 +374,8 @@ pub const Manager = struct {
         self.plugins.?.broker = self.activity;
         if (self.activity) |broker| self.plugins.?.setActivity(broker.state());
         self.plugins.?.configure(self.preferences.prefs().plugins, self.preferences.prefs().reduced_motion);
-        self.notes.context = self;
-        self.notes.changed = notesChanged;
-        self.notes.document_changed = notesDocumentChanged;
-        self.notes.notify = notesNotify;
-        self.notes.present = notesPresent;
-        if (glib.getenv("XDG_RUNTIME_DIR")) |runtime| {
-            self.notes.setSpoolScope(std.mem.span(runtime), self.client.model.session[0..32]);
-        }
-        self.notes.start();
         self.syncClipboardPrivacy();
         self.armClock();
-        gtk.IconTheme.getForDisplay(self.display).addResourcePath("/org/libpearl/icons");
         self.monitor_signal = gio.ListModel.signals.items_changed.connect(self.display.getMonitors(), *Manager, monitorsChanged, self, .{});
         self.gtk_settings_signal = object.Object.signals.notify.connect(gtk.Settings.getForDisplay(self.display).as(object.Object), *Manager, gtkSettingsChanged, self, .{});
         self.watchMonitors();
@@ -1476,10 +1477,12 @@ pub const Manager = struct {
         }
     }
     fn monitorChanged(_: *object.Object, _: *object.ParamSpec, self: *Manager) callconv(.c) void {
+        if (self.notes_desktop) |desk| desk.reapplyGeometry();
         self.schedule();
     }
     fn monitorsChanged(_: *gio.ListModel, _: c_uint, _: c_uint, _: c_uint, self: *Manager) callconv(.c) void {
         self.watchMonitors();
+        if (self.notes_desktop) |desk| desk.reapplyGeometry();
         self.schedule();
     }
     fn syncIdle(data: ?*anyopaque) callconv(.c) c_int {
@@ -1532,15 +1535,21 @@ pub const Manager = struct {
         self.syncBorderTheme();
         self.syncPluginDisplay();
         if (self.client.availability != .ready) {
+            self.notes.clearSpoolScope();
             self.session_services.notifications.setLocked(true);
             self.clear();
             return;
         }
-        const identity = self.effects.display_session orelse return;
+        const identity = self.effects.display_session orelse {
+            self.notes.clearSpoolScope();
+            return;
+        };
         if (!std.mem.eql(u8, &identity, self.client.model.session)) {
+            self.notes.clearSpoolScope();
             self.clear();
             return error.SessionDisplayMismatch;
         }
+        syncNotesSpoolScope(self);
         self.syncAqueousOutputs();
         if (self.decorations) |*decorations| {
             const live_palette = if (self.preferences.live) |live| live.palette else @import("libpearl").theme.dark;
@@ -1784,7 +1793,11 @@ pub const Manager = struct {
             _ = self.control(.{ .op = .osd_show, .text = @import("i18n").dtr("pearl", "The desktop action could not be completed."), .duration_ms = 3000 }, arena.allocator()) catch "";
         }
         self.session_services.notifications.setLocked(self.client.model.get(.session, "session").?.locked);
-        if (self.notes.started) self.notes.setLocked(self.privacyLocked());
+        if (self.notes.started) {
+            self.notes.setLocked(self.privacyLocked());
+            self.notes.setNotificationsUsable(self.session_services.started and self.session_services.notifications.available);
+            if (!self.notes.locked) if (ensureNotesDesktop(self)) |desk| desk.sync();
+        }
         try self.syncNotifications();
         if (self.client.model.get(.session, "session").?.locked) {
             self.syncSettingsAccess();
@@ -2838,6 +2851,10 @@ pub const Manager = struct {
         if (request.op == .notes_status) return self.notes.statusJson(alloc, self.privacyLocked() or self.notes.locked);
         if (self.client.availability != .ready) return error.Unavailable;
         if (request.op != .quit and self.client.model.get(.session, "session").?.locked) return error.Locked;
+        switch (request.op) {
+            .notes_new, .notes_open, .notes_board, .notes_import => syncNotesSpoolScope(self),
+            else => {},
+        }
         if (@import("build_options").test_hooks and request.op == .aqueous_draft and std.mem.startsWith(u8, request.text orelse "", "{\"test_owner\":"))
             return self.owner_probe.command(alloc, request.text.?, &self.network, &self.bluetooth, &self.power);
         switch (request.op) {
@@ -3432,12 +3449,31 @@ fn notesChanged(context: *anyopaque) void {
     if (!self.running) return;
     const summary = self.notes.core.summary();
     for (self.outputs.items) |output| if (output.bar) |surface| if (surface.bar) |bar| bar.notesChanged(summary);
-    if (self.notes_desktop) |desk| desk.sync();
+    if (self.notes_desktop) |desk| desk.sync() else if (!self.notes.locked) if (ensureNotesDesktop(self)) |desk| desk.sync();
 }
 fn notesDocumentChanged(context: *anyopaque) void {
     const self: *Manager = @ptrCast(@alignCast(context));
     if (!self.running) return;
-    if (self.notes_desktop) |desk| desk.sync();
+    if (self.notes_desktop) |desk| desk.sync() else if (!self.notes.locked) if (ensureNotesDesktop(self)) |desk| desk.sync();
+}
+fn syncNotesSpoolScope(self: *Manager) void {
+    if (self.client.availability != .ready or self.client.model.session.len != 32) {
+        self.notes.clearSpoolScope();
+        return;
+    }
+    const identity = self.effects.display_session orelse {
+        self.notes.clearSpoolScope();
+        return;
+    };
+    if (!std.mem.eql(u8, &identity, self.client.model.session)) {
+        self.notes.clearSpoolScope();
+        return;
+    }
+    const runtime = glib.getenv("XDG_RUNTIME_DIR") orelse {
+        self.notes.clearSpoolScope();
+        return;
+    };
+    self.notes.setSpoolScope(std.mem.span(runtime), self.client.model.session);
 }
 fn ensureNotesDesktop(self: *Manager) ?*@import("../../notes/ui/desktop.zig").Desktop {
     if (self.notes_desktop) |desk| return desk;
@@ -3451,17 +3487,16 @@ fn ensureNotesDesktop(self: *Manager) ?*@import("../../notes/ui/desktop.zig").De
     styleNotesDesktop(self, desk);
     return desk;
 }
-/// Apply the same scope classes/preferences the shell uses to Sticky Notes
-/// windows. With a live palette they join the `pearl-custom` scope; otherwise
-/// they take the stock dark/light palette matching the theme variant.
+/// Mirror `config/service.zig:style` for Sticky Notes windows: same scope
+/// classes and preference-driven density/motion, without a panel argument.
 fn notesStyleWindow(context: *anyopaque, window: *gtk.Window) void {
     const self: *Manager = @ptrCast(@alignCast(context));
     const widget = window.as(gtk.Widget);
     for ([_][*:0]const u8{ "pearl-dark", "pearl-light", "pearl-custom", "pearl-gtk", "pearl-compact", "pearl-reduced-motion" }) |class| widget.removeCssClass(class);
-    const prefs = self.preferences.prefs();
-    if (self.preferences.live != null and prefs.theme.mode != .gtk) widget.addCssClass("pearl-custom");
-    if (prefs.reduced_motion) widget.addCssClass("pearl-reduced-motion");
-    widget.addCssClass(if (prefs.theme.variant == .light) "pearl-light" else "pearl-dark");
+    const p = self.preferences.prefs();
+    widget.addCssClass(if (self.preferences.live == null) "pearl-dark" else if (p.theme.mode == .gtk) "pearl-gtk" else "pearl-custom");
+    if (p.density == .compact) widget.addCssClass("pearl-compact");
+    if (p.reduced_motion) widget.addCssClass("pearl-reduced-motion");
 }
 fn styleNotesDesktop(self: *Manager, desk: *@import("../../notes/ui/desktop.zig").Desktop) void {
     if (desk.board_win) |board| notesStyleWindow(self, board.window);
@@ -3488,24 +3523,20 @@ fn notesNotify(context: *anyopaque, summary: []const u8, body: []const u8, urgen
 }
 fn notesLocalAction(context: *anyopaque, notifications: *@import("../../services/notifications.zig").Notifications, id: u32, key: []const u8) void {
     const self: *Manager = @ptrCast(@alignCast(context));
-    var id_buf: [64]u8 = undefined;
-    const nid: ?[]const u8 = if (self.notes.noteForNotification(id)) |raw| blk: {
-        if (raw.len > id_buf.len) break :blk null;
-        @memcpy(id_buf[0..raw.len], raw);
-        break :blk id_buf[0..raw.len];
-    } else null;
-    const target = nid orelse {
+    var targets: @import("../../notes/service.zig").NotificationTargets = .{};
+    self.notes.notesForNotification(id, &targets);
+    if (targets.count == 0) {
         _ = notifications.close(id, 2);
         return;
-    };
-    if (std.mem.eql(u8, key, "open")) {
-        notesPresent(self, target);
+    }
+    if (std.mem.eql(u8, key, "open") or std.mem.eql(u8, key, "default")) {
+        notesPresent(self, if (targets.count == 1) targets.slice(0) else null);
     } else if (std.mem.eql(u8, key, "snooze-short")) {
-        _ = self.notes.reminderAction(.snooze_short, target) catch {};
+        for (0..targets.count) |i| _ = self.notes.reminderAction(.snooze_short, targets.slice(i)) catch {};
     } else if (std.mem.eql(u8, key, "snooze-long")) {
-        _ = self.notes.reminderAction(.snooze_long, target) catch {};
+        for (0..targets.count) |i| _ = self.notes.reminderAction(.snooze_long, targets.slice(i)) catch {};
     } else if (std.mem.eql(u8, key, "dismiss")) {
-        _ = self.notes.reminderAction(.dismiss, target) catch {};
+        for (0..targets.count) |i| _ = self.notes.reminderAction(.dismiss, targets.slice(i)) catch {};
     }
     _ = notifications.close(id, 2);
 }

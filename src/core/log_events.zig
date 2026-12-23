@@ -122,6 +122,7 @@ pub const events: []const Event = &.{
     .{ .name = "notes-lock-failed", .scopes = &.{.services} },
     .{ .name = "notes-new-failed", .scopes = &.{.ui} },
     .{ .name = "notes-open-failed", .scopes = &.{.services} },
+    .{ .name = "notes-reminder-notify-failed", .scopes = &.{.services} },
     .{ .name = "notes-reminder-reconcile-failed", .scopes = &.{.services} },
     .{ .name = "notes-save-failed", .scopes = &.{.services} },
     .{ .name = "notes-store-recovered", .scopes = &.{.services} },

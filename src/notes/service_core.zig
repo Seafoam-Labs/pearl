@@ -64,13 +64,17 @@ pub const Core = struct {
     ) !model.Note {
         if (self.doc.notes.len >= model.max_notes) return error.TooManyNotes;
         const step: i32 = @intCast(@min(self.doc.notes.len, 12));
+        const out_id = try alloc.dupe(u8, id);
+        errdefer alloc.free(out_id);
+        const out_output = try alloc.dupe(u8, output);
+        errdefer alloc.free(out_output);
         const note: model.Note = .{
-            .id = id,
+            .id = out_id,
             .color = color,
             .created_at = now,
             .updated_at = now,
             .geometry = .{
-                .output = output,
+                .output = out_output,
                 .x = 48 + step * 24,
                 .y = 96 + step * 24,
             },
@@ -115,7 +119,12 @@ pub const Core = struct {
                 dup = true;
                 break;
             };
-            if (!dup) try list.append(alloc, image);
+            if (!dup) try list.append(alloc, .{
+                .id = try alloc.dupe(u8, image.id),
+                .name = try alloc.dupe(u8, image.name),
+                .w = image.w,
+                .h = image.h,
+            });
         }
         if (list.items.len > model.max_images_per_note) return error.TooManyImages;
         note.images = list.items;
@@ -158,7 +167,8 @@ pub const Core = struct {
         g.h = std.math.clamp(g.h, model.min_note_height, model.max_note_height);
         g.x = std.math.clamp(g.x, -100_000, 100_000);
         g.y = std.math.clamp(g.y, -100_000, 100_000);
-        if (std.meta.eql(note.geometry, g)) return;
+        if (note.geometry.x == g.x and note.geometry.y == g.y and note.geometry.w == g.w and note.geometry.h == g.h and std.mem.eql(u8, note.geometry.output, g.output)) return;
+        g.output = try alloc.dupe(u8, geometry.output);
         note.geometry = g;
         note.updated_at = @max(now, note.created_at);
         self.doc = (try model.replaceNote(alloc, self.doc, id, note)).?;
@@ -205,7 +215,7 @@ pub const Core = struct {
     pub fn duplicate(self: *Core, alloc: std.mem.Allocator, id: []const u8, new_id: []const u8, now: i64) !?model.Note {
         if (!model.validId(new_id)) return error.InvalidNoteId;
         const before = self.doc.notes.len;
-        const next = (try model.duplicateNote(alloc, self.doc, id, new_id, now)) orelse return null;
+        const next = (try model.duplicateNote(alloc, self.doc, id, try alloc.dupe(u8, new_id), now)) orelse return null;
         self.doc = next;
         self.revision +%= 1;
         return self.doc.notes[before];

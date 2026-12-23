@@ -158,8 +158,20 @@ pearl-notes --board [--open ID] [--store DIR]
 preserves the helper's exit status. A missing display exits `3`
 (`DisplayUnavailable`); startup failures exit `4` with an error envelope. The
 helper keeps GApplication id `org.aqueous.Pearl.StickyNotes` for
-single-instance activation and dock matching. The desktop entry uses
-`Exec=pearlctl notes board`.
+single-instance activation and dock matching. With `handles_command_line` set,
+a second launch for the same canonical store forwards `--board`/`--open` to the
+existing primary instance through the GApplication command-line signal, which
+opens the board or note there and returns its status to the caller. A second
+launch resolving to a different store is rejected by the primary without
+touching either store, printing a control-v1 `StoreMismatch` envelope and
+exiting `4`; the second process propagates that status without printing a
+duplicate envelope. The desktop entry uses `Exec=pearlctl notes board`.
+
+The standalone host has no session notification service; its notes service
+leaves `notifications_usable` false, so due reminders stay pending instead of
+being marked fired without delivery. In the shell, reminders reconcile and fire
+only after the notification service becomes usable and are deferred while it is
+unavailable.
 
 ### Removed code
 
@@ -175,11 +187,12 @@ WIT/plugin contract, schema, export format or generated `.pot` changed.
 Automated checks:
 
 - `zig build test -Doptimize=safe` — parser, protocol validation, offline
-  executors, store path resolution, spool and error mapping, including the
-  control loopback target.
+  executors, store path resolution, spool, board-host argument parsing and
+  error mapping, including the control loopback target.
 - `zig build test-notes-ctl -Doptimize=safe` — session/display mismatch,
   locked status, notes ops, request validation, 8 KiB reply bound, spool
-  consumption/cleanup and error passthrough.
+  consumption/cleanup, error passthrough, and reminder notification readiness,
+  deferral and coalesced-note tracking.
 - `zig build build-ctl -Doptimize=safe`, `zig build build-notes
   -Doptimize=safe` and `zig build -Doptimize=safe`; `zig fmt --check`.
 

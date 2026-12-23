@@ -66,8 +66,11 @@ changing the model, store, board or bar widget:
 - Single instance: `pearlctl notes board` (and `open`) asks the already-running
   notes service over the session's `control.sock` (`notes_board` / `notes_open`)
   to show the shell-owned board. With no shell, it execs the internal board
-  host `pearl-notes --board [--open ID] [--store DIR]`, whose GApplication id
-  activates the existing standalone window instead of creating a second one.
+  host `pearl-notes --board [--open ID] [--store DIR]`. Its GApplication id
+  activates the existing standalone instance instead of creating a second
+  one; later launches for the same canonical store forward `--open ID` through
+  the command-line signal, and a launch for a different store is rejected
+  (`StoreMismatch`, exit `4`) without mixing note stores.
 - The board is a normal window, not a layer surface, because it needs ordinary
   focus for search, pointer navigation and window management.
 
@@ -89,7 +92,10 @@ output, routing, control-op and spool contract.
   save and release it; `list` and `export` are local read-only snapshots.
 - `pearl-notes` is only the internal standalone GTK board host
   (`--board [--open ID] [--store DIR]`); the separate `notes.sock` RPC and old
-  CLI parser are removed.
+  CLI parser are removed. In the shell, reminders only reconcile and notify
+  when the notification service is usable; while it is unavailable they stay
+  pending. The standalone host has no session notification service, so its
+  due reminders stay pending rather than being consumed without delivery.
 
 ### 5. Packaging
 

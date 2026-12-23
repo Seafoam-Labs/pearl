@@ -446,12 +446,13 @@ fn canonicalNote(alloc: std.mem.Allocator, note: model.Note) !model.Note {
             break;
         };
         if (duplicate) continue;
-        try images.append(alloc, .{ .id = image.id, .name = try sanitizeFileName(alloc, image.name), .w = image.w, .h = image.h });
+        try images.append(alloc, .{ .id = try alloc.dupe(u8, image.id), .name = try sanitizeFileName(alloc, image.name), .w = image.w, .h = image.h });
         if (images.items.len > model.max_images_per_note) return error.TooManyImages;
     }
     const sanitized = try rich.sanitizeBody(alloc, note.body);
     const body = try rich.filterImages(alloc, sanitized, images.items);
     var out = note;
+    out.id = try alloc.dupe(u8, note.id);
     out.body = body;
     out.images = images.items;
     out.created_at = @max(0, note.created_at);
@@ -461,7 +462,7 @@ fn canonicalNote(alloc: std.mem.Allocator, note: model.Note) !model.Note {
     out.geometry.x = std.math.clamp(note.geometry.x, -100_000, 100_000);
     out.geometry.y = std.math.clamp(note.geometry.y, -100_000, 100_000);
     if (!model.validOutput(note.geometry.output)) return error.InvalidOutput;
-    out.geometry.output = note.geometry.output;
+    out.geometry.output = try alloc.dupe(u8, note.geometry.output);
     return out;
 }
 

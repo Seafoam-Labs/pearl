@@ -2,6 +2,7 @@
 //! summaries and pure document mutations. No GTK or GLib imports so every rule
 //! here runs in the ordinary pure test root.
 const std = @import("std");
+const i18n = @import("i18n");
 
 pub const schema_version: u32 = 1;
 pub const max_notes: usize = 2000;
@@ -240,10 +241,10 @@ pub fn replaceNote(alloc: std.mem.Allocator, doc: Document, id: []const u8, upda
 
 pub fn relativeTime(alloc: std.mem.Allocator, then: i64, now: i64) ![]const u8 {
     const delta = now - then;
-    if (delta < 60) return alloc.dupe(u8, "Just now");
-    if (delta < 3600) return std.fmt.allocPrint(alloc, "{d} min ago", .{@divTrunc(delta, 60)});
-    if (delta < 86400) return std.fmt.allocPrint(alloc, "{d} h ago", .{@divTrunc(delta, 3600)});
-    return std.fmt.allocPrint(alloc, "{d} d ago", .{@divTrunc(delta, 86400)});
+    if (delta < 60) return alloc.dupe(u8, i18n.tr("Just now"));
+    if (delta < 3600) return i18n.fmtAlloc(alloc, "{d} min ago", .{@divTrunc(delta, 60)});
+    if (delta < 86400) return i18n.fmtAlloc(alloc, "{d} h ago", .{@divTrunc(delta, 3600)});
+    return i18n.fmtAlloc(alloc, "{d} d ago", .{@divTrunc(delta, 86400)});
 }
 
 /// Parse a colour name strictly (used only for validation/tests).

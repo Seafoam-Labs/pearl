@@ -15,6 +15,7 @@ const scheduler = @import("scheduler.zig");
 const service_core = @import("service_core.zig");
 const paths = @import("paths.zig");
 const spool = @import("spool.zig");
+const i18n = @import("i18n");
 const a = std.heap.c_allocator;
 const log = std.log.scoped(.notes);
 
@@ -37,6 +38,18 @@ const NotificationSlot = struct {
     notification: u32 = 0,
 };
 
+/// Bounded snapshot of the notes behind one notification id. Owned by the
+/// caller so service mutations during action handling cannot invalidate it.
+pub const NotificationTargets = struct {
+    ids: [32][model.max_id_length]u8 = @splat(@splat(0)),
+    lens: [32]u8 = @splat(0),
+    count: usize = 0,
+
+    pub fn slice(self: *const NotificationTargets, index: usize) []const u8 {
+        return self.ids[index][0..self.lens[index]];
+    }
+};
+
 pub const Service = struct {
     core: service_core.Core = .{},
     arena: std.heap.ArenaAllocator = .init(a),
@@ -56,6 +69,10 @@ pub const Service = struct {
     available: bool = false,
     started: bool = false,
     locked: bool = false,
+    /// True only once the shell's notification service can actually deliver.
+    /// Standalone hosts leave this false so due reminders stay pending instead
+    /// of being marked fired without a notification.
+    notifications_usable: bool = false,
     saving_failed: bool = false,
 
     autosave_source: c_uint = 0,
@@ -64,7 +81,7 @@ pub const Service = struct {
     undo_source: c_uint = 0,
 
     spool_runtime: ?[]u8 = null,
-    spool_session: [32]u8 = undefined,
+    spool_session: [32]u8 = @splat(0),
     spool_ready: bool = false,
     notification_slots: [32]NotificationSlot = @splat(.{}),
 
@@ -88,15 +105,34 @@ pub const Service = struct {
     }
 
     /// Remember the session scope used for one-shot stdin/blob transfers.
+    /// Invalid or mismatched scopes clear the scope rather than leaving a
+    /// stale directory readable by a later control request.
     pub fn setSpoolScope(self: *Service, runtime: []const u8, session: []const u8) void {
-        if (self.spool_runtime) |old| a.free(old);
-        self.spool_runtime = a.dupe(u8, runtime) catch null;
-        if (session.len == 32) {
-            @memcpy(&self.spool_session, session[0..32]);
-            self.spool_ready = self.spool_runtime != null;
-        } else {
-            self.spool_ready = false;
+        if (!spool.validScope(runtime, session)) {
+            self.clearSpoolScope();
+            return;
         }
+        if (self.spool_ready) {
+            if (self.spool_runtime) |current| {
+                if (std.mem.eql(u8, current, runtime) and std.mem.eql(u8, &self.spool_session, session[0..32])) return;
+            }
+        }
+        const owned = a.dupe(u8, runtime) catch {
+            self.clearSpoolScope();
+            return;
+        };
+        if (self.spool_runtime) |old| a.free(old);
+        self.spool_runtime = owned;
+        @memcpy(&self.spool_session, session[0..32]);
+        self.spool_ready = true;
+        if (self.started) spool.sweep(a, self.io(), self.spool_runtime.?, &self.spool_session);
+    }
+
+    pub fn clearSpoolScope(self: *Service) void {
+        if (self.spool_runtime) |runtime| a.free(runtime);
+        self.spool_runtime = null;
+        self.spool_session = @splat(0);
+        self.spool_ready = false;
     }
 
     pub fn start(self: *Service) void {
@@ -135,8 +171,7 @@ pub const Service = struct {
         self.saving_failed = false;
         if (loaded.recovered) log.warn("event=notes-store-recovered quarantined={s}", .{loaded.quarantined orelse "none"});
         if (self.checkpoint_source == 0) self.checkpoint_source = glib.timeoutAdd(checkpoint_ms, checkpointCb, self);
-        self.reconcileReminders();
-        self.armReminder();
+        if (self.reconcileReminders()) self.armReminder();
         self.publish();
     }
 
@@ -159,15 +194,12 @@ pub const Service = struct {
     }
 
     pub fn stop(self: *Service) void {
-        if (self.spool_runtime) |runtime| {
-            a.free(runtime);
-            self.spool_runtime = null;
-        }
-        self.spool_ready = false;
+        self.clearSpoolScope();
         if (!self.started) return;
         if (self.available) _ = self.flushNow();
         self.releaseStore();
         self.started = false;
+        self.notification_slots = @splat(.{});
         self.core = .{};
         self.releaseArena();
     }
@@ -290,10 +322,29 @@ pub const Service = struct {
             if (self.reminder_source != 0) _ = glib.Source.remove(self.reminder_source);
             self.reminder_source = 0;
         } else if (self.available) {
-            self.reconcileReminders();
-            self.armReminder();
+            if (self.reconcileReminders()) self.armReminder();
         }
         self.publish();
+    }
+
+    /// The shell reports the notification service readiness here. While it is
+    /// unusable reminders are left scheduled (never consumed or marked fired);
+    /// when it becomes usable a pending due reminder is reconciled immediately
+    /// and the timer is re-armed.
+    pub fn setNotificationsUsable(self: *Service, usable: bool) void {
+        if (self.notifications_usable == usable) return;
+        self.notifications_usable = usable;
+        if (!self.available or self.locked) return;
+        if (usable) {
+            if (self.reconcileReminders()) self.armReminder();
+        } else if (self.reminder_source != 0) {
+            _ = glib.Source.remove(self.reminder_source);
+            self.reminder_source = 0;
+        }
+    }
+
+    fn notificationReady(self: *Service) bool {
+        return self.notifications_usable and self.notify != null and self.context != null;
     }
 
     /// Note id behind a reminder notification raised by this service, if any.
@@ -305,6 +356,20 @@ pub const Service = struct {
             if (slot.len > 0 and slot.notification == notification_id) return slot.id[0..slot.len];
         }
         return null;
+    }
+
+    /// Copy every note id associated with `notification_id`. A coalesced
+    /// reminder notification owns one id shared by all due notes.
+    pub fn notesForNotification(self: *Service, notification_id: u32, targets: *NotificationTargets) void {
+        targets.* = .{};
+        if (notification_id == 0) return;
+        for (self.notification_slots) |slot| {
+            if (slot.len == 0 or slot.notification != notification_id) continue;
+            if (targets.count >= targets.ids.len) break;
+            @memcpy(targets.ids[targets.count][0..slot.len], slot.id[0..slot.len]);
+            targets.lens[targets.count] = slot.len;
+            targets.count += 1;
+        }
     }
 
     fn clearNotificationSlot(self: *Service, note_id: []const u8) void {
@@ -340,15 +405,20 @@ pub const Service = struct {
         slot.notification = id;
     }
 
-    fn reconcileReminders(self: *Service) void {
-        if (!self.available or self.locked) return;
+    /// Returns true when no due notification is still deferred, so callers
+    /// know whether it is safe to arm the next reminder timer. Delivery is
+    /// attempted before the reconciled document is committed: if the
+    /// notification cannot be posted, due reminders stay scheduled instead of
+    /// being marked fired without a notification.
+    fn reconcileReminders(self: *Service) bool {
+        if (!self.available or self.locked or !self.notificationReady()) return false;
         const now = nowSeconds();
         const alloc = self.arena.allocator();
         const result = scheduler.reconcile(alloc, self.core.doc, now) catch |err| {
             log.warn("event=notes-reminder-reconcile-failed error={s}", .{@errorName(err)});
-            return;
+            return false;
         };
-        if (result.events.len == 0) return;
+        if (result.events.len == 0) return true;
         // Copy due events out of the arena before flushNow may compact it.
         var tmp = std.heap.ArenaAllocator.init(a);
         defer tmp.deinit();
@@ -361,28 +431,50 @@ pub const Service = struct {
             const preview = rich.plainPreview(ta, note.body, 80) catch "";
             due.append(ta, .{ .id = ta.dupe(u8, note.id) catch event.note_id, .body = preview }) catch {};
         }
+        if (due.items.len > 0) {
+            const notify = self.notify orelse return false;
+            const context = self.context orelse return false;
+            if (due.items.len > 1) {
+                var body_buf: [64]u8 = undefined;
+                const body = i18n.fmt(&body_buf, "{d} reminders due", .{due.items.len});
+                const id = notify(context, i18n.tr("Sticky Notes"), body, false, 0);
+                if (id == 0) {
+                    log.warn("event=notes-reminder-notify-failed", .{});
+                    return false;
+                }
+                self.core.applyDocument(result.doc);
+                _ = self.flushNow();
+                self.publish();
+                // Track every due note under the coalesced notification id so
+                // Open, Snooze and Dismiss resolve all of them.
+                for (due.items) |item| self.storeNotificationSlot(item.id, id);
+                return true;
+            }
+            const item = due.items[0];
+            const replaces = self.takeNotificationSlot(item.id);
+            const body = if (item.body.len > 0) item.body else i18n.tr("Reminder due");
+            const id = notify(context, i18n.tr("Sticky Notes reminder"), body, false, replaces);
+            if (id == 0) {
+                log.warn("event=notes-reminder-notify-failed", .{});
+                return false;
+            }
+            self.core.applyDocument(result.doc);
+            _ = self.flushNow();
+            self.publish();
+            self.storeNotificationSlot(item.id, id);
+            return true;
+        }
+        // Only missed reminders remain: mark them missed without notifying.
         self.core.applyDocument(result.doc);
         _ = self.flushNow();
         self.publish();
-        const notify = self.notify orelse return;
-        const context = self.context orelse return;
-        if (due.items.len == 0) return;
-        if (due.items.len > 1) {
-            const body = std.fmt.allocPrint(ta, "{d} reminders due", .{due.items.len}) catch "Reminders due";
-            _ = notify(context, "Sticky Notes", body, false, 0);
-            return;
-        }
-        const item = due.items[0];
-        const replaces = self.takeNotificationSlot(item.id);
-        const body = if (item.body.len > 0) item.body else "Reminder due";
-        const id = notify(context, "Sticky Notes reminder", body, false, replaces);
-        self.storeNotificationSlot(item.id, id);
+        return true;
     }
 
     fn armReminder(self: *Service) void {
         if (self.reminder_source != 0) _ = glib.Source.remove(self.reminder_source);
         self.reminder_source = 0;
-        if (!self.available or self.locked) return;
+        if (!self.available or self.locked or !self.notificationReady()) return;
         const delay = scheduler.nextWakeDelayMs(self.core.doc, nowSeconds()) orelse return;
         self.reminder_source = glib.timeoutAdd(@max(delay, 25), reminderCb, self);
     }
@@ -390,9 +482,8 @@ pub const Service = struct {
     fn reminderCb(context: ?*anyopaque) callconv(.c) c_int {
         const self: *Service = @ptrCast(@alignCast(context.?));
         self.reminder_source = 0;
-        if (!self.available or self.locked) return 0;
-        self.reconcileReminders();
-        self.armReminder();
+        if (!self.available or self.locked or !self.notificationReady()) return 0;
+        if (self.reconcileReminders()) self.armReminder();
         return 0;
     }
 
@@ -573,8 +664,9 @@ pub const Service = struct {
     /// Read and consume one staged transfer. The token never names a path on
     /// disk; the spool helper validates and unlinks it.
     pub fn readSpool(self: *Service, alloc: std.mem.Allocator, token: []const u8, limit: usize) ![]u8 {
-        if (!self.spool_ready) return error.StaleTransfer;
-        return spool.readAndConsume(alloc, self.io(), self.spool_runtime.?, &self.spool_session, token, limit);
+        const runtime = self.spool_runtime orelse return error.StaleTransfer;
+        if (!self.spool_ready or !spool.validScope(runtime, &self.spool_session)) return error.StaleTransfer;
+        return spool.readAndConsume(alloc, self.io(), runtime, &self.spool_session, token, limit);
     }
 
     pub fn exportJson(self: *Service, alloc: std.mem.Allocator) ![]const u8 {
@@ -646,4 +738,115 @@ fn nowSeconds() i64 {
 test "service constants are bounded" {
     try std.testing.expect(autosave_ms == 400);
     try std.testing.expect(checkpoint_ms == 30_000);
+}
+
+const NotifyRecorder = struct {
+    calls: usize = 0,
+    next_id: u32 = 1,
+    replaces: u32 = 0,
+    summary: [64]u8 = undefined,
+    summary_len: usize = 0,
+    body: [96]u8 = undefined,
+    body_len: usize = 0,
+
+    fn notify(context: *anyopaque, summary: []const u8, body: []const u8, urgent: bool, replaces: u32) u32 {
+        _ = urgent;
+        const self: *NotifyRecorder = @ptrCast(@alignCast(context));
+        self.calls += 1;
+        self.replaces = replaces;
+        self.summary_len = @min(summary.len, self.summary.len);
+        @memcpy(self.summary[0..self.summary_len], summary[0..self.summary_len]);
+        self.body_len = @min(body.len, self.body.len);
+        @memcpy(self.body[0..self.body_len], body[0..self.body_len]);
+        return self.next_id;
+    }
+};
+
+fn dueDocument(alloc: std.mem.Allocator, ids: []const []const u8, due_at: i64) !model.Document {
+    const notes = try alloc.alloc(model.Note, ids.len);
+    for (ids, 0..) |id, index| {
+        notes[index] = .{
+            .id = id,
+            .body = "<p>item</p>",
+            .reminder = .{ .due_at = due_at, .state = .scheduled },
+        };
+    }
+    return .{ .notes = notes };
+}
+
+test "reminders wait for notification readiness and successful delivery" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    var service: Service = .{};
+    defer {
+        if (service.reminder_source != 0) _ = glib.Source.remove(service.reminder_source);
+        service.clearSpoolScope();
+        service.arena.deinit();
+    }
+    var recorder: NotifyRecorder = .{ .next_id = 0 };
+    service.available = true;
+    service.context = &recorder;
+    service.notify = NotifyRecorder.notify;
+    service.core = .{
+        .doc = try dueDocument(arena.allocator(), &.{"due1"}, nowSeconds() - 5),
+        .revision = 1,
+        .saved_revision = 1,
+    };
+
+    // Unusable notification service: defer without consuming the reminder.
+    try std.testing.expect(!service.reconcileReminders());
+    try std.testing.expectEqual(@as(usize, 0), recorder.calls);
+    try std.testing.expectEqual(model.ReminderState.scheduled, service.core.doc.notes[0].reminder.?.state);
+    try std.testing.expectEqual(@as(u32, 0), service.takeNotificationSlot("due1"));
+
+    // Usable service whose warning could not be posted also defers.
+    service.notifications_usable = true;
+    try std.testing.expect(!service.reconcileReminders());
+    try std.testing.expectEqual(@as(usize, 1), recorder.calls);
+    try std.testing.expectEqual(model.ReminderState.scheduled, service.core.doc.notes[0].reminder.?.state);
+    try std.testing.expectEqual(@as(u32, 0), service.takeNotificationSlot("due1"));
+
+    // Once delivery succeeds the reminder is marked fired and mapped to its id.
+    recorder.next_id = 41;
+    try std.testing.expect(service.reconcileReminders());
+    try std.testing.expectEqual(@as(usize, 2), recorder.calls);
+    try std.testing.expectEqual(model.ReminderState.fired, service.core.doc.notes[0].reminder.?.state);
+    try std.testing.expectEqual(@as(u32, 41), service.takeNotificationSlot("due1"));
+    var targets: NotificationTargets = .{};
+    service.notesForNotification(41, &targets);
+    try std.testing.expectEqual(@as(usize, 1), targets.count);
+    try std.testing.expectEqualStrings("due1", targets.slice(0));
+}
+
+test "coalesced reminder notifications track every due note" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    var service: Service = .{};
+    defer {
+        if (service.reminder_source != 0) _ = glib.Source.remove(service.reminder_source);
+        service.clearSpoolScope();
+        service.arena.deinit();
+    }
+    var recorder: NotifyRecorder = .{ .next_id = 77 };
+    service.available = true;
+    service.notifications_usable = true;
+    service.context = &recorder;
+    service.notify = NotifyRecorder.notify;
+    service.core = .{
+        .doc = try dueDocument(arena.allocator(), &.{ "a", "b" }, nowSeconds() - 5),
+        .revision = 1,
+        .saved_revision = 1,
+    };
+
+    try std.testing.expect(service.reconcileReminders());
+    try std.testing.expectEqualStrings("Sticky Notes", recorder.summary[0..recorder.summary_len]);
+    try std.testing.expectEqualStrings("2 reminders due", recorder.body[0..recorder.body_len]);
+    try std.testing.expectEqual(model.ReminderState.fired, service.core.doc.notes[0].reminder.?.state);
+    try std.testing.expectEqual(model.ReminderState.fired, service.core.doc.notes[1].reminder.?.state);
+
+    var targets: NotificationTargets = .{};
+    service.notesForNotification(77, &targets);
+    try std.testing.expectEqual(@as(usize, 2), targets.count);
+    try std.testing.expectEqualStrings("a", targets.slice(0));
+    try std.testing.expectEqualStrings("b", targets.slice(1));
 }

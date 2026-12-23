@@ -87,7 +87,6 @@
 .pearl-root.$scope .note-image-chip button { background: transparent; border: 0; box-shadow: none; padding: 2px; min-height: 20px; min-width: 20px; }
 .pearl-root.$scope .notes-palette { padding: 6px; }
 .pearl-root.$scope .notes-reminder-menu { padding: 8px; min-width: 210px; }
-.pearl-root.$scope .notes-reminder-menu button { justify-content: flex-start; }
 .pearl-root.$scope .notes-reminder-menu button:disabled { opacity: 0.4; }
 .notes-root.$scope .notes-card-images { padding: 0 10px; }
 .notes-root.$scope .notes-card-thumb { border-radius: 8px; background: alpha(#000000, 0.08); }

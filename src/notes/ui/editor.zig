@@ -10,6 +10,7 @@ const gobject = @import("gobject2");
 const gdkpixbuf = @import("gdkpixbuf2");
 const w = @import("libpearl").widgets;
 const tr = @import("../../desktop/text.zig").tr;
+const i18n = @import("i18n");
 const model = @import("../model.zig");
 const rich = @import("../rich.zig");
 const scheduler = @import("../scheduler.zig");
@@ -24,7 +25,6 @@ const Service = service_mod.Service;
 pub const Host = struct {
     service: *Service,
     context: *anyopaque,
-    message: ?*const fn (ctx: *anyopaque, text: []const u8) void = null,
     new_note: ?*const fn (ctx: *anyopaque, output: []const u8) void = null,
 };
 
@@ -63,8 +63,8 @@ const ImageJob = struct {
 pub const Editor = struct {
     service: *Service,
     context: *anyopaque,
-    message_cb: ?*const fn (ctx: *anyopaque, text: []const u8) void,
     new_note_cb: ?*const fn (ctx: *anyopaque, output: []const u8) void,
+    error_text: ?[]u8 = null,
     id: []u8,
     window: *gtk.Window,
     root: *gtk.Box,
@@ -136,13 +136,12 @@ pub const Editor = struct {
             const swatch = gtk.Button.new();
             swatch.as(gtk.Widget).addCssClass("notes-swatch");
             swatch.as(gtk.Widget).addCssClass(common.colorClass(color));
-            common.setTooltip(swatch.as(gtk.Widget), color.label());
-            w.name(swatch.as(gtk.Widget), color.label());
+            common.setTooltip(swatch.as(gtk.Widget), common.colorLabel(color));
+            w.name(swatch.as(gtk.Widget), common.colorLabel(color));
             color_row.append(swatch.as(gtk.Widget));
             swatch_buttons[i] = swatch;
         }
         color_pop.setChild(color_row.as(gtk.Widget));
-        color_pop.as(gtk.Widget).setParent(color_button.as(gtk.Widget));
         color_pop.setPosition(.bottom);
         color_button.setPopover(color_pop);
         header.append(color_button.as(gtk.Widget));
@@ -185,7 +184,6 @@ pub const Editor = struct {
         reminder_box.append(gtk.Separator.new(.horizontal).as(gtk.Widget));
         reminder_box.append(remove.button.as(gtk.Widget));
         reminder_pop.setChild(reminder_box.as(gtk.Widget));
-        reminder_pop.as(gtk.Widget).setParent(reminder_button.as(gtk.Widget));
         reminder_pop.setPosition(.bottom);
         reminder_button.setPopover(reminder_pop);
         header.append(reminder_button.as(gtk.Widget));
@@ -210,14 +208,14 @@ pub const Editor = struct {
         const format_pill = gtk.Box.new(.horizontal, 2);
         format_pill.as(gtk.Widget).addCssClass("note-format");
         const format_icons = [_][*:0]const u8{ "format-text-bold-symbolic", "format-text-italic-symbolic", "format-text-underline-symbolic", "format-text-strikethrough-symbolic" };
-        const format_tips = [_][:0]const u8{ "Bold", "Italic", "Underline", "Strikethrough" };
+        const format_names = [_][:0]const u8{ tr("Bold"), tr("Italic"), tr("Underline"), tr("Strikethrough") };
         var format_buttons: [4]*gtk.ToggleButton = undefined;
         for (0..4) |i| {
             const toggle = gtk.ToggleButton.new();
             toggle.as(gtk.Button).setIconName(format_icons[i]);
             toggle.as(gtk.Widget).addCssClass("flat");
-            common.setTooltip(toggle.as(gtk.Widget), tr("Format"));
-            w.name(toggle.as(gtk.Widget), format_tips[i]);
+            common.setTooltip(toggle.as(gtk.Widget), format_names[i]);
+            w.name(toggle.as(gtk.Widget), format_names[i]);
             format_pill.append(toggle.as(gtk.Widget));
             format_buttons[i] = toggle;
         }
@@ -297,7 +295,6 @@ pub const Editor = struct {
         self.* = .{
             .service = host.service,
             .context = host.context,
-            .message_cb = host.message,
             .new_note_cb = host.new_note,
             .id = id_copy,
             .window = window,
@@ -389,6 +386,8 @@ pub const Editor = struct {
         self.line_kinds.deinit(a);
         if (self.last_written) |lw| a.free(lw);
         self.last_written = null;
+        if (self.error_text) |msg| a.free(msg);
+        self.error_text = null;
         if (self.paste_ctx) |ctx| {
             ctx.editor = null;
             self.paste_ctx = null;
@@ -416,12 +415,22 @@ pub const Editor = struct {
         self.last_written = copy;
     }
 
+    /// Per-note error line. Errors stay in this window's header until a
+    /// subsequent action succeeds; `refresh` state updates do not clear them.
     fn showMessage(self: *Editor, text: []const u8) void {
-        if (self.message_cb) |cb| {
-            cb(self.context, text);
-        } else {
+        if (self.error_text) |old| a.free(old);
+        self.error_text = null;
+        if (a.dupe(u8, text)) |copy| {
+            self.error_text = copy;
+            common.setLabel(self.state_label, copy);
+        } else |_| {
             common.setLabel(self.state_label, text);
         }
+    }
+
+    fn clearMessage(self: *Editor) void {
+        if (self.error_text) |old| a.free(old);
+        self.error_text = null;
     }
 
     fn note(self: *Editor) ?model.Note {
@@ -430,6 +439,10 @@ pub const Editor = struct {
     }
 
     fn updateState(self: *Editor) void {
+        if (self.error_text) |err| {
+            common.setLabel(self.state_label, err);
+            return;
+        }
         const text = if (self.service.locked)
             tr("Locked")
         else if (!self.service.available)
@@ -462,7 +475,7 @@ pub const Editor = struct {
             const when = common.formatDue(&when_buf, reminder.due_at);
             var text_buf: [160]u8 = undefined;
             const text = switch (reminder.state) {
-                .scheduled, .snoozed => std.fmt.bufPrint(&text_buf, "{s} · {s}", .{ if (reminder.state == .snoozed) tr("Snoozed") else tr("Reminder"), when }) catch when,
+                .scheduled, .snoozed => i18n.fmt(&text_buf, "{s} · {s}", .{ if (reminder.state == .snoozed) i18n.tr("Snoozed") else i18n.tr("Reminder"), when }),
                 .fired => tr("Reminder due"),
                 .missed => tr("Missed reminder"),
             };
@@ -668,6 +681,7 @@ pub const Editor = struct {
             return;
         };
         if (std.mem.eql(u8, clean, current.body)) {
+            self.clearMessage();
             self.setLastWritten(clean);
             self.updateState();
             return;
@@ -680,6 +694,7 @@ pub const Editor = struct {
             self.showMessage(errorText(err));
             return;
         };
+        self.clearMessage();
         self.updateState();
     }
 
@@ -767,6 +782,7 @@ pub const Editor = struct {
             return;
         };
         self.rebuildImages();
+        self.clearMessage();
         self.updateState();
     }
 
@@ -804,6 +820,7 @@ pub const Editor = struct {
             return;
         };
         self.rebuildImages();
+        self.clearMessage();
         self.updateState();
     }
 
@@ -970,32 +987,95 @@ fn listClicked(_: *gtk.Button, data: *ListData) callconv(.c) void {
 
 fn pinToggled(toggle: *gtk.ToggleButton, self: *Editor) callconv(.c) void {
     if (self.syncing_ui or self.loading) return;
-    self.service.setPinned(self.id, toggle.getActive() != 0) catch |err| self.showMessage(errorText(err));
+    self.service.setPinned(self.id, toggle.getActive() != 0) catch |err| {
+        self.showMessage(errorText(err));
+        return;
+    };
+    self.clearMessage();
+    self.updateState();
 }
 
 fn swatchClicked(_: *gtk.Button, data: *ColorData) callconv(.c) void {
     const self = data.editor;
-    self.service.setColor(self.id, data.color) catch |err| self.showMessage(errorText(err));
+    self.service.setColor(self.id, data.color) catch |err| {
+        self.showMessage(errorText(err));
+        return;
+    };
+    self.clearMessage();
+    self.updateState();
     if (self.color_button.getPopover()) |pop| pop.popdown();
 }
 
 fn actionClicked(_: *gtk.Button, data: *ActionData) callconv(.c) void {
     const self = data.editor;
     switch (data.action) {
-        .reminder_later => self.service.setReminder(self.id, common.now() + 3 * 3600) catch |err| self.showMessage(errorText(err)),
-        .reminder_tomorrow => self.service.setReminder(self.id, tomorrowMorning()) catch |err| self.showMessage(errorText(err)),
-        .reminder_week => self.service.setReminder(self.id, common.now() + 7 * 86400) catch |err| self.showMessage(errorText(err)),
-        .snooze_short => _ = self.service.reminderAction(.snooze_short, self.id) catch |err| self.showMessage(errorText(err)),
-        .snooze_long => _ = self.service.reminderAction(.snooze_long, self.id) catch |err| self.showMessage(errorText(err)),
-        .dismiss => _ = self.service.reminderAction(.dismiss, self.id) catch |err| self.showMessage(errorText(err)),
-        .remove_reminder => self.service.removeReminder(self.id) catch |err| self.showMessage(errorText(err)),
+        .reminder_later => {
+            self.service.setReminder(self.id, common.now() + 3 * 3600) catch |err| {
+                self.showMessage(errorText(err));
+                return;
+            };
+            self.clearMessage();
+            self.updateState();
+        },
+        .reminder_tomorrow => {
+            self.service.setReminder(self.id, tomorrowMorning()) catch |err| {
+                self.showMessage(errorText(err));
+                return;
+            };
+            self.clearMessage();
+            self.updateState();
+        },
+        .reminder_week => {
+            self.service.setReminder(self.id, common.now() + 7 * 86400) catch |err| {
+                self.showMessage(errorText(err));
+                return;
+            };
+            self.clearMessage();
+            self.updateState();
+        },
+        .snooze_short => {
+            _ = self.service.reminderAction(.snooze_short, self.id) catch |err| {
+                self.showMessage(errorText(err));
+                return;
+            };
+            self.clearMessage();
+            self.updateState();
+        },
+        .snooze_long => {
+            _ = self.service.reminderAction(.snooze_long, self.id) catch |err| {
+                self.showMessage(errorText(err));
+                return;
+            };
+            self.clearMessage();
+            self.updateState();
+        },
+        .dismiss => {
+            _ = self.service.reminderAction(.dismiss, self.id) catch |err| {
+                self.showMessage(errorText(err));
+                return;
+            };
+            self.clearMessage();
+            self.updateState();
+        },
+        .remove_reminder => {
+            self.service.removeReminder(self.id) catch |err| {
+                self.showMessage(errorText(err));
+                return;
+            };
+            self.clearMessage();
+            self.updateState();
+        },
         .delete => {
             _ = self.service.deleteNote(self.id) catch |err| {
                 self.showMessage(errorText(err));
                 return;
             };
+            return;
         },
-        .add_image => self.pickImage(),
+        .add_image => {
+            self.pickImage();
+            return;
+        },
         .pin => {},
     }
     if (self.reminder_button.getPopover()) |pop| pop.popdown();
@@ -1019,6 +1099,8 @@ fn reminderSetClicked(_: *gtk.Button, self: *Editor) callconv(.c) void {
         self.showMessage(errorText(err));
         return;
     };
+    self.clearMessage();
+    self.updateState();
     self.reminder_entry.as(gtk.Editable).setText("");
     if (self.reminder_button.getPopover()) |pop| pop.popdown();
 }
