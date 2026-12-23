@@ -335,7 +335,7 @@ pub fn For(comptime View: type) type {
                     if (std.mem.eql(u8, res, current_res)) try rates.append(f.alloc(), mode);
                 }
                 f.resolutions = try resolutions.toOwnedSlice(f.alloc());
-                f.rates = try rates.toOwnedSlice(f.alloc());
+                f.rates, const selected_rate = model.sortedRefreshRates(try rates.toOwnedSlice(f.alloc()), current);
                 const list = try f.strings(f.resolutions);
                 f.resolution.setModel(list.as(@import("gio2").ListModel));
                 list.unref();
@@ -345,7 +345,7 @@ pub fn For(comptime View: type) type {
                 const rates_list = try f.strings(rate_labels);
                 f.refresh.setModel(rates_list.as(@import("gio2").ListModel));
                 rates_list.unref();
-                f.refresh.setSelected(0);
+                f.refresh.setSelected(selected_rate);
             }
         };
         fn staged(f: *Form, key: []const u8) bool {
