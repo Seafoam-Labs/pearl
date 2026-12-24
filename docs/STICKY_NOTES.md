@@ -28,7 +28,9 @@ protocol and standalone-helper decisions are in
   underline, strikethrough, bulleted list, numbered list, add image), the
   note body and a footer with the reminder chip and a resize grip. Drag the
   header to move the note and the corner grip to resize it. Geometry is saved
-  per note and clamped to the monitor.
+  per note and clamped to the monitor. A note opened from the board, CLI or a
+  notification is raised above app windows while focused, then returns to the
+  desktop layer when focus leaves.
   - Keyboard: `Ctrl+B` / `Ctrl+I` / `Ctrl+U` toggle bold, italic and
     underline for the selected text, `Ctrl+N` creates another note on the same
     output, `Ctrl+V` pastes image data when the clipboard holds an image (plain

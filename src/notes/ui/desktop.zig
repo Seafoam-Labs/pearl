@@ -1,8 +1,10 @@
 //! Desktop note layer and window ownership. Notes are host-owned surfaces:
 //! wlr-layer-shell bottom-layer surfaces with namespace `pearl:notes` and
 //! on-demand keyboard when the compositor supports it (Pearl's Aqueous
-//! session), otherwise ordinary undecorated GTK windows. The board is an
-//! ordinary window (`org.aqueous.Pearl.StickyNotes` when standalone).
+//! session), otherwise ordinary undecorated GTK windows. A note explicitly
+//! opened from the board or CLI is raised above apps until it loses focus,
+//! then returns to the desktop layer. The board is an ordinary window
+//! (`org.aqueous.Pearl.StickyNotes` when standalone).
 const std = @import("std");
 const gtk = @import("gtk4");
 const gdk = @import("gdk4");
@@ -34,6 +36,9 @@ const Win = struct {
     window: *gtk.Window,
     layered: bool,
     shown: bool = true,
+    raised: bool = false,
+    was_active: bool = false,
+    notify_signal: c_ulong = 0,
     geometry: model.Geometry,
     start_x: i32 = 0,
     start_y: i32 = 0,
@@ -101,6 +106,9 @@ pub const Desktop = struct {
 
     fn destroyWin(self: *Desktop, win: *Win) void {
         _ = self;
+        if (win.notify_signal != 0 and gobject.signalHandlerIsConnected(win.window.as(gobject.Object), win.notify_signal) != 0) {
+            gobject.signalHandlerDisconnect(win.window.as(gobject.Object), win.notify_signal);
+        }
         win.window.destroy();
         win.editor.deinit();
         if (win.geometry.output.len > 0) a.free(@constCast(win.geometry.output));
@@ -117,15 +125,42 @@ pub const Desktop = struct {
                 if (self.ensureWin(id)) |win| {
                     win.shown = true;
                     if (self.applyGeometry(win) or !self.geometryMatchesDoc(win)) self.persistGeometry(win);
+                    self.raiseWin(win);
                     win.window.present();
                 }
             } else if (self.board_win) |board| {
+                self.lowerRaised(null);
                 board.present();
                 board.showMessage(tr("Note not found"));
             }
             return;
         }
+        self.lowerRaised(null);
         if (self.board_win) |board| board.present();
+    }
+
+    /// Explicitly opened notes sit above tiled app windows while focused, then
+    /// drop back to the desktop layer on focus loss.
+    fn raiseWin(self: *Desktop, win: *Win) void {
+        self.lowerRaised(win);
+        if (!win.layered) return;
+        win.raised = true;
+        layer.setLayer(win.window, .top);
+    }
+
+    fn lowerWin(self: *Desktop, win: *Win) void {
+        _ = self;
+        win.was_active = false;
+        if (!win.layered or !win.raised) return;
+        win.raised = false;
+        layer.setLayer(win.window, .bottom);
+    }
+
+    fn lowerRaised(self: *Desktop, except: ?*Win) void {
+        for (self.entries.items) |win| {
+            if (except == win) continue;
+            self.lowerWin(win);
+        }
     }
 
     pub fn toggleBoard(self: *Desktop) void {
@@ -226,6 +261,7 @@ pub const Desktop = struct {
         editor.grip.as(gtk.Widget).addController(resize.as(gtk.EventController));
 
         _ = gtk.Window.signals.close_request.connect(window, *Win, closeRequest, win, .{});
+        win.notify_signal = gobject.Object.signals.notify.connect(window.as(gobject.Object), *Win, activeChanged, win, .{ .detail = "is-active" });
 
         _ = self.applyGeometry(win);
         self.entries.append(a, win) catch {
@@ -360,7 +396,10 @@ pub const Desktop = struct {
             const visible = win.window.as(gtk.Widget).getVisible() != 0;
             switch (visibility.action(win.shown, visible, self.service.locked)) {
                 .present => win.window.present(),
-                .hide => win.window.as(gtk.Widget).setVisible(0),
+                .hide => {
+                    win.window.as(gtk.Widget).setVisible(0);
+                    self.lowerWin(win);
+                },
                 .none => {},
             }
         }
@@ -435,8 +474,17 @@ fn resizeEnd(gesture: *gtk.GestureDrag, ox: f64, oy: f64, data: *ResizeData) cal
     data.win.desktop.persistGeometry(data.win);
 }
 
+fn activeChanged(_: *gobject.Object, _: *gobject.ParamSpec, win: *Win) callconv(.c) void {
+    if (win.window.isActive() != 0) {
+        win.was_active = true;
+    } else if (win.was_active) {
+        win.desktop.lowerWin(win);
+    }
+}
+
 fn closeRequest(_: *gtk.Window, win: *Win) callconv(.c) c_int {
     win.shown = false;
+    win.desktop.lowerWin(win);
     win.window.as(gtk.Widget).setVisible(0);
     win.desktop.notifyVisibility();
     return 1;
