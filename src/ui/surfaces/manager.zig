@@ -1315,31 +1315,61 @@ pub const Manager = struct {
         const prompt = a.create(PairPrompt) catch return;
         const window = gtk.Window.new();
         window.setTitle(@import("i18n").dtr("pearl", "Pairing request"));
-        window.setDefaultSize(420, 170);
+        window.setDefaultSize(480, 280);
+        @import("libpearl").scope(window.as(gtk.Widget), &.{ "pearl-dark", "settings-window" });
         const widgets = @import("libpearl").widgets;
-        const box = gtk.Box.new(.vertical, 10);
+        const root = widgets.column(0);
+        const header = widgets.column(4);
+        header.as(gtk.Widget).addCssClass("settings-page-header");
+        header.append(widgets.label(@import("i18n").dtr("pearl", "Pairing request"), "pearl-title").as(gtk.Widget));
         var title_buffer: [320]u8 = undefined;
-        const title_text = std.fmt.bufPrintSentinel(&title_buffer, "{s}: {s}", .{ @import("i18n").dtr("pearl", "Pairing request from"), device_name }, 0) catch "Pairing request";
-        var key_buffer: [64]u8 = undefined;
-        const key_text = std.fmt.bufPrintSentinel(&key_buffer, "{s}: {s}", .{ @import("i18n").dtr("pearl", "Verification key"), verification_key }, 0) catch "Verification key";
+        const title_text = std.fmt.bufPrintSentinel(&title_buffer, "{s}: {s}", .{ @import("i18n").dtr("pearl", "Pairing request from"), device_name }, 0) catch @import("i18n").dtr("pearl", "Pairing request from device");
+        header.append(widgets.label(title_text, "pearl-secondary").as(gtk.Widget));
+        root.append(header.as(gtk.Widget));
+        const body = widgets.column(16);
+        body.as(gtk.Widget).addCssClass("settings-body");
+        const card = widgets.column(0);
+        card.as(gtk.Widget).addCssClass("settings-card");
+        const key_row = widgets.column(4);
+        key_row.as(gtk.Widget).addCssClass("settings-form-row");
+        key_row.append(widgets.label(@import("i18n").dtr("pearl", "Verification key"), "settings-row-title").as(gtk.Widget));
+        var key_buffer: [160]u8 = undefined;
+        const key_text = std.mem.printSentinel(&key_buffer, "{s}", .{verification_key}, 0) catch @import("i18n").dtr("pearl", "Unavailable");
         const key_label = widgets.label(key_text, "settings-row-title");
         key_label.setSelectable(1);
-        box.append(widgets.label(title_text, "settings-group-heading").as(gtk.Widget));
-        box.append(key_label.as(gtk.Widget));
-        box.append(widgets.label(@import("i18n").dtr("pearl", "Compare this key with the phone before accepting."), "pearl-secondary").as(gtk.Widget));
+        key_row.append(key_label.as(gtk.Widget));
+        card.append(key_row.as(gtk.Widget));
+        body.append(card.as(gtk.Widget));
+        root.append(body.as(gtk.Widget));
+        const footer = widgets.column(8);
+        footer.as(gtk.Widget).addCssClass("settings-footer");
+        const line = widgets.row(16);
+        line.as(gtk.Widget).addCssClass("settings-footer-line");
+        const message = widgets.label(@import("i18n").dtr("pearl", "Compare this key with the phone before accepting."), "pearl-secondary");
+        message.setWrap(1);
+        message.as(gtk.Widget).setHexpand(1);
+        message.as(gtk.Widget).setValign(.center);
+        line.append(message.as(gtk.Widget));
         const buttons = widgets.row(8);
-        const accept = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Accept"));
-        const reject = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Reject"));
-        buttons.append(accept.as(gtk.Widget));
+        buttons.as(gtk.Widget).setValign(.center);
+        buttons.as(gtk.Widget).setHalign(.end);
+        const reject = widgets.wrappingButton(@import("i18n").dtr("pearl", "Reject"));
+        const accept = widgets.wrappingButton(@import("i18n").dtr("pearl", "Accept"));
+        accept.as(gtk.Widget).addCssClass("pearl-primary");
+        for ([_]*gtk.Button{ reject, accept }) |button| button.as(gtk.Widget).setValign(.center);
         buttons.append(reject.as(gtk.Widget));
-        box.append(buttons.as(gtk.Widget));
+        buttons.append(accept.as(gtk.Widget));
+        line.append(buttons.as(gtk.Widget));
+        footer.append(line.as(gtk.Widget));
+        root.append(footer.as(gtk.Widget));
+        self.preferences.style(window.as(gtk.Widget), root.as(gtk.Widget));
         prompt.* = .{ .manager = self, .device_id = @splat(0), .device_id_len = device_id.len, .serial = serial, .window = window };
         @memcpy(prompt.device_id[0..device_id.len], device_id);
         _ = gtk.Button.signals.clicked.connect(accept, *PairPrompt, pairAccepted, prompt, .{});
         _ = gtk.Button.signals.clicked.connect(reject, *PairPrompt, pairRejected, prompt, .{});
         _ = gtk.Window.signals.close_request.connect(window, *PairPrompt, pairClosed, prompt, .{});
         self.kdeconnect_pair = prompt;
-        window.setChild(box.as(gtk.Widget));
+        window.setChild(root.as(gtk.Widget));
         window.present();
     }
     fn closeReplyDialog(self: *Manager) void {
@@ -1358,24 +1388,65 @@ pub const Manager = struct {
         dialog.manager.closeReplyDialog();
         return 1;
     }
+    fn replyCancelled(_: *gtk.Button, dialog: *ReplyDialog) callconv(.c) void {
+        dialog.manager.closeReplyDialog();
+    }
     fn showReplyDialog(self: *Manager, pearl_id: u32) void {
         self.closeReplyDialog();
         const dialog = a.create(ReplyDialog) catch return;
         const window = gtk.Window.new();
         window.setTitle(@import("i18n").dtr("pearl", "Reply"));
-        window.setDefaultSize(360, 120);
-        const box = gtk.Box.new(.vertical, 8);
+        window.setDefaultSize(480, 260);
+        @import("libpearl").scope(window.as(gtk.Widget), &.{ "pearl-dark", "settings-window" });
+        const widgets = @import("libpearl").widgets;
+        const root = widgets.column(0);
+        const header = widgets.column(4);
+        header.as(gtk.Widget).addCssClass("settings-page-header");
+        header.append(widgets.label(@import("i18n").dtr("pearl", "Reply"), "pearl-title").as(gtk.Widget));
+        header.append(widgets.label(@import("i18n").dtr("pearl", "Send a reply through the phone notification."), "pearl-secondary").as(gtk.Widget));
+        root.append(header.as(gtk.Widget));
+        const body = widgets.column(16);
+        body.as(gtk.Widget).addCssClass("settings-body");
+        const card = widgets.column(0);
+        card.as(gtk.Widget).addCssClass("settings-card");
+        const field = widgets.column(4);
+        field.as(gtk.Widget).addCssClass("settings-form-row");
+        field.append(widgets.label(@import("i18n").dtr("pearl", "Message"), "settings-row-title").as(gtk.Widget));
         const entry = gtk.Entry.new();
         entry.setPlaceholderText(@import("i18n").dtr("pearl", "Reply message"));
-        const send = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Send"));
+        entry.as(gtk.Widget).setHexpand(1);
+        field.append(entry.as(gtk.Widget));
+        card.append(field.as(gtk.Widget));
+        body.append(card.as(gtk.Widget));
+        root.append(body.as(gtk.Widget));
+        const footer = widgets.column(8);
+        footer.as(gtk.Widget).addCssClass("settings-footer");
+        const line = widgets.row(16);
+        line.as(gtk.Widget).addCssClass("settings-footer-line");
+        const message = widgets.label("", "pearl-secondary");
+        message.as(gtk.Widget).setHexpand(1);
+        line.append(message.as(gtk.Widget));
+        const actions = widgets.row(8);
+        actions.as(gtk.Widget).setValign(.center);
+        actions.as(gtk.Widget).setHalign(.end);
+        const cancel = widgets.wrappingButton(@import("i18n").dtr("pearl", "Cancel"));
+        const send = widgets.wrappingButton(@import("i18n").dtr("pearl", "Send"));
+        send.as(gtk.Widget).addCssClass("pearl-primary");
+        for ([_]*gtk.Button{ cancel, send }) |button| button.as(gtk.Widget).setValign(.center);
+        actions.append(cancel.as(gtk.Widget));
+        actions.append(send.as(gtk.Widget));
+        line.append(actions.as(gtk.Widget));
+        footer.append(line.as(gtk.Widget));
+        root.append(footer.as(gtk.Widget));
+        self.preferences.style(window.as(gtk.Widget), root.as(gtk.Widget));
         dialog.* = .{ .manager = self, .pearl_id = pearl_id, .window = window, .entry = entry };
-        box.append(entry.as(gtk.Widget));
-        box.append(send.as(gtk.Widget));
         _ = gtk.Button.signals.clicked.connect(send, *ReplyDialog, replySubmitted, dialog, .{});
+        _ = gtk.Button.signals.clicked.connect(cancel, *ReplyDialog, replyCancelled, dialog, .{});
         _ = gtk.Window.signals.close_request.connect(window, *ReplyDialog, replyClosed, dialog, .{});
         self.kdeconnect_reply = dialog;
-        window.setChild(box.as(gtk.Widget));
+        window.setChild(root.as(gtk.Widget));
         window.present();
+        _ = entry.as(gtk.Widget).grabFocus();
     }
     fn kdeconnectNotificationDismiss(context: ?*anyopaque, id: u32) void {
         const self: *Manager = @ptrCast(@alignCast(context.?));
@@ -2193,8 +2264,8 @@ pub const Manager = struct {
                 window.setChild(panel_widget);
             },
             .popup => {
-                // The settings panes share the Settings app's stylesheets, scoped to this class.
-                if (self.pane == .settings or self.pane == .aqueous_settings) window.as(gtk.Widget).addCssClass("settings-window");
+                // The settings-style panes share the Settings app's stylesheets, scoped to this class.
+                if (self.pane == .settings or self.pane == .aqueous_settings or self.pane == .kdeconnect) window.as(gtk.Widget).addCssClass("settings-window");
                 _ = gtk.Widget.signals.map.connect(window.as(gtk.Widget), *Manager, popupMapped, self, .{});
                 _ = object.Object.signals.notify.connect(window.as(object.Object), *Manager, popupFocusChanged, self, .{ .detail = "is-active" });
                 anchors(window, null);
@@ -2239,7 +2310,7 @@ pub const Manager = struct {
                         panel.append(scroll.as(gtk.Widget));
                         s.media = try @import("../../desktop/media.zig").View.create(content, &self.session_services.media);
                     },
-                    .kdeconnect => s.kdeconnect = try @import("../../desktop/kdeconnect_view.zig").View.create(panel, &self.kdeconnect),
+                    .kdeconnect => s.kdeconnect = try @import("../../desktop/kdeconnect_view.zig").View.create(panel, &self.kdeconnect, &self.preferences),
                     .tray => {
                         s.tray = try @import("../../desktop/tray.zig").View.create(panel, &self.session_services.tray, .{ .bounds = &output.usable });
                         const bar = if (output.bar) |surface| surface.bar else null;

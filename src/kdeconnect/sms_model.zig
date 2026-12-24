@@ -81,6 +81,14 @@ fn optionalText(object: std.json.ObjectMap, first: []const u8, second: []const u
     return try text(value, maximum);
 }
 
+fn optionalId(allocator: std.mem.Allocator, object: std.json.ObjectMap, first: []const u8, second: []const u8, maximum: usize) !?[]const u8 {
+    const value = any(object, first, second) orelse return null;
+    if (value == .null) return null;
+    if (value == .string) return try text(value, maximum);
+    const number = try integer(value);
+    return try std.fmt.allocPrint(allocator, "{d}", .{number});
+}
+
 pub const Address = struct { address: []const u8 };
 pub const Attachment = struct {
     part_id: i64,
@@ -150,7 +158,7 @@ fn parseMessage(allocator: std.mem.Allocator, value: std.json.Value, limits: Lim
         }
     }
     const result: Message = .{
-        .id = try optionalText(object, "_id", "id", limits.max_text_bytes),
+        .id = try optionalId(allocator, object, "_id", "id", limits.max_text_bytes),
         .event = try integer(try required(object, "event", "event")),
         .body = try text(try required(object, "body", "messageBody"), limits.max_body_bytes),
         .addresses = addresses,
@@ -325,6 +333,10 @@ pub fn encodeSend(allocator: std.mem.Allocator, packet_id: i64, request: SendReq
         _ = try validateBase64(attachment.base64_encoded_file, limits.max_base64_bytes, limits.max_decoded_bytes);
         if (attachment.mime_type.len == 0 or attachment.mime_type.len > limits.max_text_bytes) return error.InvalidMimeType;
     }
+    const WireAddress = struct { address: []const u8 };
+    const addresses = try allocator.alloc(WireAddress, request.addresses.len);
+    defer allocator.free(addresses);
+    for (request.addresses, 0..) |address, index| addresses[index] = .{ .address = address };
     const WireAttachment = struct { fileName: []const u8, base64EncodedFile: []const u8, mimeType: []const u8 };
     const names = try allocator.alloc([]u8, request.attachments.len);
     defer allocator.free(names);
@@ -339,17 +351,17 @@ pub fn encodeSend(allocator: std.mem.Allocator, packet_id: i64, request: SendReq
     }
     const Body = struct {
         version: u32 = 2,
-        addresses: []const []const u8,
+        addresses: []const WireAddress,
         messageBody: []const u8,
         attachments: []const WireAttachment,
-        sub_id: ?i64 = null,
+        subID: ?i64 = null,
         phoneNumber: ?[]const u8 = null,
     };
     return protocol.encodePacket(allocator, packet_id, request_packet, Body{
-        .addresses = request.addresses,
+        .addresses = addresses,
         .messageBody = request.message_body,
         .attachments = wire,
-        .sub_id = request.sub_id,
+        .subID = request.sub_id,
         .phoneNumber = request.phone_number,
     }, null, null);
 }
@@ -416,10 +428,29 @@ test "SMS send serialization validates attachments and unknown versions fail" {
     const request = SendRequest{ .addresses = &.{"+12025550100"}, .message_body = "hello", .attachments = &.{.{ .file_name = "image.jpg", .base64_encoded_file = "aGVsbG8=", .mime_type = "image/jpeg" }}, .sub_id = 3 };
     const encoded = try encodeSend(testing.allocator, 9, request, .{});
     defer testing.allocator.free(encoded);
-    try testing.expect(std.mem.indexOf(u8, encoded, "\"version\":2") != null);
-    try testing.expect(std.mem.indexOf(u8, encoded, "\"sub_id\":3") != null);
+    var packet = try protocol.decodePacket(testing.allocator, encoded, .{});
+    defer packet.deinit();
+    try testing.expectEqualStrings(request_packet, packet.packet_type);
+    const body = try packet.bodyObject();
+    try testing.expectEqual(@as(i64, 2), (body.get("version") orelse return error.MissingField).integer);
+    try testing.expect(body.get("sub_id") == null);
+    try testing.expectEqual(@as(i64, 3), (body.get("subID") orelse return error.MissingField).integer);
+    const addresses = (body.get("addresses") orelse return error.MissingField).array;
+    try testing.expectEqual(@as(usize, 1), addresses.items.len);
+    try testing.expectEqualStrings("+12025550100", (addresses.items[0].object.get("address") orelse return error.MissingField).string);
     const bad = "{\"id\":1,\"type\":\"kdeconnect.sms.messages\",\"body\":{\"version\":1,\"messages\":[]}}";
     try testing.expectError(error.UnsupportedVersion, parseMessages(testing.allocator, bad, .{}));
+}
+
+test "SMS message ids accept Android numeric values" {
+    const testing = std.testing;
+    const input = "{\"id\":2,\"type\":\"kdeconnect.sms.messages\",\"body\":{\"version\":2,\"messages\":[{\"_id\":101,\"event\":1,\"body\":\"hi\",\"addresses\":[{\"address\":\"+1\"}],\"date\":10,\"type\":2,\"thread_id\":7,\"read\":1,\"sub_id\":2}]}}";
+    var parsed = try parseMessages(testing.allocator, input, .{});
+    defer parsed.deinit();
+    try testing.expectEqual(@as(usize, 1), parsed.messages.len);
+    try testing.expectEqualStrings("101", parsed.messages[0].id.?);
+    try testing.expect(parsed.messages[0].read);
+    try testing.expectEqual(@as(?i64, 2), parsed.messages[0].sub_id);
 }
 
 test "pagination retains equal timestamp messages" {

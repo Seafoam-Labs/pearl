@@ -2,19 +2,23 @@
 //! Message bodies stay in the bounded in-memory cache and are never logged.
 const std = @import("std");
 const glib = @import("glib2");
+const gio = @import("gio2");
 const gtk = @import("gtk4");
 const object = @import("gobject2");
 const w = @import("libpearl").widgets;
+const i18n = @import("i18n");
 const service_mod = @import("../services/kdeconnect.zig");
 const sms_model = @import("../kdeconnect/sms_model.zig");
+const Service = @import("../config/service.zig").Service;
+const kc = @import("../ui/components/kdeconnect.zig");
 const a = std.heap.c_allocator;
 
 const Connection = struct { obj: *object.Object, id: c_ulong };
 const ThreadAction = struct { view: *View, thread_id: i64, address: []u8, sub_id: ?i64 };
-const SimAction = struct { view: *View, sub_id: ?i64 };
 const AttachmentAction = struct { view: *View, part_id: i64, unique_identifier: []u8 };
 const max_thread_buttons = 32;
 const max_attachment_bytes = 128 * 1024;
+const max_sim_choices = 17;
 
 fn mimeForPath(path: []const u8) []const u8 {
     const extension = std.fs.path.extension(path);
@@ -29,6 +33,7 @@ fn mimeForPath(path: []const u8) []const u8 {
 
 pub const View = struct {
     service: *service_mod.KdeConnect,
+    preferences: ?*Service = null,
     owner: ?service_mod.Owner = null,
     device_id: [38]u8 = @splat(0),
     device_id_len: usize = 0,
@@ -37,13 +42,17 @@ pub const View = struct {
     status: *gtk.Label,
     threads: *gtk.Box,
     history: *gtk.Box,
-    sim_row: *gtk.Box,
+    sim_selector: *gtk.DropDown,
+    sim_names: *gtk.StringList,
+    sim_ids: [max_sim_choices]?i64 = @splat(null),
+    sim_count: usize = 0,
     recipient: *gtk.Entry,
     composer: *gtk.Entry,
     send_button: *gtk.Button,
     refresh_button: *gtk.Button,
     attach_button: *gtk.Button,
     load_older_button: *gtk.Button,
+    attachment_row: *gtk.Box,
     attachment_label: *gtk.Label,
     selected_thread: ?i64 = null,
     selected_sub_id: ?i64 = null,
@@ -51,12 +60,12 @@ pub const View = struct {
     status_text: [1024]u8 = @splat(0),
     thread_arena: std.heap.ArenaAllocator,
     history_arena: std.heap.ArenaAllocator,
-    sim_arena: std.heap.ArenaAllocator,
     thread_connections: std.ArrayList(Connection) = .empty,
     history_connections: std.ArrayList(Connection) = .empty,
-    sim_connections: std.ArrayList(Connection) = .empty,
+    sim_signal: c_ulong = 0,
     last_generation: u64 = std.math.maxInt(u64),
     built: bool = false,
+    filling: bool = false,
     attachment_base64: ?[]u8 = null,
     attachment_name: ?[]u8 = null,
     attachment_mime: []const u8 = "application/octet-stream",
@@ -110,6 +119,7 @@ pub const View = struct {
         self.attachment_mime = "application/octet-stream";
         self.attachment_size = 0;
         self.attachment_label.setText("");
+        self.attachment_row.as(gtk.Widget).setVisible(0);
     }
 
     fn clearThreads(self: *View) void {
@@ -118,14 +128,6 @@ pub const View = struct {
         while (self.threads.as(gtk.Widget).getFirstChild()) |child| self.threads.remove(child);
         self.thread_arena.deinit();
         self.thread_arena = .init(a);
-    }
-
-    fn clearSims(self: *View) void {
-        for (self.sim_connections.items) |connection| object.signalHandlerDisconnect(connection.obj, connection.id);
-        self.sim_connections.clearRetainingCapacity();
-        while (self.sim_row.as(gtk.Widget).getFirstChild()) |child| self.sim_row.remove(child);
-        self.sim_arena.deinit();
-        self.sim_arena = .init(a);
     }
 
     fn clearHistory(self: *View) void {
@@ -166,14 +168,16 @@ pub const View = struct {
         self.updateHistory();
     }
 
-    fn selectSim(_: *gtk.Button, action: *SimAction) callconv(.c) void {
-        const self = action.view;
+    fn simChanged(_: *object.Object, _: *object.ParamSpec, self: *View) callconv(.c) void {
+        if (self.filling) return;
         if (self.validOwner() == null) return;
-        self.selected_sub_id = action.sub_id;
-        if (action.sub_id) |id| {
+        const index: usize = @intCast(self.sim_selector.getSelected());
+        if (index >= self.sim_count) return;
+        self.selected_sub_id = self.sim_ids[index];
+        if (self.selected_sub_id) |id| {
             var buffer: [64]u8 = undefined;
-            self.setStatus(std.fmt.bufPrint(&buffer, "Sending with SIM {d}", .{id}) catch "SIM selected");
-        } else self.setStatus("Sending with the default SIM");
+            self.setStatus(i18n.fmt(&buffer, "Sending with SIM {d}", .{id}));
+        } else self.setStatus(i18n.dtr("pearl", "Sending with the default SIM"));
     }
 
     fn requestAttachmentClicked(_: *gtk.Button, action: *AttachmentAction) callconv(.c) void {
@@ -183,12 +187,12 @@ pub const View = struct {
             self.setStatus(@errorName(err));
             return;
         };
-        self.setStatus("Requested attachment from phone");
+        self.setStatus(i18n.dtr("pearl", "Requested attachment from phone"));
     }
 
     fn sendClicked(_: *gtk.Button, self: *View) callconv(.c) void {
         const owner = self.validOwner() orelse {
-            self.setStatus("Session is locked");
+            self.setStatus(i18n.dtr("pearl", "Session is locked"));
             return;
         };
         const address = std.mem.span(self.recipient.as(gtk.Editable).getText());
@@ -204,7 +208,7 @@ pub const View = struct {
             attachments = outgoing[0..1];
         }
         if (address.len == 0 or (body.len == 0 and attachments.len == 0)) {
-            self.setStatus("Enter a recipient and message");
+            self.setStatus(i18n.dtr("pearl", "Enter a recipient and message"));
             return;
         }
         const request = sms_model.SendRequest{
@@ -219,7 +223,7 @@ pub const View = struct {
         };
         self.composer.as(gtk.Editable).setText("");
         self.clearPendingAttachment();
-        self.setStatus("Queued for the phone");
+        self.setStatus(i18n.dtr("pearl", "Queued for the phone"));
         self.updateHistory();
     }
 
@@ -229,25 +233,25 @@ pub const View = struct {
             return;
         };
         self.requestHistory(false);
-        self.setStatus("Refreshing conversations");
+        self.setStatus(i18n.dtr("pearl", "Refreshing conversations"));
         _ = self.update();
     }
 
     fn loadOlderClicked(_: *gtk.Button, self: *View) callconv(.c) void {
         if (self.validOwner() == null) return;
         if (self.selected_thread == null) {
-            self.setStatus("Select a conversation first");
+            self.setStatus(i18n.dtr("pearl", "Select a conversation first"));
             return;
         }
         self.requestHistory(true);
-        self.setStatus("Requested older messages");
+        self.setStatus(i18n.dtr("pearl", "Requested older messages"));
     }
 
     fn attachClicked(_: *gtk.Button, self: *View) callconv(.c) void {
         if (self.validOwner() == null or self.picker != null) return;
         const root_widget = self.root.as(gtk.Widget).getRoot() orelse return;
         const parent = object.ext.cast(gtk.Window, root_widget) orelse return;
-        const picker = gtk.FileChooserNative.new(@import("i18n").dtr("pearl", "Choose an attachment"), parent, .open, @import("i18n").dtr("pearl", "Attach"), @import("i18n").dtr("pearl", "Cancel"));
+        const picker = gtk.FileChooserNative.new(i18n.dtr("pearl", "Choose an attachment"), parent, .open, i18n.dtr("pearl", "Attach"), i18n.dtr("pearl", "Cancel"));
         self.picker = picker;
         _ = gtk.NativeDialog.signals.response.connect(picker.as(gtk.NativeDialog), *View, picked, self, .{});
         picker.as(gtk.NativeDialog).show();
@@ -268,7 +272,7 @@ pub const View = struct {
         const path_slice = std.mem.span(path);
         const fd = std.c.open(path, .{ .ACCMODE = .RDONLY, .CLOEXEC = true, .NOFOLLOW = true }, @as(c_uint, 0));
         if (fd < 0) {
-            self.setStatus("Cannot open attachment");
+            self.setStatus(i18n.dtr("pearl", "Cannot open attachment"));
             return;
         }
         defer _ = std.c.close(fd);
@@ -278,21 +282,21 @@ pub const View = struct {
         while (true) {
             const count = std.c.read(fd, &buffer, buffer.len);
             if (count < 0) {
-                self.setStatus("Cannot read attachment");
+                self.setStatus(i18n.dtr("pearl", "Cannot read attachment"));
                 return;
             }
             if (count == 0) break;
             if (data.items.len + @as(usize, @intCast(count)) > max_attachment_bytes) {
-                self.setStatus("Attachment exceeds the 128 KiB limit");
+                self.setStatus(i18n.dtr("pearl", "Attachment exceeds the 128 KiB limit"));
                 return;
             }
             data.appendSlice(a, buffer[0..@intCast(count)]) catch {
-                self.setStatus("Attachment too large");
+                self.setStatus(i18n.dtr("pearl", "Attachment too large"));
                 return;
             };
         }
         if (data.items.len == 0) {
-            self.setStatus("Attachment is empty");
+            self.setStatus(i18n.dtr("pearl", "Attachment is empty"));
             return;
         }
         const encoded_len = std.base64.standard.Encoder.calcSize(data.items.len);
@@ -307,18 +311,17 @@ pub const View = struct {
         self.attachment_name = name;
         self.attachment_mime = mimeForPath(path_slice);
         self.attachment_size = data.items.len;
-        const label_z = std.fmt.allocPrintSentinel(a, "Attached: {s} ({d} bytes)", .{ name, data.items.len }, 0) catch null;
-        if (label_z) |text| {
-            defer a.free(text);
-            self.attachment_label.setText(text);
-        }
-        self.setStatus("Attachment selected");
+        var label_buffer: [320]u8 = undefined;
+        const label_text = i18n.fmt(&label_buffer, "Attached: {s} ({d} bytes)", .{ clipInto(&buffer, name), data.items.len });
+        self.attachment_label.setText(label_text);
+        self.attachment_row.as(gtk.Widget).setVisible(1);
+        self.setStatus(i18n.dtr("pearl", "Attachment selected"));
     }
 
     fn updateHistory(self: *View) void {
         self.clearHistory();
         const thread = self.service.smsThread(self.deviceId()) orelse {
-            self.history.append(w.label("No messages", "pearl-secondary").as(gtk.Widget));
+            self.history.append(w.label(i18n.dtr("pearl", "No messages"), "pearl-secondary").as(gtk.Widget));
             self.load_older_button.as(gtk.Widget).setSensitive(0);
             return;
         };
@@ -332,56 +335,73 @@ pub const View = struct {
             var body_buffer: [1024]u8 = undefined;
             const body = clipInto(&body_buffer, message.body);
             const address = if (message.addresses.len != 0) message.addresses[0].address else "";
-            const name = self.resolveName(address);
-            var line_buffer: [1400]u8 = undefined;
-            const direction = if (message.message_type == 2) "Sent" else if (message.message_type == 1) "Received" else "Message";
-            const line = std.fmt.bufPrint(&line_buffer, "{s} · {s}: {s}{s}{s}", .{
-                direction,
-                name,
-                body,
-                if (message.attachments.len != 0) "  [attachment]" else "",
-                if (message.read) "" else "  (unread)",
-            }) catch continue;
-            const copy = self.history_arena.allocator().dupeSentinel(u8, line, 0) catch continue;
-            self.history.append(w.label(copy, "pearl-secondary").as(gtk.Widget));
-            for (message.attachments) |attachment| {
-                if (attachment.mime_type.len == 0) continue;
-                var label_buffer: [320]u8 = undefined;
-                const label_text = std.fmt.bufPrint(&label_buffer, "Download {s}", .{clipInto(&body_buffer, attachment.mime_type)}) catch "Download attachment";
-                const label_z = self.history_arena.allocator().dupeSentinel(u8, label_text, 0) catch continue;
-                const button = gtk.Button.newWithLabel(label_z);
-                w.name(button.as(gtk.Widget), label_z);
-                const action = self.history_arena.allocator().create(AttachmentAction) catch continue;
-                action.* = .{
-                    .view = self,
-                    .part_id = attachment.part_id,
-                    .unique_identifier = self.history_arena.allocator().dupe(u8, attachment.unique_identifier) catch continue,
-                };
-                const connection = gtk.Button.signals.clicked.connect(button, *AttachmentAction, requestAttachmentClicked, action, .{});
-                self.history_connections.append(a, .{ .obj = button.as(object.Object), .id = connection }) catch continue;
-                self.history.append(button.as(gtk.Widget));
+            const resolved = self.resolveName(address);
+            const name = if (resolved.len != 0) resolved else i18n.dtr("pearl", "Unknown");
+            const direction = if (message.message_type == 2) i18n.dtr("pearl", "Sent") else if (message.message_type == 1) i18n.dtr("pearl", "Received") else i18n.dtr("pearl", "Message");
+            const row = w.column(4);
+            row.as(gtk.Widget).addCssClass("settings-form-row");
+            const header = w.row(8);
+            var header_buffer: [1400]u8 = undefined;
+            const header_text = i18n.fmt(&header_buffer, "{s} · {s}", .{ direction, name });
+            const title = w.label(header_text, "settings-row-title");
+            title.as(gtk.Widget).setHexpand(1);
+            header.append(title.as(gtk.Widget));
+            if (!message.read and message.message_type != 2) header.append(w.label(i18n.dtr("pearl", "Unread"), "pearl-badge").as(gtk.Widget));
+            row.append(header.as(gtk.Widget));
+            if (body.len != 0) {
+                const body_copy = self.history_arena.allocator().dupeSentinel(u8, body, 0) catch continue;
+                row.append(w.label(body_copy, null).as(gtk.Widget));
             }
+            if (message.attachments.len != 0) {
+                const actions = w.actionFlow(3);
+                for (message.attachments) |attachment| {
+                    if (attachment.mime_type.len == 0) continue;
+                    var mime_buffer: [128]u8 = undefined;
+                    var label_buffer: [320]u8 = undefined;
+                    const label_text = i18n.fmt(&label_buffer, "Download {s}", .{clipInto(&mime_buffer, attachment.mime_type)});
+                    const label_z = self.history_arena.allocator().dupeSentinel(u8, label_text, 0) catch continue;
+                    const button = w.wrappingButton(label_z);
+                    w.name(button.as(gtk.Widget), label_z);
+                    const action = self.history_arena.allocator().create(AttachmentAction) catch continue;
+                    action.* = .{
+                        .view = self,
+                        .part_id = attachment.part_id,
+                        .unique_identifier = self.history_arena.allocator().dupe(u8, attachment.unique_identifier) catch continue,
+                    };
+                    const connection = gtk.Button.signals.clicked.connect(button, *AttachmentAction, requestAttachmentClicked, action, .{});
+                    self.history_connections.append(a, .{ .obj = button.as(object.Object), .id = connection }) catch continue;
+                    actions.insert(button.as(gtk.Widget), -1);
+                }
+                row.append(actions.as(gtk.Widget));
+            }
+            self.history.append(row.as(gtk.Widget));
         }
-        if (!has_message) self.history.append(w.label("No messages", "pearl-secondary").as(gtk.Widget));
+        if (!has_message) self.history.append(w.label(i18n.dtr("pearl", "No messages"), "pearl-secondary").as(gtk.Widget));
         for (self.service.attachmentsFor(self.deviceId())) |attachment| {
-            var label_buffer: [512]u8 = undefined;
             var name_buffer: [256]u8 = undefined;
-            const label_text = std.fmt.bufPrint(&label_buffer, "Received attachment: {s} ({d} bytes)", .{ clipInto(&name_buffer, attachment.file_name), attachment.bytes.len }) catch "Received attachment";
-            const copy = self.history_arena.allocator().dupeSentinel(u8, label_text, 0) catch continue;
-            self.history.append(w.label(copy, "pearl-secondary").as(gtk.Widget));
+            const file_name = clipInto(&name_buffer, attachment.file_name);
+            var detail_buffer: [512]u8 = undefined;
+            const detail = i18n.fmt(&detail_buffer, "{s} ({d} bytes)", .{ file_name, attachment.bytes.len });
+            const detail_z = self.history_arena.allocator().dupeSentinel(u8, detail, 0) catch continue;
+            const row = w.column(2);
+            row.as(gtk.Widget).addCssClass("settings-form-row");
+            row.append(w.label(i18n.dtr("pearl", "Received attachment"), "settings-row-title").as(gtk.Widget));
+            row.append(w.label(detail_z, "pearl-secondary").as(gtk.Widget));
+            self.history.append(row.as(gtk.Widget));
         }
         self.load_older_button.as(gtk.Widget).setSensitive(if (self.selected_thread != null and has_message) 1 else 0);
     }
 
     pub fn update(self: *View) bool {
         if (self.validOwner() == null) {
-            self.setStatus("Session is locked");
+            self.setStatus(i18n.dtr("pearl", "Session is locked"));
             self.send_button.as(gtk.Widget).setSensitive(0);
             self.attach_button.as(gtk.Widget).setSensitive(0);
             self.refresh_button.as(gtk.Widget).setSensitive(0);
             self.load_older_button.as(gtk.Widget).setSensitive(0);
             self.recipient.as(gtk.Widget).setSensitive(0);
             self.composer.as(gtk.Widget).setSensitive(0);
+            self.sim_selector.as(gtk.Widget).setSensitive(0);
             self.built = false;
             return false;
         }
@@ -390,22 +410,19 @@ pub const View = struct {
         self.refresh_button.as(gtk.Widget).setSensitive(1);
         self.recipient.as(gtk.Widget).setSensitive(1);
         self.composer.as(gtk.Widget).setSensitive(1);
+        self.sim_selector.as(gtk.Widget).setSensitive(1);
         if (self.built and self.last_generation == self.service.generation) return true;
         self.last_generation = self.service.generation;
         self.built = true;
+        self.filling = true;
+        defer self.filling = false;
         const thread = self.service.smsThread(self.deviceId());
-        self.clearSims();
         self.clearThreads();
+        self.sim_names.splice(0, self.sim_names.as(gio.ListModel).getNItems(), null);
+        self.sim_ids[0] = null;
+        self.sim_count = 1;
+        self.sim_names.append(i18n.dtr("pearl", "Default SIM"));
         if (thread) |messages| {
-            self.sim_row.append(w.label("SIM:", "pearl-secondary").as(gtk.Widget));
-            const default_label = @import("i18n").dtr("pearl", "Default SIM");
-            const default_button = gtk.Button.newWithLabel(default_label);
-            if (self.sim_arena.allocator().create(SimAction)) |action| {
-                action.* = .{ .view = self, .sub_id = null };
-                const connection = gtk.Button.signals.clicked.connect(default_button, *SimAction, selectSim, action, .{});
-                self.sim_connections.append(a, .{ .obj = default_button.as(object.Object), .id = connection }) catch {};
-            } else |_| {}
-            self.sim_row.append(default_button.as(gtk.Widget));
             var seen_sims: [16]i64 = undefined;
             var seen_sim_count: usize = 0;
             for (messages.messages.items) |message| {
@@ -415,20 +432,29 @@ pub const View = struct {
                     known = true;
                     break;
                 };
-                if (known or seen_sim_count >= seen_sims.len) continue;
+                if (known or seen_sim_count >= seen_sims.len or self.sim_count >= self.sim_ids.len) continue;
                 seen_sims[seen_sim_count] = sub_id;
                 seen_sim_count += 1;
+                self.sim_ids[self.sim_count] = sub_id;
+                self.sim_count += 1;
                 var label_buffer: [64]u8 = undefined;
-                const label_text = std.fmt.bufPrint(&label_buffer, "SIM {d}", .{sub_id}) catch "SIM";
-                const label_z = self.sim_arena.allocator().dupeSentinel(u8, label_text, 0) catch continue;
-                const button = gtk.Button.newWithLabel(label_z);
-                w.name(button.as(gtk.Widget), label_z);
-                const action = self.sim_arena.allocator().create(SimAction) catch continue;
-                action.* = .{ .view = self, .sub_id = sub_id };
-                const connection = gtk.Button.signals.clicked.connect(button, *SimAction, selectSim, action, .{});
-                self.sim_connections.append(a, .{ .obj = button.as(object.Object), .id = connection }) catch continue;
-                self.sim_row.append(button.as(gtk.Widget));
+                self.sim_names.append(i18n.fmt(&label_buffer, "SIM {d}", .{sub_id}));
             }
+            if (self.selected_sub_id) |selected| {
+                var selected_index: ?usize = null;
+                for (self.sim_ids[0..self.sim_count], 0..) |maybe, index| {
+                    if (maybe) |id| if (id == selected) {
+                        selected_index = index;
+                        break;
+                    };
+                }
+                if (selected_index) |index| {
+                    self.sim_selector.setSelected(@intCast(index));
+                } else {
+                    self.selected_sub_id = null;
+                    self.sim_selector.setSelected(0);
+                }
+            } else self.sim_selector.setSelected(0);
             var seen: [max_thread_buttons]i64 = undefined;
             var seen_count: usize = 0;
             for (messages.messages.items) |message| {
@@ -449,17 +475,44 @@ pub const View = struct {
                 }
                 const latest = last orelse continue;
                 const address = if (latest.addresses.len != 0) latest.addresses[0].address else "";
-                const name = self.resolveName(address);
-                var label_buffer: [620]u8 = undefined;
+                const resolved = self.resolveName(address);
+                const display_name = if (resolved.len != 0) resolved else i18n.dtr("pearl", "Unknown");
                 var body_buffer: [256]u8 = undefined;
                 const body = clipInto(&body_buffer, latest.body);
-                const label = if (unread != 0)
-                    std.fmt.bufPrint(&label_buffer, "{s}: {s} · {d} unread", .{ name, body, unread }) catch "Thread"
+                var preview_buffer: [400]u8 = undefined;
+                const preview = if (unread != 0)
+                    i18n.fmt(&preview_buffer, "{d} unread · {s}", .{ unread, body })
+                else if (body.len != 0)
+                    i18n.fmt(&preview_buffer, "{s}", .{body})
                 else
-                    std.fmt.bufPrint(&label_buffer, "{s}: {s}", .{ name, body }) catch "Thread";
-                const label_z = self.thread_arena.allocator().dupeSentinel(u8, label, 0) catch continue;
-                const button = gtk.Button.newWithLabel(label_z);
-                w.name(button.as(gtk.Widget), label_z);
+                    i18n.dtr("pearl", "No messages");
+                const title_z = self.thread_arena.allocator().dupeSentinel(u8, display_name, 0) catch continue;
+                const preview_z = self.thread_arena.allocator().dupeSentinel(u8, preview, 0) catch continue;
+                const button = gtk.Button.new();
+                const content = w.row(12);
+                const glyph = w.icon("pearl-link-chat-symbolic");
+                glyph.setPixelSize(18);
+                glyph.as(gtk.Widget).setValign(.center);
+                content.append(glyph.as(gtk.Widget));
+                const labels = w.column(2);
+                labels.as(gtk.Widget).setHexpand(1);
+                const title_label = w.label(title_z, "settings-row-title");
+                title_label.setWrap(0);
+                title_label.setEllipsize(.end);
+                labels.append(title_label.as(gtk.Widget));
+                const preview_label = w.label(preview_z, "pearl-secondary");
+                preview_label.setWrap(0);
+                preview_label.setEllipsize(.end);
+                labels.append(preview_label.as(gtk.Widget));
+                content.append(labels.as(gtk.Widget));
+                button.setChild(content.as(gtk.Widget));
+                button.as(gtk.Widget).addCssClass("pearl-menu-item");
+                button.as(gtk.Widget).setHexpand(1);
+                var accessible_buffer: [640]u8 = undefined;
+                w.name(button.as(gtk.Widget), i18n.fmt(&accessible_buffer, "{s}: {s}", .{ title_z, preview_z }));
+                const holder = w.row(0);
+                holder.as(gtk.Widget).addCssClass("settings-form-row");
+                holder.append(button.as(gtk.Widget));
                 const action = self.thread_arena.allocator().create(ThreadAction) catch continue;
                 action.* = .{
                     .view = self,
@@ -469,13 +522,13 @@ pub const View = struct {
                 };
                 const connection = gtk.Button.signals.clicked.connect(button, *ThreadAction, selectThread, action, .{});
                 self.thread_connections.append(a, .{ .obj = button.as(object.Object), .id = connection }) catch continue;
-                self.threads.append(button.as(gtk.Widget));
+                self.threads.append(holder.as(gtk.Widget));
             }
+        } else {
+            self.selected_sub_id = null;
+            self.sim_selector.setSelected(0);
         }
-        if (self.threads.as(gtk.Widget).getFirstChild() == null) {
-            self.threads.append(w.label("No conversations", "pearl-secondary").as(gtk.Widget));
-            self.sim_row.append(w.label("Connect to load SIM choices", "pearl-secondary").as(gtk.Widget));
-        }
+        if (self.threads.as(gtk.Widget).getFirstChild() == null) self.threads.append(w.label(i18n.dtr("pearl", "No conversations"), "pearl-secondary").as(gtk.Widget));
         self.updateHistory();
         return true;
     }
@@ -492,7 +545,7 @@ pub const View = struct {
         return 0;
     }
 
-    pub fn open(service: *service_mod.KdeConnect, device_id: []const u8, device_name: []const u8) !*View {
+    pub fn open(service: *service_mod.KdeConnect, preferences: ?*Service, device_id: []const u8, device_name: []const u8) !*View {
         if (device_id.len == 0 or device_id.len > 38) return error.InvalidDevice;
         const owner = try service.acquireView();
         const self = try a.create(View);
@@ -503,78 +556,128 @@ pub const View = struct {
             window.unref();
             service.releaseView(owner);
         }
-        const root = w.column(12);
-        const status = w.label("", "pearl-secondary");
-        const threads = w.column(6);
-        const history = w.column(6);
-        const sim_row = w.row(6);
+
+        const root = w.column(0);
+        @import("libpearl").scope(window.as(gtk.Widget), &.{ "pearl-dark", "settings-window" });
+        if (preferences) |prefs| prefs.style(window.as(gtk.Widget), root.as(gtk.Widget));
+
+        const header = w.row(16);
+        header.as(gtk.Widget).addCssClass("settings-page-header");
+        const heading = w.column(4);
+        heading.as(gtk.Widget).setHexpand(1);
+        heading.as(gtk.Widget).setValign(.center);
+        const title = w.label(i18n.dtr("pearl", "Messages"), "settings-heading");
+        title.as(object.Object).set("accessible-role", @backingInt(gtk.AccessibleRole.heading), @as(?[*:0]const u8, null));
+        title.as(gtk.Accessible).updateProperty(.level, @as(c_int, 1), @as(c_int, -1));
+        heading.append(title.as(gtk.Widget));
+        var subtitle_buffer: [320]u8 = undefined;
+        const subtitle = std.mem.printSentinel(&subtitle_buffer, "{s}", .{if (device_name.len != 0) device_name else i18n.dtr("pearl", "Device")}, 0) catch i18n.dtr("pearl", "Device");
+        heading.append(w.label(subtitle, "pearl-secondary").as(gtk.Widget));
+        header.append(heading.as(gtk.Widget));
+        const refresh_button = w.iconButton("pearl-view-refresh-symbolic", i18n.dtr("pearl", "Refresh conversations"));
+        refresh_button.as(gtk.Widget).setValign(.center);
+        header.append(refresh_button.as(gtk.Widget));
+        root.append(header.as(gtk.Widget));
+
+        const scroll = gtk.ScrolledWindow.new();
+        scroll.setPolicy(.never, .automatic);
+        scroll.as(gtk.Widget).setVexpand(1);
+        scroll.as(gtk.Widget).setHexpand(1);
+        const body = w.column(16);
+        body.as(gtk.Widget).addCssClass("settings-body");
+        const threads = kc.group(body, i18n.dtr("pearl", "Conversations"));
+        const history = kc.group(body, i18n.dtr("pearl", "Messages"));
+        scroll.setChild(body.as(gtk.Widget));
+        root.append(scroll.as(gtk.Widget));
+
+        const composer_host = w.column(0);
+        composer_host.as(gtk.Widget).setMarginStart(30);
+        composer_host.as(gtk.Widget).setMarginEnd(30);
+        composer_host.as(gtk.Widget).setMarginBottom(8);
+        const composer_card = kc.group(composer_host, i18n.dtr("pearl", "New message"));
+        const names = gtk.StringList.new(null);
+        const sim_selector = gtk.DropDown.new(names.as(gio.ListModel), null);
+        _ = kc.formRow(composer_card, i18n.dtr("pearl", "SIM"), null, sim_selector.as(gtk.Widget));
         const recipient = gtk.Entry.new();
+        recipient.setPlaceholderText(i18n.dtr("pearl", "Phone number or contact"));
+        recipient.as(gtk.Widget).setHexpand(1);
+        _ = kc.fieldRow(composer_card, i18n.dtr("pearl", "Recipient"), null, recipient.as(gtk.Widget));
         const composer = gtk.Entry.new();
-        const send_button = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Send"));
-        const refresh_button = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Refresh"));
-        const attach_button = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Attach"));
-        const load_older_button = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Load older"));
+        composer.setPlaceholderText(i18n.dtr("pearl", "Message"));
+        composer.as(gtk.Widget).setHexpand(1);
+        _ = kc.fieldRow(composer_card, i18n.dtr("pearl", "Message"), null, composer.as(gtk.Widget));
+        const attachment_row = w.row(12);
+        attachment_row.as(gtk.Widget).addCssClass("settings-form-row");
+        attachment_row.as(gtk.Widget).setVisible(0);
         const attachment_label = w.label("", "pearl-secondary");
+        attachment_label.as(gtk.Widget).setHexpand(1);
+        attachment_row.append(attachment_label.as(gtk.Widget));
+        composer_card.append(attachment_row.as(gtk.Widget));
+        root.append(composer_host.as(gtk.Widget));
+
+        const footer = w.column(8);
+        footer.as(gtk.Widget).addCssClass("settings-footer");
+        const footer_line = w.row(16);
+        footer_line.as(gtk.Widget).addCssClass("settings-footer-line");
+        const status = w.label("", "pearl-secondary");
+        status.setWrap(1);
+        status.as(gtk.Widget).setHexpand(1);
+        status.as(gtk.Widget).setValign(.center);
+        footer_line.append(status.as(gtk.Widget));
+        const actions = w.row(8);
+        actions.as(gtk.Widget).setValign(.center);
+        actions.as(gtk.Widget).setHalign(.end);
+        const load_older_button = w.wrappingButton(i18n.dtr("pearl", "Load older"));
+        const attach_button = w.wrappingButton(i18n.dtr("pearl", "Attach"));
+        const send_button = w.wrappingButton(i18n.dtr("pearl", "Send"));
+        send_button.as(gtk.Widget).addCssClass("pearl-primary");
+        for ([_]*gtk.Button{ load_older_button, attach_button, send_button }) |button| button.as(gtk.Widget).setValign(.center);
+        actions.append(load_older_button.as(gtk.Widget));
+        actions.append(attach_button.as(gtk.Widget));
+        actions.append(send_button.as(gtk.Widget));
+        footer_line.append(actions.as(gtk.Widget));
+        footer.append(footer_line.as(gtk.Widget));
+        root.append(footer.as(gtk.Widget));
+
         self.* = .{
             .service = service,
+            .preferences = preferences,
             .owner = owner,
             .window = window,
             .root = root,
             .status = status,
             .threads = threads,
             .history = history,
-            .sim_row = sim_row,
+            .sim_selector = sim_selector,
+            .sim_names = names,
             .recipient = recipient,
             .composer = composer,
             .send_button = send_button,
             .refresh_button = refresh_button,
             .attach_button = attach_button,
             .load_older_button = load_older_button,
+            .attachment_row = attachment_row,
             .attachment_label = attachment_label,
             .thread_arena = .init(a),
             .history_arena = .init(a),
-            .sim_arena = .init(a),
         };
         @memcpy(self.device_id[0..device_id.len], device_id);
         self.device_id_len = device_id.len;
-        root.append(status.as(gtk.Widget));
-        root.append(sim_row.as(gtk.Widget));
-        const scroll_threads = gtk.ScrolledWindow.new();
-        scroll_threads.setChild(threads.as(gtk.Widget));
-        scroll_threads.setMinContentHeight(90);
-        root.append(scroll_threads.as(gtk.Widget));
-        const scroll_history = gtk.ScrolledWindow.new();
-        scroll_history.setChild(history.as(gtk.Widget));
-        scroll_history.as(gtk.Widget).setVexpand(1);
-        root.append(scroll_history.as(gtk.Widget));
-        const compose = w.row(8);
-        compose.append(recipient.as(gtk.Widget));
-        compose.append(composer.as(gtk.Widget));
-        compose.append(attach_button.as(gtk.Widget));
-        compose.append(send_button.as(gtk.Widget));
-        root.append(compose.as(gtk.Widget));
-        const actions = w.row(8);
-        actions.append(refresh_button.as(gtk.Widget));
-        actions.append(load_older_button.as(gtk.Widget));
-        actions.append(attachment_label.as(gtk.Widget));
-        root.append(actions.as(gtk.Widget));
-        w.name(recipient.as(gtk.Widget), @import("i18n").dtr("pearl", "Recipient number"));
-        w.name(composer.as(gtk.Widget), @import("i18n").dtr("pearl", "Message"));
-        w.name(send_button.as(gtk.Widget), @import("i18n").dtr("pearl", "Send message"));
-        w.name(attach_button.as(gtk.Widget), @import("i18n").dtr("pearl", "Attach a file"));
-        w.name(load_older_button.as(gtk.Widget), @import("i18n").dtr("pearl", "Load older messages"));
+        self.sim_signal = object.Object.signals.notify.connect(sim_selector.as(object.Object), *View, simChanged, self, .{ .detail = "selected" });
+        w.name(recipient.as(gtk.Widget), i18n.dtr("pearl", "Recipient number"));
+        w.name(composer.as(gtk.Widget), i18n.dtr("pearl", "Message"));
+        w.name(send_button.as(gtk.Widget), i18n.dtr("pearl", "Send message"));
+        w.name(attach_button.as(gtk.Widget), i18n.dtr("pearl", "Attach a file"));
+        w.name(load_older_button.as(gtk.Widget), i18n.dtr("pearl", "Load older messages"));
         _ = gtk.Button.signals.clicked.connect(send_button, *View, sendClicked, self, .{});
         _ = gtk.Button.signals.clicked.connect(refresh_button, *View, refreshClicked, self, .{});
         _ = gtk.Button.signals.clicked.connect(attach_button, *View, attachClicked, self, .{});
         _ = gtk.Button.signals.clicked.connect(load_older_button, *View, loadOlderClicked, self, .{});
         _ = gtk.Window.signals.close_request.connect(window, *View, closeRequested, self, .{});
         load_older_button.as(gtk.Widget).setSensitive(0);
-        const name_z = try a.dupeSentinel(u8, device_name, 0);
-        defer a.free(name_z);
-        const title = try std.fmt.allocPrintSentinel(a, "Messages · {s}", .{name_z}, 0);
-        defer a.free(title);
-        window.setTitle(title.ptr);
-        window.setDefaultSize(680, 560);
+        var title_buffer: [320]u8 = undefined;
+        window.setTitle(i18n.fmt(&title_buffer, "Messages · {s}", .{if (device_name.len != 0) device_name else i18n.dtr("pearl", "Device")}));
+        window.setDefaultSize(720, 640);
         window.setChild(root.as(gtk.Widget));
         window.present();
         service.requestConversations(device_id) catch {};
@@ -597,15 +700,13 @@ pub const View = struct {
         self.clearPendingAttachment();
         const window = self.window orelse return;
         self.window = null;
+        if (self.sim_signal != 0) object.signalHandlerDisconnect(self.sim_selector.as(object.Object), self.sim_signal);
         for (self.thread_connections.items) |connection| object.signalHandlerDisconnect(connection.obj, connection.id);
         for (self.history_connections.items) |connection| object.signalHandlerDisconnect(connection.obj, connection.id);
-        for (self.sim_connections.items) |connection| object.signalHandlerDisconnect(connection.obj, connection.id);
         self.thread_connections.deinit(a);
         self.history_connections.deinit(a);
-        self.sim_connections.deinit(a);
         self.thread_arena.deinit();
         self.history_arena.deinit();
-        self.sim_arena.deinit();
         if (self.owner) |owner| self.service.releaseView(owner);
         self.owner = null;
         window.destroy();
