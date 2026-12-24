@@ -42,7 +42,7 @@ const State = struct {
     failed: bool = false,
     gallery: ?Gallery = null,
     aqueous: ?adapter.Client = null,
-    surfaces: ?SurfaceManager = null,
+    surfaces: ?*SurfaceManager = null,
     control_server: ?control.Server = null,
     settings_server: ?@import("../settings/server.zig").Server = null,
     session_source: c_uint = 0,
@@ -99,7 +99,7 @@ const State = struct {
         self.logout_source = 0;
         if (self.identity_source != 0) _ = glib.Source.remove(self.identity_source);
         self.identity_source = 0;
-        if (self.surfaces) |*surfaces| surfaces.settings_observer = null;
+        if (self.surfaces) |surfaces| surfaces.settings_observer = null;
         if (self.settings_server) |*server| {
             server.deinit();
             self.settings_server = null;
@@ -108,7 +108,7 @@ const State = struct {
             server.deinit();
             self.control_server = null;
         }
-        if (self.surfaces) |*surfaces| surfaces.deinit();
+        if (self.surfaces) |surfaces| surfaces.deinit();
         if (!self.logout_requested) {
             if (self.aqueous) |*client| client.stop();
         }
@@ -218,7 +218,7 @@ fn activateSession(self: *State) !void {
     const endpoint = std.mem.span(glib.getenv("AQUEOUS_SOCKET").?);
     const runtime = std.mem.span(glib.getenv("XDG_RUNTIME_DIR").?);
     self.aqueous = try adapter.Client.init(endpoint, runtime, self, aqueousChanged);
-    self.surfaces = SurfaceManager.init(self.app, self.display, &self.aqueous.?);
+    self.surfaces = try SurfaceManager.init(self.app, self.display, &self.aqueous.?);
     self.surfaces.?.context = self;
     self.surfaces.?.changed = nativeSessionChanged;
     self.surfaces.?.logout = queueLogout;
@@ -245,12 +245,12 @@ fn aqueousChanged(context: *anyopaque, event: adapter.Event) void {
     }
     if (self.life.phase == .stopping) return;
     if (event == .completion) {
-        if (self.surfaces) |*surfaces| surfaces.completion(event.completion);
+        if (self.surfaces) |surfaces| surfaces.completion(event.completion);
     }
     if (self.logout_requested) return;
-    if (event == .icons) if (self.surfaces) |*surfaces| surfaces.schedule();
+    if (event == .icons) if (self.surfaces) |surfaces| surfaces.schedule();
     if (event == .availability or event == .state) {
-        if (self.surfaces) |*surfaces| {
+        if (self.surfaces) |surfaces| {
             surfaces.syncClipboardPrivacy();
             surfaces.schedule();
         }
@@ -277,7 +277,7 @@ fn sessionChanged(data: ?*anyopaque) callconv(.c) c_int {
         if (client.availability != .ready or !std.mem.eql(u8, &server.session, client.model.session)) {
             server.deinit();
             self.control_server = null;
-            if (self.surfaces) |*surfaces| surfaces.settings_observer = null;
+            if (self.surfaces) |surfaces| surfaces.settings_observer = null;
             if (self.settings_server) |*settings_server| settings_server.deinit();
             self.settings_server = null;
         }
@@ -305,7 +305,7 @@ fn sessionChanged(data: ?*anyopaque) callconv(.c) c_int {
         };
         self.settings_server.?.appearance_context = self;
         self.settings_server.?.appearance = settingsAppearance;
-        self.settings_server.?.backend = .{ .service = &self.surfaces.?.preferences, .aqueous = &self.surfaces.?.aqueous_settings, .context = self, .allowed = settingsAllowed, .live = .{ .night_light = &self.surfaces.?.night_light, .plugins = self.surfaces.?.plugins, .audio = &self.surfaces.?.audio, .network = &self.surfaces.?.network, .bluetooth = &self.surfaces.?.bluetooth, .power = &self.surfaces.?.power, .session = &self.surfaces.?.session_services, .lifecycle = &self.surfaces.?.lifecycle, .layout = &self.surfaces.?.layout.?, .layout_context = &self.surfaces.?, .layout_rows = @import("../ui/surfaces/manager.zig").Manager.settingsLayoutRows, .launcher_icon_retry = @import("../ui/surfaces/manager.zig").Manager.settingsLauncherIconRetry, .layout_action = @import("../ui/surfaces/manager.zig").Manager.settingsLayoutAction, .password = &self.surfaces.?.password } };
+        self.settings_server.?.backend = .{ .service = &self.surfaces.?.preferences, .aqueous = &self.surfaces.?.aqueous_settings, .context = self, .allowed = settingsAllowed, .live = .{ .night_light = &self.surfaces.?.night_light, .plugins = self.surfaces.?.plugins, .audio = &self.surfaces.?.audio, .network = &self.surfaces.?.network, .bluetooth = &self.surfaces.?.bluetooth, .kdeconnect = &self.surfaces.?.kdeconnect, .power = &self.surfaces.?.power, .session = &self.surfaces.?.session_services, .lifecycle = &self.surfaces.?.lifecycle, .layout = &self.surfaces.?.layout.?, .layout_context = self.surfaces.?, .layout_rows = @import("../ui/surfaces/manager.zig").Manager.settingsLayoutRows, .launcher_icon_retry = @import("../ui/surfaces/manager.zig").Manager.settingsLauncherIconRetry, .layout_action = @import("../ui/surfaces/manager.zig").Manager.settingsLayoutAction, .password = &self.surfaces.?.password } };
         self.surfaces.?.settings_observer_context = self;
         self.surfaces.?.settings_observer = settingsServicesChanged;
         self.settings_server.?.start() catch |err| {
@@ -441,10 +441,13 @@ fn cleanup(self: *State) void {
         gobject.signalHandlerDisconnect(connection.object, connection.id);
     if (self.session_source != 0) _ = glib.Source.remove(self.session_source);
     if (self.identity_source != 0) _ = glib.Source.remove(self.identity_source);
-    if (self.surfaces) |*surfaces| surfaces.settings_observer = null;
+    if (self.surfaces) |surfaces| surfaces.settings_observer = null;
     if (self.settings_server) |*server| server.deinit();
     if (self.control_server) |*server| server.deinit();
-    if (self.surfaces) |*surfaces| surfaces.deinit();
+    if (self.surfaces) |surfaces| {
+        surfaces.destroy();
+        self.surfaces = null;
+    }
     if (self.gallery) |*gallery| gallery.deinit();
     if (self.window) |window| {
         window.destroy();

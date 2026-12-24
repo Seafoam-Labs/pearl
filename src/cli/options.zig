@@ -94,7 +94,7 @@ pub fn parse(args: []const []const u8) !Options {
             _ = std.meta.stringToEnum(@import("../services/night_light_policy.zig").Action, args[1]) orelse return error.Usage;
             break :blk .night_light_action;
         }
-        const pairs = .{ .{ "assistant", "release", protocol.Op.assistant_release }, .{ "assistant", "cancel", protocol.Op.assistant_cancel }, .{ "assistant", "status", protocol.Op.assistant_status }, .{ "assistant", "show", protocol.Op.assistant_show }, .{ "assistant", "stop", protocol.Op.assistant_stop }, .{ "assistant", "clear", protocol.Op.assistant_clear }, .{ "semantic", "status", protocol.Op.semantic_status }, .{ "semantic", "index", protocol.Op.semantic_index }, .{ "semantic", "stop", protocol.Op.semantic_stop }, .{ "semantic", "delete", protocol.Op.semantic_delete }, .{ "window-switcher", "next", protocol.Op.window_switcher_next }, .{ "window-switcher", "previous", protocol.Op.window_switcher_previous }, .{ "window-switcher", "dismiss", protocol.Op.window_switcher_dismiss }, .{ "running-apps", "show", protocol.Op.running_apps_show }, .{ "plugins", "refresh", protocol.Op.plugin_refresh }, .{ "plugins", "list", protocol.Op.plugin_list }, .{ "plugins", "inspect", protocol.Op.plugin_inspect }, .{ "plugins", "enable", protocol.Op.plugin_enable }, .{ "plugins", "disable", protocol.Op.plugin_disable }, .{ "plugins", "reload", protocol.Op.plugin_reload }, .{ "wm", "action", protocol.Op.wm_action }, .{ "apps", "launch", protocol.Op.apps_launch }, .{ "dock", "show", protocol.Op.dock_show }, .{ "dock", "hide", protocol.Op.dock_hide }, .{ "dock", "pin", protocol.Op.dock_pin }, .{ "dock", "unpin", protocol.Op.dock_unpin }, .{ "clipboard", "status", protocol.Op.clipboard_status }, .{ "clipboard", "show", protocol.Op.clipboard_show }, .{ "clipboard", "toggle", protocol.Op.clipboard_toggle }, .{ "clipboard", "clear", protocol.Op.clipboard_clear }, .{ "clipboard", "delete", protocol.Op.clipboard_delete }, .{ "clipboard", "select", protocol.Op.clipboard_select }, .{ "emoji", "show", protocol.Op.emoji_show }, .{ "emoji", "toggle", protocol.Op.emoji_toggle }, .{ "capture", "status", protocol.Op.capture_status }, .{ "capture", "show", protocol.Op.capture_show }, .{ "capture", "output", protocol.Op.capture_output }, .{ "capture", "region", protocol.Op.capture_region }, .{ "capture", "window", protocol.Op.capture_window }, .{ "capture", "windows", protocol.Op.capture_windows }, .{ "capture", "copy", protocol.Op.capture_copy }, .{ "capture", "save", protocol.Op.capture_save }, .{ "capture", "cancel", protocol.Op.capture_cancel }, .{ "lifecycle", "status", protocol.Op.lifecycle_status }, .{ "lifecycle", "action", protocol.Op.lifecycle_action }, .{ "aqueous", "reload", protocol.Op.aqueous_reload }, .{ "aqueous", "keep", protocol.Op.aqueous_keep }, .{ "aqueous", "revert", protocol.Op.aqueous_revert }, .{ "aqueous", "rebase", protocol.Op.aqueous_rebase }, .{ "aqueous", "resolve", protocol.Op.aqueous_resolve }, .{ "aqueous", "record", protocol.Op.aqueous_record }, .{ "aqueous", "show", protocol.Op.aqueous_show }, .{ "aqueous", "status", protocol.Op.aqueous_status }, .{ "aqueous", "refresh", protocol.Op.aqueous_refresh }, .{ "aqueous", "draft", protocol.Op.aqueous_draft }, .{ "aqueous", "validate", protocol.Op.aqueous_validate }, .{ "aqueous", "apply", protocol.Op.aqueous_apply }, .{ "aqueous", "discard", protocol.Op.aqueous_discard }, .{ "settings", "show", protocol.Op.settings_show }, .{ "preferences", "status", protocol.Op.preferences_status }, .{ "preferences", "apply", protocol.Op.preferences_apply }, .{ "preferences", "reload", protocol.Op.preferences_reload }, .{ "session", "status", protocol.Op.session_status }, .{ "session", "action", protocol.Op.session_action }, .{ "notifications", "toggle", protocol.Op.notifications_toggle }, .{ "media", "toggle", protocol.Op.media_toggle }, .{ "tray", "toggle", protocol.Op.tray_toggle }, .{ "connectivity", "status", protocol.Op.connectivity_status }, .{ "connectivity", "action", protocol.Op.connectivity_action }, .{ "services", "status", protocol.Op.services_status }, .{ "audio", "set", protocol.Op.audio_set }, .{ "brightness", "set", protocol.Op.brightness_set }, .{ "brightness", "adjust", protocol.Op.brightness_set }, .{ "profile", "set", protocol.Op.profile_set }, .{ "popup", "show", protocol.Op.popup_show }, .{ "popup", "hide", protocol.Op.popup_hide }, .{ "popup", "toggle", protocol.Op.popup_toggle }, .{ "bar", "set", protocol.Op.bar_set }, .{ "frame", "set", protocol.Op.frame_set }, .{ "osd", "show", protocol.Op.osd_show }, .{ "osk", "show", protocol.Op.osk_show }, .{ "osk", "hide", protocol.Op.osk_hide }, .{ "osk", "toggle", protocol.Op.osk_toggle }, .{ "launcher", "show", protocol.Op.launcher_show }, .{ "launcher", "hide", protocol.Op.launcher_hide }, .{ "launcher", "toggle", protocol.Op.launcher_toggle }, .{ "control-center", "show", protocol.Op.control_show }, .{ "control-center", "toggle", protocol.Op.control_toggle }, .{ "calendar", "toggle", protocol.Op.calendar_toggle }, .{ "bar", "groups", protocol.Op.bar_groups }, .{ "layout", "get", protocol.Op.layout_get }, .{ "layout", "set", protocol.Op.layout_set }, .{ "overview", "toggle", protocol.Op.overview_toggle } };
+        const pairs = .{ .{ "assistant", "release", protocol.Op.assistant_release }, .{ "assistant", "cancel", protocol.Op.assistant_cancel }, .{ "assistant", "status", protocol.Op.assistant_status }, .{ "assistant", "show", protocol.Op.assistant_show }, .{ "assistant", "stop", protocol.Op.assistant_stop }, .{ "assistant", "clear", protocol.Op.assistant_clear }, .{ "semantic", "status", protocol.Op.semantic_status }, .{ "semantic", "index", protocol.Op.semantic_index }, .{ "semantic", "stop", protocol.Op.semantic_stop }, .{ "semantic", "delete", protocol.Op.semantic_delete }, .{ "window-switcher", "next", protocol.Op.window_switcher_next }, .{ "window-switcher", "previous", protocol.Op.window_switcher_previous }, .{ "window-switcher", "dismiss", protocol.Op.window_switcher_dismiss }, .{ "running-apps", "show", protocol.Op.running_apps_show }, .{ "plugins", "refresh", protocol.Op.plugin_refresh }, .{ "plugins", "list", protocol.Op.plugin_list }, .{ "plugins", "inspect", protocol.Op.plugin_inspect }, .{ "plugins", "enable", protocol.Op.plugin_enable }, .{ "plugins", "disable", protocol.Op.plugin_disable }, .{ "plugins", "reload", protocol.Op.plugin_reload }, .{ "wm", "action", protocol.Op.wm_action }, .{ "apps", "launch", protocol.Op.apps_launch }, .{ "dock", "show", protocol.Op.dock_show }, .{ "dock", "hide", protocol.Op.dock_hide }, .{ "dock", "pin", protocol.Op.dock_pin }, .{ "dock", "unpin", protocol.Op.dock_unpin }, .{ "clipboard", "status", protocol.Op.clipboard_status }, .{ "clipboard", "show", protocol.Op.clipboard_show }, .{ "clipboard", "toggle", protocol.Op.clipboard_toggle }, .{ "clipboard", "clear", protocol.Op.clipboard_clear }, .{ "clipboard", "delete", protocol.Op.clipboard_delete }, .{ "clipboard", "select", protocol.Op.clipboard_select }, .{ "emoji", "show", protocol.Op.emoji_show }, .{ "emoji", "toggle", protocol.Op.emoji_toggle }, .{ "capture", "status", protocol.Op.capture_status }, .{ "capture", "show", protocol.Op.capture_show }, .{ "capture", "output", protocol.Op.capture_output }, .{ "capture", "region", protocol.Op.capture_region }, .{ "capture", "window", protocol.Op.capture_window }, .{ "capture", "windows", protocol.Op.capture_windows }, .{ "capture", "copy", protocol.Op.capture_copy }, .{ "capture", "save", protocol.Op.capture_save }, .{ "capture", "cancel", protocol.Op.capture_cancel }, .{ "lifecycle", "status", protocol.Op.lifecycle_status }, .{ "lifecycle", "action", protocol.Op.lifecycle_action }, .{ "aqueous", "reload", protocol.Op.aqueous_reload }, .{ "aqueous", "keep", protocol.Op.aqueous_keep }, .{ "aqueous", "revert", protocol.Op.aqueous_revert }, .{ "aqueous", "rebase", protocol.Op.aqueous_rebase }, .{ "aqueous", "resolve", protocol.Op.aqueous_resolve }, .{ "aqueous", "record", protocol.Op.aqueous_record }, .{ "aqueous", "show", protocol.Op.aqueous_show }, .{ "aqueous", "status", protocol.Op.aqueous_status }, .{ "aqueous", "refresh", protocol.Op.aqueous_refresh }, .{ "aqueous", "draft", protocol.Op.aqueous_draft }, .{ "aqueous", "validate", protocol.Op.aqueous_validate }, .{ "aqueous", "apply", protocol.Op.aqueous_apply }, .{ "aqueous", "discard", protocol.Op.aqueous_discard }, .{ "settings", "show", protocol.Op.settings_show }, .{ "preferences", "status", protocol.Op.preferences_status }, .{ "preferences", "apply", protocol.Op.preferences_apply }, .{ "preferences", "reload", protocol.Op.preferences_reload }, .{ "session", "status", protocol.Op.session_status }, .{ "session", "action", protocol.Op.session_action }, .{ "notifications", "toggle", protocol.Op.notifications_toggle }, .{ "media", "toggle", protocol.Op.media_toggle }, .{ "tray", "toggle", protocol.Op.tray_toggle }, .{ "connectivity", "status", protocol.Op.connectivity_status }, .{ "connectivity", "action", protocol.Op.connectivity_action }, .{ "kdeconnect", "status", protocol.Op.kdeconnect_status }, .{ "kdeconnect", "action", protocol.Op.kdeconnect_action }, .{ "services", "status", protocol.Op.services_status }, .{ "audio", "set", protocol.Op.audio_set }, .{ "brightness", "set", protocol.Op.brightness_set }, .{ "brightness", "adjust", protocol.Op.brightness_set }, .{ "profile", "set", protocol.Op.profile_set }, .{ "popup", "show", protocol.Op.popup_show }, .{ "popup", "hide", protocol.Op.popup_hide }, .{ "popup", "toggle", protocol.Op.popup_toggle }, .{ "bar", "set", protocol.Op.bar_set }, .{ "frame", "set", protocol.Op.frame_set }, .{ "osd", "show", protocol.Op.osd_show }, .{ "osk", "show", protocol.Op.osk_show }, .{ "osk", "hide", protocol.Op.osk_hide }, .{ "osk", "toggle", protocol.Op.osk_toggle }, .{ "launcher", "show", protocol.Op.launcher_show }, .{ "launcher", "hide", protocol.Op.launcher_hide }, .{ "launcher", "toggle", protocol.Op.launcher_toggle }, .{ "control-center", "show", protocol.Op.control_show }, .{ "control-center", "toggle", protocol.Op.control_toggle }, .{ "calendar", "toggle", protocol.Op.calendar_toggle }, .{ "bar", "groups", protocol.Op.bar_groups }, .{ "layout", "get", protocol.Op.layout_get }, .{ "layout", "set", protocol.Op.layout_set }, .{ "overview", "toggle", protocol.Op.overview_toggle } };
         inline for (pairs) |p| if (std.mem.eql(u8, args[0], p[0]) and std.mem.eql(u8, args[1], p[1])) break :blk p[2];
         return error.Usage;
     };
@@ -121,6 +121,12 @@ pub fn parse(args: []const []const u8) !Options {
             r.action = std.meta.stringToEnum(protocol.ConnectivityAction, value) orelse return error.Usage;
         } else if (std.mem.eql(u8, flag, "--path") and r.path == null) {
             r.path = value;
+        } else if (std.mem.eql(u8, flag, "--kde-action") and r.kde_action == null) {
+            r.kde_action = std.meta.stringToEnum(protocol.KdeConnectAction, value) orelse return error.Usage;
+        } else if (std.mem.eql(u8, flag, "--device-id") and r.kde_device == null) {
+            r.kde_device = value;
+        } else if (std.mem.eql(u8, flag, "--serial") and r.kde_serial == null) {
+            r.kde_serial = std.fmt.parseInt(u64, value, 10) catch return error.Usage;
         } else if (std.mem.eql(u8, flag, "--output") and r.output == null) {
             r.output = value;
         } else if (std.mem.eql(u8, flag, "--page") and r.page == null) {
@@ -255,6 +261,10 @@ pub const usage = @import("i18n").mark(
     \\       pearlctl connectivity action --service network|bluetooth --action ACTION --generation N [--path PATH]
     \\       Bluetooth unit actions service_on|service_off|boot_on|boot_off take no --path;
     \\       their --generation is bluetooth.service.generation from connectivity status.
+    \\       pearlctl kdeconnect status [--offset N]
+    \\       pearlctl kdeconnect action --kde-action ACTION --generation N [--device-id ID] [--serial N]
+    \\       Actions: pair, cancel_pair, accept_pair, reject_pair, unpair, connect, refresh, retry_conflict
+    \\       Pairing decisions require --device-id and --serial from kdeconnect status.
     \\       pearlctl services status [--offset N]
     \\       pearlctl audio set --kind sink|source|playback|recording [--generation N --device ID]
     \\                          [--volume 0..100] [--mute true|false] [--default true] [--target ID]
@@ -349,6 +359,60 @@ test "service commands validate identity pairs, ranges and action fields" {
     try t.expectError(error.Usage, parse(&.{ "profile", "set", "--profile", "turbo" }));
     try t.expectError(error.Usage, parse(&.{ "services", "status", "--offset", "129" }));
     try t.expectError(error.Usage, parse(&.{ "services", "status", "--volume", "1" }));
+}
+
+test "kdeconnect commands validate action, device and serial fields" {
+    const t = std.testing;
+    const status = try parse(&.{ "kdeconnect", "status", "--offset", "2" });
+    try t.expectEqual(protocol.Op.kdeconnect_status, status.request.op);
+    try t.expectEqual(@as(?u16, 2), status.request.offset);
+    const id = "abcdefghijklmnopqrstuvwxyzABCDEF12";
+    const pair = try parse(&.{ "kdeconnect", "action", "--kde-action", "pair", "--device-id", id, "--generation", "3" });
+    try t.expectEqual(protocol.Op.kdeconnect_action, pair.request.op);
+    try t.expectEqual(protocol.KdeConnectAction.pair, pair.request.kde_action.?);
+    try t.expectEqualStrings(id, pair.request.kde_device.?);
+    const accept = try parse(&.{ "kdeconnect", "action", "--kde-action", "accept_pair", "--device-id", id, "--serial", "7", "--generation", "3" });
+    try t.expectEqual(@as(?u64, 7), accept.request.kde_serial);
+    const retry = try parse(&.{ "kdeconnect", "action", "--kde-action", "retry_conflict", "--generation", "3" });
+    try t.expect(retry.request.kde_device == null);
+    const connect = try parse(&.{ "kdeconnect", "action", "--kde-action", "connect", "--device-id", id, "--generation", "3" });
+    try t.expectEqual(protocol.KdeConnectAction.connect, connect.request.kde_action.?);
+    const unpair = try parse(&.{ "kdeconnect", "action", "--kde-action", "unpair", "--device-id", id, "--generation", "3" });
+    try t.expectEqual(protocol.KdeConnectAction.unpair, unpair.request.kde_action.?);
+    const refresh = try parse(&.{ "kdeconnect", "action", "--kde-action", "refresh", "--generation", "3" });
+    try t.expect(refresh.request.kde_device == null);
+    const refresh_device = try parse(&.{ "kdeconnect", "action", "--kde-action", "refresh", "--device-id", id, "--generation", "3" });
+    try t.expectEqualStrings(id, refresh_device.request.kde_device.?);
+    const cancel = try parse(&.{ "kdeconnect", "action", "--kde-action", "cancel_pair", "--device-id", id, "--serial", "9", "--generation", "3" });
+    try t.expectEqual(protocol.KdeConnectAction.cancel_pair, cancel.request.kde_action.?);
+    try t.expectEqual(@as(?u64, 9), cancel.request.kde_serial);
+    const reject = try parse(&.{ "kdeconnect", "action", "--kde-action", "reject_pair", "--device-id", id, "--serial", "9", "--generation", "3" });
+    try t.expectEqual(protocol.KdeConnectAction.reject_pair, reject.request.kde_action.?);
+    const status32 = try parse(&.{ "kdeconnect", "status", "--offset", "32" });
+    try t.expectEqual(@as(?u16, 32), status32.request.offset);
+    const id38 = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKL";
+    const pair38 = try parse(&.{ "kdeconnect", "action", "--kde-action", "pair", "--device-id", id38, "--generation", "3" });
+    try t.expectEqualStrings(id38, pair38.request.kde_device.?);
+    try t.expectError(error.Usage, parse(&.{ "kdeconnect", "action", "--device-id", id, "--generation", "3" }));
+    try t.expectError(error.Usage, parse(&.{ "kdeconnect", "action", "--kde-action", "pair", "--generation", "3" }));
+    try t.expectError(error.Usage, parse(&.{ "kdeconnect", "action", "--kde-action", "pair", "--device-id", id }));
+    try t.expectError(error.Usage, parse(&.{ "kdeconnect", "action", "--kde-action", "pair", "--device-id", id, "--serial", "4", "--generation", "3" }));
+    try t.expectError(error.Usage, parse(&.{ "kdeconnect", "action", "--kde-action", "connect", "--generation", "3" }));
+    try t.expectError(error.Usage, parse(&.{ "kdeconnect", "action", "--kde-action", "unpair", "--generation", "3" }));
+    try t.expectError(error.Usage, parse(&.{ "kdeconnect", "action", "--kde-action", "refresh", "--serial", "4", "--generation", "3" }));
+    try t.expectError(error.Usage, parse(&.{ "kdeconnect", "action", "--kde-action", "retry_conflict", "--serial", "4", "--generation", "3" }));
+    try t.expectError(error.Usage, parse(&.{ "kdeconnect", "action", "--kde-action", "accept_pair", "--device-id", id, "--generation", "3" }));
+    try t.expectError(error.Usage, parse(&.{ "kdeconnect", "action", "--kde-action", "accept_pair", "--device-id", id, "--serial", "0", "--generation", "3" }));
+    try t.expectError(error.Usage, parse(&.{ "kdeconnect", "action", "--kde-action", "cancel_pair", "--device-id", id, "--generation", "3" }));
+    try t.expectError(error.Usage, parse(&.{ "kdeconnect", "action", "--kde-action", "reject_pair", "--device-id", id, "--generation", "3" }));
+    try t.expectError(error.Usage, parse(&.{ "kdeconnect", "action", "--kde-action", "retry_conflict", "--device-id", id, "--generation", "3" }));
+    try t.expectError(error.Usage, parse(&.{ "kdeconnect", "action", "--kde-action", "pair", "--device-id", "short", "--generation", "3" }));
+    try t.expectError(error.Usage, parse(&.{ "kdeconnect", "action", "--kde-action", "pair", "--device-id", "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLM", "--generation", "3" }));
+    try t.expectError(error.Usage, parse(&.{ "kdeconnect", "action", "--kde-action", "bogus", "--device-id", id, "--generation", "3" }));
+    try t.expectError(error.Usage, parse(&.{ "kdeconnect", "status", "--offset", "33" }));
+    try t.expectError(error.Usage, parse(&.{ "kdeconnect", "status", "--offset", "-1" }));
+    try t.expectError(error.Usage, parse(&.{ "kdeconnect", "status", "--kde-action", "pair" }));
+    try t.expectError(error.Usage, parse(&.{ "kdeconnect", "status", "--device-id", id }));
 }
 
 test "connectivity actions validate service, generation, object path and forbid secret arguments" {

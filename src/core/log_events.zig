@@ -97,6 +97,7 @@ pub const events: []const Event = &.{
     .{ .name = "ipc-request-failed", .scopes = &.{.aqueous} },
     .{ .name = "ipc-response", .scopes = &.{.aqueous} },
     .{ .name = "ipc-sequence-gap", .scopes = &.{.aqueous} },
+    .{ .name = "kdeconnect-start-failed", .scopes = &.{.ui} },
     .{ .name = "language", .scopes = &.{.gallery} },
     .{ .name = "launcher-error", .scopes = &.{.desktop} },
     .{ .name = "launcher-painted", .scopes = &.{.desktop} },

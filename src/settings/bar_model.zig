@@ -23,6 +23,7 @@ pub fn metadata(item: policy.Item) Metadata {
         .battery => .{ .name = "Battery", .description = "Charge and power status", .icon = "pearl-battery-symbolic" },
         .network => .{ .name = "Network", .description = "Connection status and networks", .icon = "pearl-network-wireless-symbolic" },
         .bluetooth => .{ .name = "Bluetooth", .description = "Connections and paired devices", .icon = "pearl-bluetooth-active-symbolic" },
+        .kdeconnect => .{ .name = "Phone Connection", .description = "Paired phones, messages and sharing", .icon = "pearl-phone-symbolic" },
         .resources => .{ .name = "Resource monitor", .description = "CPU, GPU, memory and network history", .icon = "pearl-utilities-system-monitor-symbolic" },
         .notifications => .{ .name = "Notifications", .description = "Alerts and notification history", .icon = "pearl-notifications-symbolic" },
         .media => .{ .name = "Media", .description = "Playback and track information", .icon = "pearl-media-symbolic" },
