@@ -376,7 +376,7 @@ pub const Manager = struct {
         self.kdeconnect.start(kdeconnect_io.io()) catch |err| {
             self.kdeconnect.state = .conflict;
             self.kdeconnect.conflict_reason = "store_unavailable";
-            self.kdeconnect.err = "KDE Connect identity storage is unavailable.";
+            self.kdeconnect.err = "Phone Connection storage is unavailable.";
             log.warn("event=kdeconnect-start-failed error={s}", .{@errorName(err)});
         };
         self.kdeconnect_started = true;

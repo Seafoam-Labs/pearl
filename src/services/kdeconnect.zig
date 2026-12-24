@@ -133,6 +133,8 @@ const PayloadSlot = struct {
     filename: device_mod.Text(255) = .{},
 };
 
+const LocalRead = struct { thread_id: i64, until_date: i64 };
+
 const SmsCache = struct {
     device_id: device_mod.Text(38),
     thread: sms_model.Thread,
@@ -142,6 +144,7 @@ const SmsCache = struct {
     rejected_messages: usize = 0,
     next_local_thread_id: i64 = -1,
     next_local_message_id: u64 = 1,
+    local_read: std.ArrayList(LocalRead) = .empty,
 
     fn deinit(self: *SmsCache, allocator: std.mem.Allocator) void {
         for (self.attachments.items) |attachment| {
@@ -151,7 +154,15 @@ const SmsCache = struct {
         self.attachments.deinit(allocator);
         self.thread.deinit();
         self.contacts_cache.deinit();
+        self.local_read.deinit(allocator);
         allocator.destroy(self);
+    }
+
+    fn isLocallyRead(self: *const SmsCache, thread_id: i64, date: i64) bool {
+        for (self.local_read.items) |entry| {
+            if (entry.thread_id == thread_id and date <= entry.until_date) return true;
+        }
+        return false;
     }
 };
 
@@ -509,11 +520,11 @@ pub const KdeConnect = struct {
         self.state = .conflict;
         self.conflict_reason = reason;
         self.err = switch (reason[0]) {
-            'b' => "Another KDE Connect implementation is running.",
-            't' => "The KDE Connect control port is occupied.",
-            'u' => "The KDE Connect discovery port is occupied.",
-            'c' => "The KDE Connect identity certificate was rejected.",
-            else => "The KDE Connect transport is unavailable.",
+            'b' => "Another Phone Connection service is running.",
+            't' => "The Phone Connection control port is occupied.",
+            'u' => "The Phone Connection discovery port is occupied.",
+            'c' => "The Phone Connection identity certificate was rejected.",
+            else => "The Phone Connection transport is unavailable.",
         };
         if (std.mem.eql(u8, reason, "bus_name_occupied")) {
             if (self.conflict_retry == 0) self.conflict_retry = glib.timeoutAddSeconds(2, conflictRetry, self);
@@ -595,7 +606,7 @@ pub const KdeConnect = struct {
             if (self.firewall_busy or self.firewall_command != null) {
                 self.cancelFirewall();
                 self.firewall_status = "cancelled";
-                self.firewall_err = "The KDE Connect service was locked.";
+                self.firewall_err = "The Phone Connection service was locked.";
             }
             self.revokeViews();
             self.operation_owner = null;
@@ -820,6 +831,39 @@ pub const KdeConnect = struct {
         try transport.sendPacket(device_id, encoded);
     }
 
+    pub fn markThreadRead(self: *KdeConnect, device_id: []const u8, thread_id: i64) void {
+        if (self.locked) return;
+        const cache = self.smsCache(device_id, true) orelse return;
+        var cutoff: i64 = 0;
+        for (cache.thread.messages.items) |message| {
+            if (message.thread_id != thread_id) continue;
+            if (message.date > cutoff) cutoff = message.date;
+        }
+        var changed = false;
+        var found = false;
+        for (cache.local_read.items) |*entry| {
+            if (entry.thread_id != thread_id) continue;
+            found = true;
+            if (cutoff > entry.until_date) {
+                entry.until_date = cutoff;
+                changed = true;
+            }
+            break;
+        }
+        if (!found) {
+            cache.local_read.append(self.allocator, .{ .thread_id = thread_id, .until_date = cutoff }) catch {};
+        }
+        for (cache.thread.messages.items) |*message| {
+            if (message.thread_id != thread_id) continue;
+            if (message.message_type == 2 or message.read) continue;
+            if (message.date <= cutoff) {
+                message.read = true;
+                changed = true;
+            }
+        }
+        if (changed) self.emit();
+    }
+
     pub fn mirroredNotices(self: *const KdeConnect, device_id: []const u8, out: []MirroredNotice) usize {
         var count: usize = 0;
         for (self.remote_notices) |slot| if (slot) |notice| {
@@ -1018,7 +1062,7 @@ pub const KdeConnect = struct {
             if (hook(self.hooks.context, .{
                 .device_id = device.id.slice(),
                 .remote_id = "",
-                .app_name = "KDE Connect",
+                .app_name = "Phone Connection",
                 .title = title,
                 .body = body,
                 .urgent = true,
@@ -1813,7 +1857,19 @@ fn onPacket(ptr: ?*anyopaque, device_id: []const u8, frame: []const u8, peer: *c
         var parsed = sms_model.parseMessages(self.allocator, frame, .{}) catch return;
         defer parsed.deinit();
         const cache = self.smsCache(device_id, true) orelse return;
-        const merged = cache.thread.merge(parsed.messages) catch return;
+        var incoming: []const sms_model.Message = parsed.messages;
+        var normalized: std.ArrayList(sms_model.Message) = .empty;
+        defer normalized.deinit(self.allocator);
+        if (cache.local_read.items.len != 0) {
+            normalized.ensureTotalCapacity(self.allocator, parsed.messages.len) catch return;
+            for (parsed.messages) |message| {
+                var copy = message;
+                if (copy.message_type != 2 and cache.isLocallyRead(copy.thread_id, copy.date)) copy.read = true;
+                normalized.appendAssumeCapacity(copy);
+            }
+            incoming = normalized.items;
+        }
+        const merged = cache.thread.merge(incoming) catch return;
         const rejected_changed = cache.rejected_messages != parsed.rejected;
         cache.rejected_messages = parsed.rejected;
         if (merged.added != 0 or merged.updated != 0 or rejected_changed) self.emit();

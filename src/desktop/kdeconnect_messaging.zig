@@ -319,6 +319,7 @@ pub const View = struct {
         self.applySimSelection();
         self.filling = false;
         self.showPage(.thread);
+        self.service.markThreadRead(self.deviceId(), action.thread_id);
         self.setStatus(i18n.dtr("pearl", "Loading messages"));
         self.requestHistory(false);
         self.updateHistory(true);
@@ -711,6 +712,7 @@ pub const View = struct {
         if (generation_changed) self.loading_thread = false;
         self.filling = true;
         defer self.filling = false;
+        if (self.page == .thread) if (self.selected_thread) |thread_id| self.service.markThreadRead(self.deviceId(), thread_id);
         const thread = self.service.smsThread(self.deviceId());
         self.clearThreads();
         self.sim_names.splice(0, self.sim_names.as(gio.ListModel).getNItems(), null);

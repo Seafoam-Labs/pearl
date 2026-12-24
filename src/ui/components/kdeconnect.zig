@@ -109,7 +109,7 @@ pub fn errorText(err: anyerror) [:0]const u8 {
         error.PluginDisabled => i18n.dtr("pearl", "That plugin is turned off for this device"),
         error.StaleGeneration => i18n.dtr("pearl", "The device list changed. Try again."),
         error.DeviceNotFound => i18n.dtr("pearl", "Device not found"),
-        error.Unavailable => i18n.dtr("pearl", "KDE Connect is unavailable"),
+        error.Unavailable => i18n.dtr("pearl", "Phone Connection is unavailable"),
         else => @errorName(err),
     };
 }

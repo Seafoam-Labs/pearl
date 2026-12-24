@@ -478,7 +478,7 @@ pub const Bar = struct {
                     .window_switcher => (try self.makeButton(.window_switcher, "pearl-window-switcher-symbolic", @import("i18n").dtr("pearl", "Cycle windows"), false)).as(gtk.Widget),
                     .overview => (try self.makeButton(.overview, "pearl-view-grid-symbolic", @import("i18n").dtr("pearl", "Overview"), false)).as(gtk.Widget),
                     .pinboard => (try self.makeButton(.pinboard_toggle, "pearl-window-symbolic", @import("i18n").dtr("pearl", "Pinboard"), false)).as(gtk.Widget),
-                    .kdeconnect => (try self.makeButton(.{ .pane = .kdeconnect }, "pearl-phone-symbolic", @import("i18n").dtr("pearl", "KDE Connect"), false)).as(gtk.Widget),
+                    .kdeconnect => (try self.makeButton(.{ .pane = .kdeconnect }, "pearl-phone-symbolic", @import("i18n").dtr("pearl", "Phone Connection"), false)).as(gtk.Widget),
                     .clipboard => (try self.makeButton(.{ .pane = .clipboard_capture }, "pearl-edit-copy-symbolic", @import("i18n").dtr("pearl", "Clipboard & capture"), false)).as(gtk.Widget),
                     .emoji => (try self.makeButton(.{ .pane = .emoji }, "pearl-face-smile-symbolic", @import("i18n").dtr("pearl", "Emoji"), false)).as(gtk.Widget),
                     .wallpaper => (try self.makeButton(.{ .pane = .wallpapers }, "pearl-image-symbolic", @import("i18n").dtr("pearl", "Wallpaper"), false)).as(gtk.Widget),

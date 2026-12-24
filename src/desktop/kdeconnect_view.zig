@@ -674,7 +674,7 @@ pub const View = struct {
     fn updateStatus(self: *View, snapshot: *const ui.KdeConnectPage) void {
         self.status_box.as(gtk.Widget).removeCssClass("pearl-error");
         if (std.mem.eql(u8, snapshot.state, "running")) {
-            self.status_title.setText(i18n.dtr("pearl", "KDE Connect is running"));
+            self.status_title.setText(i18n.dtr("pearl", "Phone Connection is running"));
             var buffer: [160]u8 = undefined;
             const detail = if (snapshot.error_code) |err|
                 err
@@ -689,23 +689,23 @@ pub const View = struct {
             return;
         }
         if (std.mem.eql(u8, snapshot.state, "conflict")) {
-            self.status_title.setText(i18n.dtr("pearl", "KDE Connect is unavailable"));
+            self.status_title.setText(i18n.dtr("pearl", "Phone Connection is unavailable"));
             const detail = if (snapshot.error_code) |err|
                 err
             else if (snapshot.conflict_reason.len != 0)
                 snapshot.conflict_reason
             else
-                i18n.dtr("pearl", "Another KDE Connect service may be using the connection.");
+                i18n.dtr("pearl", "Another Phone Connection service may be using the connection.");
             setTextSlice(self.status_detail, detail);
             self.status_icon.setFromIconName("pearl-dialog-warning-symbolic");
             self.status_box.as(gtk.Widget).addCssClass("pearl-error");
             return;
         }
         self.status_title.setText(if (std.mem.eql(u8, snapshot.state, "disabled"))
-            i18n.dtr("pearl", "KDE Connect is disabled")
+            i18n.dtr("pearl", "Phone Connection is disabled")
         else
-            i18n.dtr("pearl", "KDE Connect is stopped"));
-        setTextSlice(self.status_detail, if (snapshot.error_code) |err| err else i18n.dtr("pearl", "KDE Connect is not active in this session."));
+            i18n.dtr("pearl", "Phone Connection is stopped"));
+        setTextSlice(self.status_detail, if (snapshot.error_code) |err| err else i18n.dtr("pearl", "Phone Connection is not active in this session."));
         self.status_icon.setFromIconName("pearl-content-loading-symbolic");
     }
 
@@ -723,7 +723,7 @@ pub const View = struct {
         root.as(gtk.Widget).setVexpand(1);
         root.as(gtk.Widget).setHexpand(1);
 
-        const title = w.label(i18n.dtr("pearl", "KDE Connect"), "pearl-title");
+        const title = w.label(i18n.dtr("pearl", "Phone Connection"), "pearl-title");
         title.as(object.Object).set("accessible-role", @backingInt(gtk.AccessibleRole.heading), @as(?[*:0]const u8, null));
         title.as(gtk.Accessible).updateProperty(.level, @as(c_int, 1), @as(c_int, -1));
         root.append(title.as(gtk.Widget));

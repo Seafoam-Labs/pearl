@@ -547,7 +547,7 @@ pub const Window = struct {
             .assistant => @import("i18n").dtr("pearl", "Optional local answers with your chosen search engines."),
             .network => @import("i18n").dtr("pearl", "Manage your connections and nearby networks."),
             .bluetooth => @import("i18n").dtr("pearl", "Connect and manage your wireless devices."),
-            .kdeconnect => @import("i18n").dtr("pearl", "Pair phones and manage KDE Connect devices, messages and sharing."),
+            .kdeconnect => @import("i18n").dtr("pearl", "Pair phones and manage connected phones, messages and sharing."),
             .sound => @import("i18n").dtr("pearl", "Choose where sound plays and how you are heard."),
             .power => @import("i18n").dtr("pearl", "Balance performance, battery life, sleep and locking."),
             .bar => @import("i18n").dtr("pearl", "Arrange your desktop bar and dock."),
@@ -1080,7 +1080,7 @@ pub const Window = struct {
                 self.sampleRow(self.card(body), "Advanced network settings", @import("i18n").dtr("pearl", "VPN, hidden networks, IP & DNS"), value("Network editor…"));
             },
             .kdeconnect => {
-                self.sampleRow(self.card(body), "KDE Connect", @import("i18n").dtr("pearl", "Phone and device integration"), gtk.Switch.new().as(gtk.Widget));
+                self.sampleRow(self.card(body), "Phone Connection", @import("i18n").dtr("pearl", "Phone and device integration"), gtk.Switch.new().as(gtk.Widget));
             },
             .bluetooth => {
                 self.sampleRow(self.card(body), "Bluetooth", @import("i18n").dtr("pearl", "Built-in adapter · Available"), gtk.Switch.new().as(gtk.Widget));

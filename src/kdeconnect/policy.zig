@@ -20,7 +20,7 @@ pub fn firewallArgv(ufw_path: [*:0]const u8, rule: [*:0]const u8) [4:null]?[*:0]
 }
 
 pub const firewall_guidance: [:0]const u8 =
-    "Allow incoming KDE Connect traffic:\n" ++
+    "Allow incoming Phone Connection traffic:\n" ++
     "  UDP 1716 — discovery\n" ++
     "  TCP 1716 — control\n" ++
     "  TCP 1739–1764 — payload transfers\n" ++
