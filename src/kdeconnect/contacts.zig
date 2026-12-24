@@ -14,12 +14,14 @@ pub const max_uid_len = 256;
 pub const max_phone_len = 128;
 pub const max_phone_type_len = 32;
 pub const max_media_type_len = 64;
-pub const max_avatar_uri_len = 2048;
-pub const max_avatar_bytes = 64 * 1024;
+pub const max_avatar_uri_len = 512;
+pub const max_avatar_bytes = 1024;
 pub const max_phones_per_contact = 16;
-pub const max_contacts = 256;
-pub const default_cache_capacity = 128;
-pub const max_cache_contacts = 256;
+pub const max_contacts = 4096;
+pub const max_response_contacts = 512;
+pub const default_cache_capacity = 2048;
+pub const max_cache_contacts = 4096;
+pub const vcard_request_batch_size = 8;
 
 pub const response_vcards_packet_type = "kdeconnect.contacts.response_vcards";
 pub const response_uids_timestamps_packet_type = "kdeconnect.contacts.response_uids_timestamps";
@@ -540,11 +542,11 @@ pub fn parseVCard(allocator: std.mem.Allocator, input: []const u8) !Contact {
         } else if (std.ascii.eqlIgnoreCase(property.name, "FN")) {
             try setName(&result, property);
         } else if (std.ascii.eqlIgnoreCase(property.name, "TEL")) {
-            try setPhone(&result, property);
+            setPhone(&result, property) catch {};
         } else if (std.ascii.eqlIgnoreCase(property.name, "PHOTO")) {
-            try setAvatar(&result, property);
+            setAvatar(&result, property) catch {};
         } else if (std.ascii.eqlIgnoreCase(property.name, "UID")) {
-            try setUid(&result, property);
+            setUid(&result, property) catch {};
         } else if (std.ascii.eqlIgnoreCase(property.name, "X-KDECONNECT-TIMESTAMP")) {
             const value = std.mem.trim(u8, property.value, " \t");
             result.timestamp = std.fmt.parseInt(i64, value, 10) catch 0;
@@ -553,7 +555,7 @@ pub fn parseVCard(allocator: std.mem.Allocator, input: []const u8) !Contact {
         {
             var uid_property = property;
             uid_property.value = property.value;
-            try setUid(&result, uid_property);
+            setUid(&result, uid_property) catch {};
         }
     }
 
@@ -603,14 +605,14 @@ pub fn parseResponse(allocator: std.mem.Allocator, packet_json: []const u8) !Res
     var iterator = body.iterator();
     while (iterator.next()) |entry| {
         if (std.mem.eql(u8, entry.key_ptr.*, "uids")) continue;
-        if (result.contacts.items.len >= max_contacts) return error.TooManyContacts;
+        if (result.contacts.items.len >= max_response_contacts) break;
         const vcard = switch (entry.value_ptr.*) {
             .string => |value| value,
-            else => return error.InvalidPacket,
+            else => continue,
         };
-        var contact = try parseVCard(allocator, vcard);
-        contact.uid = Uid.init(entry.key_ptr.*) catch return error.UidTooLong;
-        try result.contacts.append(allocator, contact);
+        var contact = parseVCard(allocator, vcard) catch continue;
+        contact.uid = Uid.init(entry.key_ptr.*) catch continue;
+        result.contacts.append(allocator, contact) catch continue;
     }
     return result;
 }
@@ -882,6 +884,45 @@ test "response and request packets are validated and bounded" {
     var parsed_request = try parseRequest(std.testing.allocator, encoded);
     defer parsed_request.deinit();
     try std.testing.expectEqual(@as(usize, 1), parsed_request.items().len);
+}
+
+test "large uid responses are accepted and batched requests stay bounded" {
+    const testing = std.testing;
+    var list: std.ArrayList(u8) = .empty;
+    defer list.deinit(testing.allocator);
+    try list.appendSlice(testing.allocator, "{\"id\":1,\"type\":\"kdeconnect.contacts.response_uids_timestamps\",\"body\":{\"uids\":[");
+    for (0..300) |index| {
+        if (index != 0) try list.append(testing.allocator, ',');
+        const item = try std.fmt.allocPrint(testing.allocator, "\"uid{d}\"", .{index});
+        defer testing.allocator.free(item);
+        try list.appendSlice(testing.allocator, item);
+    }
+    try list.appendSlice(testing.allocator, "]}}");
+    var response = try parseUidsResponse(testing.allocator, list.items);
+    defer response.deinit();
+    try testing.expectEqual(@as(usize, 300), response.items().len);
+    try testing.expectEqualStrings("uid299", response.items()[299].slice());
+    try testing.expect(vcard_request_batch_size > 0 and vcard_request_batch_size <= max_contacts);
+}
+
+test "contact response skips malformed cards and oversized photos" {
+    const testing = std.testing;
+    const oversized_photo = try testing.allocator.alloc(u8, max_avatar_bytes * 4);
+    defer testing.allocator.free(oversized_photo);
+    @memset(oversized_photo, 'A');
+    const valid = "BEGIN:VCARD\\nVERSION:2.1\\nFN:Alice\\nTEL;CELL:+1 202 555 0100\\nEND:VCARD";
+    const bad = "BEGIN:VCARD\\nVERSION:3.0\\nEND:VCARD";
+    const huge_photo = try std.fmt.allocPrint(testing.allocator, "BEGIN:VCARD\\nVERSION:2.1\\nFN:Bob\\nTEL:3177744621\\nPHOTO;ENCODING=BASE64;TYPE=JPEG:{s}\\nEND:VCARD", .{oversized_photo});
+    defer testing.allocator.free(huge_photo);
+    const json = try std.fmt.allocPrint(testing.allocator, "{{\"id\":1,\"type\":\"{s}\",\"body\":{{\"uids\":[\"one\",\"two\",\"three\"],\"one\":\"{s}\",\"two\":\"{s}\",\"three\":\"{s}\"}}}}", .{ response_vcards_packet_type, valid, bad, huge_photo });
+    defer testing.allocator.free(json);
+    var response = try parseResponse(testing.allocator, json);
+    defer response.deinit();
+    try testing.expectEqual(@as(usize, 2), response.items().len);
+    try testing.expectEqualStrings("Alice", response.items()[0].nameSlice());
+    try testing.expectEqualStrings("Bob", response.items()[1].nameSlice());
+    try testing.expect(response.items()[1].avatar == null);
+    try testing.expect(phoneMatches("3177744621", response.items()[1].phoneNumbers()[0].rawNumber()));
 }
 
 test "cache is bounded clearable and falls back to the raw number" {

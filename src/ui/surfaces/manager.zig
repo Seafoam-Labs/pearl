@@ -46,19 +46,6 @@ const Rect = policy.Rect;
 const Edge = policy.Edge;
 
 const Switcher = @import("../../desktop/window_switcher.zig");
-const ReplyDialog = struct {
-    manager: *Manager,
-    pearl_id: u32,
-    window: *gtk.Window,
-    entry: *gtk.Entry,
-};
-const PairPrompt = struct {
-    manager: *Manager,
-    device_id: [38]u8,
-    device_id_len: usize,
-    serial: u64,
-    window: *gtk.Window,
-};
 const Kind = enum { switcher, wallpaper, desktop, bar, popup, osd, osk, frame, notification };
 const Surface = struct {
     manager: *Manager,
@@ -228,8 +215,6 @@ pub const Manager = struct {
     session_services: @import("../../services/session.zig").Session = undefined,
     kdeconnect: @import("../../services/kdeconnect.zig").KdeConnect = undefined,
     kdeconnect_started: bool = false,
-    kdeconnect_reply: ?*ReplyDialog = null,
-    kdeconnect_pair: ?*PairPrompt = null,
     autostart: @import("../../services/autostart.zig").Service = undefined,
     autostart_launched: bool = false,
     clipboard: @import("../../services/clipboard.zig").Clipboard = undefined,
@@ -428,8 +413,6 @@ pub const Manager = struct {
         self.power_profile = null;
         if (!self.running) return;
         self.running = false;
-        self.closeReplyDialog();
-        self.closePairPrompt();
         if (self.desktop_directory) |store| {
             store.context = null;
             store.changed = null;
@@ -1271,182 +1254,38 @@ pub const Manager = struct {
     fn kdeconnectNotificationAction(context: ?*anyopaque, id: u32, key: []const u8) bool {
         const self: *Manager = @ptrCast(@alignCast(context.?));
         if (std.mem.eql(u8, key, "reply")) {
-            self.showReplyDialog(id);
+            const view = self.kdeconnectView() orelse return false;
+            view.showReply(id);
+            self.positionPopup();
             return true;
         }
         return self.kdeconnect.notificationAction(id, key);
     }
     fn kdeconnectPairRequest(context: ?*anyopaque, device_id: []const u8, device_name: []const u8, verification_key: []const u8, serial: u64) void {
         const self: *Manager = @ptrCast(@alignCast(context.?));
-        self.showPairPrompt(device_id, device_name, verification_key, serial);
+        const view = self.kdeconnectView() orelse return;
+        view.showPairRequest(device_id, device_name, verification_key, serial);
+        self.positionPopup();
     }
     fn kdeconnectPairRequestClose(context: ?*anyopaque, device_id: []const u8) void {
         const self: *Manager = @ptrCast(@alignCast(context.?));
-        const prompt = self.kdeconnect_pair orelse return;
-        if (device_id.len != 0 and !std.mem.eql(u8, prompt.device_id[0..prompt.device_id_len], device_id)) return;
-        self.closePairPrompt();
+        if (self.popup) |popup| if (popup.kdeconnect) |view| {
+            view.closePairRequest(device_id);
+            self.positionPopup();
+        };
     }
-    fn closePairPrompt(self: *Manager) void {
-        const prompt = self.kdeconnect_pair orelse return;
-        self.kdeconnect_pair = null;
-        prompt.window.destroy();
-        prompt.window.unref();
-        a.destroy(prompt);
-    }
-    fn pairAccepted(_: *gtk.Button, prompt: *PairPrompt) callconv(.c) void {
-        const manager = prompt.manager;
-        _ = manager.kdeconnect.resolvePairRequest(prompt.device_id[0..prompt.device_id_len], prompt.serial, true);
-        manager.closePairPrompt();
-    }
-    fn pairRejected(_: *gtk.Button, prompt: *PairPrompt) callconv(.c) void {
-        const manager = prompt.manager;
-        _ = manager.kdeconnect.resolvePairRequest(prompt.device_id[0..prompt.device_id_len], prompt.serial, false);
-        manager.closePairPrompt();
-    }
-    fn pairClosed(_: *gtk.Window, prompt: *PairPrompt) callconv(.c) c_int {
-        const manager = prompt.manager;
-        _ = manager.kdeconnect.resolvePairRequest(prompt.device_id[0..prompt.device_id_len], prompt.serial, false);
-        manager.closePairPrompt();
-        return 1;
-    }
-    fn showPairPrompt(self: *Manager, device_id: []const u8, device_name: []const u8, verification_key: []const u8, serial: u64) void {
-        if (device_id.len == 0 or device_id.len > 38) return;
-        self.closePairPrompt();
-        const prompt = a.create(PairPrompt) catch return;
-        const window = gtk.Window.new();
-        window.setTitle(@import("i18n").dtr("pearl", "Pairing request"));
-        window.setDefaultSize(480, 280);
-        @import("libpearl").scope(window.as(gtk.Widget), &.{ "pearl-dark", "settings-window" });
-        const widgets = @import("libpearl").widgets;
-        const root = widgets.column(0);
-        const header = widgets.column(4);
-        header.as(gtk.Widget).addCssClass("settings-page-header");
-        header.append(widgets.label(@import("i18n").dtr("pearl", "Pairing request"), "pearl-title").as(gtk.Widget));
-        var title_buffer: [320]u8 = undefined;
-        const title_text = std.fmt.bufPrintSentinel(&title_buffer, "{s}: {s}", .{ @import("i18n").dtr("pearl", "Pairing request from"), device_name }, 0) catch @import("i18n").dtr("pearl", "Pairing request from device");
-        header.append(widgets.label(title_text, "pearl-secondary").as(gtk.Widget));
-        root.append(header.as(gtk.Widget));
-        const body = widgets.column(16);
-        body.as(gtk.Widget).addCssClass("settings-body");
-        const card = widgets.column(0);
-        card.as(gtk.Widget).addCssClass("settings-card");
-        const key_row = widgets.column(4);
-        key_row.as(gtk.Widget).addCssClass("settings-form-row");
-        key_row.append(widgets.label(@import("i18n").dtr("pearl", "Verification key"), "settings-row-title").as(gtk.Widget));
-        var key_buffer: [160]u8 = undefined;
-        const key_text = std.mem.printSentinel(&key_buffer, "{s}", .{verification_key}, 0) catch @import("i18n").dtr("pearl", "Unavailable");
-        const key_label = widgets.label(key_text, "settings-row-title");
-        key_label.setSelectable(1);
-        key_row.append(key_label.as(gtk.Widget));
-        card.append(key_row.as(gtk.Widget));
-        body.append(card.as(gtk.Widget));
-        root.append(body.as(gtk.Widget));
-        const footer = widgets.column(8);
-        footer.as(gtk.Widget).addCssClass("settings-footer");
-        const line = widgets.row(16);
-        line.as(gtk.Widget).addCssClass("settings-footer-line");
-        const message = widgets.label(@import("i18n").dtr("pearl", "Compare this key with the phone before accepting."), "pearl-secondary");
-        message.setWrap(1);
-        message.as(gtk.Widget).setHexpand(1);
-        message.as(gtk.Widget).setValign(.center);
-        line.append(message.as(gtk.Widget));
-        const buttons = widgets.row(8);
-        buttons.as(gtk.Widget).setValign(.center);
-        buttons.as(gtk.Widget).setHalign(.end);
-        const reject = widgets.wrappingButton(@import("i18n").dtr("pearl", "Reject"));
-        const accept = widgets.wrappingButton(@import("i18n").dtr("pearl", "Accept"));
-        accept.as(gtk.Widget).addCssClass("pearl-primary");
-        for ([_]*gtk.Button{ reject, accept }) |button| button.as(gtk.Widget).setValign(.center);
-        buttons.append(reject.as(gtk.Widget));
-        buttons.append(accept.as(gtk.Widget));
-        line.append(buttons.as(gtk.Widget));
-        footer.append(line.as(gtk.Widget));
-        root.append(footer.as(gtk.Widget));
-        self.preferences.style(window.as(gtk.Widget), root.as(gtk.Widget));
-        prompt.* = .{ .manager = self, .device_id = @splat(0), .device_id_len = device_id.len, .serial = serial, .window = window };
-        @memcpy(prompt.device_id[0..device_id.len], device_id);
-        _ = gtk.Button.signals.clicked.connect(accept, *PairPrompt, pairAccepted, prompt, .{});
-        _ = gtk.Button.signals.clicked.connect(reject, *PairPrompt, pairRejected, prompt, .{});
-        _ = gtk.Window.signals.close_request.connect(window, *PairPrompt, pairClosed, prompt, .{});
-        self.kdeconnect_pair = prompt;
-        window.setChild(root.as(gtk.Widget));
-        window.present();
-    }
-    fn closeReplyDialog(self: *Manager) void {
-        const dialog = self.kdeconnect_reply orelse return;
-        self.kdeconnect_reply = null;
-        dialog.window.destroy();
-        dialog.window.unref();
-        a.destroy(dialog);
-    }
-    fn replySubmitted(_: *gtk.Button, dialog: *ReplyDialog) callconv(.c) void {
-        const text = std.mem.span(dialog.entry.as(gtk.Editable).getText());
-        if (text.len != 0) _ = dialog.manager.kdeconnect.notificationReply(dialog.pearl_id, text);
-        dialog.manager.closeReplyDialog();
-    }
-    fn replyClosed(_: *gtk.Window, dialog: *ReplyDialog) callconv(.c) c_int {
-        dialog.manager.closeReplyDialog();
-        return 1;
-    }
-    fn replyCancelled(_: *gtk.Button, dialog: *ReplyDialog) callconv(.c) void {
-        dialog.manager.closeReplyDialog();
-    }
-    fn showReplyDialog(self: *Manager, pearl_id: u32) void {
-        self.closeReplyDialog();
-        const dialog = a.create(ReplyDialog) catch return;
-        const window = gtk.Window.new();
-        window.setTitle(@import("i18n").dtr("pearl", "Reply"));
-        window.setDefaultSize(480, 260);
-        @import("libpearl").scope(window.as(gtk.Widget), &.{ "pearl-dark", "settings-window" });
-        const widgets = @import("libpearl").widgets;
-        const root = widgets.column(0);
-        const header = widgets.column(4);
-        header.as(gtk.Widget).addCssClass("settings-page-header");
-        header.append(widgets.label(@import("i18n").dtr("pearl", "Reply"), "pearl-title").as(gtk.Widget));
-        header.append(widgets.label(@import("i18n").dtr("pearl", "Send a reply through the phone notification."), "pearl-secondary").as(gtk.Widget));
-        root.append(header.as(gtk.Widget));
-        const body = widgets.column(16);
-        body.as(gtk.Widget).addCssClass("settings-body");
-        const card = widgets.column(0);
-        card.as(gtk.Widget).addCssClass("settings-card");
-        const field = widgets.column(4);
-        field.as(gtk.Widget).addCssClass("settings-form-row");
-        field.append(widgets.label(@import("i18n").dtr("pearl", "Message"), "settings-row-title").as(gtk.Widget));
-        const entry = gtk.Entry.new();
-        entry.setPlaceholderText(@import("i18n").dtr("pearl", "Reply message"));
-        entry.as(gtk.Widget).setHexpand(1);
-        field.append(entry.as(gtk.Widget));
-        card.append(field.as(gtk.Widget));
-        body.append(card.as(gtk.Widget));
-        root.append(body.as(gtk.Widget));
-        const footer = widgets.column(8);
-        footer.as(gtk.Widget).addCssClass("settings-footer");
-        const line = widgets.row(16);
-        line.as(gtk.Widget).addCssClass("settings-footer-line");
-        const message = widgets.label("", "pearl-secondary");
-        message.as(gtk.Widget).setHexpand(1);
-        line.append(message.as(gtk.Widget));
-        const actions = widgets.row(8);
-        actions.as(gtk.Widget).setValign(.center);
-        actions.as(gtk.Widget).setHalign(.end);
-        const cancel = widgets.wrappingButton(@import("i18n").dtr("pearl", "Cancel"));
-        const send = widgets.wrappingButton(@import("i18n").dtr("pearl", "Send"));
-        send.as(gtk.Widget).addCssClass("pearl-primary");
-        for ([_]*gtk.Button{ cancel, send }) |button| button.as(gtk.Widget).setValign(.center);
-        actions.append(cancel.as(gtk.Widget));
-        actions.append(send.as(gtk.Widget));
-        line.append(actions.as(gtk.Widget));
-        footer.append(line.as(gtk.Widget));
-        root.append(footer.as(gtk.Widget));
-        self.preferences.style(window.as(gtk.Widget), root.as(gtk.Widget));
-        dialog.* = .{ .manager = self, .pearl_id = pearl_id, .window = window, .entry = entry };
-        _ = gtk.Button.signals.clicked.connect(send, *ReplyDialog, replySubmitted, dialog, .{});
-        _ = gtk.Button.signals.clicked.connect(cancel, *ReplyDialog, replyCancelled, dialog, .{});
-        _ = gtk.Window.signals.close_request.connect(window, *ReplyDialog, replyClosed, dialog, .{});
-        self.kdeconnect_reply = dialog;
-        window.setChild(root.as(gtk.Widget));
-        window.present();
-        _ = entry.as(gtk.Widget).grabFocus();
+    fn kdeconnectView(self: *Manager) ?*@import("../../desktop/kdeconnect_view.zig").View {
+        if (!self.running) return null;
+        if (self.popup) |popup| if (self.pane == .kdeconnect) if (popup.kdeconnect) |view| return view;
+        const output = blk: {
+            if (self.popup) |popup| break :blk popup.output;
+            if (self.selected(null)) |current| break :blk current else |_| {}
+            if (self.outputs.items.len != 0) break :blk self.outputs.items[0];
+            return null;
+        };
+        self.showPane(output, .kdeconnect) catch return null;
+        const popup = self.popup orelse return null;
+        return popup.kdeconnect;
     }
     fn kdeconnectNotificationDismiss(context: ?*anyopaque, id: u32) void {
         const self: *Manager = @ptrCast(@alignCast(context.?));
@@ -1797,7 +1636,7 @@ pub const Manager = struct {
     }
     fn sync(self: *Manager) !void {
         if (self.popup) |popup| {
-            const picker_open = if (popup.settings) |view| view.wallpaper_picker != null or view.greeter_sync.picker != null else false;
+            const picker_open = (if (popup.settings) |view| view.wallpaper_picker != null or view.greeter_sync.picker != null else false) or (if (popup.kdeconnect) |view| view.hasPicker() else false);
             // The crop editor is a layer-shell window of its own, so while it is
             // open it holds the activation the popup would otherwise keep; that
             // is the editor working, not the popup being dismissed.
@@ -2310,7 +2149,11 @@ pub const Manager = struct {
                         panel.append(scroll.as(gtk.Widget));
                         s.media = try @import("../../desktop/media.zig").View.create(content, &self.session_services.media);
                     },
-                    .kdeconnect => s.kdeconnect = try @import("../../desktop/kdeconnect_view.zig").View.create(panel, &self.kdeconnect, &self.preferences),
+                    .kdeconnect => {
+                        const view = try @import("../../desktop/kdeconnect_view.zig").View.create(panel, &self.kdeconnect, &self.preferences);
+                        view.setLayoutChanged(self, kdeconnectLayoutChanged);
+                        s.kdeconnect = view;
+                    },
                     .tray => {
                         s.tray = try @import("../../desktop/tray.zig").View.create(panel, &self.session_services.tray, .{ .bounds = &output.usable });
                         const bar = if (output.bar) |surface| surface.bar else null;
@@ -2640,6 +2483,11 @@ pub const Manager = struct {
         }
         var width = @min(@as(i32, if (launcher) 620 else if (settings or self.pane == .control) 700 else if (self.pane == .clipboard_capture) 600 else if (self.pane == .emoji) 520 else if (self.pane == .wallpapers or self.pane == .resources) 640 else 440), prefs.max_width);
         var height = @min(@as(i32, if (launcher) 600 else if (settings or self.pane == .control) 800 else if (self.pane == .calendar) 480 else if (self.pane == .resources) 280 else 560), prefs.max_height);
+        if (self.pane == .kdeconnect) if (s.kdeconnect) |view| {
+            const size = view.preferredSize();
+            width = @min(size.width, prefs.max_width);
+            height = @min(size.height, prefs.max_height);
+        };
         if (self.pane == .tray) {
             // Tray menus hug their entries instead of reserving a full pane.
             if (s.tray) |view| {
@@ -3915,6 +3763,10 @@ fn controlTask(context: *anyopaque, task: Panels.Control.Task) void {
         },
     }
 }
+fn kdeconnectLayoutChanged(context: ?*anyopaque) void {
+    const self: *Manager = @ptrCast(@alignCast(context.?));
+    self.positionPopup();
+}
 fn keyPressed(_: *gtk.EventControllerKey, key: c_uint, _: c_uint, _: gdk.ModifierType, self: *Manager) callconv(.c) c_int {
     if (key != 0xff1b) return 0;
     if (self.popup) |popup| if (popup.control) |control| if (control.connection) |connection| {
@@ -3926,6 +3778,9 @@ fn keyPressed(_: *gtk.EventControllerKey, key: c_uint, _: c_uint, _: gdk.Modifie
     };
     if (self.popup) |popup| if (popup.aqueous_settings) |view| {
         if (view.recording != null) return 0; // The recorder owns Escape and restores entry focus.
+    };
+    if (self.popup) |popup| if (popup.kdeconnect) |view| {
+        if (view.handleEscape()) return 1;
     };
     log.debug("event=popup-close-reason reason=escape", .{});
     self.hidePopup();

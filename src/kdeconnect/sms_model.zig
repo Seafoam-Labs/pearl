@@ -3,6 +3,7 @@
 const std = @import("std");
 const protocol = @import("protocol.zig");
 const policy = @import("policy.zig");
+const contacts = @import("contacts.zig");
 
 pub const messages_packet = "kdeconnect.sms.messages";
 pub const request_packet = "kdeconnect.sms.request";
@@ -128,6 +129,8 @@ pub const Message = struct {
     read: bool,
     sub_id: ?i64 = null,
     attachments: []const Attachment = &.{},
+    /// Local optimistic message waiting for a matching phone-side message.
+    pending: bool = false,
 };
 pub const Messages = struct {
     packet: protocol.Packet,
@@ -210,7 +213,7 @@ fn parseMessage(allocator: std.mem.Allocator, value: std.json.Value, limits: Lim
     else
         &.{};
     const attachments = if (object.get("attachments")) |attachment_value|
-        try parseAttachments(allocator, attachment_value, limits)
+        parseAttachments(allocator, attachment_value, limits) catch &.{}
     else
         &.{};
     var sub_id: ?i64 = null;
@@ -292,8 +295,32 @@ fn sameMessageId(a: Message, b: Message) bool {
     return a.id != null and b.id != null and std.mem.eql(u8, a.id.?, b.id.?);
 }
 
+fn addressListsOverlap(a: []const Address, b: []const Address) bool {
+    for (a) |left| for (b) |right| {
+        if (contacts.phoneMatches(left.address, right.address)) return true;
+    };
+    return false;
+}
+
+fn pendingMessageMatches(pending: Message, incoming: Message) bool {
+    if (!pending.pending or incoming.pending) return false;
+    if (pending.message_type != 2 or incoming.message_type != 2) return false;
+    if (!std.mem.eql(u8, pending.body, incoming.body)) return false;
+    if (!addressListsOverlap(pending.addresses, incoming.addresses)) return false;
+    if (pending.date == 0 or incoming.date == 0) return true;
+    const delta = if (pending.date > incoming.date) pending.date - incoming.date else incoming.date - pending.date;
+    return delta <= 5 * 60 * 1000;
+}
+
+fn sameMessageIdentity(a: Message, b: Message) bool {
+    // Android row IDs are only unique within the SMS table and the MMS table
+    // respectively, so the same `_id` can appear in different threads or at a
+    // different timestamp. Keep those messages distinct.
+    return sameMessageId(a, b) and a.thread_id == b.thread_id and a.date == b.date;
+}
+
 fn duplicateMessage(a: Message, b: Message) bool {
-    if (a.id != null and b.id != null) return std.mem.eql(u8, a.id.?, b.id.?);
+    if (a.id != null and b.id != null) return sameMessageIdentity(a, b);
     if (a.id == null and b.id == null) return sameMessage(a, b);
     return false;
 }
@@ -321,9 +348,29 @@ pub const Thread = struct {
         const allocator = self.arena.allocator();
         var result: MergeResult = .{};
         for (incoming) |message| {
+            if (!message.pending and message.thread_id >= 0) {
+                for (self.messages.items) |*existing| {
+                    if (!existing.pending or existing.thread_id >= 0) continue;
+                    if (!addressListsOverlap(existing.addresses, message.addresses)) continue;
+                    existing.thread_id = message.thread_id;
+                    result.updated += 1;
+                }
+            }
+            var pending_index: ?usize = null;
+            for (self.messages.items, 0..) |existing, index| {
+                if (pendingMessageMatches(existing, message)) {
+                    pending_index = index;
+                    break;
+                }
+            }
+            if (pending_index) |index| {
+                self.messages.items[index] = try cloneMessage(allocator, message);
+                result.updated += 1;
+                continue;
+            }
             var matched_index: ?usize = null;
             for (self.messages.items, 0..) |existing, index| {
-                if (sameMessageId(existing, message)) {
+                if (sameMessageIdentity(existing, message)) {
                     matched_index = index;
                     break;
                 }
@@ -334,7 +381,7 @@ pub const Thread = struct {
             }
             if (matched_index) |index| {
                 const existing = self.messages.items[index];
-                if (sameMessageId(existing, message) and sameMessage(existing, message)) {
+                if (sameMessage(existing, message)) {
                     result.duplicates += 1;
                     continue;
                 }
@@ -628,6 +675,50 @@ test "SMS batches keep valid messages and tolerate peer field variants" {
     try testing.expectEqualStrings("202", parsed.messages[1].id.?);
     try testing.expectEqualStrings("", parsed.messages[1].body);
     try testing.expect(parsed.messages[1].read);
+}
+
+test "optimistic sent messages reconcile and migrate to the phone thread" {
+    const testing = std.testing;
+    var thread = Thread.init(testing.allocator);
+    defer thread.deinit();
+    const local_addresses = [_]Address{.{ .address = "3177744621" }};
+    const phone_addresses = [_]Address{.{ .address = "+1 317-774-4621" }};
+    const local = [_]Message{.{ .id = "local:1", .event = 1, .body = "hello", .addresses = &local_addresses, .date = 1000, .message_type = 2, .thread_id = -1, .read = true, .pending = true }};
+    try testing.expectEqual(@as(usize, 1), (try thread.merge(&local)).added);
+    const reply = [_]Message{.{ .id = "70", .event = 1, .body = "reply", .addresses = &phone_addresses, .date = 2000, .message_type = 1, .thread_id = 42, .read = false }};
+    try testing.expectEqual(@as(usize, 1), (try thread.merge(&reply)).added);
+    try testing.expectEqual(@as(i64, 42), thread.messages.items[0].thread_id);
+    try testing.expect(thread.messages.items[0].pending);
+    const confirmed = [_]Message{.{ .id = "71", .event = 1, .body = "hello", .addresses = &phone_addresses, .date = 3000, .message_type = 2, .thread_id = 42, .read = true }};
+    const result = try thread.merge(&confirmed);
+    try testing.expectEqual(@as(usize, 1), result.updated);
+    try testing.expectEqual(@as(usize, 2), thread.messages.items.len);
+    var found_confirmed = false;
+    for (thread.messages.items) |message| {
+        try testing.expect(!message.pending);
+        if (std.mem.eql(u8, message.id orelse "", "71")) {
+            found_confirmed = true;
+            try testing.expectEqual(@as(i64, 42), message.thread_id);
+        }
+    }
+    try testing.expect(found_confirmed);
+}
+
+test "SMS thread merge keeps distinct messages with colliding Android row ids" {
+    const testing = std.testing;
+    const addresses = [_]Address{.{ .address = "+1555" }};
+    var thread = Thread.init(testing.allocator);
+    defer thread.deinit();
+    const first = [_]Message{.{ .id = "42", .event = 1, .body = "sms", .addresses = &addresses, .date = 10, .message_type = 1, .thread_id = 3, .read = false }};
+    const second = [_]Message{.{ .id = "42", .event = 1, .body = "mms", .addresses = &addresses, .date = 20, .message_type = 1, .thread_id = 4, .read = false }};
+    const same_thread = [_]Message{.{ .id = "42", .event = 1, .body = "other table", .addresses = &addresses, .date = 30, .message_type = 1, .thread_id = 3, .read = false }};
+    try testing.expectEqual(@as(usize, 1), (try thread.merge(&first)).added);
+    try testing.expectEqual(@as(usize, 1), (try thread.merge(&second)).added);
+    try testing.expectEqual(@as(usize, 1), (try thread.merge(&same_thread)).added);
+    try testing.expectEqual(@as(usize, 3), thread.messages.items.len);
+    try testing.expectEqual(@as(i64, 3), thread.messages.items[0].thread_id);
+    try testing.expectEqual(@as(i64, 4), thread.messages.items[1].thread_id);
+    try testing.expectEqualStrings("other table", thread.messages.items[2].body);
 }
 
 test "SMS thread merge upserts changed messages by stable id" {

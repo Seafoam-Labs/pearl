@@ -1,4 +1,4 @@
-//! Compact KDE Connect device popup. It never owns the dedicated store.
+//! KDE Connect flyout with device list and in-flyout interaction pages.
 const std = @import("std");
 const glib = @import("glib2");
 const gtk = @import("gtk4");
@@ -10,18 +10,25 @@ const registry = @import("../kdeconnect/plugins/registry.zig");
 const ui = @import("../settings/live_protocol.zig");
 const Service = @import("../config/service.zig").Service;
 const kc = @import("../ui/components/kdeconnect.zig");
+const messaging_mod = @import("kdeconnect_messaging.zig");
 const a = std.heap.c_allocator;
 
 const Connection = struct { object: *object.Object, id: c_ulong };
 const ActionKind = enum { pair, accept_pair, reject_pair, unpair, connect, refresh, retry_conflict, messages, ring, share_text, share_file };
 const Action = struct { view: *View, id: []const u8, kind: ActionKind, serial: ?u64 = null };
 const ButtonStyle = enum { normal, primary, destructive };
+const MainPage = enum { root, messages, share_text, pair, reply };
+pub const Size = struct { width: i32, height: i32 };
 
 pub const View = struct {
     service: *service_mod.KdeConnect,
     preferences: ?*Service,
     owner: ?service_mod.Owner,
     root: *gtk.Box,
+    stack: *gtk.Stack,
+    page: MainPage = .root,
+    layout_context: ?*anyopaque = null,
+    layout_changed: ?*const fn (?*anyopaque) void = null,
     status_box: *gtk.Box,
     status_icon: *gtk.Image,
     status_title: *gtk.Label,
@@ -36,13 +43,26 @@ pub const View = struct {
     picker: ?*gtk.FileChooserNative = null,
     share_device: [38]u8 = @splat(0),
     share_device_len: usize = 0,
-    text_window: ?*gtk.Window = null,
-    text_entry: ?*gtk.Entry = null,
-    text_message: ?*gtk.Label = null,
-    text_device: [38]u8 = @splat(0),
-    text_device_len: usize = 0,
+    messaging: ?*messaging_mod.View = null,
+    messaging_device: [38]u8 = @splat(0),
+    messaging_device_len: usize = 0,
+    share_page: ?*gtk.Box = null,
+    share_subtitle: ?*gtk.Label = null,
+    share_entry: ?*gtk.Entry = null,
+    share_message: ?*gtk.Label = null,
+    pair_page: ?*gtk.Box = null,
+    pair_subtitle: ?*gtk.Label = null,
+    pair_key: ?*gtk.Label = null,
+    pair_message: ?*gtk.Label = null,
+    pair_device_id: [38]u8 = @splat(0),
+    pair_device_id_len: usize = 0,
+    pair_serial: u64 = 0,
+    reply_page: ?*gtk.Box = null,
+    reply_entry: ?*gtk.Entry = null,
+    reply_message: ?*gtk.Label = null,
+    reply_pearl_id: u32 = 0,
 
-    fn validOwner(self: *View) ?service_mod.Owner {
+    pub fn validOwner(self: *View) ?service_mod.Owner {
         if (self.service.locked) return null;
         const owner = self.owner orelse return null;
         if (!self.service.interest.contains(owner)) return null;
@@ -55,49 +75,97 @@ pub const View = struct {
         if (text.len != 0) self.message.as(gtk.Accessible).announce(text, .low);
     }
 
-    fn styleWindow(self: *View, window: *gtk.Window, panel: *gtk.Widget) void {
-        @import("libpearl").scope(window.as(gtk.Widget), &.{ "pearl-dark", "settings-window" });
-        if (self.preferences) |preferences| preferences.style(window.as(gtk.Widget), panel);
+    fn setInlineMessage(_: *View, label: ?*gtk.Label, text: [:0]const u8) void {
+        if (label) |value| value.setText(text);
     }
 
-    fn showShareTextMessage(self: *View, text: [:0]const u8) void {
-        if (self.text_message) |label| label.setText(text);
+    pub fn setLayoutChanged(self: *View, context: ?*anyopaque, callback: *const fn (?*anyopaque) void) void {
+        self.layout_context = context;
+        self.layout_changed = callback;
     }
 
-    fn openShareText(self: *View, id: []const u8) void {
-        if (self.text_window != null or id.len == 0 or id.len > self.text_device.len) return;
-        if (self.validOwner() == null) {
-            self.setMessage(i18n.dtr("pearl", "Session is locked"));
-            return;
+    fn notifyLayout(self: *View) void {
+        if (self.layout_changed) |callback| callback(self.layout_context);
+    }
+
+    fn showPage(self: *View, page: MainPage) void {
+        self.page = page;
+        self.stack.setVisibleChildName(switch (page) {
+            .root => "root",
+            .messages => "messages",
+            .share_text => "share_text",
+            .pair => "pair",
+            .reply => "reply",
+        });
+        self.notifyLayout();
+    }
+
+    fn showRoot(self: *View) void {
+        self.showPage(.root);
+    }
+
+    pub fn handleEscape(self: *View) bool {
+        if (self.page == .messages) if (self.messaging) |view| {
+            if (view.handleBack()) return true;
+        };
+        if (self.page != .root) {
+            self.showRoot();
+            return true;
         }
-        const window = gtk.Window.new();
-        window.setTitle(i18n.dtr("pearl", "Share text"));
-        window.setDefaultSize(480, 250);
-        window.setModal(1);
-        if (self.root.as(gtk.Widget).getRoot()) |root_widget| if (object.ext.cast(gtk.Window, root_widget)) |parent| window.setTransientFor(parent);
-        const root = w.column(0);
-        self.styleWindow(window, root.as(gtk.Widget));
+        return false;
+    }
 
-        const header = w.column(4);
+    pub fn hasPicker(self: *View) bool {
+        if (self.picker != null) return true;
+        if (self.messaging) |view| return view.hasPicker();
+        return false;
+    }
+
+    pub fn preferredSize(self: *View) Size {
+        if (self.page == .messages) if (self.messaging) |view| {
+            const size = view.preferredSize();
+            return .{ .width = size.width, .height = size.height };
+        };
+        return switch (self.page) {
+            .root => .{ .width = 440, .height = 560 },
+            .messages => .{ .width = 620, .height = 660 },
+            .share_text, .pair, .reply => .{ .width = 480, .height = 540 },
+        };
+    }
+
+    fn pageBackClicked(_: *gtk.Button, self: *View) callconv(.c) void {
+        self.showRoot();
+    }
+
+    fn ensureSharePage(self: *View) !*gtk.Box {
+        if (self.share_page) |page| return page;
+        const page = w.column(0);
+        page.as(gtk.Widget).setVexpand(1);
+        page.as(gtk.Widget).setHexpand(1);
+        const header = w.row(16);
         header.as(gtk.Widget).addCssClass("settings-page-header");
-        header.append(w.label(i18n.dtr("pearl", "Share text"), "pearl-title").as(gtk.Widget));
-        var subtitle_buffer: [320]u8 = undefined;
-        const subtitle = if (self.service.devices.findConst(id)) |device|
-            if (device.name.slice().len != 0) i18n.fmt(&subtitle_buffer, "Share with {s}", .{device.name.slice()}) else i18n.dtr("pearl", "Share with the paired device")
-        else
-            i18n.dtr("pearl", "Share with the paired device");
-        header.append(w.label(subtitle, "pearl-secondary").as(gtk.Widget));
-        root.append(header.as(gtk.Widget));
-
+        const back = w.iconButton(w.backIcon(i18n.rtl()), i18n.dtr("pearl", "Back"));
+        back.as(gtk.Widget).setValign(.center);
+        _ = gtk.Button.signals.clicked.connect(back, *View, pageBackClicked, self, .{});
+        header.append(back.as(gtk.Widget));
+        const heading = w.column(4);
+        heading.as(gtk.Widget).setHexpand(1);
+        heading.as(gtk.Widget).setValign(.center);
+        heading.append(w.label(i18n.dtr("pearl", "Share text"), "settings-heading").as(gtk.Widget));
+        const subtitle = w.label(i18n.dtr("pearl", "Share with the paired device"), "pearl-secondary");
+        heading.append(subtitle.as(gtk.Widget));
+        header.append(heading.as(gtk.Widget));
+        page.append(header.as(gtk.Widget));
         const body = w.column(16);
         body.as(gtk.Widget).addCssClass("settings-body");
+        body.as(gtk.Widget).setVexpand(1);
         const card = kc.group(body, i18n.dtr("pearl", "Text or URL"));
         const entry = gtk.Entry.new();
         entry.setPlaceholderText(i18n.dtr("pearl", "Text or URL"));
         entry.as(gtk.Widget).setHexpand(1);
         _ = kc.fieldRow(card, i18n.dtr("pearl", "Content"), null, entry.as(gtk.Widget));
-        root.append(body.as(gtk.Widget));
-
+        w.name(entry.as(gtk.Widget), i18n.dtr("pearl", "Text or URL"));
+        page.append(body.as(gtk.Widget));
         const footer = w.column(8);
         footer.as(gtk.Widget).addCssClass("settings-footer");
         const line = w.row(16);
@@ -118,58 +186,299 @@ pub const View = struct {
         actions.append(share.as(gtk.Widget));
         line.append(actions.as(gtk.Widget));
         footer.append(line.as(gtk.Widget));
-        root.append(footer.as(gtk.Widget));
-
-        window.setChild(root.as(gtk.Widget));
-        self.text_window = window;
-        self.text_entry = entry;
-        self.text_message = message;
-        @memcpy(self.text_device[0..id.len], id);
-        self.text_device_len = id.len;
+        page.append(footer.as(gtk.Widget));
+        _ = gtk.Button.signals.clicked.connect(cancel, *View, pageBackClicked, self, .{});
         _ = gtk.Button.signals.clicked.connect(share, *View, shareTextSend, self, .{});
-        _ = gtk.Button.signals.clicked.connect(cancel, *View, shareTextCancel, self, .{});
-        _ = gtk.Window.signals.close_request.connect(window, *View, shareTextClose, self, .{});
-        window.present();
+        _ = self.stack.addNamed(page.as(gtk.Widget), "share_text");
+        self.share_page = page;
+        self.share_subtitle = subtitle;
+        self.share_entry = entry;
+        self.share_message = message;
+        return page;
     }
 
-    fn closeShareText(self: *View) void {
-        const window = self.text_window orelse return;
-        if (self.text_entry) |entry| entry.as(gtk.Editable).setText("");
-        self.text_window = null;
-        self.text_entry = null;
-        self.text_message = null;
-        window.destroy();
-        window.unref();
+    fn openShareText(self: *View, id: []const u8) void {
+        if (id.len == 0 or id.len > self.share_device.len) return;
+        if (self.validOwner() == null) {
+            self.setMessage(i18n.dtr("pearl", "Session is locked"));
+            return;
+        }
+        _ = self.ensureSharePage() catch |err| {
+            self.setMessage(kc.errorText(err));
+            return;
+        };
+        @memcpy(self.share_device[0..id.len], id);
+        self.share_device_len = id.len;
+        if (self.share_subtitle) |label| {
+            if (self.service.devices.findConst(id)) |device| {
+                if (device.name.slice().len != 0) {
+                    var buffer: [320]u8 = undefined;
+                    const text = std.mem.printSentinel(&buffer, "Share with {s}", .{device.name.slice()}, 0) catch i18n.dtr("pearl", "Share with the paired device");
+                    label.setText(text);
+                } else label.setText(i18n.dtr("pearl", "Share with the paired device"));
+            } else label.setText(i18n.dtr("pearl", "Share with the paired device"));
+        }
+        if (self.share_entry) |entry| entry.as(gtk.Editable).setText("");
+        if (self.share_message) |message| message.setText("");
+        self.showPage(.share_text);
+        if (self.share_entry) |entry| _ = entry.as(gtk.Widget).grabFocus();
     }
 
     fn shareTextSend(_: *gtk.Button, self: *View) callconv(.c) void {
         const owner = self.validOwner() orelse {
-            self.showShareTextMessage(i18n.dtr("pearl", "Session is locked"));
+            self.setInlineMessage(self.share_message, i18n.dtr("pearl", "Session is locked"));
             return;
         };
-        const entry = self.text_entry orelse {
-            self.closeShareText();
+        const entry = self.share_entry orelse {
+            self.showRoot();
             return;
         };
         const text = std.mem.span(entry.as(gtk.Editable).getText());
         if (std.mem.trim(u8, text, " \t\r\n").len == 0) {
-            self.showShareTextMessage(i18n.dtr("pearl", "Enter text or a URL"));
+            self.setInlineMessage(self.share_message, i18n.dtr("pearl", "Enter text or a URL"));
             return;
         }
-        self.service.shareText(owner, self.service.generation, self.text_device[0..self.text_device_len], text) catch |err| {
-            self.showShareTextMessage(kc.errorText(err));
+        self.service.shareText(owner, self.service.generation, self.share_device[0..self.share_device_len], text) catch |err| {
+            self.setInlineMessage(self.share_message, kc.errorText(err));
             return;
         };
-        self.closeShareText();
+        entry.as(gtk.Editable).setText("");
+        self.showRoot();
+        self.setMessage(i18n.dtr("pearl", "Text shared"));
     }
 
-    fn shareTextCancel(_: *gtk.Button, self: *View) callconv(.c) void {
-        self.closeShareText();
+    fn ensurePairPage(self: *View) !*gtk.Box {
+        if (self.pair_page) |page| return page;
+        const page = w.column(0);
+        page.as(gtk.Widget).setVexpand(1);
+        page.as(gtk.Widget).setHexpand(1);
+        const header = w.row(16);
+        header.as(gtk.Widget).addCssClass("settings-page-header");
+        const back = w.iconButton(w.backIcon(i18n.rtl()), i18n.dtr("pearl", "Back"));
+        back.as(gtk.Widget).setValign(.center);
+        _ = gtk.Button.signals.clicked.connect(back, *View, pageBackClicked, self, .{});
+        header.append(back.as(gtk.Widget));
+        const heading = w.column(4);
+        heading.as(gtk.Widget).setHexpand(1);
+        heading.as(gtk.Widget).setValign(.center);
+        heading.append(w.label(i18n.dtr("pearl", "Pairing request"), "settings-heading").as(gtk.Widget));
+        const subtitle = w.label(i18n.dtr("pearl", "Pairing request from device"), "pearl-secondary");
+        heading.append(subtitle.as(gtk.Widget));
+        header.append(heading.as(gtk.Widget));
+        page.append(header.as(gtk.Widget));
+        const body = w.column(16);
+        body.as(gtk.Widget).addCssClass("settings-body");
+        body.as(gtk.Widget).setVexpand(1);
+        const card = kc.group(body, i18n.dtr("pearl", "Verification"));
+        const key_row = w.column(4);
+        key_row.as(gtk.Widget).addCssClass("settings-form-row");
+        key_row.append(w.label(i18n.dtr("pearl", "Verification key"), "settings-row-title").as(gtk.Widget));
+        const key_label = w.label(i18n.dtr("pearl", "Unavailable"), "settings-row-title");
+        key_label.setSelectable(1);
+        key_row.append(key_label.as(gtk.Widget));
+        key_row.append(w.label(i18n.dtr("pearl", "Compare this key with the phone before accepting."), "pearl-secondary").as(gtk.Widget));
+        card.append(key_row.as(gtk.Widget));
+        page.append(body.as(gtk.Widget));
+        const footer = w.column(8);
+        footer.as(gtk.Widget).addCssClass("settings-footer");
+        const line = w.row(16);
+        line.as(gtk.Widget).addCssClass("settings-footer-line");
+        const message = w.label("", "pearl-secondary");
+        message.setWrap(1);
+        message.as(gtk.Widget).setHexpand(1);
+        message.as(gtk.Widget).setValign(.center);
+        line.append(message.as(gtk.Widget));
+        const actions = w.row(8);
+        actions.as(gtk.Widget).setValign(.center);
+        actions.as(gtk.Widget).setHalign(.end);
+        const reject = w.wrappingButton(i18n.dtr("pearl", "Reject"));
+        const accept = w.wrappingButton(i18n.dtr("pearl", "Accept"));
+        accept.as(gtk.Widget).addCssClass("pearl-primary");
+        for ([_]*gtk.Button{ reject, accept }) |button| button.as(gtk.Widget).setValign(.center);
+        actions.append(reject.as(gtk.Widget));
+        actions.append(accept.as(gtk.Widget));
+        line.append(actions.as(gtk.Widget));
+        footer.append(line.as(gtk.Widget));
+        page.append(footer.as(gtk.Widget));
+        _ = gtk.Button.signals.clicked.connect(reject, *View, pairRejectClicked, self, .{});
+        _ = gtk.Button.signals.clicked.connect(accept, *View, pairAcceptClicked, self, .{});
+        _ = self.stack.addNamed(page.as(gtk.Widget), "pair");
+        self.pair_page = page;
+        self.pair_subtitle = subtitle;
+        self.pair_key = key_label;
+        self.pair_message = message;
+        return page;
     }
 
-    fn shareTextClose(_: *gtk.Window, self: *View) callconv(.c) c_int {
-        self.closeShareText();
-        return 1;
+    pub fn showPairRequest(self: *View, device_id: []const u8, device_name: []const u8, verification_key: []const u8, serial: u64) void {
+        if (device_id.len == 0 or device_id.len > self.pair_device_id.len) return;
+        _ = self.ensurePairPage() catch |err| {
+            self.setMessage(kc.errorText(err));
+            return;
+        };
+        @memcpy(self.pair_device_id[0..device_id.len], device_id);
+        self.pair_device_id_len = device_id.len;
+        self.pair_serial = serial;
+        if (self.pair_subtitle) |label| {
+            var buffer: [320]u8 = undefined;
+            const text = if (device_name.len != 0)
+                std.mem.printSentinel(&buffer, "Pairing request from {s}", .{device_name}, 0) catch i18n.dtr("pearl", "Pairing request from device")
+            else
+                i18n.dtr("pearl", "Pairing request from device");
+            label.setText(text);
+        }
+        if (self.pair_key) |label| {
+            var buffer: [160]u8 = undefined;
+            const text = std.mem.printSentinel(&buffer, "{s}", .{verification_key}, 0) catch i18n.dtr("pearl", "Unavailable");
+            label.setText(text);
+        }
+        if (self.pair_message) |label| label.setText("");
+        self.showPage(.pair);
+    }
+
+    pub fn closePairRequest(self: *View, device_id: []const u8) void {
+        if (self.page != .pair) return;
+        if (device_id.len != 0) {
+            if (device_id.len != self.pair_device_id_len or !std.mem.eql(u8, device_id, self.pair_device_id[0..self.pair_device_id_len])) return;
+        }
+        self.showRoot();
+    }
+
+    fn pairAcceptClicked(_: *gtk.Button, self: *View) callconv(.c) void {
+        self.resolvePair(true);
+    }
+
+    fn pairRejectClicked(_: *gtk.Button, self: *View) callconv(.c) void {
+        self.resolvePair(false);
+    }
+
+    fn resolvePair(self: *View, accept: bool) void {
+        if (self.pair_device_id_len == 0) {
+            self.showRoot();
+            return;
+        }
+        if (!self.service.resolvePairRequest(self.pair_device_id[0..self.pair_device_id_len], self.pair_serial, accept)) {
+            self.setInlineMessage(self.pair_message, i18n.dtr("pearl", "Pairing request is no longer pending"));
+            return;
+        }
+        self.showRoot();
+        self.setMessage(if (accept) i18n.dtr("pearl", "Pairing accepted") else i18n.dtr("pearl", "Pairing rejected"));
+    }
+
+    fn ensureReplyPage(self: *View) !*gtk.Box {
+        if (self.reply_page) |page| return page;
+        const page = w.column(0);
+        page.as(gtk.Widget).setVexpand(1);
+        page.as(gtk.Widget).setHexpand(1);
+        const header = w.row(16);
+        header.as(gtk.Widget).addCssClass("settings-page-header");
+        const back = w.iconButton(w.backIcon(i18n.rtl()), i18n.dtr("pearl", "Back"));
+        back.as(gtk.Widget).setValign(.center);
+        _ = gtk.Button.signals.clicked.connect(back, *View, pageBackClicked, self, .{});
+        header.append(back.as(gtk.Widget));
+        const heading = w.column(4);
+        heading.as(gtk.Widget).setHexpand(1);
+        heading.as(gtk.Widget).setValign(.center);
+        heading.append(w.label(i18n.dtr("pearl", "Reply"), "settings-heading").as(gtk.Widget));
+        heading.append(w.label(i18n.dtr("pearl", "Send a reply through the phone notification."), "pearl-secondary").as(gtk.Widget));
+        header.append(heading.as(gtk.Widget));
+        page.append(header.as(gtk.Widget));
+        const body = w.column(16);
+        body.as(gtk.Widget).addCssClass("settings-body");
+        body.as(gtk.Widget).setVexpand(1);
+        const card = kc.group(body, i18n.dtr("pearl", "Message"));
+        const entry = gtk.Entry.new();
+        entry.setPlaceholderText(i18n.dtr("pearl", "Reply message"));
+        entry.as(gtk.Widget).setHexpand(1);
+        _ = kc.fieldRow(card, i18n.dtr("pearl", "Message"), null, entry.as(gtk.Widget));
+        w.name(entry.as(gtk.Widget), i18n.dtr("pearl", "Reply message"));
+        page.append(body.as(gtk.Widget));
+        const footer = w.column(8);
+        footer.as(gtk.Widget).addCssClass("settings-footer");
+        const line = w.row(16);
+        line.as(gtk.Widget).addCssClass("settings-footer-line");
+        const message = w.label("", "pearl-secondary");
+        message.setWrap(1);
+        message.as(gtk.Widget).setHexpand(1);
+        message.as(gtk.Widget).setValign(.center);
+        line.append(message.as(gtk.Widget));
+        const actions = w.row(8);
+        actions.as(gtk.Widget).setValign(.center);
+        actions.as(gtk.Widget).setHalign(.end);
+        const cancel = w.wrappingButton(i18n.dtr("pearl", "Cancel"));
+        const send_button = w.wrappingButton(i18n.dtr("pearl", "Send"));
+        send_button.as(gtk.Widget).addCssClass("pearl-primary");
+        for ([_]*gtk.Button{ cancel, send_button }) |button| button.as(gtk.Widget).setValign(.center);
+        actions.append(cancel.as(gtk.Widget));
+        actions.append(send_button.as(gtk.Widget));
+        line.append(actions.as(gtk.Widget));
+        footer.append(line.as(gtk.Widget));
+        page.append(footer.as(gtk.Widget));
+        _ = gtk.Button.signals.clicked.connect(cancel, *View, pageBackClicked, self, .{});
+        _ = gtk.Button.signals.clicked.connect(send_button, *View, replySubmitClicked, self, .{});
+        _ = self.stack.addNamed(page.as(gtk.Widget), "reply");
+        self.reply_page = page;
+        self.reply_entry = entry;
+        self.reply_message = message;
+        return page;
+    }
+
+    pub fn showReply(self: *View, pearl_id: u32) void {
+        _ = self.ensureReplyPage() catch |err| {
+            self.setMessage(kc.errorText(err));
+            return;
+        };
+        self.reply_pearl_id = pearl_id;
+        if (self.reply_entry) |entry| entry.as(gtk.Editable).setText("");
+        if (self.reply_message) |label| label.setText("");
+        self.showPage(.reply);
+        if (self.reply_entry) |entry| _ = entry.as(gtk.Widget).grabFocus();
+    }
+
+    fn replySubmitClicked(_: *gtk.Button, self: *View) callconv(.c) void {
+        const entry = self.reply_entry orelse return;
+        const text = std.mem.span(entry.as(gtk.Editable).getText());
+        if (std.mem.trim(u8, text, " \t\r\n").len == 0) {
+            self.setInlineMessage(self.reply_message, i18n.dtr("pearl", "Enter a reply"));
+            return;
+        }
+        if (!self.service.notificationReply(self.reply_pearl_id, text)) {
+            self.setInlineMessage(self.reply_message, i18n.dtr("pearl", "Notification is no longer available"));
+            return;
+        }
+        entry.as(gtk.Editable).setText("");
+        self.showRoot();
+        self.setMessage(i18n.dtr("pearl", "Reply sent"));
+    }
+
+    fn openMessages(self: *View, id: []const u8, name: []const u8) void {
+        if (id.len == 0 or id.len > self.messaging_device.len) return;
+        if (self.messaging) |view| {
+            if (self.messaging_device_len != id.len or !std.mem.eql(u8, self.messaging_device[0..self.messaging_device_len], id)) {
+                self.messaging = null;
+                self.messaging_device_len = 0;
+                const root = view.root.as(gtk.Widget);
+                view.destroy();
+                self.stack.remove(root);
+            }
+        }
+        if (self.messaging == null) {
+            const host = messaging_mod.Host{ .context = self, .owner = messageOwner, .back = messageBack, .layout = messageLayout, .reply = messageReply };
+            const view = messaging_mod.View.create(self.service, self.preferences, host, id, name) catch |err| {
+                self.setMessage(kc.errorText(err));
+                return;
+            };
+            self.messaging = view;
+            @memcpy(self.messaging_device[0..id.len], id);
+            self.messaging_device_len = id.len;
+            _ = self.stack.addNamed(view.root.as(gtk.Widget), "messages");
+        }
+        self.showPage(.messages);
+        self.service.requestContacts(id) catch {};
+        if (self.messaging) |view| {
+            _ = view.refreshConversations();
+            _ = view.update();
+        }
     }
 
     fn pickShare(self: *View, id: []const u8) void {
@@ -218,9 +527,7 @@ pub const View = struct {
                     self.setMessage(kc.errorText(error.DeviceNotFound));
                     return;
                 };
-                _ = @import("kdeconnect_messaging.zig").View.open(self.service, self.preferences, id, device.name.slice()) catch |err| {
-                    self.setMessage(kc.errorText(err));
-                };
+                self.openMessages(id, device.name.slice());
             },
             .share_file => self.pickShare(id),
             .share_text => self.openShareText(id),
@@ -454,11 +761,19 @@ pub const View = struct {
         footer.append(actions.as(gtk.Widget));
         root.append(footer.as(gtk.Widget));
 
+        const stack = gtk.Stack.new();
+        stack.setHhomogeneous(0);
+        stack.setVhomogeneous(0);
+        stack.as(gtk.Widget).setVexpand(1);
+        stack.as(gtk.Widget).setHexpand(1);
+        _ = stack.addNamed(root.as(gtk.Widget), "root");
+
         self.* = .{
             .service = service,
             .preferences = preferences,
             .owner = service.acquireView() catch null,
             .root = root,
+            .stack = stack,
             .status_box = status_box,
             .status_icon = status_icon,
             .status_title = status_title,
@@ -468,7 +783,7 @@ pub const View = struct {
             .global_action = global_action,
             .arena = .init(a),
         };
-        host.append(root.as(gtk.Widget));
+        host.append(stack.as(gtk.Widget));
         self.global_signal = gtk.Button.signals.clicked.connect(global_action, *View, globalClicked, self, .{});
         errdefer self.destroy();
         try self.update();
@@ -486,23 +801,65 @@ pub const View = struct {
         self.clearDevices();
         for (snapshot.devices) |device| try self.addDevice(device);
         if (snapshot.devices.len == 0) try self.addEmpty();
+        if (self.messaging) |view| _ = view.update();
+        if (self.page == .pair and self.pair_device_id_len != 0) {
+            const device = self.service.devices.findConst(self.pair_device_id[0..self.pair_device_id_len]);
+            const pending = if (device) |value| value.pairing_state.pending() and value.pairing_state.serial == self.pair_serial else false;
+            if (!pending) self.showRoot();
+        }
     }
 
     pub fn destroy(self: *View) void {
-        self.closeShareText();
+        disconnectWidgets(self.stack.as(gtk.Widget), self);
+        if (self.global_signal != 0 and object.signalHandlerIsConnected(self.global_action.as(object.Object), self.global_signal) != 0) object.signalHandlerDisconnect(self.global_action.as(object.Object), self.global_signal);
+        for (self.device_connections.items) |connection| if (object.signalHandlerIsConnected(connection.object, connection.id) != 0) object.signalHandlerDisconnect(connection.object, connection.id);
+        if (self.messaging) |view| {
+            self.messaging = null;
+            const root = view.root.as(gtk.Widget);
+            view.destroy();
+            self.stack.remove(root);
+        }
         if (self.picker) |picker| {
             self.picker = null;
+            _ = object.signalHandlersDisconnectMatched(picker.as(object.Object), .{ .data = true }, 0, 0, null, null, self);
             picker.as(gtk.NativeDialog).destroy();
             picker.unref();
         }
-        if (self.global_signal != 0) object.signalHandlerDisconnect(self.global_action.as(object.Object), self.global_signal);
-        for (self.device_connections.items) |connection| object.signalHandlerDisconnect(connection.object, connection.id);
         self.device_connections.deinit(a);
         if (self.owner) |owner| self.service.releaseView(owner);
         self.arena.deinit();
         a.destroy(self);
     }
 };
+
+fn disconnectWidgets(widget: *gtk.Widget, self: *View) void {
+    _ = object.signalHandlersDisconnectMatched(widget.as(object.Object), .{ .data = true }, 0, 0, null, null, self);
+    var child = widget.getFirstChild();
+    while (child) |value| {
+        disconnectWidgets(value, self);
+        child = value.getNextSibling();
+    }
+}
+
+fn messageOwner(context: ?*anyopaque) ?service_mod.Owner {
+    const self: *View = @ptrCast(@alignCast(context.?));
+    return self.validOwner();
+}
+
+fn messageBack(context: ?*anyopaque) void {
+    const self: *View = @ptrCast(@alignCast(context.?));
+    self.showRoot();
+}
+
+fn messageLayout(context: ?*anyopaque) void {
+    const self: *View = @ptrCast(@alignCast(context.?));
+    self.notifyLayout();
+}
+
+fn messageReply(context: ?*anyopaque, pearl_id: u32) void {
+    const self: *View = @ptrCast(@alignCast(context.?));
+    self.showReply(pearl_id);
+}
 
 fn setTextSlice(label: *gtk.Label, text: []const u8) void {
     var buffer: [1024]u8 = undefined;
