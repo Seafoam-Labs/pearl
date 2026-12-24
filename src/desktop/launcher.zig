@@ -18,6 +18,7 @@ const a = std.heap.c_allocator;
 const Window = struct { id: [:0]const u8, name: [:0]const u8, detail: [:0]const u8, keywords: [:0]const u8, visible: bool };
 const Document = @import("../search/service.zig").Document;
 const Hit = struct { kind: enum { app, window, calculator, ask, conversation, document }, index: usize, score: i32, id: []const u8, name: [:0]const u8, detail: [:0]const u8 };
+const Keep = struct { id: []const u8, kind: @FieldType(Hit, "kind") };
 const Job = struct {
     arena: std.heap.ArenaAllocator,
     catalog: ?*apps.Catalog,
@@ -74,6 +75,7 @@ pub const Launcher = struct {
     strings: *gtk.StringList,
     selection: *gtk.SingleSelection,
     list: *gtk.ListView,
+    scroll: *gtk.ScrolledWindow,
     message: *gtk.Label,
     action_message: ?[:0]const u8 = null,
     shown: ?*Job = null,
@@ -95,6 +97,8 @@ pub const Launcher = struct {
     latency_us: i64 = 0,
     request_started: i64 = 0,
     render_started: ?i64 = null,
+    scroll_restore: c_uint = 0,
+    scroll_restore_value: f64 = 0,
     clock: ?*gdk.FrameClock = null,
     paint_signal: c_ulong = 0,
     connections: [11]struct { instance: *object.Object, id: c_ulong } = undefined,
@@ -185,15 +189,29 @@ pub const Launcher = struct {
         const shown = self.shown orelse return;
         if (job.revision != self.edit_revision or job.generation != self.generation or !std.mem.eql(u8, &job.session, self.client.model.session) or !self.fresh(shown) or !std.mem.eql(u8, job.query, shown.query)) return;
         if (job.documents.len == 0) return;
+        // Snapshot the selection before re-ranking: render() must restore the
+        // item the user actually had selected, not whatever lands at its old index.
+        const keep = self.selectionKeep(shown);
         var i: usize = 0;
         while (i < shown.hits.items.len) {
             if (shown.hits.items[i].kind == .document) _ = shown.hits.orderedRemove(i) else i += 1;
         }
         for (job.documents) |doc| {
-            shown.hits.append(shown.arena.allocator(), .{ .kind = .document, .index = 0, .score = doc.score, .id = doc.path, .name = doc.name, .detail = doc.detail }) catch return;
+            // Documents are allocated in the semantic job's arena, which is freed
+            // when this callback returns; copy the strings into the shown job so
+            // the rows stay valid for later bind/open/selection-restore.
+            const alloc = shown.arena.allocator();
+            shown.hits.append(alloc, .{
+                .kind = .document,
+                .index = 0,
+                .score = doc.score,
+                .id = alloc.dupeSentinel(u8, doc.path, 0) catch return,
+                .name = alloc.dupeSentinel(u8, doc.name, 0) catch return,
+                .detail = alloc.dupeSentinel(u8, doc.detail, 0) catch return,
+            }) catch return;
         }
         std.mem.sort(Hit, shown.hits.items, {}, less);
-        self.render(shown);
+        self.render(keep);
         self.updateMessage(shown);
     }
     pub fn assistantAcknowledged(self: *Launcher, ok: bool) bool {
@@ -232,7 +250,7 @@ pub const Launcher = struct {
         host.append(scroll.as(gtk.Widget));
         const message = widgets.label(@import("i18n").dtr("pearl", "Loading applications…"), "pearl-secondary");
         host.append(message.as(gtk.Widget));
-        self.* = .{ .app = app, .display = display, .index = index, .client = client, .context = context, .dismiss = dismiss, .copy_text = copy_text, .search = search, .strings = strings, .selection = selection, .list = list, .message = message };
+        self.* = .{ .app = app, .display = display, .index = index, .client = client, .context = context, .dismiss = dismiss, .copy_text = copy_text, .search = search, .strings = strings, .selection = selection, .list = list, .scroll = scroll, .message = message };
         self.connect(factory.as(object.Object), gtk.SignalListItemFactory.signals.setup.connect(factory, *Launcher, setup, self, .{}));
         self.connect(factory.as(object.Object), gtk.SignalListItemFactory.signals.bind.connect(factory, *Launcher, bind, self, .{}));
         self.connect(search.as(object.Object), gtk.SearchEntry.signals.search_changed.connect(search, *Launcher, changed, self, .{}));
@@ -258,6 +276,10 @@ pub const Launcher = struct {
     }
     pub fn destroy(self: *Launcher) void {
         self.stopping = true;
+        if (self.scroll_restore != 0) {
+            _ = glib.Source.remove(self.scroll_restore);
+            self.scroll_restore = 0;
+        }
         if (self.clock) |clock| {
             if (object.signalHandlerIsConnected(clock.as(object.Object), self.paint_signal) != 0) object.signalHandlerDisconnect(clock.as(object.Object), self.paint_signal);
             clock.unref();
@@ -428,32 +450,49 @@ pub const Launcher = struct {
     fn publish(self: *Launcher, job: *Job) void {
         const old = self.shown;
         self.shown = job;
-        self.render(old);
+        const keep = if (old) |j| (if (std.mem.eql(u8, j.query, job.query)) self.selectionKeep(j) else null) else null;
+        self.render(keep);
         if (old) |j| j.destroy();
         self.updateMessage(job);
         self.render_started = job.started;
         log.debug("event=launcher-results count={d} shown={d} publish_us={d}", .{ job.hits.items.len, self.count, glib.getMonotonicTime() - job.started });
     }
-    fn render(self: *Launcher, previous: ?*Job) void {
+    fn selectionKeep(self: *Launcher, job: *const Job) ?Keep {
+        const position = self.selection.getSelected();
+        if (position >= job.hits.items.len) return null;
+        const hit = job.hits.items[position];
+        return .{ .id = hit.id, .kind = hit.kind };
+    }
+    fn render(self: *Launcher, keep: ?Keep) void {
         const job = self.shown.?;
-        var selected_id: ?[]const u8 = null;
-        var selected_kind: ?@FieldType(Hit, "kind") = null;
-        if (previous) |j| if (std.mem.eql(u8, j.query, job.query) and self.selection.getSelected() < j.hits.items.len) {
-            const h = j.hits.items[self.selection.getSelected()];
-            selected_id = h.id;
-            selected_kind = h.kind;
-        };
+        // A same-query re-render (semantic re-rank or catalog refresh) replaces the
+        // whole model, which drops GtkListView's scroll anchor and scrolls to the
+        // selection. Capture the viewport and restore it after GTK settles so the
+        // browsing position survives the update instead of jumping.
+        const scroll_value = if (keep != null) self.scroll.getVadjustment().getValue() else 0;
         self.count = @min(job.hits.items.len, 200);
         var values: [201:null]?[*:0]const u8 = @splat(null);
         var selected: c_uint = 0;
         for (job.hits.items[0..self.count], 0..) |hit, i| {
             values[i] = hit.name;
-            if (selected_id) |id| if (hit.kind == selected_kind.? and std.mem.eql(u8, id, hit.id)) {
+            if (keep) |k| if (hit.kind == k.kind and std.mem.eql(u8, k.id, hit.id)) {
                 selected = @intCast(i);
             };
         }
         self.strings.splice(0, self.strings.as(gio.ListModel).getNItems(), @ptrCast(&values));
         self.selection.setSelected(selected);
+        if (keep != null) self.preserveScroll(scroll_value);
+    }
+    fn preserveScroll(self: *Launcher, value: f64) void {
+        if (self.scroll_restore != 0) _ = glib.Source.remove(self.scroll_restore);
+        self.scroll_restore_value = value;
+        self.scroll_restore = glib.idleAdd(restoreScroll, self);
+    }
+    fn restoreScroll(data: ?*anyopaque) callconv(.c) c_int {
+        const self: *Launcher = @ptrCast(@alignCast(data.?));
+        self.scroll_restore = 0;
+        if (!self.stopping) self.scroll.getVadjustment().setValue(self.scroll_restore_value);
+        return 0;
     }
     fn updateMessage(self: *Launcher, job: *Job) void {
         var buffer: [180]u8 = undefined;
@@ -533,7 +572,14 @@ pub const Launcher = struct {
         var widget = self.list.as(gtk.Widget).pick(x, y, .{}) orelse return;
         while (widget != self.list.as(gtk.Widget)) {
             if (widget.hasCssClass("pearl-launcher-row") != 0) {
-                self.activate(self.selection.getSelected());
+                // Activate the row actually under the pointer, not the current
+                // selection, which a concurrent re-rank may have moved.
+                const tagged = widget.as(object.Object).getData("pearl-launcher-pos");
+                const position: c_uint = if (tagged) |ptr| @intCast(@intFromPtr(ptr) - 1) else self.selection.getSelected();
+                if (position < self.count) {
+                    self.selection.setSelected(position);
+                    self.activate(position);
+                }
                 return;
             }
             widget = widget.getParent() orelse return;
@@ -705,6 +751,7 @@ pub const Launcher = struct {
         if (position >= self.count) return;
         const hit = job.hits.items[position];
         const row = item.getChild().?;
+        row.as(object.Object).setData("pearl-launcher-pos", @as(?*anyopaque, @ptrFromInt(@as(usize, position) + 1)));
         const icon = object.ext.cast(gtk.Image, row.getFirstChild().?).?;
         icon.setFromIconName(switch (hit.kind) {
             .window => "pearl-window-symbolic",
