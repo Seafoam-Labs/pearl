@@ -190,7 +190,6 @@ pub const Editor = struct {
         header.append(reminder_button.as(gtk.Widget));
 
         const state_label = w.label("", "note-state");
-        state_label.as(gtk.Widget).addCssClass("pearl-secondary");
         state_label.as(gtk.Widget).setHexpand(1);
         state_label.setXalign(1.0);
         header.append(state_label.as(gtk.Widget));

@@ -22,7 +22,7 @@
 /* Note window (editor). */
 .pearl-root.$scope .note-window { border-radius: 10px; box-shadow: 0 8px 24px alpha(#000000, 0.35); border: 1px solid alpha(var(--pearl-outline), 0.25); }
 .pearl-root.$scope .note-header { padding: 6px 8px 2px 10px; }
-.pearl-root.$scope .note-state { font-size: 11px; font-weight: 600; opacity: 0.72; }
+.pearl-root.$scope .note-state { color: inherit; font-size: 11px; font-weight: 600; opacity: 0.8; }
 .pearl-root.$scope .note-header button:not(.notes-swatch), .pearl-root.$scope .note-format button { background: transparent; border: 0; box-shadow: none; padding: 4px; min-height: 24px; min-width: 24px; border-radius: 8px; color: inherit; }
 .pearl-root.$scope .note-header button:not(.notes-swatch):hover, .pearl-root.$scope .note-format button:hover { background: alpha(#000000, 0.08); }
 .pearl-root.$scope .note-header button:not(.notes-swatch):checked, .pearl-root.$scope .note-format button:checked { background: alpha(#000000, 0.14); color: inherit; }
