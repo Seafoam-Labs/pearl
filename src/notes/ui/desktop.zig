@@ -211,7 +211,12 @@ pub const Desktop = struct {
         window.setTitle(noteTitle(note));
         window.setDefaultSize(geom.w, geom.h);
 
-        const layered = layer.isSupported() != 0;
+        // gtk4-layer-shell asserts on non-Wayland displays, so probe the
+        // backend before asking it whether the protocol is available.
+        const layered = if (gdk.Display.getDefault()) |display|
+            gobject.ext.cast(@import("gdkwayland4").WaylandDisplay, display) != null and layer.isSupported() != 0
+        else
+            false;
         if (layered) {
             layer.initForWindow(window);
             layer.setNamespace(window, "pearl:notes");

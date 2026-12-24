@@ -1,7 +1,7 @@
 # ADR-001: Notes surfaces, board identity and fork packaging
 
-- Status: accepted for implementation; **Stage 0 compositor spike not yet
-  executed** (this environment has no running Wayland/Aqueous session)
+- Status: accepted for implementation; Stage 0 evidence recorded from private
+  Aqueous sessions (remaining open items are listed below)
 - Date: 2026-12-20
 - Base: Pearl `ee3dec608a80b3d44dfa09e1dea0278149cfb47e`
 
@@ -35,7 +35,9 @@ binding but owns its surfaces and geometry in `src/notes/`.
 - Note rectangles are bounded to `250–540 × 196–520` logical pixels and clamped
   into the output's work area on restore. An output that disappears restores
   its notes on the primary output, clamped, and marks them dirty.
-- Pinned notes sort above unpinned notes within the notes layer. They do not
+- Pinned notes sort first in the notes board. The desktop notes layer does
+  not restack pinned surfaces above unpinned ones: layer-shell has no standard
+  restack request, so this remains a known limitation. Pinned notes do not
   float above ordinary application windows in v1.
 - A note explicitly opened from the board, CLI or notification is raised to
   the `overlay` layer while it has focus so it is reachable when tiled or
@@ -45,8 +47,8 @@ binding but owns its surfaces and geometry in `src/notes/`.
   lock/authentication and while the session is inactive using the same
   session/lock state the shell already observes; surfaces that were visible
   before locking are restored on unlock while hidden ones stay hidden. A
-  reminder that comes due while locked follows the normal notification policy
-  (§8.2 of `PLAN.md`).
+  reminder that comes due while locked idles until unlock and then follows
+  the normal catch-up notification policy.
 - Empty desktop space is never covered because no full-screen input surface is
   created.
 
@@ -62,6 +64,14 @@ changing the model, store, board or bar widget:
    accepting normal stacking and alt-tab.
 3. Board-only notes: the board window is the only notes surface; the desktop
    layer is omitted.
+
+The notes layer takes fallback 2 automatically when the GDK display is not
+Wayland or when `gtk-layer-shell` reports the protocol unavailable. It probes
+the display type before querying `gtk4-layer-shell`, because the library
+asserts on non-Wayland displays. The undecorated GTK-window path was exercised
+with the standalone board host on Xwayland (no layer-shell) in a private
+session: the board is a plain `GtkApplicationWindow`, opened notes are
+undecorated, non-resizable `GtkWindow`s, and no GTK warnings occur.
 
 ### 3. Notes board window
 
@@ -110,12 +120,11 @@ output, routing, control-op and spool contract.
   `resources/notes` icon/stylesheet bundle. Icons are embedded in the
   binary gresource under `/org/libpearl/icons` so the fork does not need to
   modify `libpearl`.
-- **Fork identity is not yet finalized** (open question 3 in `PLAN.md`). Until
-  it is chosen, the fork installs under the upstream binary names in its own
-  prefix; release packaging must use a distinct package name and must never
-  overwrite an upstream Pearl installation silently. Recommended release
-  identity: package `pearl-sticky-notes`, binary prefix unchanged, board app id
-  as above.
+- **Fork identity is not yet finalized**. Until it is chosen, the fork
+  installs under the upstream binary names in its own prefix; release
+  packaging must use a distinct package name and must never overwrite an
+  upstream Pearl installation silently. Recommended release identity: package
+  `pearl-sticky-notes`, binary prefix unchanged, board app id as above.
 
 ## Stage 0 spike plan and evidence
 
@@ -124,21 +133,27 @@ branch (`notes/stage-0-spike`, never merged) and record pass/fail for:
 
 | Criterion | Evidence | Status in this workspace |
 | --- | --- | --- |
-| Typing and IME candidate placement in a focused note without disturbing other windows | screen recording + compose test with a dead-key IM and a CJK IM | not run — no compositor session available |
-| Click-through over empty desktop to icons and wallpaper | pointer test over a gap between notes | not run |
-| Drag, resize and output hot-unplug restore | geometry before/after + store snapshot | pure clamping covered in `model.zig` tests; UI not run |
-| Stacking against desktop icons, bar, dock, alt-tab and overview | screenshots per state | partially verified in Aqueous scrolling, floating and fullscreen modes: an opened note raised to `overlay`, appeared above tiled/float/fullscreen windows, accepted text input, and returned to `bottom` on focus loss; icons, dock, alt-tab and overview not run |
-| Hide before lock/authentication and restore after unlock | lock/unlock recording | not run |
-| Behaviour across session restart | restart recording + `notes.json` state | store restart round-trip covered by `store.zig` tests; UI not run |
-| Bar widget smoke check (picker, placement, persistence) | Settings → Bar & dock screenshots | unit-level policy/model coverage only; UI not run |
+| Typing and IME candidate placement in a focused note without disturbing other windows | private Aqueous + gtk-mcp widget captures and virtual-keyboard typing; compose test with a dead-key IM and a CJK IM | Partial: a focused layer-shell note accepted virtual-keyboard text and saved it; an explicitly reopened note remapped to `overlay`, grabbed keyboard focus and focused its text view, then returned to `bottom` on focus loss; note surfaces stayed out of the normal window list. Dead-key/CJK IME candidate placement and screen recording were not run because no IM framework is installed in this environment; the nested dev backend was not re-run. |
+| Click-through over empty desktop to icons and wallpaper | pointer test over gaps between notes in a two-output private Aqueous session | Pass: clicking a desktop icon covered by a note focused the note and left the icon unselected; clicking an uncovered icon selected it; right-clicking an empty wallpaper gap opened the desktop context menu. |
+| Drag, resize and output hot-unplug restore | geometry before/after + store snapshot; integration `test-sticky-notes` | Partial: output hot-unplug re-homed the note geometry to the primary output and persisted it (`manager-output-hot-unplug-rehomes-and-persists-note-geometry`); pure clamping is covered by `model.zig`/fuzz tests. Live pointer drag/resize was not re-run in this pass. |
+| Stacking against desktop icons, bar, dock, alt-tab and overview | private Aqueous pointer checks, scene graph and gtk-mcp captures | Pass for desktop icons, bar/dock and normal window list: notes rendered above desktop icons when clicked, desktop input passed through gaps, note layer surfaces are absent from the normal window list (alt-tab), bar/dock stay in higher layers, and an opened note raised to `overlay` above tiled/float/fullscreen windows. Overview and mixed-scale overview captures were not run. |
+| Hide before lock/authentication and restore after unlock | integration `test-sticky-notes` lock/unlock cycle plus gtk-mcp before/after captures | Pass: while locked, all `pearl:notes` layer surfaces disappeared (scene count 0), the board and note windows were unmapped/hidden and mutations were rejected; unlock restored only previously visible surfaces, and a due reminder deferred while locked and fired after unlock. |
+| Behaviour across session restart | store restart round-trip tests; integration standalone/shell launch and recovered-store startup | Partial: recovered-store startup and standalone launch/reopen pass; the store/reminder state round-trips through `store.zig` tests. A full live shell restart with geometry/reminder recordings was not separately captured. |
+| Bar widget smoke check (picker, placement, persistence) | private Aqueous runtime smoke on both outputs via gtk-mcp + Preferences API | Pass for runtime smoke: both outputs showed the badge (`2`), next-reminder/recovery tooltip and recovery dot; left click toggled the board, middle click created and opened a note, right click opened the New note/Open notes board popup and its Open action presented the board, and the badge/tooltip updated to 3 notes. The widget was added through preferences and persisted; the Settings → Bar & dock picker page was not opened in this pass. |
 
-This ADR is accepted provisionally so core/store/board/bar work can proceed
-(the plan keeps these independent of the surface choice), and Stages 1–5 are
-implemented behind it: core/store/CLI, editor/layer surfaces, board, bar
-widget, images/reminders, fuzz/property, `pearlctl notes` and control v1
-loopback tests all build and pass their autotest checks. The Stage 0 exit
-criterion "every spike criterion has recorded pass/fail evidence" remains open
-until the spike runs on a
-compositor-capable machine; manual UI, focus/IME, lock screen and notification
-behaviour are likewise unverified without a Pearl session. If the spike fails,
-apply the fallback order above and update this ADR.
+This ADR is accepted for implementation, and Stages 1–5 are implemented behind
+it: core/store/CLI, editor/layer surfaces, board, bar widget, images/reminders,
+fuzz/property, `pearlctl notes` and control v1 loopback tests all build and
+pass their autotest checks. Stage 0 evidence was collected on private Aqueous
+headless sessions (installed `/usr/bin/aqueous`) with the production shell and
+standalone board host: focus/typing, click-through, desktop-icon stacking, lock
+hide/restore, image paste/picker validation and bar-widget actions are recorded
+above, and `test-sticky-notes` covers manager/session wiring, reminders,
+lock/unlock, spool, hot-unplug, notifications and standalone forwarding.
+Private headless GTK sessions also emitted `Gdk-WARNING`
+presentation-feedback diagnostics around a bar-popover open and a GVFS
+volume-monitor warning from the native file chooser; no notes-widget warnings
+or criticals remained. Remaining open items are dead-key/CJK IME candidate
+placement, a nested-backend pass, live drag/resize, and overview stacking; if
+IME placement or focus retention fails in a real desktop session, apply the
+fallback order above and update this ADR.

@@ -158,13 +158,12 @@ test "notes control ops validate requests, keep domain errors and consume spool 
     defer arena.deinit();
     const alloc = arena.allocator();
     const t = std.testing;
-    var root_buf: [96]u8 = undefined;
-    const root = try std.mem.printSentinel(&root_buf, "/tmp/opencode/notes-ctl-{d}", .{std.os.linux.getpid()}, 0);
-    try t.expect(glib.mkdirWithParents(root.ptr, 0o700) == 0);
+    const root = try alloc.dupeSentinel(u8, "/tmp/pearl-notes-ctl-XXXXXX", 0);
+    try t.expect(glib.mkdtemp(root.ptr) != null);
     var threaded: std.Io.Threaded = .init_single_threaded;
     const io = threaded.io();
     defer std.Io.Dir.cwd().deleteTree(io, root) catch {};
-    const runtime = std.mem.span(root.ptr);
+    const runtime: []const u8 = root;
     const display = try protocol.displayPath(alloc, runtime, "wayland-1");
     var fake: Fake = .{ .runtime = runtime, .session = session[0..32].*, .io = io };
     var server = try server_mod.Server.init(runtime, session, "wayland-1", &fake, Fake.handle, Fake.quit);

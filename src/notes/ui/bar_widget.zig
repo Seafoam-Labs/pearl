@@ -19,7 +19,7 @@ pub const Widget = struct {
     overlay: *gtk.Overlay,
     badge: *gtk.Label,
     dot: *gtk.Widget,
-    menu: *gtk.Popover,
+    menu: ?*gtk.Popover = null,
     summary: model.Summary = .{},
     context: *anyopaque,
     emit: Emit,
@@ -106,8 +106,6 @@ pub fn create(vertical: bool, context: *anyopaque, emit: Emit) !*Widget {
     badge.as(gtk.Widget).setValign(.start);
     badge.as(gtk.Widget).setCanTarget(0);
     badge.as(gtk.Widget).setVisible(0);
-    badge.as(gtk.Widget).setMarginTop(-6);
-    badge.as(gtk.Widget).setMarginEnd(-6);
     overlay.addOverlay(badge.as(gtk.Widget));
     const dot = gtk.Box.new(.horizontal, 0).as(gtk.Widget);
     dot.addCssClass("pearl-status-dot");
@@ -118,31 +116,16 @@ pub fn create(vertical: bool, context: *anyopaque, emit: Emit) !*Widget {
     overlay.addOverlay(dot);
     button.setChild(overlay.as(gtk.Widget));
 
-    const menu = gtk.Popover.new();
-    const items = gtk.Box.new(.vertical, 4);
-    const new_item = w.menuItem("pearl-edit-copy-symbolic", tr("New note"));
-    new_item.button.as(gtk.Widget).addCssClass("notes-menu-new");
-    const board_item = w.menuItem("pearl-view-grid-symbolic", tr("Open notes board"));
-    board_item.button.as(gtk.Widget).addCssClass("notes-menu-board");
-    items.append(new_item.button.as(gtk.Widget));
-    items.append(board_item.button.as(gtk.Widget));
-    menu.setChild(items.as(gtk.Widget));
-    menu.as(gtk.Widget).setParent(button.as(gtk.Widget));
-    menu.setPosition(.bottom);
-
     self.* = .{
         .button = button,
         .overlay = overlay,
         .badge = badge,
         .dot = dot,
-        .menu = menu,
         .context = context,
         .emit = emit,
         .vertical = vertical,
     };
     _ = gtk.Button.signals.clicked.connect(button, *Widget, clicked, self, .{});
-    _ = gtk.Button.signals.clicked.connect(new_item.button, *Widget, menuNew, self, .{});
-    _ = gtk.Button.signals.clicked.connect(board_item.button, *Widget, menuBoard, self, .{});
 
     const middle = gtk.GestureClick.new();
     middle.as(gtk.GestureSingle).setButton(2);
@@ -161,10 +144,37 @@ pub fn create(vertical: bool, context: *anyopaque, emit: Emit) !*Widget {
     return self;
 }
 
-/// Free the widget struct. The button, overlays and popover are owned by the
-/// bar container and are destroyed when the bar clears its children.
+/// Free the widget struct. The button and overlays are owned by the bar
+/// container and are destroyed when the bar clears its children; the popover
+/// is parented to the button, so detach it first to avoid a finalize warning.
 pub fn destroy(self: *Widget) void {
+    if (self.menu) |menu| {
+        menu.popdown();
+        menu.as(gtk.Widget).unparent();
+    }
     a.destroy(self);
+}
+
+/// Build the context menu on first open so the popover attaches to an already
+/// realized button, matching the shell's other layer-surface menus.
+fn ensureMenu(self: *Widget) *gtk.Popover {
+    if (self.menu) |menu| return menu;
+    const menu = gtk.Popover.new();
+    menu.setAutohide(1);
+    const items = gtk.Box.new(.vertical, 4);
+    const new_item = w.menuItem("pearl-edit-copy-symbolic", tr("New note"));
+    new_item.button.as(gtk.Widget).addCssClass("notes-menu-new");
+    const board_item = w.menuItem("pearl-view-grid-symbolic", tr("Open notes board"));
+    board_item.button.as(gtk.Widget).addCssClass("notes-menu-board");
+    items.append(new_item.button.as(gtk.Widget));
+    items.append(board_item.button.as(gtk.Widget));
+    menu.setChild(items.as(gtk.Widget));
+    menu.as(gtk.Widget).setParent(self.button.as(gtk.Widget));
+    menu.setPosition(.bottom);
+    _ = gtk.Button.signals.clicked.connect(new_item.button, *Widget, menuNew, self, .{});
+    _ = gtk.Button.signals.clicked.connect(board_item.button, *Widget, menuBoard, self, .{});
+    self.menu = menu;
+    return menu;
 }
 
 fn append(buf: []u8, len: *usize, text: []const u8) void {
@@ -177,22 +187,24 @@ fn clicked(_: *gtk.Button, self: *Widget) callconv(.c) void {
     self.emit(self.context, .board);
 }
 fn menuNew(_: *gtk.Button, self: *Widget) callconv(.c) void {
-    self.menu.popdown();
+    if (self.menu) |menu| menu.popdown();
     self.emit(self.context, .new);
 }
 fn menuBoard(_: *gtk.Button, self: *Widget) callconv(.c) void {
-    self.menu.popdown();
+    if (self.menu) |menu| menu.popdown();
     self.emit(self.context, .open_board);
 }
-fn middleClick(_: *gtk.GestureClick, _: c_int, _: f64, _: f64, self: *Widget) callconv(.c) void {
+fn middleClick(gesture: *gtk.GestureClick, _: c_int, _: f64, _: f64, self: *Widget) callconv(.c) void {
+    _ = gesture.as(gtk.Gesture).setState(.claimed);
     self.emit(self.context, .new);
 }
-fn secondaryClick(_: *gtk.GestureClick, _: c_int, _: f64, _: f64, self: *Widget) callconv(.c) void {
-    self.menu.popup();
+fn secondaryClick(gesture: *gtk.GestureClick, _: c_int, _: f64, _: f64, self: *Widget) callconv(.c) void {
+    _ = gesture.as(gtk.Gesture).setState(.claimed);
+    _ = ensureMenu(self).popup();
 }
 fn key(_: *gtk.EventControllerKey, keyval: c_uint, _: c_uint, modifiers: gdk.ModifierType, self: *Widget) callconv(.c) c_int {
     if (keyval == gdk.KEY_Menu or (keyval == gdk.KEY_F10 and modifiers.shift_mask)) {
-        self.menu.popup();
+        _ = ensureMenu(self).popup();
         return 1;
     }
     return 0;

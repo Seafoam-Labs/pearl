@@ -6,8 +6,7 @@ reminders. It is native host code under `src/notes/` — not a plugin — so it 
 hold focus, draw per-note desktop surfaces, use the notification service and
 keep a local store across sessions.
 
-The user-facing design and staged delivery plan live in the parent workspace
-at `../PLAN.md`. The surface decision and its fallbacks are recorded in
+The surface decision and its fallbacks are recorded in
 [notes/ADR-001-surface.md](notes/ADR-001-surface.md); the CLI, control
 protocol and standalone-helper decisions are in
 [notes/ADR-002-pearlctl-cli.md](notes/ADR-002-pearlctl-cli.md).
@@ -30,7 +29,8 @@ protocol and standalone-helper decisions are in
   header to move the note and the corner grip to resize it. Geometry is saved
   per note and clamped to the monitor. A note opened from the board, CLI or a
   notification is raised above app windows while focused, then returns to the
-  desktop layer when focus leaves.
+  desktop layer when focus leaves. Pinned notes sort first in the board; the
+  desktop notes layer does not restack pinned notes above unpinned ones.
   - The header **Delete** action removes the note; the separate **Close**
     button hides the note window without deleting it, returning it to the
     board.

@@ -31,7 +31,7 @@ pub fn main(init: std.process.Init) void {
         std.process.exit(0);
     }
     const parsed = host_args.parse(args[1..]) catch {
-        write(io, host_args.usage_hint);
+        write(io, host_args.usageHint());
         std.process.exit(2);
     };
     const store = paths.resolve(alloc, init.environ_map, parsed.store) catch |err| {

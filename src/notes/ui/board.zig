@@ -839,25 +839,25 @@ pub fn runStandalone(store_path: ?[]const u8, env: *const std.process.Environ.Ma
     };
     if (mode == .board) {
         if (gtk.initCheck() == 0) {
-            return .{ .code = 3, .error_code = "DisplayUnavailable", .message = "the notes board requires a graphical display" };
+            return .{ .code = 3, .error_code = "DisplayUnavailable", .message = tr("the notes board requires a graphical display") };
         }
         if (gdk.Display.getDefault() == null) {
-            return .{ .code = 3, .error_code = "DisplayUnavailable", .message = "the notes board requires a graphical display" };
+            return .{ .code = 3, .error_code = "DisplayUnavailable", .message = tr("the notes board requires a graphical display") };
         }
     }
     var argv_arena = std.heap.ArenaAllocator.init(a);
     defer argv_arena.deinit();
     const argv_alloc = argv_arena.allocator();
-    const argv = argv_alloc.alloc([*:0]u8, @max(args.len, 1)) catch return .{ .code = 4, .error_code = "OutOfMemory", .message = "out of memory" };
+    const argv = argv_alloc.alloc([*:0]u8, @max(args.len, 1)) catch return .{ .code = 4, .error_code = "OutOfMemory", .message = tr("out of memory") };
     for (args, 0..) |arg, index| {
-        const z = argv_alloc.dupeSentinel(u8, arg, 0) catch return .{ .code = 4, .error_code = "OutOfMemory", .message = "out of memory" };
+        const z = argv_alloc.dupeSentinel(u8, arg, 0) catch return .{ .code = 4, .error_code = "OutOfMemory", .message = tr("out of memory") };
         argv[index] = z.ptr;
     }
     if (args.len == 0) {
-        const z = argv_alloc.dupeSentinel(u8, "pearl-notes", 0) catch return .{ .code = 4, .error_code = "OutOfMemory", .message = "out of memory" };
+        const z = argv_alloc.dupeSentinel(u8, "pearl-notes", 0) catch return .{ .code = 4, .error_code = "OutOfMemory", .message = tr("out of memory") };
         argv[0] = z.ptr;
     }
-    const st = a.create(Standalone) catch return .{ .code = 4, .error_code = "OutOfMemory", .message = "out of memory" };
+    const st = a.create(Standalone) catch return .{ .code = 4, .error_code = "OutOfMemory", .message = tr("out of memory") };
     defer a.destroy(st);
     st.* = .{
         .service = .{ .store_override = store_path },
@@ -879,7 +879,7 @@ pub fn runStandalone(store_path: ?[]const u8, env: *const std.process.Environ.Ma
         // A remote invocation's command-line handler already wrote its
         // diagnostics back through GApplicationCommandLine. Propagate the
         // status without adding a second envelope.
-        (if (!st.started) .{ .code = @intCast(@min(status, 255)) } else .{ .code = 4, .error_code = "Unavailable", .message = "the notes board could not be opened" })
+        (if (!st.started) .{ .code = @intCast(@min(status, 255)) } else .{ .code = 4, .error_code = "Unavailable", .message = tr("the notes board could not be opened") })
     else
         .{};
     if (st.empty_check != 0) _ = glib.Source.remove(st.empty_check);
@@ -922,7 +922,7 @@ fn standaloneStart(app: *gio.Application, st: *Standalone, target: ?[]const u8) 
     st.service.context = st;
     st.service.present = standalonePresent;
     const desk = @import("desktop.zig").Desktop.create(&st.service, true, gtk_app) catch {
-        st.startup_error = "could not create the notes board";
+        st.startup_error = tr("could not create the notes board");
         app.quit();
         return;
     };
@@ -973,18 +973,18 @@ fn standaloneCommandLine(app: *gio.Application, cmdline: *gio.ApplicationCommand
     var index: c_int = 1;
     while (index < argc) : (index += 1) {
         if (len >= args.len) {
-            commandLineErr(cmdline, alloc, host_args.usage_hint);
+            commandLineErr(cmdline, alloc, host_args.usageHint());
             return commandLineFail(app, cmdline, 2);
         }
         args[len] = std.mem.span(argv[@intCast(index)]);
         len += 1;
     }
     const parsed = host_args.parse(args[0..len]) catch {
-        commandLineErr(cmdline, alloc, host_args.usage_hint);
+        commandLineErr(cmdline, alloc, host_args.usageHint());
         return commandLineFail(app, cmdline, 2);
     };
     const wanted_resolved = paths.resolve(alloc, st.env, parsed.store) catch |err| {
-        if (std.fmt.allocPrint(alloc, "pearl-notes: {s}\n", .{@errorName(err)})) |msg| {
+        if (std.fmt.allocPrint(alloc, "pearl-notes: {s}\n", .{tr("the notes store path is invalid")})) |msg| {
             commandLineErr(cmdline, alloc, msg);
         } else |_| {}
         if (host_args.errorEnvelope(alloc, @errorName(err))) |envelope| {
@@ -995,7 +995,8 @@ fn standaloneCommandLine(app: *gio.Application, cmdline: *gio.ApplicationCommand
     const wanted = paths.canonical(alloc, st.io, wanted_resolved) catch wanted_resolved;
     const current = paths.canonical(alloc, st.io, st.store_path) catch st.store_path;
     if (!std.mem.eql(u8, wanted, current)) {
-        commandLineErr(cmdline, alloc, "pearl-notes: the notes board is already open for a different store\n");
+        const message = std.fmt.allocPrint(alloc, "pearl-notes: {s}\n", .{tr("the notes board is already open for a different store")}) catch "pearl-notes: StoreMismatch\n";
+        commandLineErr(cmdline, alloc, message);
         if (host_args.errorEnvelope(alloc, "StoreMismatch")) |envelope| {
             commandLinePrint(cmdline, alloc, envelope);
         } else |_| {}

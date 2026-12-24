@@ -6,9 +6,10 @@ service, native GTK note windows and board, `pearlctl notes` CLI commands, the
 internal `pearl-notes` standalone board host, and the built-in `sticky_notes`
 bar widget.
 
-The design and staged delivery plan live in the parent workspace at
-[`../PLAN.md`](../PLAN.md). That document is the source of truth for scope,
-limits, UX and upstream compatibility rules.
+The user-facing scope and limits live in [docs/STICKY_NOTES.md](docs/STICKY_NOTES.md);
+the surface and CLI decisions are recorded in
+[docs/notes/ADR-001-surface.md](docs/notes/ADR-001-surface.md) and
+[docs/notes/ADR-002-pearlctl-cli.md](docs/notes/ADR-002-pearlctl-cli.md).
 
 ## Base and toolchain
 
@@ -68,8 +69,8 @@ docs/notes/         ADR and implementation notes
 docs/STICKY_NOTES.md  user-facing feature documentation
 ```
 
-Integration edits outside `src/notes/` are deliberately small and enumerated in
-`PLAN.md` §4.4: `src/desktop/policy.zig` (one enum variant),
+Integration edits outside `src/notes/` are deliberately small:
+`src/desktop/policy.zig` (one enum variant),
 `src/settings/bar_model.zig` (one metadata arm), `src/desktop/bar.zig` (one
 build arm, two events, a summary refresh hook), `src/ui/surfaces/manager.zig`
 (service ownership, shortcuts, control handlers and event handling), the shell
@@ -90,8 +91,7 @@ git rebase upstream/main sticky-notes
 ```
 
 Keep the upstream base commit recorded in this file and in the release notes.
-See `PLAN.md` §4.2 for the diffstat budget and §4.5 for the release/packaging
-checklist.
+See the release checklist below for the packaging requirements.
 
 ## Release checklist
 

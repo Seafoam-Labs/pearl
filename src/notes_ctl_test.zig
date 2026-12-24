@@ -4,4 +4,5 @@
 test {
     _ = @import("notes/ctl_test.zig");
     _ = @import("notes/service.zig");
+    _ = @import("notes/ui/image_intake.zig");
 }

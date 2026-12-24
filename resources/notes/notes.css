@@ -57,7 +57,6 @@
 /* Bar widget badge and status dot. */
 .pearl-root.$scope .pearl-bar-item.notes-bar-item { padding: 4px 6px; }
 .pearl-root.$scope .notes-bar-badge { font-size: 9px; font-weight: 700; padding: 0 3px; border-radius: 999px; min-width: 10px; min-height: 10px; background: var(--pearl-primary); color: var(--pearl-on-primary); }
-.pearl-root.$scope .pearl-bar-vertical .notes-bar-badge { margin-top: -6px; margin-left: -6px; }
 .pearl-root.$scope .notes-palette button.notes-swatch { border-radius: 999px; min-width: 22px; min-height: 22px; padding: 0; border: 1px solid alpha(var(--pearl-outline), 0.5); box-shadow: none; }
 .pearl-root.$scope .notes-palette button.notes-swatch:hover { border-color: var(--pearl-primary); }
 .pearl-root.$scope .notes-palette button.notes-swatch:checked { outline: 2px solid var(--pearl-primary); outline-offset: 2px; }

@@ -5,12 +5,11 @@
 const std = @import("std");
 const model = @import("model.zig");
 const paths = @import("paths.zig");
+const tr = @import("../desktop/text.zig").tr;
 
-pub const usage_hint =
-    \\pearl-notes is the internal Sticky Notes board host.
-    \\Use `pearlctl notes list|new|open|board|export|import` instead.
-    \\
-;
+pub fn usageHint() [:0]const u8 {
+    return tr("pearl-notes is the internal Sticky Notes board host.\nUse `pearlctl notes list|new|open|board|export|import` instead.\n");
+}
 
 pub const Mode = enum { board, new, import_ };
 

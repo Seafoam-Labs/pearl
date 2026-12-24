@@ -652,6 +652,17 @@ pub fn build(b: *std.Build) void {
     b.step("test-notes-ctl", "Run Sticky Notes control loopback tests").dependOn(&notes_ctl_tests.step);
     test_step.dependOn(&notes_ctl_tests.step);
 
+    const sticky_notes = b.addSystemCommand(&.{ "python3", "tests/integration/test_sticky_notes.py", "--pearl" });
+    sticky_notes.addArtifactArg(app);
+    sticky_notes.addArg("--ctl");
+    sticky_notes.addArtifactArg(ctl);
+    sticky_notes.addArg("--notes");
+    sticky_notes.addArtifactArg(notes_host);
+    sticky_notes.addArg("--locker");
+    sticky_notes.addArtifactArg(spike);
+    sticky_notes.addPassthruArgs();
+    b.step("test-sticky-notes", "Verify Sticky Notes manager/session wiring and standalone host forwarding").dependOn(&sticky_notes.step);
+
     if (wasm_plugins) {
         const check = b.addSystemCommand(&.{ "python3", "tests/integration/test_plugins.py", "--pearl" });
         check.addFileArg(.{ .relative = .{ .base = .install_bin, .sub_path = "pearl" } });
