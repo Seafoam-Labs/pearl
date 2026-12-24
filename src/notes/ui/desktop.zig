@@ -17,6 +17,7 @@ const service_mod = @import("../service.zig");
 const editor_mod = @import("editor.zig");
 const board_mod = @import("board.zig");
 const common = @import("common.zig");
+const visibility = @import("../visibility.zig");
 const a = std.heap.c_allocator;
 
 const Service = service_mod.Service;
@@ -52,6 +53,10 @@ pub const Desktop = struct {
     /// Optional host hook that applies shell theme classes to each surface.
     style_window: ?*const fn (ctx: *anyopaque, window: *gtk.Window) void = null,
     style_ctx: ?*anyopaque = null,
+    /// Optional hook fired after desktop visibility changes so the standalone
+    /// host can quit once no note or board window is visible.
+    visibility_changed: ?*const fn (ctx: *anyopaque) void = null,
+    visibility_ctx: ?*anyopaque = null,
 
     pub fn create(service: *Service, standalone: bool, app: ?*gtk.Application) !*Desktop {
         const self = try a.create(Desktop);
@@ -62,6 +67,8 @@ pub const Desktop = struct {
             return err;
         };
         self.board_win = board;
+        board.hidden_cb = boardHidden;
+        board.hidden_ctx = self;
         return self;
     }
 
@@ -76,6 +83,20 @@ pub const Desktop = struct {
 
     pub fn boardWindow(self: *Desktop) ?*Board {
         return self.board_win;
+    }
+
+    pub fn hasVisibleWindow(self: *Desktop) bool {
+        if (self.board_win) |board| {
+            if (!board.destroyed and board.window.as(gtk.Widget).getVisible() != 0) return true;
+        }
+        for (self.entries.items) |win| {
+            if (win.window.as(gtk.Widget).getVisible() != 0) return true;
+        }
+        return false;
+    }
+
+    fn notifyVisibility(self: *Desktop) void {
+        if (self.visibility_changed) |cb| if (self.visibility_ctx) |ctx| cb(ctx);
     }
 
     fn destroyWin(self: *Desktop, win: *Win) void {
@@ -302,7 +323,13 @@ pub const Desktop = struct {
         self.syncing = true;
         defer self.syncing = false;
         if (self.board_win) |board| {
-            if (self.service.locked) board.hide() else board.refresh();
+            if (!self.service.locked) board.refresh();
+            const mapped = board.window.as(gtk.Widget).getVisible() != 0;
+            switch (visibility.action(board.shown, mapped, self.service.locked)) {
+                .present => board.window.present(),
+                .hide => board.window.as(gtk.Widget).setVisible(0),
+                .none => {},
+            }
         }
         var i: usize = 0;
         while (i < self.entries.items.len) {
@@ -330,14 +357,14 @@ pub const Desktop = struct {
             // clamped or re-homed geometry is persisted on the next unlocked
             // sync because the document still differs from the window.
             if (!self.service.locked and (geometry_changed or !self.geometryMatchesDoc(win))) self.persistGeometry(win);
-            const wanted = win.shown and !self.service.locked;
             const visible = win.window.as(gtk.Widget).getVisible() != 0;
-            if (wanted and !visible) {
-                win.window.present();
-            } else if (!wanted and visible) {
-                win.window.as(gtk.Widget).setVisible(0);
+            switch (visibility.action(win.shown, visible, self.service.locked)) {
+                .present => win.window.present(),
+                .hide => win.window.as(gtk.Widget).setVisible(0),
+                .none => {},
             }
         }
+        self.notifyVisibility();
     }
 
     /// Re-clamp and re-home open note windows after a monitor geometry or
@@ -411,5 +438,11 @@ fn resizeEnd(gesture: *gtk.GestureDrag, ox: f64, oy: f64, data: *ResizeData) cal
 fn closeRequest(_: *gtk.Window, win: *Win) callconv(.c) c_int {
     win.shown = false;
     win.window.as(gtk.Widget).setVisible(0);
+    win.desktop.notifyVisibility();
     return 1;
+}
+
+fn boardHidden(context: *anyopaque) void {
+    const self: *Desktop = @ptrCast(@alignCast(context));
+    self.notifyVisibility();
 }

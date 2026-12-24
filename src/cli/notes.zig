@@ -562,6 +562,45 @@ pub fn boardHelperArgv(alloc: std.mem.Allocator, helper: []const u8, id: ?[]cons
     return argv.toOwnedSlice(alloc);
 }
 
+/// Arguments for forwarding a mutation to a running standalone board host
+/// through the GApplication command-line signal.
+pub fn standaloneMutationArgv(
+    alloc: std.mem.Allocator,
+    helper: []const u8,
+    store_path: []const u8,
+    command: Command,
+    import_path: ?[]const u8,
+) ![][]const u8 {
+    var argv: std.ArrayList([]const u8) = .empty;
+    try argv.append(alloc, helper);
+    switch (command) {
+        .new => |cmd| {
+            try argv.append(alloc, "--new");
+            try argv.append(alloc, "--store");
+            try argv.append(alloc, store_path);
+            try argv.append(alloc, "--color");
+            try argv.append(alloc, @tagName(cmd.color));
+            if (cmd.output.len > 0) {
+                try argv.append(alloc, "--output");
+                try argv.append(alloc, cmd.output);
+            }
+            if (cmd.text) |text| {
+                try argv.append(alloc, "--text");
+                try argv.append(alloc, text);
+            }
+        },
+        .import_ => {
+            try argv.append(alloc, "--import");
+            try argv.append(alloc, "--store");
+            try argv.append(alloc, store_path);
+            try argv.append(alloc, "--file");
+            try argv.append(alloc, import_path orelse return error.InvalidRequest);
+        },
+        else => return error.InvalidRequest,
+    }
+    return argv.toOwnedSlice(alloc);
+}
+
 test "control reply parsing and frame helpers keep the 8 KiB boundary" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
@@ -595,6 +634,11 @@ test "control reply parsing and frame helpers keep the 8 KiB boundary" {
     try t.expectEqualSlices([]const u8, &.{ "/usr/bin/pearl-notes", "--board", "--open", "note123", "--store", "/tmp/store" }, argv);
     const board_argv = try boardHelperArgv(alloc, "pearl-notes", null, "/tmp/store");
     try t.expectEqualSlices([]const u8, &.{ "pearl-notes", "--board", "--store", "/tmp/store" }, board_argv);
+    const mutation_argv = try standaloneMutationArgv(alloc, "pearl-notes", "/tmp/store", .{ .new = .{ .text = "hello", .color = .pink, .output = "DP-1" } }, null);
+    try t.expectEqualSlices([]const u8, &.{ "pearl-notes", "--new", "--store", "/tmp/store", "--color", "pink", "--output", "DP-1", "--text", "hello" }, mutation_argv);
+    const import_argv = try standaloneMutationArgv(alloc, "pearl-notes", "/tmp/store", .{ .import_ = .{ .path = "/tmp/in.json" } }, "/tmp/in.json");
+    try t.expectEqualSlices([]const u8, &.{ "pearl-notes", "--import", "--store", "/tmp/store", "--file", "/tmp/in.json" }, import_argv);
+    try t.expectError(error.InvalidRequest, standaloneMutationArgv(alloc, "pearl-notes", "/tmp/store", .{ .board = .{} }, null));
     try t.expectEqualStrings("{\"opened\":\"note\",\"id\":\"note123\"}", try openResultJson(alloc, "note123"));
     try t.expectEqualStrings("{\"opened\":\"board\"}", try openResultJson(alloc, null));
 }

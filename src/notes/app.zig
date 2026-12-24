@@ -38,7 +38,7 @@ pub fn main(init: std.process.Init) void {
         if (host_args.errorEnvelope(alloc, @errorName(err))) |envelope| writeOut(io, envelope) else |_| {}
         std.process.exit(4);
     };
-    const result = board.runStandalone(store, init.environ_map, args);
+    const result = board.runStandalone(store, init.environ_map, args, io);
     if (result.error_code) |code| {
         if (result.message.len > 0) {
             const message = std.fmt.allocPrint(alloc, "pearl-notes: {s}\n", .{result.message}) catch "";

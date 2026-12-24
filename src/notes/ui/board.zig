@@ -81,6 +81,11 @@ pub const Board = struct {
     syncing: bool = false,
     standalone: bool,
     destroyed: bool = false,
+    /// Desired visibility while unlocked; lock hiding keeps this state so
+    /// unlock can re-present a board that was open before locking.
+    shown: bool = false,
+    hidden_cb: ?*const fn (ctx: *anyopaque) void = null,
+    hidden_ctx: ?*anyopaque = null,
 
     pub fn create(service: *Service, standalone: bool, app: ?*gtk.Application) !*Board {
         const self = try a.create(Board);
@@ -312,13 +317,20 @@ pub const Board = struct {
 
     pub fn hide(self: *Board) void {
         if (self.destroyed) return;
+        self.shown = false;
         self.window.as(gtk.Widget).setVisible(0);
+        self.notifyHidden();
     }
 
     pub fn present(self: *Board) void {
         if (self.destroyed) return;
+        self.shown = true;
         self.refresh();
         self.window.present();
+    }
+
+    fn notifyHidden(self: *Board) void {
+        if (self.hidden_cb) |cb| if (self.hidden_ctx) |ctx| cb(ctx);
     }
 
     pub fn toggle(self: *Board) void {
@@ -525,8 +537,10 @@ fn destroyCardData(raw: ?*anyopaque) callconv(.c) void {
 }
 
 fn closeRequest(window: *gtk.Window, self: *Board) callconv(.c) c_int {
-    if (self.standalone) return 0;
+    if (self.destroyed) return 0;
+    self.shown = false;
     window.as(gtk.Widget).setVisible(0);
+    self.notifyHidden();
     return 1;
 }
 
@@ -741,19 +755,7 @@ fn importPicked(source: ?*gobject.Object, result: *gio.AsyncResult, data: ?*anyo
 }
 
 fn errorText(err: anyerror) []const u8 {
-    return switch (err) {
-        error.NotesBusy => tr("Notes are busy in another session"),
-        error.TooManyNotes => tr("You have reached the note limit"),
-        error.BodyTooLong => tr("This note is too long to save"),
-        error.TooManyImages => tr("A note can hold up to 8 images"),
-        error.ImageTooLarge => tr("The image could not be added"),
-        error.InvalidExportFormat, error.CorruptExport, error.InvalidExport, error.UnsupportedSchema => tr("That is not a valid Sticky Notes export"),
-        error.ExportTooLarge => tr("That export is too large to import"),
-        error.MissingImageBlob, error.InvalidImageData => tr("That export has a missing or invalid image"),
-        error.Unavailable => tr("Notes storage is unavailable"),
-        error.NoteNotFound => tr("This note no longer exists"),
-        else => tr("The change could not be saved"),
-    };
+    return @import("../error_text.zig").board(err);
 }
 
 pub const StandaloneResult = struct {
@@ -762,12 +764,19 @@ pub const StandaloneResult = struct {
     message: []const u8 = "",
 };
 
-pub fn runStandalone(store_path: ?[]const u8, env: *const std.process.Environ.Map, args: []const []const u8) StandaloneResult {
-    if (gtk.initCheck() == 0) {
-        return .{ .code = 3, .error_code = "DisplayUnavailable", .message = "the notes board requires a graphical display" };
-    }
-    if (gdk.Display.getDefault() == null) {
-        return .{ .code = 3, .error_code = "DisplayUnavailable", .message = "the notes board requires a graphical display" };
+pub fn runStandalone(store_path: ?[]const u8, env: *const std.process.Environ.Map, args: []const []const u8, io: std.Io) StandaloneResult {
+    const mode: host_args.Mode = blk: {
+        const raw = if (args.len > 1) args[1..] else &[_][]const u8{};
+        const parsed = host_args.parse(raw) catch break :blk host_args.Mode.board;
+        break :blk parsed.mode;
+    };
+    if (mode == .board) {
+        if (gtk.initCheck() == 0) {
+            return .{ .code = 3, .error_code = "DisplayUnavailable", .message = "the notes board requires a graphical display" };
+        }
+        if (gdk.Display.getDefault() == null) {
+            return .{ .code = 3, .error_code = "DisplayUnavailable", .message = "the notes board requires a graphical display" };
+        }
     }
     var argv_arena = std.heap.ArenaAllocator.init(a);
     defer argv_arena.deinit();
@@ -787,29 +796,44 @@ pub fn runStandalone(store_path: ?[]const u8, env: *const std.process.Environ.Ma
         .service = .{ .store_override = store_path },
         .store_path = store_path orelse "",
         .env = env,
+        .io = io,
     };
-    const app = gtk.Application.new("org.aqueous.Pearl.StickyNotes", .{ .handles_command_line = true });
+    const app: *gio.Application = if (mode == .board) blk: {
+        const gtk_app = gtk.Application.new("org.aqueous.Pearl.StickyNotes", .{ .handles_command_line = true });
+        break :blk gtk_app.as(gio.Application);
+    } else gio.Application.new("org.aqueous.Pearl.StickyNotes", .{ .handles_command_line = true });
     defer @as(*gobject.Object, @ptrCast(app)).unref();
-    _ = gio.Application.signals.activate.connect(app.as(gio.Application), *Standalone, standaloneActivate, st, .{});
-    _ = gio.Application.signals.command_line.connect(app.as(gio.Application), *Standalone, standaloneCommandLine, st, .{});
-    const status = app.as(gio.Application).run(@intCast(@max(args.len, 1)), argv.ptr);
-    if (st.startup_error) |msg| return .{ .code = 4, .error_code = "Unavailable", .message = msg };
-    if (status != 0) {
+    _ = gio.Application.signals.activate.connect(app, *Standalone, standaloneActivate, st, .{});
+    _ = gio.Application.signals.command_line.connect(app, *Standalone, standaloneCommandLine, st, .{});
+    const status = app.run(@intCast(@max(args.len, 1)), argv.ptr);
+    const result: StandaloneResult = if (st.startup_error) |msg|
+        .{ .code = 4, .error_code = "Unavailable", .message = msg }
+    else if (status != 0)
         // A remote invocation's command-line handler already wrote its
         // diagnostics back through GApplicationCommandLine. Propagate the
         // status without adding a second envelope.
-        if (!st.started) return .{ .code = @intCast(@min(status, 255)) };
-        return .{ .code = 4, .error_code = "Unavailable", .message = "the notes board could not be opened" };
+        (if (!st.started) .{ .code = @intCast(@min(status, 255)) } else .{ .code = 4, .error_code = "Unavailable", .message = "the notes board could not be opened" })
+    else
+        .{};
+    if (st.empty_check != 0) _ = glib.Source.remove(st.empty_check);
+    st.empty_check = 0;
+    if (st.desktop) |desk| {
+        desk.destroy();
+        st.desktop = null;
     }
-    return .{};
+    st.service.stop();
+    return result;
 }
 
 const Standalone = struct {
     service: Service = .{},
     desktop: ?*@import("desktop.zig").Desktop = null,
+    app: ?*gio.Application = null,
     store_path: []const u8 = "",
     env: *const std.process.Environ.Map = undefined,
+    io: std.Io = undefined,
     started: bool = false,
+    empty_check: c_uint = 0,
     startup_error: ?[]const u8 = null,
 };
 
@@ -824,6 +848,7 @@ fn standaloneActivate(app: *gio.Application, st: *Standalone) callconv(.c) void 
 fn standaloneStart(app: *gio.Application, st: *Standalone, target: ?[]const u8) void {
     if (st.started) return;
     st.started = true;
+    st.app = app;
     const display = gdk.Display.getDefault() orelse return;
     common.installStandaloneStyle(display);
     const gtk_app: *gtk.Application = @ptrCast(@alignCast(app));
@@ -835,6 +860,8 @@ fn standaloneStart(app: *gio.Application, st: *Standalone, target: ?[]const u8) 
         return;
     };
     st.desktop = desk;
+    desk.visibility_changed = standaloneVisibilityChanged;
+    desk.visibility_ctx = st;
     st.service.changed = standaloneChanged;
     st.service.document_changed = null;
     st.service.start();
@@ -874,7 +901,7 @@ fn standaloneCommandLine(app: *gio.Application, cmdline: *gio.ApplicationCommand
     var argc: c_int = 0;
     const argv = cmdline.getArguments(&argc);
     defer glib.strfreev(@ptrCast(argv));
-    var args: [8][]const u8 = undefined;
+    var args: [16][]const u8 = undefined;
     var len: usize = 0;
     var index: c_int = 1;
     while (index < argc) : (index += 1) {
@@ -889,7 +916,7 @@ fn standaloneCommandLine(app: *gio.Application, cmdline: *gio.ApplicationCommand
         commandLineErr(cmdline, alloc, host_args.usage_hint);
         return commandLineFail(app, cmdline, 2);
     };
-    const wanted = paths.resolve(alloc, st.env, parsed.store) catch |err| {
+    const wanted_resolved = paths.resolve(alloc, st.env, parsed.store) catch |err| {
         if (std.fmt.allocPrint(alloc, "pearl-notes: {s}\n", .{@errorName(err)})) |msg| {
             commandLineErr(cmdline, alloc, msg);
         } else |_| {}
@@ -898,19 +925,78 @@ fn standaloneCommandLine(app: *gio.Application, cmdline: *gio.ApplicationCommand
         } else |_| {}
         return commandLineFail(app, cmdline, 4);
     };
-    if (!std.mem.eql(u8, wanted, st.store_path)) {
+    const wanted = paths.canonical(alloc, st.io, wanted_resolved) catch wanted_resolved;
+    const current = paths.canonical(alloc, st.io, st.store_path) catch st.store_path;
+    if (!std.mem.eql(u8, wanted, current)) {
         commandLineErr(cmdline, alloc, "pearl-notes: the notes board is already open for a different store\n");
         if (host_args.errorEnvelope(alloc, "StoreMismatch")) |envelope| {
             commandLinePrint(cmdline, alloc, envelope);
         } else |_| {}
         return commandLineFail(app, cmdline, 4);
     }
+    if (parsed.mode != .board) return standaloneMutation(cmdline, st, parsed, alloc);
     if (!st.started) {
         standaloneStart(app, st, parsed.target);
         return 0;
     }
     standaloneShow(st, parsed.target);
     return 0;
+}
+
+/// Mutations forwarded to a running standalone board run on its live service
+/// so the UI and store stay in sync. When no primary UI exists (a race after
+/// the standalone process exits), the same service starts headlessly, mutates
+/// and releases the lock before returning.
+fn standaloneMutation(cmdline: *gio.ApplicationCommandLine, st: *Standalone, parsed: host_args.Parsed, alloc: std.mem.Allocator) c_int {
+    var headless = false;
+    if (!st.started and !st.service.started) {
+        if (st.store_path.len > 0) st.service.store_override = st.store_path;
+        st.service.start();
+        headless = true;
+    }
+    defer if (headless) st.service.stop();
+    const result = mutationResult(st, parsed, alloc) catch |err| {
+        if (host_args.errorEnvelope(alloc, mutationErrorCode(err))) |envelope| {
+            commandLinePrint(cmdline, alloc, envelope);
+        } else |_| {}
+        return 4;
+    };
+    const envelope = host_args.okEnvelope(alloc, result) catch return 4;
+    commandLinePrint(cmdline, alloc, envelope);
+    return 0;
+}
+
+fn mutationResult(st: *Standalone, parsed: host_args.Parsed, alloc: std.mem.Allocator) ![]const u8 {
+    if (!st.service.available) return error.Unavailable;
+    switch (parsed.mode) {
+        .new => {
+            const color = if (parsed.color) |raw| try model.parseColor(raw) else model.Color.yellow;
+            if (parsed.text) |text| if (!std.unicode.utf8ValidateSlice(text)) return error.InvalidRequest;
+            return st.service.createNoteJson(alloc, color, parsed.output orelse "", parsed.text);
+        },
+        .import_ => {
+            const file = parsed.file orelse return error.InvalidRequest;
+            const bytes = std.Io.Dir.cwd().readFileAlloc(st.io, file, alloc, .limited(model.max_export_bytes)) catch |err| switch (err) {
+                error.FileTooBig => return error.ExportTooLarge,
+                else => return err,
+            };
+            return st.service.importBytesJson(alloc, bytes);
+        },
+        .board => unreachable,
+    }
+}
+
+fn mutationErrorCode(err: anyerror) []const u8 {
+    return switch (err) {
+        error.FileTooBig, error.TransferTooLarge => "ExportTooLarge",
+        error.UnknownColor => "InvalidColor",
+        error.UnexpectedArgument, error.MissingValue => "InvalidRequest",
+        error.NoSpaceLeft => "NoSpaceLeft",
+        error.NotesBusy => "NotesBusy",
+        error.NoteNotFound => "NoteNotFound",
+        error.FileNotFound => "FileNotFound",
+        else => @errorName(err),
+    };
 }
 
 fn commandLineFail(app: *gio.Application, cmdline: *gio.ApplicationCommandLine, status: c_int) c_int {
@@ -936,4 +1022,20 @@ fn standalonePresent(context: *anyopaque, note_id: ?[]const u8) void {
 fn standaloneChanged(context: *anyopaque) void {
     const st: *Standalone = @ptrCast(@alignCast(context));
     if (st.desktop) |desk| desk.sync();
+}
+
+fn standaloneVisibilityChanged(context: *anyopaque) void {
+    const st: *Standalone = @ptrCast(@alignCast(context));
+    if (!st.started or st.empty_check != 0) return;
+    st.empty_check = glib.idleAdd(standaloneEmptyCheck, st);
+}
+
+fn standaloneEmptyCheck(data: ?*anyopaque) callconv(.c) c_int {
+    const st: *Standalone = @ptrCast(@alignCast(data.?));
+    st.empty_check = 0;
+    if (!st.started) return 0;
+    const desk = st.desktop orelse return 0;
+    if (desk.hasVisibleWindow()) return 0;
+    if (st.app) |app| app.quit();
+    return 0;
 }

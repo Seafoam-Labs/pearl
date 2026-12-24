@@ -82,7 +82,7 @@ a file returns the envelope.
 | Command | Reachable shell, matching store | No shell, or `--store DIR` |
 | --- | --- | --- |
 | `list`, `export` | Local snapshot of the store document | Same local snapshot |
-| `new`, `import` | Shell notes service over `control.sock` | Store lock, mutate, save atomically |
+| `new`, `import` | Shell notes service over `control.sock` | Running standalone host for the same canonical store via GApplication command line; otherwise store lock, mutate, save atomically |
 | `open`, `board` | Ask the shell to show its board/note | Exec the standalone board host |
 
 - `notes_status` checks availability, session lock and the resolved store path.
@@ -97,7 +97,10 @@ a file returns the envelope.
   or a 512 MiB export never cross the 8 KiB control channel. A future strict
   read rule can add a small flush op rather than moving payloads over control.
 - `--store` always bypasses the shell, because a running shell is bound to its
-  own store.
+  own store. When no shell routes the command, `new`/`import` still try the
+  running standalone host with the selected store; the host's canonical store
+  identity check rejects another store with `StoreMismatch`, which routes the
+  mutation back to the offline locked store path.
 
 ### Control protocol and bounded spool
 
@@ -150,6 +153,8 @@ control frame limit at 8192 bytes.
 
 ```text
 pearl-notes --board [--open ID] [--store DIR]
+pearl-notes --new [--text TEXT] [--color COLOR] [--output OUTPUT] [--store DIR]
+pearl-notes --import --file PATH [--store DIR]
 ```
 
 `pearlctl notes board|open` uses the shell when reachable; otherwise it checks
@@ -159,13 +164,23 @@ preserves the helper's exit status. A missing display exits `3`
 (`DisplayUnavailable`); startup failures exit `4` with an error envelope. The
 helper keeps GApplication id `org.aqueous.Pearl.StickyNotes` for
 single-instance activation and dock matching. With `handles_command_line` set,
-a second launch for the same canonical store forwards `--board`/`--open` to the
-existing primary instance through the GApplication command-line signal, which
-opens the board or note there and returns its status to the caller. A second
-launch resolving to a different store is rejected by the primary without
-touching either store, printing a control-v1 `StoreMismatch` envelope and
-exiting `4`; the second process propagates that status without printing a
-duplicate envelope. The desktop entry uses `Exec=pearlctl notes board`.
+a second launch for the same canonical store (compared after realpath
+canonicalization) forwards `--board`/`--open` to the existing primary instance
+through the GApplication command-line signal, which opens the board or note
+there and returns its status to the caller. The same channel carries the
+internal `--new`/`--import` forms when `pearlctl notes new|import` detects a
+running standalone host for the same store; mutations run on the live service
+and print the usual control-v1 result envelope, while a headless primary
+handles the race when no UI instance exists. A second launch resolving to a
+different store is rejected by the primary without touching either store,
+printing a control-v1 `StoreMismatch` envelope and exiting `4`; the second
+process propagates that status without printing a duplicate envelope. The
+desktop entry uses `Exec=pearlctl notes board`.
+
+The standalone host owns the store `.lock` for its lifetime. Closing the board
+or note windows hides them; when no visible notes surface remains the host
+quits, flushes and releases the lock. A hidden board can be reopened through
+the command-line signal while another note window is still visible.
 
 The standalone host has no session notification service; its notes service
 leaves `notifications_usable` false, so due reminders stay pending instead of

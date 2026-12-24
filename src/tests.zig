@@ -126,5 +126,7 @@ test {
     _ = @import("notes/paths.zig");
     _ = @import("notes/spool.zig");
     _ = @import("notes/host_args.zig");
+    _ = @import("notes/visibility.zig");
+    _ = @import("notes/error_text.zig");
     _ = @import("cli/notes.zig");
 }

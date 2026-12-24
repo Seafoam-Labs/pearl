@@ -72,3 +72,21 @@ test "store path resolution prefers explicit then PEARL_NOTES_DIR then XDG" {
     try std.testing.expectError(error.StorePathNotAbsolute, resolveValues(alloc, "relative", null, null, "/home/me"));
     try std.testing.expectError(error.DataDirectoryUnavailable, resolveValues(alloc, null, null, null, null));
 }
+
+test "canonical store identity resolves symlink aliases and falls back lexically" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const alloc = arena.allocator();
+    var tmp = std.testing.tmpDir(.{});
+    defer tmp.cleanup();
+    var path_buf: [4096]u8 = undefined;
+    const len = try tmp.dir.realPath(std.testing.io, &path_buf);
+    const base = path_buf[0..len];
+    try tmp.dir.createDir(std.testing.io, "real", .fromMode(0o700));
+    try tmp.dir.symLink(std.testing.io, "real", "alias", .{ .is_directory = true });
+    const alias = try std.fmt.allocPrint(alloc, "{s}/alias", .{base});
+    const real = try std.fmt.allocPrint(alloc, "{s}/real", .{base});
+    try std.testing.expectEqualStrings(try canonical(alloc, std.testing.io, real), try canonical(alloc, std.testing.io, alias));
+    const missing = try std.fmt.allocPrint(alloc, "{s}/missing", .{base});
+    try std.testing.expectEqualStrings(missing, try canonical(alloc, std.testing.io, missing));
+}

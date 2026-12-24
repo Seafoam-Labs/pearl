@@ -37,10 +37,12 @@ binding but owns its surfaces and geometry in `src/notes/`.
   its notes on the primary output, clamped, and marks them dirty.
 - Pinned notes sort above unpinned notes within the notes layer. They do not
   float above ordinary application windows in v1.
-- All note surfaces are hidden before lock/authentication and while the
-  session is inactive using the same session/lock state the shell already
-  observes; they are restored on unlock. A reminder that comes due while
-  locked follows the normal notification policy (§8.2 of `PLAN.md`).
+- All note surfaces and a visible notes board are hidden before
+  lock/authentication and while the session is inactive using the same
+  session/lock state the shell already observes; surfaces that were visible
+  before locking are restored on unlock while hidden ones stay hidden. A
+  reminder that comes due while locked follows the normal notification policy
+  (§8.2 of `PLAN.md`).
 - Empty desktop space is never covered because no full-screen input surface is
   created.
 

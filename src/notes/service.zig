@@ -390,6 +390,18 @@ pub const Service = struct {
         }
     }
 
+    /// Release every note slot owned by a handled reminder notification. A
+    /// coalesced catch-up notification shares one id across its due notes.
+    pub fn clearNotification(self: *Service, notification_id: u32) void {
+        if (notification_id == 0) return;
+        for (&self.notification_slots) |*slot| {
+            if (slot.len > 0 and slot.notification == notification_id) {
+                slot.len = 0;
+                slot.notification = 0;
+            }
+        }
+    }
+
     fn takeNotificationSlot(self: *Service, note_id: []const u8) u32 {
         for (&self.notification_slots) |*slot| {
             if (slot.len > 0 and std.mem.eql(u8, slot.id[0..slot.len], note_id)) return slot.notification;
@@ -723,7 +735,7 @@ pub const Service = struct {
                 self.clearNotificationSlot(id);
                 _ = self.flushNow();
             },
-            .open => {},
+            .open => self.clearNotificationSlot(id),
             .snooze_short, .snooze_long => {
                 if (result.doc != null) _ = self.flushNow();
             },
@@ -871,6 +883,36 @@ test "coalesced reminder notifications track every due note" {
     try std.testing.expectEqual(@as(usize, 2), targets.count);
     try std.testing.expectEqualStrings("a", targets.slice(0));
     try std.testing.expectEqualStrings("b", targets.slice(1));
+}
+
+test "reminder open action releases its note slot" {
+    var service: Service = .{ .available = true };
+    service.storeNotificationSlot("a", 9);
+    const result = try service.reminderAction(.open, "a");
+    try std.testing.expect(result.focus_note);
+    try std.testing.expectEqual(@as(u32, 0), service.takeNotificationSlot("a"));
+}
+
+test "handled reminder notifications release their note slots" {
+    var service: Service = .{};
+    service.storeNotificationSlot("a", 61);
+    service.storeNotificationSlot("b", 61);
+    service.storeNotificationSlot("c", 62);
+    var targets: NotificationTargets = .{};
+    service.notesForNotification(61, &targets);
+    try std.testing.expectEqual(@as(usize, 2), targets.count);
+    try std.testing.expectEqualStrings("a", service.noteForNotification(61).?);
+
+    service.clearNotification(61);
+    service.notesForNotification(61, &targets);
+    try std.testing.expectEqual(@as(usize, 0), targets.count);
+    try std.testing.expect(service.noteForNotification(61) == null);
+    try std.testing.expectEqual(@as(u32, 0), service.takeNotificationSlot("a"));
+    try std.testing.expectEqual(@as(u32, 0), service.takeNotificationSlot("b"));
+    try std.testing.expectEqual(@as(u32, 62), service.takeNotificationSlot("c"));
+
+    service.clearNotification(0);
+    try std.testing.expectEqual(@as(u32, 62), service.takeNotificationSlot("c"));
 }
 
 test "service returns owned ids and preserves quarantine across compaction" {

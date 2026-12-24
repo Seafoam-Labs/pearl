@@ -1,5 +1,6 @@
 const std = @import("std");
 const glib = @import("glib2");
+const gio = @import("gio2");
 const wire = @import("aqueous/transport.zig");
 const codec = @import("aqueous/codec.zig");
 const protocol = @import("cli/protocol.zig");
@@ -268,6 +269,72 @@ fn notesStandalone(alloc: std.mem.Allocator, io: std.Io, command: notes_cli.Comm
     notesExitEnvelope(alloc, io, code);
 }
 
+/// A running standalone board owns `<store>/.lock`; detect its GApplication
+/// name so `new`/`import` can run against the live service instead of failing
+/// with NotesBusy in the offline store path.
+fn standaloneAppRunning(alloc: std.mem.Allocator) bool {
+    var err: ?*glib.Error = null;
+    const conn = gio.busGetSync(.session, null, &err) orelse {
+        if (err) |e| e.free();
+        return false;
+    };
+    defer conn.unref();
+    if (err) |e| {
+        e.free();
+        err = null;
+    }
+    const name_z = alloc.dupeSentinel(u8, "org.aqueous.Pearl.StickyNotes", 0) catch return false;
+    var children = [_]*glib.Variant{glib.Variant.newString(name_z.ptr)};
+    const params = glib.Variant.newTuple(&children, children.len);
+    _ = params.refSink();
+    defer params.unref();
+    const reply_type = glib.VariantType.new("(b)");
+    defer reply_type.free();
+    const reply = conn.callSync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "NameHasOwner", params, reply_type, .{ .no_auto_start = true }, 500, null, &err) orelse {
+        if (err) |e| e.free();
+        return false;
+    };
+    defer reply.unref();
+    if (err) |e| e.free();
+    const owned = reply.getChildValue(0);
+    defer owned.unref();
+    return owned.getBoolean() != 0;
+}
+
+/// Forward `new`/`import` to a running standalone board when it owns the same
+/// canonical store. A StoreMismatch answer means the selected store belongs to
+/// the offline path, so callers fall back to the locked store mutation.
+fn notesStandaloneMutation(alloc: std.mem.Allocator, io: std.Io, store_path: []const u8, command: notes_cli.Command) ?notes_cli.Outcome {
+    switch (command) {
+        .new, .import_ => {},
+        else => return null,
+    }
+    if (!standaloneAppRunning(alloc)) return null;
+    var import_path: ?[]const u8 = null;
+    switch (command) {
+        .import_ => |cmd| import_path = std.Io.Dir.cwd().realPathFileAlloc(io, cmd.path, alloc) catch |err| {
+            const text = notes_cli.errorEnvelope(alloc, notes_cli.errorCode(err)) catch return null;
+            return .{ .code = 4, .out = text };
+        },
+        else => {},
+    }
+    const helper = notesFindHelper(alloc, io);
+    const argv = notes_cli.standaloneMutationArgv(alloc, helper, store_path, command, import_path) catch return null;
+    const result = std.process.run(alloc, io, .{
+        .argv = argv,
+        .stdout_limit = .limited(1024 * 1024),
+        .stderr_limit = .limited(65536),
+        .timeout = .{ .duration = .{ .raw = std.Io.Duration.fromSeconds(60), .clock = .awake } },
+    }) catch return null;
+    const code: u8 = switch (result.term) {
+        .exited => |value| value,
+        else => 4,
+    };
+    const reply = notes_cli.parseControlReply(alloc, result.stdout) catch return null;
+    if (!reply.ok and reply.code != null and std.mem.eql(u8, reply.code.?, "StoreMismatch")) return null;
+    return .{ .code = code, .out = result.stdout, .err = result.stderr };
+}
+
 fn notesShellEnv(alloc: std.mem.Allocator, env_map: *const std.process.Environ.Map) ?ShellEnv {
     const desktop = env_map.get("XDG_CURRENT_DESKTOP") orelse "";
     const runtime = env_map.get("XDG_RUNTIME_DIR") orelse "";
@@ -430,7 +497,18 @@ fn runNotes(init: std.process.Init, normalized: []const []const u8) void {
         }
     }
     switch (command) {
-        .new, .import_, .list, .export_ => {
+        .new, .import_ => {
+            if (notesStandaloneMutation(alloc, io, resolved, command)) |forwarded| {
+                notesWrite(io, forwarded.out);
+                notesError(io, forwarded.err);
+                std.process.exit(forwarded.code);
+            }
+            const outcome = notes_cli.runAt(alloc, io, command, resolved, now_sec);
+            notesWrite(io, outcome.out);
+            notesError(io, outcome.err);
+            std.process.exit(outcome.code);
+        },
+        .list, .export_ => {
             const outcome = notes_cli.runAt(alloc, io, command, resolved, now_sec);
             notesWrite(io, outcome.out);
             notesError(io, outcome.err);

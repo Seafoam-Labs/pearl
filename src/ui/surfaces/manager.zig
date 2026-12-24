@@ -3600,6 +3600,9 @@ fn notesLocalAction(context: *anyopaque, notifications: *@import("../../services
         _ = notifications.close(id, 2);
         return;
     }
+    // The notification is closed by this action; release every slot it owned
+    // before presenting or snoozing so a later reminder cannot reuse a stale id.
+    self.notes.clearNotification(id);
     if (std.mem.eql(u8, key, "open") or std.mem.eql(u8, key, "default")) {
         notesPresent(self, if (targets.count == 1) targets.slice(0) else null);
     } else if (std.mem.eql(u8, key, "snooze-short")) {

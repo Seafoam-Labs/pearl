@@ -58,7 +58,12 @@ protocol and standalone-helper decisions are in
   - A recovered store shows a recovery banner explaining that a backup was
     used.
   - **Export** writes one JSON document (`.pearlnotes.json`); **Import**
-    merges one, rejecting malformed files with a specific message.
+    merges one, rejecting malformed files with a specific message. A duplicate
+    note ID in the export reports **A note with this ID already exists**
+    instead of the generic save error.
+  - While the session is locked the board and note windows are hidden; a
+    board that was visible before locking is presented again after unlock,
+    while a board that was already hidden stays hidden.
 
 ## Images
 
@@ -82,8 +87,9 @@ the state and local due time.
 - Due reminders raise a Pearl notification with the note's first line (up to
   80 characters) and actions **Open**, **Snooze 10 min**, **Snooze 1 h** and
   **Dismiss** (the standard dismiss button). Activating the notification body
-  opens the note. Snoozing replaces the notification once the new due time
-  fires.
+  opens the note. Handling an action closes the notification and releases the
+  service notification slot for every note it tracked; the next due time
+  posts a fresh notification.
 - Reminders that came due while the shell was not running, or while the
   session was locked, coalesce into a single "N reminders due" catch-up
   notification on start/unlock. Activating it opens the board when more than
@@ -142,8 +148,10 @@ Routing and consistency:
   large lists/exports never cross the bounded control channel and do not take
   the writer lock.
 - `new` and `import` are forwarded to the running shell's notes service over
-  `control.sock` so the board and bar update immediately; with no reachable
-  shell they take the store lock, mutate and save atomically.
+  `control.sock` so the board and bar update immediately. With no reachable
+  shell but a running standalone board bound to the same canonical store they
+  are forwarded to that board host through its GApplication command-line
+  signal; otherwise they take the store lock, mutate and save atomically.
 - `open` and `board` ask the running shell to show its board/note; with no
   shell they exec the internal `pearl-notes --board [--open ID] [--store DIR]`
   standalone board host (looked up beside `pearlctl` first, then `PATH`).
@@ -171,11 +179,19 @@ The internal board host keeps the GApplication id
 `org.aqueous.Pearl.StickyNotes`, and the desktop entry launches
 `Exec=pearlctl notes board`. Old `pearl-notes` CLI invocations fail with a
 short usage hint pointing to `pearlctl notes`. A second launch for the same
-canonical store forwards `--board`/`--open` to the already-running standalone
-instance through the GApplication command-line signal, reopening its board or
-note instead of creating a second instance. A launch for a different store is
+canonical store forwards `--board`/`--open` (and internal `--new`/`--import`
+mutations from `pearlctl`) to the already-running standalone instance through
+the GApplication command-line signal, reopening its board or note instead of
+creating a second instance. Store identity compares canonical paths so symlink
+aliases of the same directory match. A launch for a different store is
 rejected without touching either store: exit `4` with a control-v1
 `StoreMismatch` error envelope.
+
+The standalone host holds the store's `.lock` while it runs. Closing the board
+or every note window leaves no visible notes surface and quits the host,
+releasing the lock and flushing pending saves; while another note window is
+still visible, a closed board stays resident and can be reopened with
+`pearlctl notes board` or `pearlctl notes open ID`.
 
 ## Storage and safety
 
