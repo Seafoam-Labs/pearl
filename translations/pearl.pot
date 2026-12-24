@@ -95,11 +95,11 @@ msgstr ""
 msgid ", minimized"
 msgstr ""
 
-#: src/desktop/bar.zig:797
+#: src/desktop/bar.zig:798
 msgid "-"
 msgstr ""
 
-#: src/desktop/bar.zig:793
+#: src/desktop/bar.zig:794
 msgid "..."
 msgstr ""
 
@@ -110,6 +110,10 @@ msgstr ""
 
 #: src/settings/preferences_view.zig:348
 msgid "0 keeps the existing value."
+msgstr ""
+
+#: src/desktop/kdeconnect_view.zig:684
+msgid "1 device discovered."
 msgstr ""
 
 #: src/settings/power_view.zig:246 src/settings/power_view.zig:462
@@ -148,12 +152,28 @@ msgstr ""
 msgid "270°"
 msgstr ""
 
+#: src/ui/components/kdeconnect.zig:96
+msgid "2G"
+msgstr ""
+
 #: src/settings/power_view.zig:246 src/settings/power_view.zig:462
 msgid "30 minutes"
 msgstr ""
 
+#: src/ui/components/kdeconnect.zig:97
+msgid "3G"
+msgstr ""
+
+#: src/ui/components/kdeconnect.zig:98
+msgid "4G"
+msgstr ""
+
 #: src/settings/power_view.zig:246 src/settings/power_view.zig:462
 msgid "5 minutes"
+msgstr ""
+
+#: src/ui/components/kdeconnect.zig:99
+msgid "5G"
 msgstr ""
 
 #: src/desktop/weather_view.zig:104
@@ -168,15 +188,15 @@ msgstr ""
 msgid ":"
 msgstr ""
 
-#: src/settings/window.zig:1113
+#: src/settings/window.zig:1118
 msgid "@mika · Standard"
 msgstr ""
 
-#: src/settings/window.zig:1114
+#: src/settings/window.zig:1119
 msgid "@sam · Administrator · Logged in"
 msgstr ""
 
-#: src/settings/window.zig:1107
+#: src/settings/window.zig:1112
 msgid "@zoey · Administrator · Logged in"
 msgstr ""
 
@@ -200,7 +220,7 @@ msgstr ""
 msgid "A place for your day"
 msgstr ""
 
-#: src/settings/window.zig:1370
+#: src/settings/window.zig:1375
 msgid "A profile applies immediately and stays selected after a restart."
 msgstr ""
 
@@ -243,15 +263,15 @@ msgstr ""
 msgid "Aa     +1"
 msgstr ""
 
-#: src/desktop/settings_navigation.zig:45
+#: src/desktop/settings_navigation.zig:47
 msgid "About"
 msgstr ""
 
-#: src/settings/window.zig:709
+#: src/settings/window.zig:711
 msgid "About this system"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1300
+#: src/ui/surfaces/manager.zig:1435
 msgid "About {0} h {1} min left"
 msgstr ""
 
@@ -269,6 +289,10 @@ msgstr ""
 
 #: src/settings/palette_editor.zig:87 src/theme/palette_preview.zig:74
 msgid "Accent button"
+msgstr ""
+
+#: src/desktop/kdeconnect_view.zig:295 src/desktop/kdeconnect_view.zig:653 src/settings/kdeconnect_view.zig:412
+msgid "Accept"
 msgstr ""
 
 #: src/settings/plugins_view.zig:450
@@ -371,7 +395,7 @@ msgstr ""
 msgid "Add a widget to a group. Drag rows between groups to move or reorder them, or use the trash button to remove one."
 msgstr ""
 
-#: src/settings/users_view.zig:442 src/settings/window.zig:1115
+#: src/settings/users_view.zig:442 src/settings/window.zig:1120
 msgid "Add an account"
 msgstr ""
 
@@ -500,7 +524,11 @@ msgstr ""
 msgid "Administrator authorization applies to this operation. The accounts service hashes the password; it is never logged."
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:288 src/desktop/aqueous_settings.zig:302 src/desktop/settings.zig:71 src/desktop/settings_navigation.zig:43 src/settings/search_index.zig:42 src/settings/window.zig:582
+#: src/settings/kdeconnect_view.zig:307
+msgid "Administrator authorization was denied or cancelled."
+msgstr ""
+
+#: src/config/aqueous_presentation.zig:288 src/desktop/aqueous_settings.zig:302 src/desktop/settings.zig:71 src/desktop/settings_navigation.zig:45 src/settings/search_index.zig:42 src/settings/window.zig:584
 msgid "Advanced"
 msgstr ""
 
@@ -663,6 +691,10 @@ msgctxt "aqueous.workspace_transition.rate.label"
 msgid "Animation rate"
 msgstr ""
 
+#: src/desktop/kdeconnect_view.zig:698
+msgid "Another Phone Connection service may be using the connection."
+msgstr ""
+
 #: src/settings/users_view.zig:1020
 msgid "Another account change is still in progress."
 msgstr ""
@@ -679,7 +711,7 @@ msgstr ""
 msgid "Another profile is being applied."
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:288 src/desktop/settings.zig:69 src/desktop/settings_navigation.zig:34
+#: src/config/aqueous_presentation.zig:288 src/desktop/settings.zig:69 src/desktop/settings_navigation.zig:36
 msgid "Appearance"
 msgstr ""
 
@@ -755,7 +787,7 @@ msgstr ""
 msgid "Applications dock"
 msgstr ""
 
-#: src/settings/users_view.zig:833
+#: src/settings/kdeconnect_view.zig:177 src/settings/users_view.zig:833
 msgid "Apply"
 msgstr ""
 
@@ -799,7 +831,7 @@ msgctxt "aqueous.display.apply_on_reload.label"
 msgid "Apply displays on reload"
 msgstr ""
 
-#: src/settings/window.zig:1370
+#: src/settings/window.zig:1375
 msgid "Apply saves all Pearl preferences. Filters affect future arrivals; DND and history actions are immediate."
 msgstr ""
 
@@ -813,6 +845,10 @@ msgstr ""
 
 #: src/desktop/brightness_controls.zig:124
 msgid "Applying brightness…"
+msgstr ""
+
+#: src/settings/kdeconnect_view.zig:303
+msgid "Applying firewall rules…"
 msgstr ""
 
 #: src/settings/power_view.zig:375
@@ -843,11 +879,11 @@ msgstr ""
 msgid "April"
 msgstr ""
 
-#: src/desktop/settings_navigation.zig:42
+#: src/desktop/settings_navigation.zig:44
 msgid "Aqueous"
 msgstr ""
 
-#: src/settings/about_view.zig:72 src/settings/window.zig:1126
+#: src/settings/about_view.zig:72 src/settings/window.zig:1131
 msgid "Aqueous compositor"
 msgstr ""
 
@@ -871,11 +907,11 @@ msgstr ""
 msgid "Arrange side by side"
 msgstr ""
 
-#: src/settings/window.zig:586
+#: src/settings/window.zig:588
 msgid "Arrange windows and shape your workspace."
 msgstr ""
 
-#: src/settings/window.zig:552
+#: src/settings/window.zig:553
 msgid "Arrange your desktop bar and dock."
 msgstr ""
 
@@ -896,7 +932,7 @@ msgctxt "aqueous.layout.force_ssd.description"
 msgid "Ask SSD-capable clients to use compositor decorations."
 msgstr ""
 
-#: src/desktop/settings_navigation.zig:35
+#: src/desktop/settings_navigation.zig:37
 msgid "Assistant"
 msgstr ""
 
@@ -912,11 +948,39 @@ msgstr ""
 msgid "At most 16 folders can be indexed."
 msgstr ""
 
+#: src/desktop/kdeconnect_messaging.zig:429 src/desktop/kdeconnect_messaging.zig:964
+msgid "Attach"
+msgstr ""
+
+#: src/desktop/kdeconnect_messaging.zig:1012
+msgid "Attach a file"
+msgstr ""
+
 #: src/desktop/settings.zig:139
 msgid "Attach bar to screen edge"
 msgstr ""
 
-#: src/desktop/bar.zig:770 src/desktop/services.zig:145
+#: src/desktop/kdeconnect_messaging.zig:490
+msgid "Attached: {0} ({1} bytes)"
+msgstr ""
+
+#: src/desktop/kdeconnect_messaging.zig:465
+msgid "Attachment exceeds the 128 KiB limit"
+msgstr ""
+
+#: src/desktop/kdeconnect_messaging.zig:474
+msgid "Attachment is empty"
+msgstr ""
+
+#: src/desktop/kdeconnect_messaging.zig:493
+msgid "Attachment selected"
+msgstr ""
+
+#: src/desktop/kdeconnect_messaging.zig:469
+msgid "Attachment too large"
+msgstr ""
+
+#: src/desktop/bar.zig:771 src/desktop/services.zig:145
 msgid "Audio unavailable"
 msgstr ""
 
@@ -984,7 +1048,7 @@ msgstr ""
 msgid "Automatic installation supports Devario and Arch-based systems. Install mistralrs with your distribution's package manager, then discover the runtime."
 msgstr ""
 
-#: src/settings/window.zig:1103
+#: src/settings/window.zig:1108
 msgid "Automatic locking and sleep"
 msgstr ""
 
@@ -1008,11 +1072,11 @@ msgstr ""
 msgid "Available from the bar, control center and pearlctl. The tray stays hidden until you summon it."
 msgstr ""
 
-#: src/desktop/tray.zig:241
+#: src/desktop/kdeconnect_messaging.zig:875 src/desktop/kdeconnect_view.zig:147 src/desktop/kdeconnect_view.zig:257 src/desktop/kdeconnect_view.zig:375 src/desktop/tray.zig:241
 msgid "Back"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:3750 src/ui/surfaces/manager.zig:3755
+#: src/ui/surfaces/manager.zig:3908 src/ui/surfaces/manager.zig:3913
 msgid "Back to control center"
 msgstr ""
 
@@ -1046,11 +1110,11 @@ msgstr ""
 msgid "Backspace"
 msgstr ""
 
-#: src/settings/window.zig:1101
+#: src/settings/window.zig:1106
 msgid "Balance performance and energy use"
 msgstr ""
 
-#: src/settings/window.zig:551
+#: src/settings/window.zig:552
 msgid "Balance performance, battery life, sleep and locking."
 msgstr ""
 
@@ -1066,7 +1130,7 @@ msgstr ""
 msgid "Bar & behavior"
 msgstr ""
 
-#: src/desktop/settings_navigation.zig:36
+#: src/desktop/settings_navigation.zig:38
 msgid "Bar & dock"
 msgstr ""
 
@@ -1111,7 +1175,7 @@ msgctxt "aqueous.desktop.cursor.size.description"
 msgid "Base cursor size in pixels before output scaling."
 msgstr ""
 
-#: src/desktop/text.zig:14 src/settings/power_view.zig:360
+#: src/desktop/kdeconnect_view.zig:628 src/desktop/text.zig:14 src/settings/kdeconnect_view.zig:387 src/settings/power_view.zig:360
 msgid "Battery"
 msgstr ""
 
@@ -1135,7 +1199,7 @@ msgstr ""
 msgid "Battery service unavailable"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1290
+#: src/ui/surfaces/manager.zig:1425
 msgid "Battery very low"
 msgstr ""
 
@@ -1186,7 +1250,7 @@ msgstr ""
 msgid "Blocked — no popup or history"
 msgstr ""
 
-#: src/ui/i18n.zig:19 src/desktop/connectivity.zig:90 src/desktop/settings_navigation.zig:31
+#: src/ui/i18n.zig:19 src/desktop/connectivity.zig:90 src/desktop/settings_navigation.zig:32
 msgid "Bluetooth"
 msgstr ""
 
@@ -1194,19 +1258,19 @@ msgstr ""
 msgid "Bluetooth PIN or passkey"
 msgstr ""
 
-#: src/desktop/bar.zig:840
+#: src/desktop/bar.zig:841
 msgid "Bluetooth off"
 msgstr ""
 
-#: src/desktop/bar.zig:840
+#: src/desktop/bar.zig:841
 msgid "Bluetooth on"
 msgstr ""
 
-#: src/settings/live_view.zig:730
+#: src/settings/live_view.zig:742
 msgid "Bluetooth pairing"
 msgstr ""
 
-#: src/desktop/bar.zig:840
+#: src/desktop/bar.zig:841
 msgid "Bluetooth unavailable"
 msgstr ""
 
@@ -1320,7 +1384,7 @@ msgstr ""
 msgid "Built into Pearl"
 msgstr ""
 
-#: src/settings/window.zig:1081
+#: src/settings/window.zig:1086
 msgid "Built-in adapter · Available"
 msgstr ""
 
@@ -1328,15 +1392,15 @@ msgstr ""
 msgid "Built-in colors"
 msgstr ""
 
-#: src/settings/window.zig:1102
+#: src/settings/window.zig:1107
 msgid "Built-in display"
 msgstr ""
 
-#: src/settings/window.zig:1060
+#: src/settings/window.zig:1062
 msgid "Built-in microphone · Default device"
 msgstr ""
 
-#: src/settings/window.zig:1053
+#: src/settings/window.zig:1055
 msgid "Built-in speakers · Default device"
 msgstr ""
 
@@ -1364,7 +1428,7 @@ msgstr ""
 msgid "Calculation · Enter to copy · = to continue"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:1025 src/desktop/aqueous_settings.zig:1094 src/desktop/clipboard_capture.zig:146 src/desktop/connectivity.zig:133 src/desktop/services.zig:362 src/desktop/services.zig:377 src/desktop/wallpaper_crop.zig:242 src/services/password.zig:152 src/services/polkit.zig:315 src/settings/assistant_tools_view.zig:250 src/settings/autostart_view.zig:271 src/settings/avatar_crop.zig:170 src/settings/bar_view.zig:1116 src/settings/live_view.zig:445 src/settings/notification_filters_view.zig:434 src/settings/scheduler_view.zig:388 src/settings/scheduler_view.zig:441 src/settings/semantic_view.zig:284 src/settings/users_view.zig:397 src/settings/users_view.zig:582 src/settings/window.zig:1501
+#: src/desktop/aqueous_settings.zig:1025 src/desktop/aqueous_settings.zig:1094 src/desktop/clipboard_capture.zig:146 src/desktop/connectivity.zig:133 src/desktop/kdeconnect_messaging.zig:429 src/desktop/kdeconnect_view.zig:181 src/desktop/kdeconnect_view.zig:408 src/desktop/kdeconnect_view.zig:492 src/desktop/services.zig:362 src/desktop/services.zig:377 src/desktop/wallpaper_crop.zig:242 src/services/password.zig:152 src/services/polkit.zig:315 src/settings/assistant_tools_view.zig:250 src/settings/autostart_view.zig:271 src/settings/avatar_crop.zig:170 src/settings/bar_view.zig:1116 src/settings/live_view.zig:457 src/settings/notification_filters_view.zig:434 src/settings/scheduler_view.zig:388 src/settings/scheduler_view.zig:441 src/settings/semantic_view.zig:284 src/settings/users_view.zig:397 src/settings/users_view.zig:582 src/settings/window.zig:1506
 msgid "Cancel"
 msgstr ""
 
@@ -1414,6 +1478,14 @@ msgstr ""
 
 #: src/desktop/settings.zig:607
 msgid "Cannot merge this draft. Correct its JSON and try again."
+msgstr ""
+
+#: src/desktop/kdeconnect_messaging.zig:450
+msgid "Cannot open attachment"
+msgstr ""
+
+#: src/desktop/kdeconnect_messaging.zig:460
+msgid "Cannot read attachment"
 msgstr ""
 
 #: src/ui/surfaces/osk.zig:332
@@ -1526,7 +1598,7 @@ msgstr ""
 msgid "Changes apply at the next login."
 msgstr ""
 
-#: src/settings/window.zig:1370
+#: src/settings/window.zig:1375
 msgid "Changes apply immediately, in Pearl and in other applications that follow the system defaults."
 msgstr ""
 
@@ -1542,7 +1614,7 @@ msgstr ""
 msgid "Changes on this page take effect immediately and apply to the whole system."
 msgstr ""
 
-#: src/settings/window.zig:1370
+#: src/settings/window.zig:1375
 msgid "Changes on this page take effect immediately."
 msgstr ""
 
@@ -1559,7 +1631,7 @@ msgctxt "aqueous.input.repeat_rate.description"
 msgid "Characters per second; zero disables repeat."
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1307
+#: src/ui/surfaces/manager.zig:1442
 msgid "Charge is running low."
 msgstr ""
 
@@ -1571,7 +1643,7 @@ msgstr ""
 msgid "Charging"
 msgstr ""
 
-#: src/settings/window.zig:1100
+#: src/settings/window.zig:1105
 msgid "Charging · About 35 minutes until full"
 msgstr ""
 
@@ -1635,6 +1707,10 @@ msgstr ""
 msgid "Choose a color, or pick an image. Images are re-encoded and size-limited before they reach the accounts service."
 msgstr ""
 
+#: src/desktop/kdeconnect_view.zig:492
+msgid "Choose a file to share"
+msgstr ""
+
 #: src/settings/preferences_view.zig:1189
 msgid "Choose a folder stored on this computer."
 msgstr ""
@@ -1663,7 +1739,7 @@ msgstr ""
 msgid "Choose a network below to connect."
 msgstr ""
 
-#: src/settings/window.zig:1073
+#: src/settings/window.zig:1075
 msgid "Choose a network to connect"
 msgstr ""
 
@@ -1681,6 +1757,10 @@ msgstr ""
 
 #: src/notes/ui/editor.zig:1136
 msgid "Choose a time in the future"
+msgstr ""
+
+#: src/desktop/kdeconnect_messaging.zig:429
+msgid "Choose an attachment"
 msgstr ""
 
 #: src/settings/bar_view.zig:1129
@@ -1703,15 +1783,19 @@ msgstr ""
 msgid "Choose an installed time zone, such as Europe/London, UTC or local."
 msgstr ""
 
-#: src/settings/preferences_view.zig:306
+#: src/settings/kdeconnect_view.zig:276 src/settings/kdeconnect_view.zig:474
+msgid "Choose download folder"
+msgstr ""
+
+#: src/settings/kdeconnect_view.zig:262 src/settings/preferences_view.zig:306
 msgid "Choose folder…"
 msgstr ""
 
-#: src/settings/window.zig:1029
+#: src/settings/window.zig:1031
 msgid "Choose how Pearl is styled"
 msgstr ""
 
-#: src/settings/window.zig:586
+#: src/settings/window.zig:588
 msgid "Choose how matching windows behave."
 msgstr ""
 
@@ -1739,7 +1823,7 @@ msgstr ""
 msgid "Choose profile…"
 msgstr ""
 
-#: src/settings/window.zig:554
+#: src/settings/window.zig:555
 msgid "Choose the applications that open links and files."
 msgstr ""
 
@@ -1751,11 +1835,11 @@ msgstr ""
 msgid "Choose wallpaper image"
 msgstr ""
 
-#: src/settings/window.zig:550
+#: src/settings/window.zig:551
 msgid "Choose where sound plays and how you are heard."
 msgstr ""
 
-#: src/settings/window.zig:556
+#: src/settings/window.zig:557
 msgid "Choose which applications start when you log in."
 msgstr ""
 
@@ -1787,8 +1871,12 @@ msgstr ""
 msgid "Clipboard"
 msgstr ""
 
-#: src/desktop/bar.zig:493 src/desktop/clipboard_capture.zig:110
+#: src/desktop/bar.zig:494 src/desktop/clipboard_capture.zig:110
 msgid "Clipboard & capture"
+msgstr ""
+
+#: src/settings/kdeconnect_view.zig:257
+msgid "Clipboard and indicator"
 msgstr ""
 
 #: src/desktop/clipboard_capture.zig:348
@@ -1803,7 +1891,7 @@ msgstr ""
 msgid "Clock saved to draft. Apply & save to update the bar."
 msgstr ""
 
-#: src/desktop/window_menu.zig:132 src/settings/window.zig:1611
+#: src/desktop/window_menu.zig:132 src/settings/window.zig:1616
 msgid "Close"
 msgstr ""
 
@@ -1876,6 +1964,10 @@ msgctxt "aqueous.input.xkb_options.description"
 msgid "Comma-separated XKB options."
 msgstr ""
 
+#: src/settings/kdeconnect_view.zig:267
+msgid "Command allowlist (JSON array)"
+msgstr ""
+
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.actions.lock_screen.description"
 msgid "Command run by the lock-screen action."
@@ -1904,7 +1996,7 @@ msgstr ""
 msgid "Community"
 msgstr ""
 
-#: src/settings/about_view.zig:81 src/settings/window.zig:707
+#: src/settings/about_view.zig:81 src/settings/window.zig:709
 msgid "Community chat"
 msgstr ""
 
@@ -1931,6 +2023,10 @@ msgstr ""
 
 #: src/settings/assistant_view.zig:133
 msgid "Compare models on CPU and GPU…"
+msgstr ""
+
+#: src/desktop/kdeconnect_view.zig:279 src/desktop/kdeconnect_view.zig:646 src/settings/kdeconnect_view.zig:405
+msgid "Compare this key with the phone before accepting."
 msgstr ""
 
 #: src/settings/notification_filters_view.zig:389
@@ -1987,7 +2083,7 @@ msgstr ""
 msgid "Configuration status"
 msgstr ""
 
-#: src/settings/window.zig:586
+#: src/settings/window.zig:588
 msgid "Configuration status, sources and recovery."
 msgstr ""
 
@@ -2004,7 +2100,7 @@ msgctxt "desktop.settings.description"
 msgid "Configure the Pearl desktop shell"
 msgstr ""
 
-#: src/settings/window.zig:558
+#: src/settings/window.zig:559
 msgid "Configure your compositor by section."
 msgstr ""
 
@@ -2013,7 +2109,7 @@ msgstr ""
 msgid "Configured, not started at boot"
 msgstr ""
 
-#: src/desktop/connectivity.zig:133 src/settings/live_view.zig:450
+#: src/desktop/connectivity.zig:133 src/settings/live_view.zig:462
 msgid "Confirm"
 msgstr ""
 
@@ -2045,11 +2141,15 @@ msgstr ""
 msgid "Confirm suspend"
 msgstr ""
 
-#: src/settings/live_view.zig:439
+#: src/settings/live_view.zig:451
 msgid "Confirm the session action. The request expires after 20 seconds."
 msgstr ""
 
-#: src/desktop/connectivity.zig:275 src/desktop/connectivity.zig:302 src/settings/live_view.zig:752 src/ui/components/network.zig:506
+#: src/ui/components/kdeconnect.zig:91
+msgid "Conflict"
+msgstr ""
+
+#: src/desktop/connectivity.zig:275 src/desktop/connectivity.zig:302 src/desktop/kdeconnect_view.zig:668 src/settings/kdeconnect_view.zig:419 src/settings/live_view.zig:764 src/ui/components/network.zig:506
 msgid "Connect"
 msgstr ""
 
@@ -2061,7 +2161,7 @@ msgstr ""
 msgid "Connect and manage your wireless devices."
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1303
+#: src/ui/surfaces/manager.zig:1438
 msgid "Connect power now to avoid losing unsaved work."
 msgstr ""
 
@@ -2085,7 +2185,7 @@ msgstr ""
 msgid "Connect to a Pearl session to change your password."
 msgstr ""
 
-#: src/ui/i18n.zig:18 src/desktop/bar.zig:827 src/ui/components/network.zig:303 src/ui/components/network.zig:495
+#: src/ui/i18n.zig:18 src/desktop/bar.zig:828 src/ui/components/kdeconnect.zig:86 src/ui/components/network.zig:303 src/ui/components/network.zig:495
 msgid "Connected"
 msgstr ""
 
@@ -2093,7 +2193,7 @@ msgstr ""
 msgid "Connected and offline output declarations"
 msgstr ""
 
-#: src/settings/window.zig:1334
+#: src/settings/window.zig:1339
 msgid "Connected to Pearl."
 msgstr ""
 
@@ -2105,23 +2205,23 @@ msgstr ""
 msgid "Connected to skwd-walld"
 msgstr ""
 
-#: src/settings/window.zig:1071
+#: src/settings/window.zig:1073
 msgid "Connected · Strong signal"
 msgstr ""
 
-#: src/settings/window.zig:1083
+#: src/settings/window.zig:1088
 msgid "Connected · Trusted"
 msgstr ""
 
-#: src/settings/window.zig:1334
+#: src/settings/window.zig:1339
 msgid "Connecting to your Pearl session…"
 msgstr ""
 
-#: src/desktop/bar.zig:827 src/ui/components/network.zig:303 src/ui/components/network.zig:501
+#: src/desktop/bar.zig:828 src/ui/components/kdeconnect.zig:87 src/ui/components/network.zig:303 src/ui/components/network.zig:501
 msgid "Connecting…"
 msgstr ""
 
-#: src/settings/assistant_view.zig:193
+#: src/settings/assistant_view.zig:193 src/settings/kdeconnect_view.zig:456
 msgid "Connection"
 msgstr ""
 
@@ -2133,7 +2233,7 @@ msgstr ""
 msgid "Connection unavailable"
 msgstr ""
 
-#: src/desktop/settings_navigation.zig:82
+#: src/desktop/settings_navigation.zig:84
 msgid "Connections"
 msgstr ""
 
@@ -2143,6 +2243,10 @@ msgstr ""
 
 #: src/settings/notification_filters_view.zig:389
 msgid "Contains"
+msgstr ""
+
+#: src/desktop/kdeconnect_view.zig:166
+msgid "Content"
 msgstr ""
 
 #: src/settings/assistant_view.zig:231
@@ -2158,8 +2262,16 @@ msgctxt "aqueous.blur.contrast.description"
 msgid "Contrast applied to the blurred backdrop; 1 is neutral."
 msgstr ""
 
-#: src/ui/i18n.zig:13 src/ui/surfaces/manager.zig:3750
+#: src/ui/i18n.zig:13 src/ui/surfaces/manager.zig:3908
 msgid "Control center"
+msgstr ""
+
+#: src/desktop/kdeconnect_messaging.zig:168
+msgid "Conversation"
+msgstr ""
+
+#: src/desktop/kdeconnect_messaging.zig:909
+msgid "Conversations"
 msgstr ""
 
 #: src/settings/greeter_sync.zig:80
@@ -2342,7 +2454,7 @@ msgstr ""
 msgid "Critical"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1291
+#: src/ui/surfaces/manager.zig:1426
 msgid "Critical battery level"
 msgstr ""
 
@@ -2378,7 +2490,7 @@ msgstr ""
 msgid "Current arrangement; Validate updates the diagram from Aqueous's candidate"
 msgstr ""
 
-#: src/desktop/aqueous_display_setup.zig:303 src/desktop/aqueous_display_setup.zig:463 src/settings/live_view.zig:614
+#: src/desktop/aqueous_display_setup.zig:303 src/desktop/aqueous_display_setup.zig:463 src/settings/live_view.zig:626
 msgid "Current layout"
 msgstr ""
 
@@ -2416,7 +2528,7 @@ msgctxt "aqueous.desktop.cursor.theme.label"
 msgid "Cursor theme"
 msgstr ""
 
-#: src/desktop/bar.zig:796 src/settings/power_view.zig:246 src/settings/preference_pages.zig:397 src/settings/scheduler_view.zig:184
+#: src/desktop/bar.zig:797 src/settings/power_view.zig:246 src/settings/preference_pages.zig:397 src/settings/scheduler_view.zig:184
 msgid "Custom"
 msgstr ""
 
@@ -2434,6 +2546,10 @@ msgstr ""
 
 #: src/settings/assistant_view.zig:455
 msgid "Custom GGUF: verify compatibility before use."
+msgstr ""
+
+#: src/settings/kdeconnect_view.zig:264
+msgid "Custom addresses (JSON array)"
 msgstr ""
 
 #: src/desktop/aqueous_display_setup.zig:267
@@ -2480,15 +2596,15 @@ msgstr ""
 msgid "Cycle windows"
 msgstr ""
 
-#: src/desktop/bar.zig:722
+#: src/desktop/bar.zig:723
 msgid "Cycle windows across all workspaces and displays"
 msgstr ""
 
-#: src/desktop/bar.zig:722
+#: src/desktop/bar.zig:723
 msgid "Cycle windows on this workspace"
 msgstr ""
 
-#: src/desktop/bar.zig:722
+#: src/desktop/bar.zig:723
 msgid "Cycle windows requires updated Aqueous"
 msgstr ""
 
@@ -2534,11 +2650,19 @@ msgstr ""
 msgid "December"
 msgstr ""
 
-#: src/desktop/bar.zig:792 src/services/scheduling.zig:330
+#: src/desktop/bar.zig:793 src/services/scheduling.zig:330
 msgid "Default"
 msgstr ""
 
-#: src/desktop/settings_navigation.zig:38
+#: src/settings/kdeconnect_view.zig:206
+msgid "Default Downloads folder"
+msgstr ""
+
+#: src/desktop/kdeconnect_messaging.zig:721
+msgid "Default SIM"
+msgstr ""
+
+#: src/desktop/settings_navigation.zig:40
 msgid "Default applications"
 msgstr ""
 
@@ -2623,7 +2747,7 @@ msgstr ""
 msgid "Design review"
 msgstr ""
 
-#: src/desktop/bar.zig:862 src/desktop/bar.zig:863 src/desktop/settings_navigation.zig:84
+#: src/desktop/bar.zig:863 src/desktop/bar.zig:864 src/desktop/settings_navigation.zig:86
 msgid "Desktop"
 msgstr ""
 
@@ -2685,11 +2809,27 @@ msgstr ""
 msgid "Desktop typography and synchronization"
 msgstr ""
 
+#: src/desktop/kdeconnect_messaging.zig:886 src/desktop/kdeconnect_messaging.zig:888
+msgid "Device"
+msgstr ""
+
+#: src/desktop/kdeconnect_view.zig:635 src/settings/kdeconnect_view.zig:394
+msgid "Device ID"
+msgstr ""
+
 #: src/config/aqueous_presentation.zig:336 src/desktop/aqueous_settings.zig:395
 msgid "Device default"
 msgstr ""
 
-#: src/desktop/connectivity.zig:98 src/desktop/settings_navigation.zig:83
+#: src/ui/components/kdeconnect.zig:108
+msgid "Device is not connected"
+msgstr ""
+
+#: src/ui/components/kdeconnect.zig:111
+msgid "Device not found"
+msgstr ""
+
+#: src/desktop/connectivity.zig:98 src/desktop/kdeconnect_view.zig:742 src/desktop/settings_navigation.zig:85 src/settings/kdeconnect_view.zig:239
 msgid "Devices"
 msgstr ""
 
@@ -2744,7 +2884,7 @@ msgstr ""
 msgid "Discard palette edits"
 msgstr ""
 
-#: src/settings/window.zig:1542
+#: src/settings/window.zig:1547
 msgid "Discard untransferred changes and close"
 msgstr ""
 
@@ -2752,11 +2892,11 @@ msgstr ""
 msgid "Disconnect"
 msgstr ""
 
-#: src/ui/components/network.zig:496
+#: src/ui/components/kdeconnect.zig:89 src/ui/components/network.zig:496
 msgid "Disconnected"
 msgstr ""
 
-#: src/settings/window.zig:1076
+#: src/settings/window.zig:1078
 msgid "Disconnected · enp3s0"
 msgstr ""
 
@@ -2772,11 +2912,11 @@ msgstr ""
 msgid "Discovering plugins…"
 msgstr ""
 
-#: src/settings/window.zig:1085
+#: src/settings/window.zig:1090
 msgid "Discovery starts when you choose Find devices."
 msgstr ""
 
-#: src/desktop/notifications.zig:80 src/ui/components/network.zig:116 src/ui/surfaces/manager.zig:3591
+#: src/desktop/notifications.zig:80 src/ui/components/network.zig:116 src/ui/surfaces/manager.zig:3749
 msgid "Dismiss"
 msgstr ""
 
@@ -2853,7 +2993,7 @@ msgstr ""
 msgid "Display unavailable"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:288 src/settings/search_index.zig:41 src/settings/window.zig:582
+#: src/config/aqueous_presentation.zig:288 src/settings/search_index.zig:41 src/settings/window.zig:584
 msgid "Displays"
 msgstr ""
 
@@ -2917,6 +3057,10 @@ msgstr ""
 msgid "Download / update"
 msgstr ""
 
+#: src/settings/kdeconnect_view.zig:263
+msgid "Download directory"
+msgstr ""
+
 #: src/settings/semantic_view.zig:100
 msgid "Download embedding model"
 msgstr ""
@@ -2927,6 +3071,14 @@ msgstr ""
 
 #: src/settings/semantic_view.zig:433
 msgid "Download the embedding model first."
+msgstr ""
+
+#: src/desktop/kdeconnect_messaging.zig:553
+msgid "Download {0}"
+msgstr ""
+
+#: src/settings/kdeconnect_view.zig:261
+msgid "Downloads and discovery"
 msgstr ""
 
 #: src/settings/benchmark_view.zig:445
@@ -3112,7 +3264,7 @@ msgstr ""
 msgid "Embedding model license"
 msgstr ""
 
-#: src/desktop/bar.zig:494 src/desktop/emoji.zig:110 src/ui/surfaces/osk.zig:262 src/ui/surfaces/osk.zig:337
+#: src/desktop/bar.zig:495 src/desktop/emoji.zig:110 src/ui/surfaces/osk.zig:262 src/ui/surfaces/osk.zig:337
 msgid "Emoji"
 msgstr ""
 
@@ -3231,7 +3383,7 @@ msgstr ""
 msgid "End minute"
 msgstr ""
 
-#: src/desktop/lifecycle.zig:69 src/settings/live_view.zig:419 src/settings/live_view.zig:461
+#: src/desktop/lifecycle.zig:69 src/settings/live_view.zig:431 src/settings/live_view.zig:473
 msgid "End this session"
 msgstr ""
 
@@ -3267,8 +3419,20 @@ msgstr ""
 msgid "Enter a pattern, or explicitly allow an empty pattern in the advanced option."
 msgstr ""
 
+#: src/desktop/kdeconnect_messaging.zig:380
+msgid "Enter a recipient and message"
+msgstr ""
+
 #: src/desktop/clipboard_capture.zig:256
 msgid "Enter a region inside this output: x,y,width,height"
+msgstr ""
+
+#: src/desktop/kdeconnect_view.zig:442
+msgid "Enter a reply"
+msgstr ""
+
+#: src/desktop/kdeconnect_view.zig:238
+msgid "Enter text or a URL"
 msgstr ""
 
 #: src/notes/ui/editor.zig:1132
@@ -3291,7 +3455,11 @@ msgstr ""
 msgid "Escape"
 msgstr ""
 
-#: src/settings/window.zig:1500
+#: src/ui/components/kdeconnect.zig:101
+msgid "Ethernet"
+msgstr ""
+
+#: src/settings/window.zig:1505
 msgid "Every Pearl preference returns to its default value and is saved immediately. Unsaved draft edits are replaced. Aqueous compositor settings are not changed."
 msgstr ""
 
@@ -3299,7 +3467,7 @@ msgstr ""
 msgid "Example"
 msgstr ""
 
-#: src/settings/window.zig:1119
+#: src/settings/window.zig:1124
 msgid "Example Linux"
 msgstr ""
 
@@ -3375,7 +3543,7 @@ msgstr ""
 msgid "Fahrenheit (°F)"
 msgstr ""
 
-#: src/desktop/bar.zig:795
+#: src/desktop/bar.zig:796
 msgid "Failed"
 msgstr ""
 
@@ -3393,7 +3561,7 @@ msgstr ""
 msgid "February"
 msgstr ""
 
-#: src/desktop/bar.zig:855 src/desktop/weather_view.zig:35
+#: src/desktop/bar.zig:856 src/desktop/weather_view.zig:35
 msgid "Fetching weather…"
 msgstr ""
 
@@ -3441,7 +3609,7 @@ msgstr ""
 msgid "Find a plugin on this page…"
 msgstr ""
 
-#: src/settings/window.zig:586
+#: src/settings/window.zig:588
 msgid "Find actions and customize their shortcuts."
 msgstr ""
 
@@ -3453,8 +3621,28 @@ msgstr ""
 msgid "Finish or cancel this connection first."
 msgstr ""
 
-#: src/settings/window.zig:1063
+#: src/settings/window.zig:1065
 msgid "Firefox"
+msgstr ""
+
+#: src/settings/kdeconnect_view.zig:245
+msgid "Firewall and ports"
+msgstr ""
+
+#: src/settings/kdeconnect_view.zig:309
+msgid "Firewall changes were cancelled."
+msgstr ""
+
+#: src/settings/kdeconnect_view.zig:305
+msgid "Firewall rules applied with ufw."
+msgstr ""
+
+#: src/settings/kdeconnect_view.zig:277
+msgid "Firewall status"
+msgstr ""
+
+#: src/settings/kdeconnect_view.zig:316
+msgid "Firewall status unavailable."
 msgstr ""
 
 #: src/settings/plugins_view.zig:171
@@ -3646,7 +3834,7 @@ msgstr ""
 msgid "Full draft request (JSON). Collection editors: monitor_changes, custom_keybind_changes, window_rule_changes, snap_zone_changes, snap_layouts and default_snap_layout. See docs/AQUEOUS_SETTINGS.md for exact examples. Apply saves personal copies of changed system defaults."
 msgstr ""
 
-#: src/settings/users_view.zig:357 src/settings/users_view.zig:364 src/settings/users_view.zig:916 src/settings/users_view.zig:918 src/settings/window.zig:1109
+#: src/settings/users_view.zig:357 src/settings/users_view.zig:364 src/settings/users_view.zig:916 src/settings/users_view.zig:918 src/settings/window.zig:1114
 msgid "Full name"
 msgstr ""
 
@@ -3721,7 +3909,7 @@ msgctxt "aqueous.game_mode.gaps_inner.description"
 msgid "Gap between anchor and companion columns."
 msgstr ""
 
-#: src/desktop/settings_navigation.zig:81
+#: src/desktop/settings_navigation.zig:83
 msgid "General"
 msgstr ""
 
@@ -3733,7 +3921,7 @@ msgstr ""
 msgid "Geometry is a fraction of the work area. Width and height must be positive and the zone must fit inside 0–1."
 msgstr ""
 
-#: src/settings/about_view.zig:80 src/settings/window.zig:706
+#: src/settings/about_view.zig:80 src/settings/window.zig:708
 msgid "GitHub"
 msgstr ""
 
@@ -3779,7 +3967,7 @@ msgstr ""
 msgid "Graphics"
 msgstr ""
 
-#: src/settings/about_view.zig:70 src/settings/window.zig:1124
+#: src/settings/about_view.zig:70 src/settings/window.zig:1129
 msgid "Graphics driver"
 msgstr ""
 
@@ -3813,7 +4001,7 @@ msgstr ""
 msgid "Height"
 msgstr ""
 
-#: src/settings/live_view.zig:385
+#: src/settings/live_view.zig:397
 msgid "Hibernate"
 msgstr ""
 
@@ -3847,7 +4035,7 @@ msgstr ""
 msgid "Hide over fullscreen windows"
 msgstr ""
 
-#: src/desktop/bar.zig:736
+#: src/desktop/bar.zig:737
 msgid "Hide pinboard"
 msgstr ""
 
@@ -3887,7 +4075,7 @@ msgctxt "aqueous.input.touchpad.scroll_method.description"
 msgid "How touchpad scrolling is recognized."
 msgstr ""
 
-#: src/settings/live_view.zig:590
+#: src/settings/live_view.zig:602
 msgid "How windows arrange on this display's active workspace. Changes take effect immediately."
 msgstr ""
 
@@ -4019,6 +4207,10 @@ msgstr ""
 msgid "Indexing is already running. Stop it first."
 msgstr ""
 
+#: src/settings/kdeconnect_view.zig:260 src/settings/kdeconnect_view.zig:280
+msgid "Indicator mode"
+msgstr ""
+
 #: src/desktop/aqueous_collections.zig:175
 msgid "Inherit"
 msgstr ""
@@ -4028,7 +4220,7 @@ msgctxt "aqueous.layout.gaps_inner.label"
 msgid "Inner gaps"
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:288 src/desktop/services.zig:145 src/settings/search_index.zig:38 src/settings/sound_view.zig:310 src/settings/window.zig:582
+#: src/config/aqueous_presentation.zig:288 src/desktop/services.zig:145 src/settings/search_index.zig:38 src/settings/sound_view.zig:310 src/settings/window.zig:584
 msgid "Input"
 msgstr ""
 
@@ -4041,7 +4233,7 @@ msgctxt "aqueous.layout.options.float.snap_gap.description"
 msgid "Inset around committed snap regions."
 msgstr ""
 
-#: src/settings/window.zig:1458
+#: src/settings/window.zig:1463
 msgid "Install Network Connections (nm-connection-editor) to change advanced settings."
 msgstr ""
 
@@ -4159,7 +4351,7 @@ msgstr ""
 msgid "Keep at least one condition."
 msgstr ""
 
-#: src/desktop/panels.zig:330 src/desktop/panels.zig:332 src/settings/live_view.zig:471
+#: src/desktop/panels.zig:330 src/desktop/panels.zig:332 src/settings/live_view.zig:483
 msgid "Keep awake"
 msgstr ""
 
@@ -4191,7 +4383,7 @@ msgstr ""
 msgid "Keep notifications quiet while you focus."
 msgstr ""
 
-#: src/settings/window.zig:1541
+#: src/settings/window.zig:1546
 msgid "Keep open"
 msgstr ""
 
@@ -4203,15 +4395,15 @@ msgstr ""
 msgid "Keep these display settings?"
 msgstr ""
 
-#: src/settings/window.zig:1049
+#: src/settings/window.zig:1051
 msgid "Keep transitions quiet"
 msgstr ""
 
-#: src/settings/window.zig:1531
+#: src/settings/window.zig:1536
 msgid "Keep your changes"
 msgstr ""
 
-#: src/settings/about_view.zig:60 src/settings/window.zig:1121
+#: src/settings/about_view.zig:60 src/settings/window.zig:1126
 msgid "Kernel"
 msgstr ""
 
@@ -4313,7 +4505,7 @@ msgstr ""
 msgid "Launcher search"
 msgstr ""
 
-#: src/settings/window.zig:1045
+#: src/settings/window.zig:1047
 msgid "Lavender gradient"
 msgstr ""
 
@@ -4325,7 +4517,7 @@ msgstr ""
 msgid "Layout behavior"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:3738
+#: src/ui/surfaces/manager.zig:3896
 msgid "Layout change unavailable"
 msgstr ""
 
@@ -4388,7 +4580,7 @@ msgctxt "aqueous.layout.default.description"
 msgid "Layout used without a more specific mapping."
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:288 src/settings/search_index.zig:37 src/settings/window.zig:582
+#: src/config/aqueous_presentation.zig:288 src/settings/search_index.zig:37 src/settings/window.zig:584
 msgid "Layouts"
 msgstr ""
 
@@ -4504,6 +4696,14 @@ msgstr ""
 msgid "Live display observation unavailable. Refresh after reconnecting to Aqueous."
 msgstr ""
 
+#: src/desktop/kdeconnect_messaging.zig:963
+msgid "Load older"
+msgstr ""
+
+#: src/desktop/kdeconnect_messaging.zig:1013
+msgid "Load older messages"
+msgstr ""
+
 #: src/desktop/running_apps.zig:379
 msgid "Load the next 50 items"
 msgstr ""
@@ -4512,7 +4712,7 @@ msgstr ""
 msgid "Loading Desktop…"
 msgstr ""
 
-#: src/settings/window.zig:1372
+#: src/settings/window.zig:1377
 msgid "Loading Pearl preferences…"
 msgstr ""
 
@@ -4520,8 +4720,16 @@ msgstr ""
 msgid "Loading applications…"
 msgstr ""
 
-#: src/settings/window.zig:1382
+#: src/settings/window.zig:1387
 msgid "Loading displays…"
+msgstr ""
+
+#: src/desktop/kdeconnect_messaging.zig:323
+msgid "Loading messages"
+msgstr ""
+
+#: src/desktop/kdeconnect_messaging.zig:573
+msgid "Loading messages…"
 msgstr ""
 
 #: src/ui/components/network.zig:460
@@ -4532,7 +4740,7 @@ msgstr ""
 msgid "Loading preview…"
 msgstr ""
 
-#: src/settings/live_view.zig:46
+#: src/settings/live_view.zig:47
 msgid "Loading service state…"
 msgstr ""
 
@@ -4544,11 +4752,11 @@ msgstr ""
 msgid "Loading wallpaper preview…"
 msgstr ""
 
-#: src/settings/window.zig:1429
+#: src/settings/window.zig:1434
 msgid "Local Aqueous draft — recovery"
 msgstr ""
 
-#: src/settings/window.zig:1370
+#: src/settings/window.zig:1375
 msgid "Local changes need review. Merge them or discard only the local copy."
 msgstr ""
 
@@ -4564,7 +4772,7 @@ msgstr ""
 msgid "Location search failed. Check your connection and try again."
 msgstr ""
 
-#: src/settings/live_view.zig:381
+#: src/settings/live_view.zig:393
 msgid "Lock"
 msgstr ""
 
@@ -4572,7 +4780,7 @@ msgstr ""
 msgid "Lock after"
 msgstr ""
 
-#: src/settings/live_view.zig:413
+#: src/settings/live_view.zig:425
 msgid "Lock and sleep"
 msgstr ""
 
@@ -4589,7 +4797,7 @@ msgstr ""
 msgid "Lock placement"
 msgstr ""
 
-#: src/settings/live_view.zig:352
+#: src/settings/live_view.zig:364
 msgid "Lock the screen, sleep, or end this session."
 msgstr ""
 
@@ -4601,7 +4809,7 @@ msgstr ""
 msgid "Locked to bar"
 msgstr ""
 
-#: src/desktop/lifecycle.zig:40 src/desktop/lifecycle.zig:112 src/settings/live_view.zig:399
+#: src/desktop/lifecycle.zig:40 src/desktop/lifecycle.zig:112 src/settings/live_view.zig:411
 msgid "Log out…"
 msgstr ""
 
@@ -4621,7 +4829,7 @@ msgstr ""
 msgid "Low"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1289
+#: src/ui/surfaces/manager.zig:1424
 msgid "Low battery"
 msgstr ""
 
@@ -4641,11 +4849,11 @@ msgstr ""
 msgid "Make Pearl feel at home on your desktop."
 msgstr ""
 
-#: src/settings/window.zig:586
+#: src/settings/window.zig:588
 msgid "Make your keyboard and pointer feel right."
 msgstr ""
 
-#: src/settings/window.zig:586
+#: src/settings/window.zig:588
 msgid "Make your screens match your workspace."
 msgstr ""
 
@@ -4653,7 +4861,7 @@ msgstr ""
 msgid "Manage Qt appearance"
 msgstr ""
 
-#: src/settings/window.zig:557
+#: src/settings/window.zig:558
 msgid "Manage accounts and your profile."
 msgstr ""
 
@@ -4662,11 +4870,11 @@ msgctxt "aqueous.desktop.cursor.managed.label"
 msgid "Manage cursor settings"
 msgstr ""
 
-#: src/settings/window.zig:559
+#: src/settings/window.zig:560
 msgid "Manage installed plugins, permissions and placement."
 msgstr ""
 
-#: src/settings/window.zig:553
+#: src/settings/window.zig:554
 msgid "Manage interruptions and notification history."
 msgstr ""
 
@@ -4674,7 +4882,7 @@ msgstr ""
 msgid "Manage plugins"
 msgstr ""
 
-#: src/settings/window.zig:555
+#: src/settings/window.zig:556
 msgid "Manage system performance, CPU scheduling and the onscreen keyboard."
 msgstr ""
 
@@ -4828,7 +5036,7 @@ msgstr ""
 msgid "Medium-light skin tone"
 msgstr ""
 
-#: src/settings/about_view.zig:66 src/settings/window.zig:1123
+#: src/settings/about_view.zig:66 src/settings/window.zig:1128
 msgid "Memory"
 msgstr ""
 
@@ -4838,6 +5046,14 @@ msgstr ""
 
 #: src/desktop/settings.zig:179
 msgid "Merge external changes"
+msgstr ""
+
+#: src/desktop/kdeconnect_messaging.zig:525 src/desktop/kdeconnect_messaging.zig:939 src/desktop/kdeconnect_messaging.zig:941 src/desktop/kdeconnect_messaging.zig:1010 src/desktop/kdeconnect_view.zig:389 src/desktop/kdeconnect_view.zig:393
+msgid "Message"
+msgstr ""
+
+#: src/desktop/kdeconnect_messaging.zig:173 src/desktop/kdeconnect_messaging.zig:882 src/desktop/kdeconnect_messaging.zig:921 src/desktop/kdeconnect_view.zig:659
+msgid "Messages"
 msgstr ""
 
 #: tests/fixtures/aqueous-master/snapshot.json
@@ -4876,8 +5092,20 @@ msgstr ""
 msgid "Mirror target connector"
 msgstr ""
 
+#: src/desktop/kdeconnect_messaging.zig:611
+msgid "Mirrored from your phone. RCS messages appear here."
+msgstr ""
+
 #: src/notes/ui/board.zig:543 src/notes/ui/editor.zig:494
 msgid "Missed reminder"
+msgstr ""
+
+#: src/desktop/kdeconnect_view.zig:633 src/settings/kdeconnect_view.zig:392
+msgid "Mobile network"
+msgstr ""
+
+#: src/ui/components/kdeconnect.zig:102
+msgid "Mobile signal"
 msgstr ""
 
 #: src/settings/assistant_view.zig:115
@@ -4913,7 +5141,7 @@ msgstr ""
 msgid "More installed themes"
 msgstr ""
 
-#: src/settings/live_view.zig:315
+#: src/settings/live_view.zig:327
 msgid "More items"
 msgstr ""
 
@@ -4991,7 +5219,7 @@ msgstr ""
 msgid "Mute"
 msgstr ""
 
-#: src/desktop/bar.zig:764 src/ui/surfaces/osd.zig:19 src/ui/surfaces/osd.zig:81
+#: src/desktop/bar.zig:765 src/ui/surfaces/osd.zig:19 src/ui/surfaces/osd.zig:81
 msgid "Muted"
 msgstr ""
 
@@ -5033,11 +5261,11 @@ msgstr ""
 msgid "Neither the accounts service nor a readable local account database was found. Accounts cannot be listed or managed right now."
 msgstr ""
 
-#: src/desktop/settings_navigation.zig:30
+#: src/desktop/settings_navigation.zig:31
 msgid "Network"
 msgstr ""
 
-#: src/settings/live_view.zig:730
+#: src/settings/live_view.zig:742
 msgid "Network authentication"
 msgstr ""
 
@@ -5053,7 +5281,7 @@ msgstr ""
 msgid "Network settings"
 msgstr ""
 
-#: src/desktop/bar.zig:827
+#: src/desktop/bar.zig:828
 msgid "Network unavailable"
 msgstr ""
 
@@ -5063,6 +5291,10 @@ msgstr ""
 
 #: src/desktop/icons/view.zig:472
 msgid "New folder…"
+msgstr ""
+
+#: src/desktop/kdeconnect_messaging.zig:930
+msgid "New message"
 msgstr ""
 
 #: src/notes/ui/bar_widget.zig:165 src/notes/ui/board.zig:170 src/notes/ui/board.zig:171
@@ -5122,7 +5354,7 @@ msgstr ""
 msgid "Next week"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:2107
+#: src/ui/surfaces/manager.zig:2249
 msgid "Next window"
 msgstr ""
 
@@ -5170,8 +5402,16 @@ msgstr ""
 msgid "No capturable windows"
 msgstr ""
 
+#: src/desktop/kdeconnect_messaging.zig:537 src/desktop/kdeconnect_messaging.zig:772
+msgid "No confirmation from phone"
+msgstr ""
+
 #: src/desktop/aqueous_display_setup.zig:436
 msgid "No connected displays. Refresh after reconnecting to Aqueous."
+msgstr ""
+
+#: src/desktop/kdeconnect_messaging.zig:826
+msgid "No conversations"
 msgstr ""
 
 #: src/settings/sound_view.zig:319
@@ -5182,8 +5422,16 @@ msgstr ""
 msgid "No default output device"
 msgstr ""
 
+#: src/desktop/kdeconnect_view.zig:597 src/settings/kdeconnect_view.zig:355
+msgid "No devices discovered"
+msgstr ""
+
 #: src/settings/notification_filters_view.zig:210
 msgid "No filters yet. Add a filter to hide matching notifications."
+msgstr ""
+
+#: src/settings/kdeconnect_view.zig:319
+msgid "No firewall changes have been made."
 msgstr ""
 
 #: src/settings/preferences_view.zig:305
@@ -5230,12 +5478,16 @@ msgstr ""
 msgid "No matching plugins on this page. Clear your search or choose another filter or page."
 msgstr ""
 
-#: src/settings/window.zig:656
+#: src/settings/window.zig:658
 msgid "No matching settings"
 msgstr ""
 
 #: src/desktop/aqueous_layout.zig:382
 msgid "No matching shortcuts. Clear the search to see all actions."
+msgstr ""
+
+#: src/desktop/kdeconnect_messaging.zig:577 src/desktop/kdeconnect_messaging.zig:782
+msgid "No messages"
 msgstr ""
 
 #: src/notes/ui/board.zig:438
@@ -5254,11 +5506,11 @@ msgstr ""
 msgid "No open applications"
 msgstr ""
 
-#: src/desktop/bar.zig:722
+#: src/desktop/bar.zig:723
 msgid "No open windows"
 msgstr ""
 
-#: src/desktop/bar.zig:722
+#: src/desktop/bar.zig:723
 msgid "No open windows on this workspace"
 msgstr ""
 
@@ -5399,12 +5651,28 @@ msgstr ""
 msgid "Nothing playing"
 msgstr ""
 
+#: src/desktop/kdeconnect_messaging.zig:661
+msgid "Notification"
+msgstr ""
+
 #: src/settings/notification_filters_view.zig:65
 msgid "Notification filters"
 msgstr ""
 
-#: src/desktop/bar.zig:464 src/desktop/notifications.zig:28 src/desktop/settings_navigation.zig:37
+#: src/settings/kdeconnect_view.zig:266
+msgid "Notification filters (JSON array)"
+msgstr ""
+
+#: src/desktop/kdeconnect_view.zig:446
+msgid "Notification is no longer available"
+msgstr ""
+
+#: src/desktop/bar.zig:464 src/desktop/notifications.zig:28 src/desktop/settings_navigation.zig:39
 msgid "Notifications"
+msgstr ""
+
+#: src/settings/kdeconnect_view.zig:265
+msgid "Notifications and commands"
 msgstr ""
 
 #: src/desktop/calendar.zig:21
@@ -5444,7 +5712,7 @@ msgstr ""
 msgid "October"
 msgstr ""
 
-#: src/ui/i18n.zig:22 src/desktop/bar.zig:825 src/settings/editor.zig:878 src/settings/power_view.zig:129 src/settings/power_view.zig:229 src/settings/preferences_view.zig:632 src/settings/preferences_view.zig:633
+#: src/ui/i18n.zig:22 src/desktop/bar.zig:826 src/settings/editor.zig:878 src/settings/power_view.zig:129 src/settings/power_view.zig:229 src/settings/preferences_view.zig:632 src/settings/preferences_view.zig:633
 msgid "Off"
 msgstr ""
 
@@ -5464,7 +5732,7 @@ msgstr ""
 msgid "Offline · showing cached repository metadata"
 msgstr ""
 
-#: src/ui/i18n.zig:23 src/desktop/bar.zig:825 src/settings/preferences_view.zig:632 src/settings/preferences_view.zig:633
+#: src/ui/i18n.zig:23 src/desktop/bar.zig:826 src/settings/preferences_view.zig:632 src/settings/preferences_view.zig:633
 msgid "On"
 msgstr ""
 
@@ -5488,7 +5756,7 @@ msgstr ""
 msgid "On · Open with Super + Space"
 msgstr ""
 
-#: src/settings/window.zig:1070 src/ui/components/network.zig:233
+#: src/settings/window.zig:1072 src/ui/components/network.zig:233
 msgid "On · Wireless connections"
 msgstr ""
 
@@ -5513,7 +5781,7 @@ msgstr ""
 msgid "Only when a fullscreen app is running"
 msgstr ""
 
-#: src/desktop/bar.zig:722
+#: src/desktop/bar.zig:723
 msgid "Only window on this workspace"
 msgstr ""
 
@@ -5535,7 +5803,7 @@ msgctxt "aqueous.opacity.unfocused.description"
 msgid "Opacity of unfocused windows."
 msgstr ""
 
-#: src/desktop/icons/view.zig:466 src/notes/ui/board.zig:565 src/portal/notification.zig:456 src/ui/surfaces/manager.zig:3588
+#: src/desktop/icons/view.zig:466 src/notes/ui/board.zig:565 src/portal/notification.zig:456 src/ui/surfaces/manager.zig:3746
 msgid "Open"
 msgstr ""
 
@@ -5543,11 +5811,11 @@ msgstr ""
 msgid "Open Advanced"
 msgstr ""
 
-#: src/desktop/bar.zig:840
+#: src/desktop/bar.zig:841
 msgid "Open Bluetooth controls"
 msgstr ""
 
-#: src/desktop/bar.zig:803
+#: src/desktop/bar.zig:804
 msgid "Open CPU scheduler profiles"
 msgstr ""
 
@@ -5555,15 +5823,19 @@ msgstr ""
 msgid "Open Desktop folder"
 msgstr ""
 
-#: src/desktop/bar.zig:827
+#: src/desktop/kdeconnect_view.zig:598 src/settings/kdeconnect_view.zig:356
+msgid "Open KDE Connect on your phone and keep both devices on the same network."
+msgstr ""
+
+#: src/desktop/bar.zig:828
 msgid "Open Network controls"
 msgstr ""
 
-#: src/desktop/bar.zig:785
+#: src/desktop/bar.zig:786
 msgid "Open Power controls"
 msgstr ""
 
-#: src/desktop/bar.zig:770
+#: src/desktop/bar.zig:771
 msgid "Open Sound controls"
 msgstr ""
 
@@ -5579,6 +5851,10 @@ msgstr ""
 msgid "Open file"
 msgstr ""
 
+#: src/settings/kdeconnect_view.zig:199 src/settings/kdeconnect_view.zig:274
+msgid "Open firewall ports"
+msgstr ""
+
 #: src/desktop/clock_view.zig:65 src/desktop/clock_view.zig:71
 msgid "Open local calendar"
 msgstr ""
@@ -5587,7 +5863,7 @@ msgstr ""
 msgid "Open network"
 msgstr ""
 
-#: src/settings/window.zig:1075
+#: src/settings/window.zig:1077
 msgid "Open network · Good signal"
 msgstr ""
 
@@ -5609,7 +5885,7 @@ msgstr ""
 msgid "Open notes board"
 msgstr ""
 
-#: src/desktop/bar.zig:496
+#: src/desktop/bar.zig:497
 msgid "Open settings Overview"
 msgstr ""
 
@@ -5617,7 +5893,7 @@ msgstr ""
 msgid "Open terminal"
 msgstr ""
 
-#: src/desktop/bar.zig:844
+#: src/desktop/bar.zig:845
 msgid "Open weather forecast"
 msgstr ""
 
@@ -5722,7 +5998,7 @@ msgstr ""
 msgid "Overrides a system entry"
 msgstr ""
 
-#: src/desktop/bar.zig:491 src/desktop/settings_navigation.zig:29
+#: src/desktop/bar.zig:491 src/desktop/settings_navigation.zig:30
 msgid "Overview"
 msgstr ""
 
@@ -5758,7 +6034,7 @@ msgstr ""
 msgid "Padding"
 msgstr ""
 
-#: src/settings/window.zig:1131
+#: src/settings/window.zig:1136
 msgid "Page composition preview"
 msgstr ""
 
@@ -5766,8 +6042,40 @@ msgstr ""
 msgid "Page ranges"
 msgstr ""
 
-#: src/settings/window.zig:1084
+#: src/desktop/kdeconnect_view.zig:656 src/settings/kdeconnect_view.zig:415
+msgid "Pair"
+msgstr ""
+
+#: src/settings/window.zig:550
+msgid "Pair phones and manage connected phones, messages and sharing."
+msgstr ""
+
+#: src/settings/window.zig:1089
 msgid "Paired · Not connected"
+msgstr ""
+
+#: src/desktop/kdeconnect_view.zig:365
+msgid "Pairing accepted"
+msgstr ""
+
+#: src/desktop/kdeconnect_view.zig:365
+msgid "Pairing rejected"
+msgstr ""
+
+#: src/desktop/kdeconnect_view.zig:264
+msgid "Pairing request"
+msgstr ""
+
+#: src/desktop/kdeconnect_view.zig:265 src/desktop/kdeconnect_view.zig:325 src/desktop/kdeconnect_view.zig:327
+msgid "Pairing request from device"
+msgstr ""
+
+#: src/desktop/kdeconnect_view.zig:361
+msgid "Pairing request is no longer pending"
+msgstr ""
+
+#: src/ui/components/kdeconnect.zig:88
+msgid "Pairing…"
 msgstr ""
 
 #: src/desktop/connectivity.zig:302
@@ -5803,19 +6111,19 @@ msgstr ""
 msgid "Partly cloudy"
 msgstr ""
 
-#: src/settings/users_view.zig:394 src/settings/users_view.zig:945 src/settings/window.zig:1111 src/ui/auth/prompt_view.zig:16
+#: src/settings/users_view.zig:394 src/settings/users_view.zig:945 src/settings/window.zig:1116 src/ui/auth/prompt_view.zig:16
 msgid "Password"
 msgstr ""
 
-#: src/settings/window.zig:1322
+#: src/settings/window.zig:1327
 msgid "Password change cancelled."
 msgstr ""
 
-#: src/settings/window.zig:1320
+#: src/settings/window.zig:1325
 msgid "Password changed."
 msgstr ""
 
-#: src/settings/live_view.zig:748
+#: src/settings/live_view.zig:760
 msgid "Password, PIN or passkey"
 msgstr ""
 
@@ -5823,7 +6131,7 @@ msgstr ""
 msgid "Pause"
 msgstr ""
 
-#: src/settings/live_view.zig:472
+#: src/settings/live_view.zig:484
 msgid "Pause automatic dimming, locking and sleep until you turn this off."
 msgstr ""
 
@@ -5835,7 +6143,7 @@ msgstr ""
 msgid "Peach"
 msgstr ""
 
-#: src/core/application.zig:184 src/desktop/settings.zig:495 src/settings/preferences_view.zig:679 src/ui/surfaces/manager.zig:1866
+#: src/core/application.zig:184 src/desktop/settings.zig:495 src/settings/preferences_view.zig:679 src/ui/surfaces/manager.zig:2002
 msgid "Pearl"
 msgstr ""
 
@@ -5858,7 +6166,7 @@ msgctxt "desktop.settings.git.name"
 msgid "Pearl Git Settings"
 msgstr ""
 
-#: src/settings/window.zig:284 src/settings/window.zig:680
+#: src/settings/window.zig:284 src/settings/window.zig:682
 msgid "Pearl Settings"
 msgstr ""
 
@@ -5887,11 +6195,11 @@ msgstr ""
 msgid "Pearl dock reveal"
 msgstr ""
 
-#: src/settings/window.zig:1047
+#: src/settings/window.zig:1049
 msgid "Pearl interface text"
 msgstr ""
 
-#: src/settings/window.zig:1457
+#: src/settings/window.zig:1462
 msgid "Pearl is busy. Your changes are retained; try again when the current work completes."
 msgstr ""
 
@@ -5915,27 +6223,27 @@ msgstr ""
 msgid "Pearl preferences"
 msgstr ""
 
-#: src/settings/window.zig:1205
+#: src/settings/window.zig:1210
 msgid "Pearl preferences are managed by your session."
 msgstr ""
 
-#: src/settings/window.zig:1370
+#: src/settings/window.zig:1375
 msgid "Pearl preferences · All changes are applied explicitly."
 msgstr ""
 
-#: src/settings/window.zig:1370
+#: src/settings/window.zig:1375
 msgid "Pearl preferences · Draft retained in this session. Apply saves all Pearl changes."
 msgstr ""
 
-#: src/settings/window.zig:1370
+#: src/settings/window.zig:1375
 msgid "Pearl preferences · Preparing settings…"
 msgstr ""
 
-#: src/settings/window.zig:1205
+#: src/settings/window.zig:1210
 msgid "Pearl preferences · Preview only"
 msgstr ""
 
-#: src/settings/window.zig:1370
+#: src/settings/window.zig:1375
 msgid "Pearl preferences · Retaining draft…"
 msgstr ""
 
@@ -5943,7 +6251,11 @@ msgstr ""
 msgid "Pearl project"
 msgstr ""
 
-#: src/settings/window.zig:1334
+#: src/settings/kdeconnect_view.zig:264
+msgid "Pearl sends discovery directly to these addresses on Refresh and periodically. Add a phone's IP or IP:port when it is on another Wi-Fi network, VLAN or subnet and the router allows Phone Connection traffic, for example [\"192.168.1.50\"] or [\"192.168.2.50:1716\"]"
+msgstr ""
+
+#: src/settings/window.zig:1339
 msgid "Pearl session unavailable. Start Pearl, then choose Retry."
 msgstr ""
 
@@ -5951,7 +6263,7 @@ msgstr ""
 msgid "Pearl settings"
 msgstr ""
 
-#: src/settings/about_view.zig:71 src/settings/window.zig:1125
+#: src/settings/about_view.zig:71 src/settings/window.zig:1130
 msgid "Pearl shell"
 msgstr ""
 
@@ -5991,6 +6303,10 @@ msgstr ""
 msgid "People & Body"
 msgstr ""
 
+#: src/settings/kdeconnect_view.zig:204
+msgid "Per-device indicators"
+msgstr ""
+
 #: src/desktop/services.zig:244 src/settings/power_view.zig:187
 msgid "Performance"
 msgstr ""
@@ -6002,6 +6318,46 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.scrolling.allow_overscroll.description"
 msgid "Permit edge columns beyond the centered bound."
+msgstr ""
+
+#: src/desktop/bar.zig:493 src/desktop/kdeconnect_view.zig:726 src/desktop/settings_navigation.zig:33
+msgid "Phone Connection"
+msgstr ""
+
+#: src/desktop/kdeconnect_view.zig:705
+msgid "Phone Connection is disabled"
+msgstr ""
+
+#: src/desktop/kdeconnect_view.zig:708
+msgid "Phone Connection is not active in this session."
+msgstr ""
+
+#: src/desktop/kdeconnect_view.zig:677
+msgid "Phone Connection is running"
+msgstr ""
+
+#: src/desktop/kdeconnect_view.zig:707
+msgid "Phone Connection is stopped"
+msgstr ""
+
+#: src/desktop/kdeconnect_view.zig:692 src/ui/components/kdeconnect.zig:112
+msgid "Phone Connection is unavailable"
+msgstr ""
+
+#: src/settings/window.zig:1083
+msgid "Phone and device integration"
+msgstr ""
+
+#: src/desktop/kdeconnect_messaging.zig:621 src/desktop/kdeconnect_messaging.zig:636
+msgid "Phone notification"
+msgstr ""
+
+#: src/desktop/kdeconnect_messaging.zig:910
+msgid "Phone notifications"
+msgstr ""
+
+#: src/desktop/kdeconnect_messaging.zig:935
+msgid "Phone number or contact"
 msgstr ""
 
 #: src/desktop/settings.zig:143
@@ -6016,11 +6372,11 @@ msgstr ""
 msgid "Pin to pinboard"
 msgstr ""
 
-#: src/desktop/bar.zig:492 src/desktop/bar.zig:733
+#: src/desktop/bar.zig:492 src/desktop/bar.zig:734
 msgid "Pinboard"
 msgstr ""
 
-#: src/desktop/bar.zig:734
+#: src/desktop/bar.zig:735
 msgid "Pinboard · no window pinned"
 msgstr ""
 
@@ -6106,7 +6462,7 @@ msgstr ""
 msgid "Playback position"
 msgstr ""
 
-#: src/settings/window.zig:1064
+#: src/settings/window.zig:1066
 msgid "Playing audio"
 msgstr ""
 
@@ -6130,7 +6486,7 @@ msgstr ""
 msgid "Plugin widget"
 msgstr ""
 
-#: src/desktop/settings_navigation.zig:44
+#: src/desktop/settings_navigation.zig:46 src/settings/kdeconnect_view.zig:443
 msgid "Plugins"
 msgstr ""
 
@@ -6198,7 +6554,7 @@ msgstr ""
 msgid "Power"
 msgstr ""
 
-#: src/desktop/settings_navigation.zig:33
+#: src/desktop/settings_navigation.zig:35
 msgid "Power & session"
 msgstr ""
 
@@ -6206,7 +6562,7 @@ msgstr ""
 msgid "Power mode"
 msgstr ""
 
-#: src/settings/live_view.zig:450
+#: src/settings/live_view.zig:462
 msgid "Power off"
 msgstr ""
 
@@ -6218,11 +6574,11 @@ msgstr ""
 msgid "Power off is unavailable or requires permission"
 msgstr ""
 
-#: src/settings/live_view.zig:437
+#: src/settings/live_view.zig:449
 msgid "Power off this computer? Unsaved work in open apps may be lost."
 msgstr ""
 
-#: src/desktop/services.zig:351 src/desktop/services.zig:376 src/desktop/services.zig:411 src/settings/live_view.zig:403
+#: src/desktop/services.zig:351 src/desktop/services.zig:376 src/desktop/services.zig:411 src/settings/live_view.zig:415
 msgid "Power off…"
 msgstr ""
 
@@ -6238,11 +6594,11 @@ msgstr ""
 msgid "Power saver"
 msgstr ""
 
-#: src/settings/window.zig:1455
+#: src/settings/window.zig:1460
 msgid "Power settings are still saving. Wait for completion, then try again."
 msgstr ""
 
-#: src/settings/window.zig:1454
+#: src/settings/window.zig:1459
 msgid "Power settings changed in another editor. Review the retained draft in Advanced, then try again."
 msgstr ""
 
@@ -6260,11 +6616,11 @@ msgstr ""
 msgid "Preferences changed. Reopen the picker to review the current choice."
 msgstr ""
 
-#: src/settings/window.zig:1466
+#: src/settings/window.zig:1471
 msgid "Preferences could not be saved. Your draft and working settings are retained."
 msgstr ""
 
-#: src/settings/window.zig:1372
+#: src/settings/window.zig:1377
 msgid "Preferences were saved. An export needs attention; your changes remain applied."
 msgstr ""
 
@@ -6292,7 +6648,7 @@ msgstr ""
 msgid "Preview current draft"
 msgstr ""
 
-#: src/settings/window.zig:1205
+#: src/settings/window.zig:1210
 msgid "Preview only · Sample devices"
 msgstr ""
 
@@ -6304,7 +6660,7 @@ msgstr ""
 msgid "Previous"
 msgstr ""
 
-#: src/settings/live_view.zig:314
+#: src/settings/live_view.zig:326
 msgid "Previous items"
 msgstr ""
 
@@ -6320,7 +6676,7 @@ msgstr ""
 msgid "Previous rules"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:2106
+#: src/ui/surfaces/manager.zig:2248
 msgid "Previous window"
 msgstr ""
 
@@ -6353,7 +6709,7 @@ msgstr ""
 msgid "Prioritize speed"
 msgstr ""
 
-#: src/settings/about_view.zig:64 src/settings/window.zig:1122
+#: src/settings/about_view.zig:64 src/settings/window.zig:1127
 msgid "Processor"
 msgstr ""
 
@@ -6361,7 +6717,7 @@ msgstr ""
 msgid "Profile color"
 msgstr ""
 
-#: src/settings/users_view.zig:378 src/settings/users_view.zig:661 src/settings/users_view.zig:703 src/settings/window.zig:1110
+#: src/settings/users_view.zig:378 src/settings/users_view.zig:661 src/settings/users_view.zig:703 src/settings/window.zig:1115
 msgid "Profile picture"
 msgstr ""
 
@@ -6415,6 +6771,14 @@ msgstr ""
 msgid "Querying the active workspace"
 msgstr ""
 
+#: src/desktop/kdeconnect_messaging.zig:539 src/desktop/kdeconnect_messaging.zig:772
+msgid "Queued"
+msgstr ""
+
+#: src/desktop/kdeconnect_messaging.zig:396
+msgid "Queued for the phone"
+msgstr ""
+
 #: src/desktop/weather_policy.zig:146
 msgid "Rain"
 msgstr ""
@@ -6453,7 +6817,7 @@ msgstr ""
 msgid "Read search result pages"
 msgstr ""
 
-#: src/settings/live_view.zig:571
+#: src/settings/live_view.zig:583
 msgid "Read the current layout"
 msgstr ""
 
@@ -6465,7 +6829,7 @@ msgstr ""
 msgid "Read-only list from the local account database. The accounts service is unavailable, so accounts cannot be changed here."
 msgstr ""
 
-#: src/settings/window.zig:1596
+#: src/settings/window.zig:1601
 msgid "Read-only saved settings. Your draft stays in Advanced. Copy values from here to resolve overlapping changes, or discard the draft to start from the saved settings."
 msgstr ""
 
@@ -6477,12 +6841,32 @@ msgstr ""
 msgid "Rebase draft"
 msgstr ""
 
+#: src/settings/kdeconnect_view.zig:259 src/settings/kdeconnect_view.zig:279
+msgid "Receive clipboard"
+msgstr ""
+
 #: src/settings/plugins_view.zig:623
 msgid "Receive coarse activity notifications. No typed text, key identities or pointer positions are exposed."
 msgstr ""
 
+#: src/desktop/kdeconnect_messaging.zig:525
+msgid "Received"
+msgstr ""
+
+#: src/desktop/kdeconnect_messaging.zig:588
+msgid "Received attachment"
+msgstr ""
+
 #: src/desktop/emoji.zig:122
 msgid "Recent"
+msgstr ""
+
+#: src/desktop/kdeconnect_messaging.zig:937
+msgid "Recipient"
+msgstr ""
+
+#: src/desktop/kdeconnect_messaging.zig:1009
+msgid "Recipient number"
 msgstr ""
 
 #: src/desktop/aqueous_display_setup.zig:292
@@ -6525,7 +6909,7 @@ msgstr ""
 msgid "Refine your search for more results"
 msgstr ""
 
-#: src/desktop/aqueous_settings.zig:149 src/ui/components/network.zig:122 src/ui/components/network.zig:390 src/ui/components/network.zig:392
+#: src/desktop/aqueous_settings.zig:149 src/desktop/kdeconnect_view.zig:715 src/desktop/kdeconnect_view.zig:758 src/ui/components/network.zig:122 src/ui/components/network.zig:390 src/ui/components/network.zig:392
 msgid "Refresh"
 msgstr ""
 
@@ -6535,6 +6919,14 @@ msgstr ""
 
 #: src/settings/profiles_view.zig:124
 msgid "Refresh application profiles"
+msgstr ""
+
+#: src/desktop/kdeconnect_messaging.zig:892
+msgid "Refresh conversations"
+msgstr ""
+
+#: src/settings/kdeconnect_view.zig:200 src/settings/kdeconnect_view.zig:275
+msgid "Refresh discovery"
 msgstr ""
 
 #: src/desktop/panels.zig:361
@@ -6565,8 +6957,20 @@ msgstr ""
 msgid "Refresh, retry and Starship review"
 msgstr ""
 
+#: src/desktop/kdeconnect_messaging.zig:203 src/desktop/kdeconnect_messaging.zig:409
+msgid "Refreshing conversations"
+msgstr ""
+
+#: src/desktop/kdeconnect_messaging.zig:405
+msgid "Refreshing messages"
+msgstr ""
+
 #: src/ui/components/network.zig:390 src/ui/components/network.zig:392
 msgid "Refreshing…"
+msgstr ""
+
+#: src/desktop/kdeconnect_view.zig:294 src/desktop/kdeconnect_view.zig:654 src/settings/kdeconnect_view.zig:413
+msgid "Reject"
 msgstr ""
 
 #: src/desktop/aqueous_display_setup.zig:297
@@ -6703,12 +7107,32 @@ msgstr ""
 msgid "Replacement PNGs in your artwork folder must be"
 msgstr ""
 
-#: src/settings/live_view.zig:164
+#: src/desktop/kdeconnect_messaging.zig:653 src/desktop/kdeconnect_view.zig:382 src/ui/surfaces/manager.zig:1274
+msgid "Reply"
+msgstr ""
+
+#: src/desktop/kdeconnect_view.zig:391 src/desktop/kdeconnect_view.zig:394
+msgid "Reply message"
+msgstr ""
+
+#: src/desktop/kdeconnect_view.zig:451
+msgid "Reply sent"
+msgstr ""
+
+#: src/settings/live_view.zig:176
 msgid "Request in progress…"
+msgstr ""
+
+#: src/desktop/kdeconnect_messaging.zig:359
+msgid "Requested attachment from phone"
 msgstr ""
 
 #: src/portal/backend.zig:536
 msgid "Requested by {0}"
+msgstr ""
+
+#: src/desktop/kdeconnect_messaging.zig:422
+msgid "Requested older messages"
 msgstr ""
 
 #: src/settings/themes_view.zig:294
@@ -6775,7 +7199,7 @@ msgstr ""
 msgid "Response"
 msgstr ""
 
-#: src/settings/live_view.zig:450
+#: src/settings/live_view.zig:462
 msgid "Restart"
 msgstr ""
 
@@ -6787,11 +7211,11 @@ msgstr ""
 msgid "Restart is unavailable or requires permission"
 msgstr ""
 
-#: src/settings/live_view.zig:435
+#: src/settings/live_view.zig:447
 msgid "Restart this computer? Unsaved work in open apps may be lost."
 msgstr ""
 
-#: src/desktop/services.zig:352 src/desktop/services.zig:375 src/desktop/services.zig:412 src/settings/live_view.zig:401
+#: src/desktop/services.zig:352 src/desktop/services.zig:375 src/desktop/services.zig:412 src/settings/live_view.zig:413
 msgid "Restart…"
 msgstr ""
 
@@ -6803,11 +7227,11 @@ msgstr ""
 msgid "Restore default profiles"
 msgstr ""
 
-#: src/settings/window.zig:347 src/settings/window.zig:1491
+#: src/settings/window.zig:347 src/settings/window.zig:1496
 msgid "Restore default settings"
 msgstr ""
 
-#: src/settings/scheduler_view.zig:74 src/settings/scheduler_view.zig:389 src/settings/window.zig:1502
+#: src/settings/scheduler_view.zig:74 src/settings/scheduler_view.zig:389 src/settings/window.zig:1507
 msgid "Restore defaults"
 msgstr ""
 
@@ -6839,7 +7263,7 @@ msgstr ""
 msgid "Resume saved policy"
 msgstr ""
 
-#: src/desktop/icons/view.zig:478 src/settings/bar_view.zig:1216 src/settings/users_view.zig:316 src/settings/window.zig:236
+#: src/desktop/icons/view.zig:478 src/desktop/kdeconnect_view.zig:715 src/settings/bar_view.zig:1216 src/settings/kdeconnect_view.zig:452 src/settings/users_view.zig:316 src/settings/window.zig:236
 msgid "Retry"
 msgstr ""
 
@@ -6849,6 +7273,10 @@ msgstr ""
 
 #: src/desktop/aqueous_settings.zig:169
 msgid "Retry compositor reload"
+msgstr ""
+
+#: src/settings/kdeconnect_view.zig:456
+msgid "Retry discovery and connection."
 msgstr ""
 
 #: src/settings/preferences_view.zig:355
@@ -6929,7 +7357,7 @@ msgstr ""
 msgid "Review permissions and approve this package before enabling it."
 msgstr ""
 
-#: src/settings/window.zig:560
+#: src/settings/window.zig:561
 msgid "Review the complete Pearl preferences document."
 msgstr ""
 
@@ -6952,6 +7380,10 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.struts.right.label"
 msgid "Right reserved space"
+msgstr ""
+
+#: src/desktop/kdeconnect_view.zig:662
+msgid "Ring"
 msgstr ""
 
 #: src/settings/themes_view.zig:322
@@ -6993,7 +7425,7 @@ msgstr ""
 msgid "Rule order changed. Review & apply or Discard before making other Aqueous edits."
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:288 src/settings/search_index.zig:40 src/settings/window.zig:582
+#: src/config/aqueous_presentation.zig:288 src/settings/search_index.zig:40 src/settings/window.zig:584
 msgid "Rules"
 msgstr ""
 
@@ -7053,6 +7485,14 @@ msgstr ""
 
 #: src/desktop/aqueous_display_setup.zig:583
 msgid "SDR content brightness"
+msgstr ""
+
+#: src/desktop/kdeconnect_messaging.zig:933
+msgid "SIM"
+msgstr ""
+
+#: src/desktop/kdeconnect_messaging.zig:738
+msgid "SIM {0}"
 msgstr ""
 
 #: src/desktop/calendar.zig:23
@@ -7124,7 +7564,7 @@ msgstr ""
 msgid "Saved"
 msgstr ""
 
-#: src/settings/window.zig:1591
+#: src/settings/window.zig:1596
 msgid "Saved Pearl preferences"
 msgstr ""
 
@@ -7287,7 +7727,7 @@ msgstr ""
 msgid "Search sample applications and windows"
 msgstr ""
 
-#: src/settings/window.zig:629 src/settings/window.zig:630
+#: src/settings/window.zig:631 src/settings/window.zig:632
 msgid "Search settings"
 msgstr ""
 
@@ -7307,6 +7747,10 @@ msgstr ""
 msgid "Search widgets…"
 msgstr ""
 
+#: src/desktop/kdeconnect_view.zig:682
+msgid "Searching for devices on your network."
+msgstr ""
+
 #: src/desktop/launcher.zig:290 src/desktop/launcher.zig:473 src/settings/bar_view.zig:963
 msgid "Searching…"
 msgstr ""
@@ -7324,7 +7768,7 @@ msgstr ""
 msgid "Secured"
 msgstr ""
 
-#: src/settings/window.zig:1074
+#: src/settings/window.zig:1076
 msgid "Secured · Strong signal"
 msgstr ""
 
@@ -7340,7 +7784,15 @@ msgstr ""
 msgid "Select Show samples to inspect answers, settings and telemetry. GPU memory and separate reasoning throughput are unavailable unless reported; RAM is sampled process-tree RSS plus OS high-water information, which may miss brief child peaks."
 msgstr ""
 
-#: src/settings/window.zig:1370
+#: src/desktop/kdeconnect_messaging.zig:502
+msgid "Select a conversation"
+msgstr ""
+
+#: src/desktop/kdeconnect_messaging.zig:417
+msgid "Select a conversation first"
+msgstr ""
+
+#: src/settings/window.zig:1375
 msgid "Select a scheduler and mode, then use Apply scheduler. Boot defaults are unchanged."
 msgstr ""
 
@@ -7382,6 +7834,38 @@ msgstr ""
 msgid "Semantic search uses the runtime and acceleration selected above. PDF indexing requires Poppler (pdftotext); text documents work without it. The index stays in your user data directory and is never exported."
 msgstr ""
 
+#: src/desktop/kdeconnect_messaging.zig:965 src/desktop/kdeconnect_view.zig:409
+msgid "Send"
+msgstr ""
+
+#: src/desktop/kdeconnect_view.zig:383
+msgid "Send a reply through the phone notification."
+msgstr ""
+
+#: src/settings/kdeconnect_view.zig:258 src/settings/kdeconnect_view.zig:278
+msgid "Send clipboard"
+msgstr ""
+
+#: src/desktop/kdeconnect_view.zig:666
+msgid "Send file"
+msgstr ""
+
+#: src/desktop/kdeconnect_messaging.zig:1011
+msgid "Send message"
+msgstr ""
+
+#: src/desktop/kdeconnect_messaging.zig:348
+msgid "Sending with SIM {0}"
+msgstr ""
+
+#: src/desktop/kdeconnect_messaging.zig:349
+msgid "Sending with the default SIM"
+msgstr ""
+
+#: src/desktop/kdeconnect_messaging.zig:525
+msgid "Sent"
+msgstr ""
+
 #: src/desktop/settings.zig:138
 msgid "Separate rounded bar islands"
 msgstr ""
@@ -7399,7 +7883,7 @@ msgctxt "aqueous.decoration.renderer.label"
 msgid "Server-side decoration renderer"
 msgstr ""
 
-#: src/settings/window.zig:1370
+#: src/settings/window.zig:1375
 msgid "Service controls take effect immediately. Pearl preference draft retained."
 msgstr ""
 
@@ -7411,7 +7895,11 @@ msgstr ""
 msgid "Session and power"
 msgstr ""
 
-#: src/settings/window.zig:1334
+#: src/desktop/kdeconnect_messaging.zig:364 src/desktop/kdeconnect_messaging.zig:691 src/desktop/kdeconnect_view.zig:203 src/desktop/kdeconnect_view.zig:229 src/desktop/kdeconnect_view.zig:487 src/desktop/kdeconnect_view.zig:521 src/ui/components/kdeconnect.zig:107
+msgid "Session is locked"
+msgstr ""
+
+#: src/settings/window.zig:1339
 msgid "Session mismatch. Open Settings from the matching Aqueous session."
 msgstr ""
 
@@ -7427,7 +7915,7 @@ msgstr ""
 msgid "Set a wallpaper folder in Settings → Appearance → Slideshow."
 msgstr ""
 
-#: src/settings/window.zig:1452
+#: src/settings/window.zig:1457
 msgid "Set an automatic lock time earlier than suspend in Session & lock. This change was not saved."
 msgstr ""
 
@@ -7475,7 +7963,7 @@ msgstr ""
 msgid "Settings are updating. Wait for synchronization, then try again."
 msgstr ""
 
-#: src/settings/window.zig:1372
+#: src/settings/window.zig:1377
 msgid "Settings changed elsewhere. Your changes are retained. Merge independent changes, or review Advanced to resolve a conflict."
 msgstr ""
 
@@ -7491,7 +7979,7 @@ msgstr ""
 msgid "Settings is not installed."
 msgstr ""
 
-#: src/settings/window.zig:626
+#: src/settings/window.zig:628
 msgid "Settings sections"
 msgstr ""
 
@@ -7503,6 +7991,10 @@ msgstr ""
 msgid "Setup needs a terminal: foot, Ghostty, kitty, alacritty, konsole or xterm. Install one and retry."
 msgstr ""
 
+#: src/desktop/kdeconnect_view.zig:182 src/desktop/kdeconnect_view.zig:492
+msgid "Share"
+msgstr ""
+
 #: src/settings/preferences_view.zig:460
 msgid "Share appearance"
 msgstr ""
@@ -7510,6 +8002,14 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.master_ratio.description"
 msgid "Share of the output assigned to the master area."
+msgstr ""
+
+#: src/desktop/kdeconnect_view.zig:154 src/desktop/kdeconnect_view.zig:665
+msgid "Share text"
+msgstr ""
+
+#: src/desktop/kdeconnect_view.zig:155 src/desktop/kdeconnect_view.zig:216 src/desktop/kdeconnect_view.zig:218 src/desktop/kdeconnect_view.zig:219
+msgid "Share with the paired device"
 msgstr ""
 
 #: src/ui/surfaces/osk.zig:260
@@ -8127,7 +8627,7 @@ msgstr ""
 msgid "Shortcut recording cancelled."
 msgstr ""
 
-#: src/config/aqueous_presentation.zig:288 src/settings/search_index.zig:39 src/settings/window.zig:582
+#: src/config/aqueous_presentation.zig:288 src/settings/search_index.zig:39 src/settings/window.zig:584
 msgid "Shortcuts"
 msgstr ""
 
@@ -8183,11 +8683,11 @@ msgstr ""
 msgid "Show more ({0} remaining)"
 msgstr ""
 
-#: src/desktop/bar.zig:582
+#: src/desktop/bar.zig:583
 msgid "Show onscreen keyboard"
 msgstr ""
 
-#: src/desktop/bar.zig:735
+#: src/desktop/bar.zig:736
 msgid "Show pinboard"
 msgstr ""
 
@@ -8217,6 +8717,10 @@ msgstr ""
 
 #: src/desktop/panels.zig:121
 msgid "Signed-in user"
+msgstr ""
+
+#: src/settings/kdeconnect_view.zig:204
+msgid "Single indicator"
 msgstr ""
 
 #: tests/fixtures/aqueous-master/snapshot.json
@@ -8291,7 +8795,7 @@ msgstr ""
 msgid "Snap zone"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:3590
+#: src/ui/surfaces/manager.zig:3748
 msgid "Snooze 1 h"
 msgstr ""
 
@@ -8299,7 +8803,7 @@ msgstr ""
 msgid "Snooze 1 hour"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:3589
+#: src/ui/surfaces/manager.zig:3747
 msgid "Snooze 10 min"
 msgstr ""
 
@@ -8327,7 +8831,7 @@ msgstr ""
 msgid "Solid color"
 msgstr ""
 
-#: src/settings/window.zig:1540
+#: src/settings/window.zig:1545
 msgid "Some changes have not reached Pearl. Keep this window open to recover them, or close and discard only those untransferred changes. Drafts already retained by Pearl remain in the session."
 msgstr ""
 
@@ -8335,11 +8839,15 @@ msgstr ""
 msgid "Some desktop actions succeeded; others failed. Check the Desktop folder before retrying."
 msgstr ""
 
+#: src/desktop/kdeconnect_messaging.zig:575 src/desktop/kdeconnect_messaging.zig:829
+msgid "Some messages could not be read"
+msgstr ""
+
 #: src/settings/benchmark_view.zig:113
 msgid "Sort results"
 msgstr ""
 
-#: src/desktop/settings_navigation.zig:32
+#: src/desktop/settings_navigation.zig:34
 msgid "Sound"
 msgstr ""
 
@@ -8359,7 +8867,7 @@ msgstr ""
 msgid "Spacing"
 msgstr ""
 
-#: src/settings/window.zig:1048
+#: src/settings/window.zig:1050
 msgid "Spacing between controls"
 msgstr ""
 
@@ -8422,7 +8930,7 @@ msgstr ""
 msgid "Starting {0}..."
 msgstr ""
 
-#: src/desktop/settings_navigation.zig:40
+#: src/desktop/settings_navigation.zig:42
 msgid "Startup applications"
 msgstr ""
 
@@ -8478,7 +8986,7 @@ msgstr ""
 msgid "Stop the current answer?"
 msgstr ""
 
-#: src/desktop/bar.zig:794
+#: src/desktop/bar.zig:795
 msgid "Stopped"
 msgstr ""
 
@@ -8510,7 +9018,7 @@ msgstr ""
 msgid "Sunflower"
 msgstr ""
 
-#: src/settings/window.zig:708
+#: src/settings/window.zig:710
 msgid "Support on Patreon"
 msgstr ""
 
@@ -8519,7 +9027,7 @@ msgctxt "aqueous.input.touchpad.dwt.description"
 msgid "Suppress touchpad motion while typing."
 msgstr ""
 
-#: src/settings/live_view.zig:383
+#: src/settings/live_view.zig:395
 msgid "Suspend"
 msgstr ""
 
@@ -8545,7 +9053,7 @@ msgstr ""
 msgid "Switch dark / light"
 msgstr ""
 
-#: src/desktop/bar.zig:574 src/ui/surfaces/osk.zig:91 src/ui/surfaces/osk.zig:92
+#: src/desktop/bar.zig:575 src/ui/surfaces/osk.zig:91 src/ui/surfaces/osk.zig:92
 msgid "Switch keyboard layout"
 msgstr ""
 
@@ -8618,7 +9126,7 @@ msgstr ""
 msgid "Syncing appearance…"
 msgstr ""
 
-#: src/desktop/settings_navigation.zig:39 src/desktop/settings_navigation.zig:85 src/settings/about_view.zig:55
+#: src/desktop/settings_navigation.zig:41 src/desktop/settings_navigation.zig:87 src/settings/about_view.zig:55
 msgid "System"
 msgstr ""
 
@@ -8710,6 +9218,14 @@ msgstr ""
 msgid "Text & motion"
 msgstr ""
 
+#: src/desktop/kdeconnect_view.zig:162 src/desktop/kdeconnect_view.zig:164 src/desktop/kdeconnect_view.zig:167
+msgid "Text or URL"
+msgstr ""
+
+#: src/desktop/kdeconnect_view.zig:247
+msgid "Text shared"
+msgstr ""
+
 #: src/settings/autostart_view.zig:300
 msgid "That application could not be resolved. It may have been uninstalled."
 msgstr ""
@@ -8746,6 +9262,10 @@ msgstr ""
 msgid "That is not a valid Sticky Notes export"
 msgstr ""
 
+#: src/ui/components/kdeconnect.zig:109
+msgid "That plugin is turned off for this device"
+msgstr ""
+
 #: src/desktop/wallpapers.zig:265 src/desktop/wallpapers.zig:270
 msgid "That selection is not a usable wallpaper."
 msgstr ""
@@ -8774,11 +9294,11 @@ msgstr ""
 msgid "The administrator's scheduler catalog is removed for every user, and the profiles that came with scx are used again. If the running profile changes, it is applied again. This asks for an administrator password."
 msgstr ""
 
-#: src/settings/live_view.zig:777
+#: src/settings/live_view.zig:789
 msgid "The answer could not be sent. Please try again."
 msgstr ""
 
-#: src/settings/live_view.zig:767
+#: src/settings/live_view.zig:779
 msgid "The answer is too long. Please try again."
 msgstr ""
 
@@ -8802,7 +9322,7 @@ msgstr ""
 msgid "The bundled wallpaper is too large."
 msgstr ""
 
-#: src/settings/window.zig:1467
+#: src/settings/window.zig:1472
 msgid "The change could not be completed. Your draft is retained. Review Advanced and try again."
 msgstr ""
 
@@ -8814,7 +9334,7 @@ msgstr ""
 msgid "The complete preferences document. Edits here change the draft the other pages show."
 msgstr ""
 
-#: src/settings/window.zig:1372
+#: src/settings/window.zig:1377
 msgid "The connection ended during an operation. Review the current settings before applying again."
 msgstr ""
 
@@ -8826,23 +9346,27 @@ msgstr ""
 msgid "The default profiles could not be restored."
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1835
+#: src/ui/surfaces/manager.zig:1971
 msgid "The desktop action could not be completed."
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1831
+#: src/ui/surfaces/manager.zig:1967
 msgid "The desktop action could not be confirmed."
+msgstr ""
+
+#: src/ui/components/kdeconnect.zig:110
+msgid "The device list changed. Try again."
 msgstr ""
 
 #: src/desktop/aqueous_display_setup.zig:628
 msgid "The draft cannot be edited as declarations. Open Aqueous Advanced to correct the draft JSON."
 msgstr ""
 
-#: src/settings/window.zig:1372
+#: src/settings/window.zig:1377
 msgid "The draft is invalid. Correct the fields or review the JSON in Advanced before applying."
 msgstr ""
 
-#: src/settings/window.zig:1463
+#: src/settings/window.zig:1468
 msgid "The draft is limited to 64 KiB. The previous text is retained."
 msgstr ""
 
@@ -8860,6 +9384,10 @@ msgstr ""
 
 #: src/settings/preferences_view.zig:1361
 msgid "The file is missing."
+msgstr ""
+
+#: src/settings/kdeconnect_view.zig:311
+msgid "The firewall rules could not be applied."
 msgstr ""
 
 #: src/settings/preferences_view.zig:1196
@@ -8898,7 +9426,7 @@ msgstr ""
 msgid "The password stack reported a problem. Check the current password and try again."
 msgstr ""
 
-#: src/settings/window.zig:1321
+#: src/settings/window.zig:1326
 msgid "The password was not changed. Check the current password and the system password policy."
 msgstr ""
 
@@ -8955,7 +9483,7 @@ msgstr ""
 msgid "The same field changed in both versions. Draft retained; review Advanced before discarding or resolving it."
 msgstr ""
 
-#: src/settings/window.zig:1464
+#: src/settings/window.zig:1469
 msgid "The same field changed in both versions. Review Advanced before resolving or discarding the draft."
 msgstr ""
 
@@ -8963,7 +9491,7 @@ msgstr ""
 msgid "The sample could not be tested. Wait for the draft to sync, then try again."
 msgstr ""
 
-#: src/settings/window.zig:1460
+#: src/settings/window.zig:1465
 msgid "The scheduler action could not be completed. Review its status and refresh before retrying."
 msgstr ""
 
@@ -8975,7 +9503,7 @@ msgstr ""
 msgid "The scheduler catalog was changed elsewhere meanwhile. Nothing was saved; review the profiles and save again."
 msgstr ""
 
-#: src/settings/window.zig:1453
+#: src/settings/window.zig:1458
 msgid "The screen must turn off before or at the suspend timeout. This change was not saved."
 msgstr ""
 
@@ -8983,7 +9511,7 @@ msgstr ""
 msgid "The selected file is not an EmbeddingGemma 2 text backbone."
 msgstr ""
 
-#: src/settings/live_view.zig:165
+#: src/settings/live_view.zig:177
 msgid "The service reported more items than it can expose. This list is incomplete."
 msgstr ""
 
@@ -9007,7 +9535,7 @@ msgstr ""
 msgid "The wallpaper format is not supported."
 msgstr ""
 
-#: src/settings/window.zig:1465
+#: src/settings/window.zig:1470
 msgid "The wallpaper image could not be used. Choose a readable PNG or JPEG, then apply again."
 msgstr ""
 
@@ -9035,7 +9563,7 @@ msgstr ""
 msgid "Themes & customization"
 msgstr ""
 
-#: src/settings/window.zig:1334
+#: src/settings/window.zig:1339
 msgid "This Pearl session uses an incompatible Settings version."
 msgstr ""
 
@@ -9091,7 +9619,7 @@ msgstr ""
 msgid "This llama-server build does not support embeddings. Update the runtime in Runtime & acceleration."
 msgstr ""
 
-#: src/settings/window.zig:1441
+#: src/settings/window.zig:1446
 msgid "This local copy has not been resubmitted. Copy it before discarding, or use Rebase to reconcile independent changes."
 msgstr ""
 
@@ -9111,7 +9639,7 @@ msgstr ""
 msgid "This note no longer exists"
 msgstr ""
 
-#: src/settings/window.zig:993
+#: src/settings/window.zig:995
 msgid "This page needs a compatible Pearl session. Your settings will appear here when they are available."
 msgstr ""
 
@@ -9340,7 +9868,7 @@ msgstr ""
 msgid "Unable to open this section. Choose another section to retry."
 msgstr ""
 
-#: src/desktop/resource_view.zig:79 src/settings/about_view.zig:62 src/settings/about_view.zig:66 src/settings/about_view.zig:69 src/settings/about_view.zig:72 src/settings/about_view.zig:117 src/settings/about_view.zig:173 src/settings/editor.zig:880
+#: src/desktop/kdeconnect_view.zig:276 src/desktop/kdeconnect_view.zig:332 src/desktop/kdeconnect_view.zig:642 src/desktop/resource_view.zig:79 src/settings/about_view.zig:62 src/settings/about_view.zig:66 src/settings/about_view.zig:69 src/settings/about_view.zig:72 src/settings/about_view.zig:117 src/settings/about_view.zig:173 src/settings/editor.zig:880 src/settings/kdeconnect_view.zig:400 src/settings/kdeconnect_view.zig:401
 msgid "Unavailable"
 msgstr ""
 
@@ -9361,6 +9889,10 @@ msgctxt "aqueous.opacity.unfocused.label"
 msgid "Unfocused opacity"
 msgstr ""
 
+#: src/desktop/kdeconnect_messaging.zig:524 src/desktop/kdeconnect_messaging.zig:767 src/ui/components/kdeconnect.zig:92
+msgid "Unknown"
+msgstr ""
+
 #: src/desktop/launcher.zig:517
 msgid "Unknown function or constant"
 msgstr ""
@@ -9373,8 +9905,24 @@ msgstr ""
 msgid "Unmute"
 msgstr ""
 
+#: src/desktop/kdeconnect_view.zig:618 src/desktop/kdeconnect_view.zig:619 src/settings/kdeconnect_view.zig:363
+msgid "Unnamed device"
+msgstr ""
+
+#: src/desktop/kdeconnect_view.zig:669 src/settings/kdeconnect_view.zig:417
+msgid "Unpair"
+msgstr ""
+
 #: src/desktop/dock.zig:894
 msgid "Unpin from pinboard"
+msgstr ""
+
+#: src/ui/components/kdeconnect.zig:90
+msgid "Unreachable"
+msgstr ""
+
+#: src/desktop/kdeconnect_messaging.zig:534
+msgid "Unread"
 msgstr ""
 
 #: src/desktop/aqueous_settings.zig:733
@@ -9418,8 +9966,8 @@ msgstr ""
 msgid "Usage: pearl-settings [--page PAGE] [--section AQUEOUS_SECTION]\n\nPages: overview, network, bluetooth, sound, power, appearance, bar,\n       notifications, system, defaults, session, aqueous, advanced, plugins\nAqueous sections: appearance, layouts, input, keybinds, rules, displays\n                  (advanced opens the shared Advanced page)\n\nA generic launch opens Overview. Repeated launches activate the existing\nwindow in this Aqueous session. Editing requires a running Pearl session.\n"
 msgstr ""
 
-#: src/cli/options.zig:181
-msgid "Usage: pearlctl status | report | quit | lock\n       pearlctl assistant status|show|stop|clear|release|cancel\n       pearlctl semantic status|index|stop|delete\n       pearlctl night-light status|on|off|toggle|resume|retry\n       pearlctl clipboard status|show|toggle|clear\n       pearlctl clipboard select|delete --generation ENTRY_ID\n       pearlctl emoji show|toggle [--output ID]\n       pearlctl migrate dms --input SETTINGS [--session-file SESSION] [--base PEARL_JSON] [--bundle NEW_DIRECTORY]\n       pearlctl preferences apply --revision N --file PREFERENCES_JSON\n       pearlctl notes [--store DIR] list|new|open|board|export|import\n       pearlctl dock show|hide [--output ID]\n       pearlctl dock pin|unpin --text DESKTOP_ID [--output ID]\n       pearlctl capture status|show|cancel\n       pearlctl wm action --text ACTION_JSON\n       pearlctl apps launch --text browser|files|terminal|mail|editor|music|video\n       Launches the session's default application for the category.\n       pearlctl capture windows [--offset N]\n       pearlctl capture window --text TOPLEVEL_ID\n       pearlctl capture output [--output ID]\n       pearlctl capture region --text X,Y,WIDTH,HEIGHT [--output ID]\n       pearlctl capture copy --generation N\n       pearlctl capture save --generation N [--path /absolute/new.png]\n       pearlctl lifecycle status\n       pearlctl lifecycle action --text lock|suspend|hibernate|logout|cancel|inhibit|uninhibit\n       pearlctl lifecycle action --text confirm --generation N\n       pearlctl aqueous show [--section SECTION] (legacy --text SECTION accepted)\n       pearlctl aqueous status|refresh|validate|apply|discard|rebase|reload\n       pearlctl aqueous keep|revert\n       pearlctl aqueous record --text FIELD_ID\n       pearlctl aqueous draft --text JSON\n       pearlctl settings show [--page PAGE] [--section AQUEOUS_SECTION] [--output ID]\n       Settings pages: overview, appearance, network, bluetooth, sound, power,\n                       bar, notifications, defaults, session, aqueous, advanced\n       Aqueous sections: appearance, layouts, input, keybinds, rules, displays\n                       (advanced opens the shared Advanced page)\n       Repeated settings launches activate the window; they never toggle it closed.\n       pearlctl plugins refresh\n       pearlctl plugins list [--offset N]\n       pearlctl plugins inspect|reload --path ID\n       pearlctl plugins enable --path ID --text PACKAGE_SHA256 --revision N\n       pearlctl plugins disable --path ID --revision N\n       pearlctl preferences status|reload\n       pearlctl preferences apply --revision N --text JSON\n       pearlctl popup show|toggle [--output ID]\n       pearlctl popup hide\n       pearlctl bar set --output ID --edge top|right|bottom|left --size 32..160\n       pearlctl frame set --output ID --edge EDGE --size 0..160\n       pearlctl osd show --text TEXT [--output ID] [--duration 100..10000]\n       pearlctl osk show|hide|toggle [--output ID]\n\n       pearlctl launcher show|hide|toggle [--output ID]\n       pearlctl control-center show|toggle [--output ID] [--page PAGE]\n       PAGE: overview (default), sound, network, bluetooth, power\n       Opens the compact flyout. Toggle closes the same page or switches to another.\n       Status popup.page reports its route; invalid pages leave the flyout unchanged.\n       pearlctl window-switcher next|previous|dismiss [--output ID]\n         Cycle all workspaces/displays on updated Aqueous; output anchors the switcher.\n       pearlctl running-apps show [--output ID]\n       pearlctl desktop focus [--output ID]\n       pearlctl calendar toggle [--output ID]\n       pearlctl overview toggle [--output ID]\n       pearlctl layout get|set --output ID [--layout NAME]\n       pearlctl bar groups --output ID --left ITEMS --center ITEMS --right ITEMS\n       ITEMS: comma-separated launcher,workspaces,title,clock,keyboard,overview,control,audio,battery,network,bluetooth,notifications,media,tray,clipboard\n       Also clock:ID for instances defined in the output's effective bar.clocks preferences.\n\n       pearlctl notifications|media|tray toggle [--output ID]\n       pearlctl session status [--offset N]\n       pearlctl session action --command COMMAND [--generation N] [--notification ID]\n                               [--position MICROSECONDS] [--menu-id ID --revision N] [--text ACTION_KEY]\n       See docs/SESSION_SERVICES.md for commands and identity fields.\n\n       pearlctl connectivity status [--offset N]\n       pearlctl connectivity action --service network|bluetooth --action ACTION --generation N [--path PATH]\n       Bluetooth unit actions service_on|service_off|boot_on|boot_off take no --path;\n       their --generation is bluetooth.service.generation from connectivity status.\n       pearlctl services status [--offset N]\n       pearlctl audio set --kind sink|source|playback|recording [--generation N --device ID]\n                          [--volume 0..100] [--mute true|false] [--default true] [--target ID]\n       pearlctl brightness set --percent 0..100 [--output NAME_OR_DEVICE_ID]\n       pearlctl brightness adjust --delta -100..100 [--output NAME_OR_DEVICE_ID]\n       pearlctl profile set --profile power-saver|balanced|performance\n\n       pearlctl report: write a bounded support report (environment, status,\n       recent journal lines) to ~/.local/state/pearl/report-*.log and print\n       its path. Contents and retention: docs/LOGGING.md.\n\nUses the current AQUEOUS_SOCKET, WAYLAND_DISPLAY and XDG_RUNTIME_DIR.\nOutput IDs come from `pearlctl status`. Replies are Pearl control v1 JSON.\n\nAny command also accepts --log-level error|warning|info|debug and\n--log-scopes LIST (all, or comma-separated scopes; ~scope excludes one).\n"
+#: src/cli/options.zig:187
+msgid "Usage: pearlctl status | report | quit | lock\n       pearlctl assistant status|show|stop|clear|release|cancel\n       pearlctl semantic status|index|stop|delete\n       pearlctl night-light status|on|off|toggle|resume|retry\n       pearlctl clipboard status|show|toggle|clear\n       pearlctl clipboard select|delete --generation ENTRY_ID\n       pearlctl emoji show|toggle [--output ID]\n       pearlctl migrate dms --input SETTINGS [--session-file SESSION] [--base PEARL_JSON] [--bundle NEW_DIRECTORY]\n       pearlctl preferences apply --revision N --file PREFERENCES_JSON\n       pearlctl notes [--store DIR] list|new|open|board|export|import\n       pearlctl dock show|hide [--output ID]\n       pearlctl dock pin|unpin --text DESKTOP_ID [--output ID]\n       pearlctl capture status|show|cancel\n       pearlctl wm action --text ACTION_JSON\n       pearlctl apps launch --text browser|files|terminal|mail|editor|music|video\n       Launches the session's default application for the category.\n       pearlctl capture windows [--offset N]\n       pearlctl capture window --text TOPLEVEL_ID\n       pearlctl capture output [--output ID]\n       pearlctl capture region --text X,Y,WIDTH,HEIGHT [--output ID]\n       pearlctl capture copy --generation N\n       pearlctl capture save --generation N [--path /absolute/new.png]\n       pearlctl lifecycle status\n       pearlctl lifecycle action --text lock|suspend|hibernate|logout|cancel|inhibit|uninhibit\n       pearlctl lifecycle action --text confirm --generation N\n       pearlctl aqueous show [--section SECTION] (legacy --text SECTION accepted)\n       pearlctl aqueous status|refresh|validate|apply|discard|rebase|reload\n       pearlctl aqueous keep|revert\n       pearlctl aqueous record --text FIELD_ID\n       pearlctl aqueous draft --text JSON\n       pearlctl settings show [--page PAGE] [--section AQUEOUS_SECTION] [--output ID]\n       Settings pages: overview, appearance, network, bluetooth, sound, power,\n                       bar, notifications, defaults, session, aqueous, advanced\n       Aqueous sections: appearance, layouts, input, keybinds, rules, displays\n                       (advanced opens the shared Advanced page)\n       Repeated settings launches activate the window; they never toggle it closed.\n       pearlctl plugins refresh\n       pearlctl plugins list [--offset N]\n       pearlctl plugins inspect|reload --path ID\n       pearlctl plugins enable --path ID --text PACKAGE_SHA256 --revision N\n       pearlctl plugins disable --path ID --revision N\n       pearlctl preferences status|reload\n       pearlctl preferences apply --revision N --text JSON\n       pearlctl popup show|toggle [--output ID]\n       pearlctl popup hide\n       pearlctl bar set --output ID --edge top|right|bottom|left --size 32..160\n       pearlctl frame set --output ID --edge EDGE --size 0..160\n       pearlctl osd show --text TEXT [--output ID] [--duration 100..10000]\n       pearlctl osk show|hide|toggle [--output ID]\n\n       pearlctl launcher show|hide|toggle [--output ID]\n       pearlctl control-center show|toggle [--output ID] [--page PAGE]\n       PAGE: overview (default), sound, network, bluetooth, power\n       Opens the compact flyout. Toggle closes the same page or switches to another.\n       Status popup.page reports its route; invalid pages leave the flyout unchanged.\n       pearlctl window-switcher next|previous|dismiss [--output ID]\n         Cycle all workspaces/displays on updated Aqueous; output anchors the switcher.\n       pearlctl running-apps show [--output ID]\n       pearlctl desktop focus [--output ID]\n       pearlctl calendar toggle [--output ID]\n       pearlctl overview toggle [--output ID]\n       pearlctl layout get|set --output ID [--layout NAME]\n       pearlctl bar groups --output ID --left ITEMS --center ITEMS --right ITEMS\n       ITEMS: comma-separated launcher,workspaces,title,clock,keyboard,overview,control,audio,battery,network,bluetooth,notifications,media,tray,clipboard\n       Also clock:ID for instances defined in the output's effective bar.clocks preferences.\n\n       pearlctl notifications|media|tray toggle [--output ID]\n       pearlctl session status [--offset N]\n       pearlctl session action --command COMMAND [--generation N] [--notification ID]\n                               [--position MICROSECONDS] [--menu-id ID --revision N] [--text ACTION_KEY]\n       See docs/SESSION_SERVICES.md for commands and identity fields.\n\n       pearlctl connectivity status [--offset N]\n       pearlctl connectivity action --service network|bluetooth --action ACTION --generation N [--path PATH]\n       Bluetooth unit actions service_on|service_off|boot_on|boot_off take no --path;\n       their --generation is bluetooth.service.generation from connectivity status.\n       pearlctl kdeconnect status [--offset N]\n       pearlctl kdeconnect action --kde-action ACTION --generation N [--device-id ID] [--serial N]\n       Actions: pair, cancel_pair, accept_pair, reject_pair, unpair, connect, refresh, retry_conflict\n       Pairing decisions require --device-id and --serial from kdeconnect status.\n       pearlctl services status [--offset N]\n       pearlctl audio set --kind sink|source|playback|recording [--generation N --device ID]\n                          [--volume 0..100] [--mute true|false] [--default true] [--target ID]\n       pearlctl brightness set --percent 0..100 [--output NAME_OR_DEVICE_ID]\n       pearlctl brightness adjust --delta -100..100 [--output NAME_OR_DEVICE_ID]\n       pearlctl profile set --profile power-saver|balanced|performance\n\n       pearlctl report: write a bounded support report (environment, status,\n       recent journal lines) to ~/.local/state/pearl/report-*.log and print\n       its path. Contents and retention: docs/LOGGING.md.\n\nUses the current AQUEOUS_SOCKET, WAYLAND_DISPLAY and XDG_RUNTIME_DIR.\nOutput IDs come from `pearlctl status`. Replies are Pearl control v1 JSON.\n\nAny command also accepts --log-level error|warning|info|debug and\n--log-scopes LIST (all, or comma-separated scopes; ~scope excludes one).\n"
 msgstr ""
 
 #: src/settings/assistant_view.zig:167
@@ -9553,7 +10101,7 @@ msgstr ""
 msgid "Used by the greeter, lock screen and system dialogs."
 msgstr ""
 
-#: src/settings/window.zig:1039
+#: src/settings/window.zig:1041
 msgid "Used for selected controls and highlights"
 msgstr ""
 
@@ -9569,7 +10117,7 @@ msgstr ""
 msgid "Usernames start with a lowercase letter or underscore and use lowercase letters, digits, hyphens and underscores."
 msgstr ""
 
-#: src/desktop/settings_navigation.zig:41
+#: src/desktop/settings_navigation.zig:43
 msgid "Users"
 msgstr ""
 
@@ -9581,7 +10129,7 @@ msgstr ""
 msgid "Uses the current skwd-wall-v2 still (static image or video/poster). Choosing an image overrides it for the login screen."
 msgstr ""
 
-#: src/settings/window.zig:1078
+#: src/settings/window.zig:1080
 msgid "VPN, hidden networks, IP & DNS"
 msgstr ""
 
@@ -9617,6 +10165,14 @@ msgstr ""
 msgid "Value"
 msgstr ""
 
+#: src/desktop/kdeconnect_view.zig:272
+msgid "Verification"
+msgstr ""
+
+#: src/desktop/kdeconnect_view.zig:275 src/desktop/kdeconnect_view.zig:640 src/settings/kdeconnect_view.zig:399
+msgid "Verification key"
+msgstr ""
+
 #: src/settings/semantic_view.zig:101
 msgid "Verify embedding model"
 msgstr ""
@@ -9641,7 +10197,7 @@ msgstr ""
 msgid "View saved JSON"
 msgstr ""
 
-#: src/settings/window.zig:1077
+#: src/settings/window.zig:1079
 msgid "View saved connections"
 msgstr ""
 
@@ -9683,7 +10239,7 @@ msgstr ""
 msgid "Waiting for a reply"
 msgstr ""
 
-#: src/settings/window.zig:992
+#: src/settings/window.zig:994
 msgid "Waiting for settings"
 msgstr ""
 
@@ -9703,7 +10259,7 @@ msgstr ""
 msgid "Waits for pending Aqueous edits. Turning off keeps the last colors; GTK mode pauses synchronization."
 msgstr ""
 
-#: src/desktop/bar.zig:495 src/desktop/settings.zig:83 src/desktop/wallpapers.zig:63
+#: src/desktop/bar.zig:496 src/desktop/settings.zig:83 src/desktop/wallpapers.zig:63
 msgid "Wallpaper"
 msgstr ""
 
@@ -9755,7 +10311,7 @@ msgstr ""
 msgid "Weather location search"
 msgstr ""
 
-#: src/desktop/bar.zig:855 src/desktop/weather_view.zig:35
+#: src/desktop/bar.zig:856 src/desktop/weather_view.zig:35
 msgid "Weather unavailable"
 msgstr ""
 
@@ -9785,6 +10341,10 @@ msgctxt "aqueous.layout.options.scrolling.new_window_position.description"
 msgid "Where new windows are placed relative to the focused window; any explicit position overrides portrait stacking."
 msgstr ""
 
+#: src/settings/kdeconnect_view.zig:263
+msgid "Where received files are saved. Leave empty to use your Downloads folder."
+msgstr ""
+
 #: src/desktop/aqueous_settings.zig:510
 msgid "Who draws server-side decorations and which windows get them. Apps that only support client-side decorations always keep their own."
 msgstr ""
@@ -9794,7 +10354,7 @@ msgctxt "aqueous.decoration.renderer.description"
 msgid "Who draws server-side window decorations: the compositor's built-in borders, or the Pearl shell's themed titlebars. Pearl must be running for shell rendering; otherwise borders remain."
 msgstr ""
 
-#: src/ui/i18n.zig:17 src/desktop/bar.zig:825 src/desktop/connectivity.zig:79 src/ui/components/network.zig:89 src/ui/components/network.zig:92
+#: src/ui/i18n.zig:17 src/desktop/bar.zig:826 src/desktop/connectivity.zig:79 src/ui/components/kdeconnect.zig:100 src/ui/components/network.zig:89 src/ui/components/network.zig:92
 msgid "Wi-Fi"
 msgstr ""
 
@@ -9806,11 +10366,11 @@ msgstr ""
 msgid "Wi-Fi is turned off. Turn it on to find nearby networks."
 msgstr ""
 
-#: src/desktop/bar.zig:827
+#: src/desktop/bar.zig:828
 msgid "Wi-Fi off"
 msgstr ""
 
-#: src/desktop/bar.zig:827
+#: src/desktop/bar.zig:828
 msgid "Wi-Fi on"
 msgstr ""
 
@@ -9834,7 +10394,7 @@ msgstr ""
 msgid "Width"
 msgstr ""
 
-#: src/settings/search_index.zig:36 src/settings/window.zig:582
+#: src/settings/search_index.zig:36 src/settings/window.zig:584
 msgid "Window appearance"
 msgstr ""
 
@@ -9847,7 +10407,7 @@ msgstr ""
 msgid "Window borders follow Pearl theme"
 msgstr ""
 
-#: src/settings/window.zig:586
+#: src/settings/window.zig:588
 msgid "Window borders, effects and desktop details."
 msgstr ""
 
@@ -9912,7 +10472,7 @@ msgstr ""
 msgid "Working…"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:2195
+#: src/ui/surfaces/manager.zig:2337
 msgid "Workspace"
 msgstr ""
 
@@ -9921,7 +10481,7 @@ msgctxt "aqueous.workspace_transition.enabled.label"
 msgid "Workspace animation"
 msgstr ""
 
-#: src/desktop/panels.zig:354 src/settings/live_view.zig:503
+#: src/desktop/panels.zig:354 src/settings/live_view.zig:515
 msgid "Workspace layout"
 msgstr ""
 
@@ -9982,11 +10542,11 @@ msgstr ""
 msgid "Your desktop, taking shape."
 msgstr ""
 
-#: src/settings/window.zig:1067 src/ui/components/network.zig:474
+#: src/settings/window.zig:1069 src/ui/components/network.zig:474
 msgid "Your device has internet access."
 msgstr ""
 
-#: src/settings/window.zig:561
+#: src/settings/window.zig:562
 msgid "Your distribution, hardware and shell versions."
 msgstr ""
 
@@ -10146,7 +10706,7 @@ msgctxt "aqueous.desktop.font.width.option"
 msgid "condensed"
 msgstr ""
 
-#: src/desktop/bar.zig:840
+#: src/desktop/bar.zig:841
 msgid "connected"
 msgstr ""
 
@@ -11390,6 +11950,10 @@ msgctxt "aqueous.input.touchpad.scroll_method.option"
 msgid "two-finger"
 msgstr ""
 
+#: src/settings/kdeconnect_view.zig:314
+msgid "ufw was not found. Configure your firewall manually."
+msgstr ""
+
 #: tests/fixtures/aqueous-master/snapshot.json
 #. Display label only; the underlying Aqueous option value is unchanged.
 msgctxt "aqueous.desktop.font.width.option"
@@ -11510,6 +12074,10 @@ msgstr ""
 msgid "x,y,width,height"
 msgstr ""
 
+#: src/desktop/kdeconnect_messaging.zig:780
+msgid "{0}"
+msgstr ""
+
 #: src/settings/scheduler_view.zig:418
 #. A scheduler the scx maintainers do not call stable.
 msgid "{0} (experimental)"
@@ -11529,6 +12097,10 @@ msgstr ""
 msgid "{0} (not in the catalog)"
 msgstr ""
 
+#: src/desktop/kdeconnect_messaging.zig:584
+msgid "{0} ({1} bytes)"
+msgstr ""
+
 #: src/services/scheduling.zig:287
 msgid "{0} - kernel scheduler (EEVDF)"
 msgstr ""
@@ -11540,6 +12112,10 @@ msgstr ""
 
 #: src/notes/model.zig:247
 msgid "{0} d ago"
+msgstr ""
+
+#: src/desktop/kdeconnect_view.zig:686
+msgid "{0} devices discovered."
 msgstr ""
 
 #: src/notes/model.zig:246
@@ -11591,6 +12167,10 @@ msgstr ""
 msgid "{0} stopped: {1}. The kernel's default scheduler is running."
 msgstr ""
 
+#: src/desktop/kdeconnect_messaging.zig:776
+msgid "{0} unread · {1}"
+msgstr ""
+
 #: src/config/aqueous_presentation.zig:316
 msgid "{0} unsaved changes · "
 msgstr ""
@@ -11600,7 +12180,7 @@ msgstr ""
 msgid "{0} with its own defaults"
 msgstr ""
 
-#: src/notes/ui/board.zig:544 src/notes/ui/board.zig:554 src/ui/surfaces/manager.zig:1306
+#: src/notes/ui/board.zig:544 src/notes/ui/board.zig:554 src/ui/surfaces/manager.zig:1441
 msgid "{0} {1}"
 msgstr ""
 
@@ -11612,7 +12192,7 @@ msgstr ""
 msgid "{0} {1}{2}{3}"
 msgstr ""
 
-#: src/notes/ui/editor.zig:492
+#: src/desktop/kdeconnect_messaging.zig:530 src/desktop/kdeconnect_messaging.zig:630 src/desktop/kdeconnect_messaging.zig:778 src/notes/ui/editor.zig:492
 msgid "{0} · {1}"
 msgstr ""
 
@@ -11620,7 +12200,7 @@ msgstr ""
 msgid "{0} · {1} notes"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1311
+#: src/desktop/kdeconnect_view.zig:632 src/settings/kdeconnect_view.zig:391 src/ui/surfaces/manager.zig:1446
 msgid "{0} · {1}%"
 msgstr ""
 
@@ -11628,12 +12208,20 @@ msgstr ""
 msgid "{0} — {1} {2}, all workspaces{3}{4}"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1298
+#: src/desktop/kdeconnect_view.zig:627 src/settings/kdeconnect_view.zig:386
+msgid "{0}%"
+msgstr ""
+
+#: src/ui/surfaces/manager.zig:1433
 msgid "{0}% charge remaining"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1298
+#: src/ui/surfaces/manager.zig:1433
 msgid "{0}% remaining · about {1} h {2} min left"
+msgstr ""
+
+#: src/desktop/kdeconnect_view.zig:627 src/settings/kdeconnect_view.zig:386
+msgid "{0}% · charging"
 msgstr ""
 
 #: src/services/scheduling.zig:304
@@ -11641,7 +12229,11 @@ msgstr ""
 msgid "{0}. The next start runs {1}."
 msgstr ""
 
-#: src/desktop/bar.zig:764 src/desktop/bar.zig:776 src/desktop/bar.zig:825 src/desktop/bar.zig:835 src/desktop/bar.zig:854 src/desktop/clock_view.zig:69 src/desktop/resource_view.zig:275
+#: src/desktop/kdeconnect_messaging.zig:666 src/desktop/kdeconnect_messaging.zig:806
+msgid "{0}: {1}"
+msgstr ""
+
+#: src/desktop/bar.zig:765 src/desktop/bar.zig:777 src/desktop/bar.zig:826 src/desktop/bar.zig:836 src/desktop/bar.zig:855 src/desktop/clock_view.zig:69 src/desktop/resource_view.zig:275
 msgid "—"
 msgstr ""
 
@@ -11649,7 +12241,7 @@ msgstr ""
 msgid "• • •"
 msgstr ""
 
-#: src/desktop/bar.zig:825 src/desktop/bar.zig:854
+#: src/desktop/bar.zig:826 src/desktop/bar.zig:855
 msgid "…"
 msgstr ""
 
@@ -11669,7 +12261,7 @@ msgstr ""
 msgid "▪ ▪ ▪ ▪"
 msgstr ""
 
-#: src/settings/window.zig:674
+#: src/settings/window.zig:676
 msgid "●"
 msgstr ""
 
