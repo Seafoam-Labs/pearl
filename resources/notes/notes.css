@@ -22,9 +22,9 @@
 .pearl-root.$scope .note-window { border-radius: 10px; box-shadow: 0 8px 24px alpha(#000000, 0.35); border: 1px solid alpha(var(--pearl-outline), 0.25); }
 .pearl-root.$scope .note-header { padding: 6px 8px 2px 10px; }
 .pearl-root.$scope .note-state { font-size: 11px; font-weight: 600; opacity: 0.72; }
-.pearl-root.$scope .note-header button, .pearl-root.$scope .note-format button { background: transparent; border: 0; box-shadow: none; padding: 4px; min-height: 24px; min-width: 24px; border-radius: 8px; color: inherit; }
-.pearl-root.$scope .note-header button:hover, .pearl-root.$scope .note-format button:hover { background: alpha(#000000, 0.08); }
-.pearl-root.$scope .note-header button:checked, .pearl-root.$scope .note-format button:checked { background: alpha(#000000, 0.14); color: inherit; }
+.pearl-root.$scope .note-header button:not(.notes-swatch), .pearl-root.$scope .note-format button { background: transparent; border: 0; box-shadow: none; padding: 4px; min-height: 24px; min-width: 24px; border-radius: 8px; color: inherit; }
+.pearl-root.$scope .note-header button:not(.notes-swatch):hover, .pearl-root.$scope .note-format button:hover { background: alpha(#000000, 0.08); }
+.pearl-root.$scope .note-header button:not(.notes-swatch):checked, .pearl-root.$scope .note-format button:checked { background: alpha(#000000, 0.14); color: inherit; }
 .pearl-root.$scope .note-text { background: transparent; color: inherit; font-size: 15px; }
 .pearl-root.$scope .note-text text { background: transparent; color: inherit; }
 .pearl-root.$scope .note-text text selection { background: alpha(#000000, 0.18); color: inherit; }
@@ -56,8 +56,23 @@
 .pearl-root.$scope .pearl-bar-item.notes-bar-item { padding: 4px 6px; }
 .pearl-root.$scope .notes-bar-badge { font-size: 9px; font-weight: 700; padding: 0 3px; border-radius: 999px; min-width: 10px; min-height: 10px; background: var(--pearl-primary); color: var(--pearl-on-primary); }
 .pearl-root.$scope .pearl-bar-vertical .notes-bar-badge { margin-top: -6px; margin-left: -6px; }
-.pearl-root.$scope .notes-swatch { border-radius: 999px; min-width: 22px; min-height: 22px; padding: 0; border: 1px solid alpha(var(--pearl-outline), 0.5); }
-.pearl-root.$scope .notes-swatch:checked { outline: 2px solid var(--pearl-primary); outline-offset: 2px; }
+.pearl-root.$scope .notes-palette button.notes-swatch { border-radius: 999px; min-width: 22px; min-height: 22px; padding: 0; border: 1px solid alpha(var(--pearl-outline), 0.5); box-shadow: none; }
+.pearl-root.$scope .notes-palette button.notes-swatch:hover { border-color: var(--pearl-primary); }
+.pearl-root.$scope .notes-palette button.notes-swatch:checked { outline: 2px solid var(--pearl-primary); outline-offset: 2px; }
+.pearl-root.$scope .notes-palette button.notes-swatch.note-yellow { background: #ffe37a; color: #3a2e05; }
+.pearl-root.$scope .notes-palette button.notes-swatch.note-pink { background: #f8c6d7; color: #431726; }
+.pearl-root.$scope .notes-palette button.notes-swatch.note-green { background: #b9e0bd; color: #10381b; }
+.pearl-root.$scope .notes-palette button.notes-swatch.note-blue { background: #b7d9f2; color: #0e2b40; }
+.pearl-root.$scope .notes-palette button.notes-swatch.note-purple { background: #d9c8f5; color: #2b1a4a; }
+.pearl-root.$scope .notes-palette button.notes-swatch.note-peach { background: #f8d2b4; color: #42210b; }
+.pearl-root.$scope .notes-palette button.notes-swatch.note-slate { background: #d4d9df; color: #1a2129; }
+.pearl-root.pearl-dark .notes-palette button.notes-swatch.note-yellow { background: #d9bd5a; color: #221b05; }
+.pearl-root.pearl-dark .notes-palette button.notes-swatch.note-pink { background: #d7a0b0; color: #2d111a; }
+.pearl-root.pearl-dark .notes-palette button.notes-swatch.note-green { background: #9fc4a1; color: #0f2513; }
+.pearl-root.pearl-dark .notes-palette button.notes-swatch.note-blue { background: #9dbfd9; color: #0c2132; }
+.pearl-root.pearl-dark .notes-palette button.notes-swatch.note-purple { background: #c0aede; color: #211335; }
+.pearl-root.pearl-dark .notes-palette button.notes-swatch.note-peach { background: #ddb08f; color: #2c190b; }
+.pearl-root.pearl-dark .notes-palette button.notes-swatch.note-slate { background: #a9b0ba; color: #131920; }
 .pearl-root.$scope .notes-reduced * { transition: none; animation: none; }
 
 /* Board card colour strip and open area. */

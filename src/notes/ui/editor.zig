@@ -86,6 +86,7 @@ pub const Editor = struct {
     buffer: *gtk.TextBuffer,
     tags: [4]*gtk.TextTag,
     format_buttons: [4]*gtk.ToggleButton,
+    swatch_buttons: [7]*gtk.ToggleButton,
     format_data: [4]FormatData = undefined,
     list_data: [2]ListData = undefined,
     list_buttons: [2]*gtk.Button = undefined,
@@ -131,9 +132,9 @@ pub const Editor = struct {
         const color_pop = gtk.Popover.new();
         const color_row = gtk.Box.new(.horizontal, 4);
         color_row.as(gtk.Widget).addCssClass("notes-palette");
-        var swatch_buttons: [7]*gtk.Button = undefined;
+        var swatch_buttons: [7]*gtk.ToggleButton = undefined;
         for (model.colors, 0..) |color, i| {
-            const swatch = gtk.Button.new();
+            const swatch = gtk.ToggleButton.new();
             swatch.as(gtk.Widget).addCssClass("notes-swatch");
             swatch.as(gtk.Widget).addCssClass(common.colorClass(color));
             common.setTooltip(swatch.as(gtk.Widget), common.colorLabel(color));
@@ -192,7 +193,8 @@ pub const Editor = struct {
         spacer.as(gtk.Widget).setHexpand(1);
         header.append(spacer.as(gtk.Widget));
 
-        const state_label = w.label("", "note-state pearl-secondary");
+        const state_label = w.label("", "note-state");
+        state_label.as(gtk.Widget).addCssClass("pearl-secondary");
         header.append(state_label.as(gtk.Widget));
 
         const delete_button = gtk.Button.newFromIconName("user-trash-symbolic");
@@ -317,6 +319,7 @@ pub const Editor = struct {
             .buffer = buffer,
             .tags = .{ bold, italic, underline, strike },
             .format_buttons = format_buttons,
+            .swatch_buttons = swatch_buttons,
             .list_buttons = .{ bullet_button, number_button },
         };
         self.list_data = .{
@@ -337,7 +340,7 @@ pub const Editor = struct {
         };
         for (0..7) |i| {
             self.swatch_data[i] = .{ .editor = self, .color = model.colors[i] };
-            _ = gtk.Button.signals.clicked.connect(swatch_buttons[i], *ColorData, swatchClicked, &self.swatch_data[i], .{});
+            _ = gtk.ToggleButton.signals.toggled.connect(swatch_buttons[i], *ColorData, swatchToggled, &self.swatch_data[i], .{});
         }
         for (0..4) |i| {
             self.format_data[i] = .{ .editor = self, .kind = @fromBackingInt(@intCast(i)) };
@@ -468,6 +471,9 @@ pub const Editor = struct {
         common.applyColor(self.root.as(gtk.Widget), current.color);
         self.syncing_ui = true;
         self.pin_button.setActive(@intFromBool(current.pinned));
+        for (self.swatch_buttons, 0..) |button, i| {
+            button.setActive(@intFromBool(model.colors[i] == current.color));
+        }
         self.syncing_ui = false;
 
         if (current.reminder) |reminder| {
@@ -995,12 +1001,29 @@ fn pinToggled(toggle: *gtk.ToggleButton, self: *Editor) callconv(.c) void {
     self.updateState();
 }
 
-fn swatchClicked(_: *gtk.Button, data: *ColorData) callconv(.c) void {
+fn syncSwatches(self: *Editor, color: model.Color) void {
+    self.syncing_ui = true;
+    for (self.swatch_buttons, 0..) |button, i| {
+        button.setActive(@intFromBool(model.colors[i] == color));
+    }
+    self.syncing_ui = false;
+}
+
+fn swatchToggled(toggle: *gtk.ToggleButton, data: *ColorData) callconv(.c) void {
     const self = data.editor;
+    if (self.destroyed or self.syncing_ui or self.loading) return;
+    const current = self.note() orelse return;
+    if (toggle.getActive() == 0 or current.color == data.color) {
+        syncSwatches(self, current.color);
+        if (self.color_button.getPopover()) |pop| pop.popdown();
+        return;
+    }
     self.service.setColor(self.id, data.color) catch |err| {
         self.showMessage(errorText(err));
+        syncSwatches(self, current.color);
         return;
     };
+    syncSwatches(self, data.color);
     self.clearMessage();
     self.updateState();
     if (self.color_button.getPopover()) |pop| pop.popdown();

@@ -95,6 +95,12 @@ pub const Board = struct {
         window.as(gtk.Widget).setSizeRequest(480, 420);
         window.setHideOnClose(@intFromBool(!standalone));
 
+        // Keep client-side decorations: the custom board header is the only
+        // titlebar and close control on both shell and standalone surfaces.
+        const titlebar = gtk.Box.new(.horizontal, 0);
+        titlebar.as(gtk.Widget).setVisible(0);
+        window.setTitlebar(titlebar.as(gtk.Widget));
+
         const root = gtk.Box.new(.vertical, 0);
         root.as(gtk.Widget).setHexpand(1);
         root.as(gtk.Widget).setVexpand(1);
@@ -125,7 +131,10 @@ pub const Board = struct {
         spacer.as(gtk.Widget).setHexpand(1);
         title_row.append(spacer.as(gtk.Widget));
 
-        const built_in = w.label(tr("Built into Pearl"), "notes-chip notes-built-in");
+        const built_in = w.label(tr("Built into Pearl"), "notes-chip");
+        built_in.as(gtk.Widget).addCssClass("notes-built-in");
+        built_in.setWrap(0);
+        built_in.as(gtk.Widget).setHexpand(0);
         built_in.as(gtk.Widget).setValign(.center);
         title_row.append(built_in.as(gtk.Widget));
 
@@ -147,7 +156,9 @@ pub const Board = struct {
         close_button.as(gtk.Widget).setTooltipText(tr("Close notes board"));
         w.name(close_button.as(gtk.Widget), tr("Close notes board"));
         title_row.append(close_button.as(gtk.Widget));
-        header.append(title_row.as(gtk.Widget));
+        const title_handle = gtk.WindowHandle.new();
+        title_handle.setChild(title_row.as(gtk.Widget));
+        header.append(title_handle.as(gtk.Widget));
 
         // Toolbar: search + filters.
         const toolbar = gtk.Box.new(.horizontal, 6);
@@ -214,7 +225,8 @@ pub const Board = struct {
         content.as(gtk.Widget).setMarginStart(16);
         content.as(gtk.Widget).setMarginEnd(16);
         const flow = gtk.FlowBox.new();
-        flow.setHomogeneous(1);
+        flow.setHomogeneous(0);
+        flow.setMinChildrenPerLine(1);
         flow.setMaxChildrenPerLine(3);
         flow.setColumnSpacing(12);
         flow.setRowSpacing(12);
@@ -424,10 +436,13 @@ fn buildCard(board: *Board, note: model.Note) *gtk.Widget {
         const label = w.label("", "notes-preview");
         common.setLabel(label, preview_buf[0..preview_len]);
         label.setWrap(1);
+        label.setMaxWidthChars(36);
         label.setXalign(0.0);
         body.append(label.as(gtk.Widget));
     } else {
-        const empty_label = w.label(tr("Empty note"), "notes-preview notes-empty");
+        const empty_label = w.label(tr("Empty note"), "notes-preview");
+        empty_label.as(gtk.Widget).addCssClass("notes-empty");
+        empty_label.setMaxWidthChars(36);
         empty_label.setXalign(0.0);
         body.append(empty_label.as(gtk.Widget));
     }

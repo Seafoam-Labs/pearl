@@ -237,6 +237,13 @@ pub const Service = struct {
             next.deinit();
             return;
         };
+        var quarantined_copy: ?[]const u8 = null;
+        if (self.core.quarantined) |path| {
+            quarantined_copy = na.dupe(u8, path) catch {
+                next.deinit();
+                return;
+            };
+        }
         var undo_copy: ?service_core.Deleted = null;
         if (self.core.undo) |entry| {
             const note = copyNote(na, entry.note) catch {
@@ -250,6 +257,7 @@ pub const Service = struct {
         old.deinit();
         self.core.doc = canon;
         self.core.undo = undo_copy;
+        self.core.quarantined = quarantined_copy;
     }
 
     fn copyNote(alloc: std.mem.Allocator, note: model.Note) !model.Note {
@@ -494,6 +502,9 @@ pub const Service = struct {
         const alloc = self.arena.allocator();
         const now = nowSeconds();
         const id = try self.newId(alloc);
+        // flushNow() may compact and free the arena that owns `id`.
+        const id_copy = try a.dupe(u8, id);
+        errdefer a.free(id_copy);
         _ = try self.core.create(alloc, id, now, color, output);
         if (text) |plain| {
             const html = try rich.plainDocument(alloc, plain);
@@ -501,7 +512,7 @@ pub const Service = struct {
         }
         _ = self.flushNow();
         self.publish();
-        return a.dupe(u8, id);
+        return id_copy;
     }
 
     /// Copy a note (body, colour, size and images; pin and reminder are
@@ -512,10 +523,18 @@ pub const Service = struct {
         const alloc = self.arena.allocator();
         const now = nowSeconds();
         const new_id = try self.newId(alloc);
-        const duplicate = try self.core.duplicate(alloc, id, new_id, now);
-        if (duplicate == null) return null;
+        // afterStructural() may compact and free the arena that owns `new_id`.
+        const owned = try a.dupe(u8, new_id);
+        const duplicate = self.core.duplicate(alloc, id, new_id, now) catch |err| {
+            a.free(owned);
+            return err;
+        };
+        if (duplicate == null) {
+            a.free(owned);
+            return null;
+        }
         self.afterStructural();
-        return try a.dupe(u8, new_id);
+        return owned;
     }
 
     pub fn setBody(self: *Service, id: []const u8, html: []const u8) !void {
@@ -698,7 +717,7 @@ pub const Service = struct {
 
     pub fn reminderAction(self: *Service, action: scheduler.Action, id: []const u8) !scheduler.ActionResult {
         if (!self.available) return error.Unavailable;
-        const result = try self.core.applyReminderAction(self.arena.allocator(), .{ .action = action, .note_id = id }, nowSeconds());
+        var result = try self.core.applyReminderAction(self.arena.allocator(), .{ .action = action, .note_id = id }, nowSeconds());
         switch (action) {
             .dismiss => {
                 self.clearNotificationSlot(id);
@@ -714,6 +733,9 @@ pub const Service = struct {
         if (result.focus_note) {
             if (self.present) |f| if (self.context) |ctx| f(ctx, id);
         }
+        // The returned document is owned by the arena that flushNow() may
+        // have just compacted; callers use the service's current core doc.
+        result.doc = null;
         return result;
     }
 };
@@ -849,4 +871,50 @@ test "coalesced reminder notifications track every due note" {
     try std.testing.expectEqual(@as(usize, 2), targets.count);
     try std.testing.expectEqualStrings("a", targets.slice(0));
     try std.testing.expectEqualStrings("b", targets.slice(1));
+}
+
+test "service returns owned ids and preserves quarantine across compaction" {
+    var tmp = std.testing.tmpDir(.{});
+    defer tmp.cleanup();
+    var tmp_arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer tmp_arena.deinit();
+    const alloc = tmp_arena.allocator();
+    var path_buf: [4096]u8 = undefined;
+    const path_len = try tmp.dir.realPath(std.testing.io, &path_buf);
+    const path = path_buf[0..path_len];
+
+    var service: Service = .{};
+    defer {
+        if (service.held) |*held| held.release();
+        if (service.store_state) |*st| st.close();
+        service.arena.deinit();
+    }
+    service.store_state = try store.Store.open(alloc, service.io(), path);
+    service.held = try service.store_state.?.lock();
+    service.available = true;
+    service.core = .{ .revision = 1, .saved_revision = 1 };
+
+    const first = try service.createNote(.yellow, "eDP-1", "first");
+    defer a.free(first);
+    try std.testing.expect(service.noteExists(first));
+    try std.testing.expectEqualStrings(first, service.core.doc.notes[0].id);
+
+    const second = (try service.duplicateNote(first)) orelse return error.TestUnexpectedResult;
+    defer a.free(second);
+    try std.testing.expect(service.noteExists(second));
+    try std.testing.expect(model.find(service.core.doc, second) != null);
+    try std.testing.expectEqualStrings(second, service.core.doc.notes[1].id);
+
+    const quarantine = "notes.corrupt-12345.json";
+    service.core.quarantined = try service.arena.allocator().dupe(u8, quarantine);
+    try service.setReminder(second, nowSeconds() + 3600);
+    try std.testing.expectEqualStrings(quarantine, service.core.quarantined.?);
+    const index = model.find(service.core.doc, second).?;
+    try std.testing.expect(service.core.doc.notes[index].reminder != null);
+
+    const result = try service.reminderAction(.dismiss, second);
+    try std.testing.expect(result.doc == null);
+    try std.testing.expectEqualStrings(quarantine, service.core.quarantined.?);
+    const after = model.find(service.core.doc, second).?;
+    try std.testing.expect(service.core.doc.notes[after].reminder == null);
 }
