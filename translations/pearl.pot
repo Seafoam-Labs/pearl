@@ -188,7 +188,7 @@ msgstr ""
 msgid "A little less noise. A little more space for what matters."
 msgstr ""
 
-#: src/notes/error_text.zig:11 src/notes/ui/editor.zig:946
+#: src/notes/error_text.zig:11 src/notes/ui/editor.zig:946 src/notes/ui/image_intake.zig:82
 msgid "A note can hold up to 8 images"
 msgstr ""
 
@@ -2210,7 +2210,7 @@ msgstr ""
 msgid "Could not copy: clipboard unavailable or paused. Try again."
 msgstr ""
 
-#: src/notes/ui/desktop.zig:452
+#: src/notes/ui/desktop.zig:457
 msgid "Could not create a note"
 msgstr ""
 
@@ -3955,6 +3955,14 @@ msgstr ""
 msgid "Images and videos"
 msgstr ""
 
+#: src/notes/ui/image_intake.zig:79
+msgid "Images are limited to 4096 × 4096 and 10 MiB after optimization"
+msgstr ""
+
+#: src/notes/ui/image_intake.zig:78
+msgid "Images must be PNG, JPEG, WebP or GIF"
+msgstr ""
+
 #: src/notes/ui/board.zig:162
 msgid "Import"
 msgstr ""
@@ -5057,7 +5065,7 @@ msgstr ""
 msgid "New folder…"
 msgstr ""
 
-#: src/notes/ui/bar_widget.zig:123 src/notes/ui/board.zig:170 src/notes/ui/board.zig:171
+#: src/notes/ui/bar_widget.zig:165 src/notes/ui/board.zig:170 src/notes/ui/board.zig:171
 msgid "New note"
 msgstr ""
 
@@ -5597,7 +5605,7 @@ msgstr ""
 msgid "Open note"
 msgstr ""
 
-#: src/notes/ui/bar_widget.zig:125
+#: src/notes/ui/bar_widget.zig:167
 msgid "Open notes board"
 msgstr ""
 
@@ -8430,7 +8438,7 @@ msgstr ""
 msgid "Static light"
 msgstr ""
 
-#: src/notes/ui/desktop.zig:443
+#: src/notes/ui/desktop.zig:448
 msgid "Sticky Note"
 msgstr ""
 
@@ -8726,7 +8734,11 @@ msgstr ""
 msgid "That folder is already granted."
 msgstr ""
 
-#: src/notes/ui/editor.zig:1283
+#: src/notes/ui/image_intake.zig:81
+msgid "That image could not be prepared for notes"
+msgstr ""
+
+#: src/notes/ui/editor.zig:1283 src/notes/ui/image_intake.zig:80
 msgid "That image could not be read"
 msgstr ""
 
@@ -8854,7 +8866,7 @@ msgstr ""
 msgid "The folder path is too long or is not valid UTF-8."
 msgstr ""
 
-#: src/notes/error_text.zig:12 src/notes/ui/editor.zig:947
+#: src/notes/error_text.zig:12 src/notes/ui/editor.zig:947 src/notes/ui/image_intake.zig:84
 msgid "The image could not be added"
 msgstr ""
 
@@ -8876,6 +8888,10 @@ msgstr ""
 
 #: src/services/password.zig:203
 msgid "The new passwords do not match."
+msgstr ""
+
+#: src/notes/ui/image_intake.zig:83
+msgid "The notes image budget is full"
 msgstr ""
 
 #: src/services/password.zig:318
@@ -9942,7 +9958,7 @@ msgstr ""
 msgid "You cannot remove your own account."
 msgstr ""
 
-#: src/notes/error_text.zig:9 src/notes/ui/desktop.zig:452 src/notes/ui/editor.zig:944
+#: src/notes/error_text.zig:9 src/notes/ui/desktop.zig:457 src/notes/ui/editor.zig:944
 msgid "You have reached the note limit"
 msgstr ""
 
@@ -10141,6 +10157,10 @@ msgstr ""
 
 #: src/settings/notification_filters_view.zig:234
 msgid "contains"
+msgstr ""
+
+#: src/notes/ui/board.zig:925
+msgid "could not create the notes board"
 msgstr ""
 
 #: tests/fixtures/aqueous-master/snapshot.json
@@ -10787,6 +10807,10 @@ msgctxt "aqueous.bell.mode.option"
 msgid "off"
 msgstr ""
 
+#: src/notes/ui/board.zig:851 src/notes/ui/board.zig:853 src/notes/ui/board.zig:857 src/notes/ui/board.zig:860
+msgid "out of memory"
+msgstr ""
+
 #: tests/fixtures/aqueous-master/snapshot.json
 #. Display label only; the underlying Aqueous option value is unchanged.
 msgctxt "aqueous.input.focus_at_boundary.option"
@@ -10799,6 +10823,10 @@ msgstr ""
 
 #: src/desktop/aqueous_settings.zig:319
 msgid "outputs.toml"
+msgstr ""
+
+#: src/notes/host_args.zig:11
+msgid "pearl-notes is the internal Sticky Notes board host.\nUse `pearlctl notes list|new|open|board|export|import` instead.\n"
 msgstr ""
 
 #: tests/fixtures/aqueous-master/snapshot.json
@@ -11230,6 +11258,22 @@ msgstr ""
 #. Display label only; the underlying Aqueous option value is unchanged.
 msgctxt "aqueous.input.focus_at_boundary.option"
 msgid "stop"
+msgstr ""
+
+#: src/notes/ui/board.zig:882
+msgid "the notes board could not be opened"
+msgstr ""
+
+#: src/notes/ui/board.zig:998
+msgid "the notes board is already open for a different store"
+msgstr ""
+
+#: src/notes/ui/board.zig:842 src/notes/ui/board.zig:845
+msgid "the notes board requires a graphical display"
+msgstr ""
+
+#: src/notes/ui/board.zig:987
+msgid "the notes store path is invalid"
 msgstr ""
 
 #: tests/fixtures/aqueous-master/snapshot.json
