@@ -60,6 +60,7 @@ pub const Config = struct {
     outgoing_capabilities: []const []const u8 = &.{},
     ports: link.Ports = .{},
     custom_addresses: []const []const u8 = &.{},
+    handshake_timeout_ms: u32 = @intCast(link.max_handshake_ms),
 };
 
 pub const StartResult = union(enum) {
@@ -212,7 +213,14 @@ const Conn = struct {
     fn startTimeout(self: *Conn) void {
         if (self.timeout_id != 0) return;
         self.ref();
-        self.timeout_id = glib.timeoutAdd(link.max_handshake_ms, connTimeout, self);
+        self.timeout_id = glib.timeoutAdd(@intCast(self.transport.handshake_timeout_ms), connTimeout, self);
+    }
+
+    fn cancelTimeout(self: *Conn) void {
+        if (self.timeout_id == 0) return;
+        _ = glib.Source.remove(self.timeout_id);
+        self.timeout_id = 0;
+        self.unref();
     }
 
     fn startWrite(self: *Conn) void {
@@ -305,8 +313,8 @@ const Conn = struct {
             .outgoing_capabilities = self.transport.outgoing_caps,
         };
         const encoded = switch (self.state) {
-            .pre_identity_write => try protocol.encodeIdentity(allocator, .connection, view),
-            .full_identity_write => try protocol.encodeIdentity(allocator, .full, view),
+            .pre_identity_write => try protocol.encodeIdentity(allocator, .connection, nowEpochMs(), view),
+            .full_identity_write => try protocol.encodeIdentity(allocator, .full, nowEpochMs(), view),
             else => return,
         };
         defer allocator.free(encoded);
@@ -314,19 +322,24 @@ const Conn = struct {
     }
 
     fn close(self: *Conn) void {
+        self.closeWith(true);
+    }
+
+    fn discard(self: *Conn) void {
+        self.closeWith(false);
+    }
+
+    fn closeWith(self: *Conn, report: bool) void {
         if (self.closed) return;
         self.closed = true;
-        if (self.timeout_id != 0) {
-            _ = glib.Source.remove(self.timeout_id);
-            self.timeout_id = 0;
-        }
+        self.cancelTimeout();
         gio.Cancellable.cancel(self.cancellable);
         const transport = self.transport;
         if (self.unpaired_slot) {
             transport.unpaired.release();
             self.unpaired_slot = false;
         }
-        if (!self.ready and self.role == .control_connector and self.deviceId().len != 0 and !transport.stopped) {
+        if (report and !self.ready and self.role == .control_connector and self.deviceId().len != 0 and !transport.stopped) {
             transport.noteConnectFailure(self.deviceId());
         }
         if (self.base) |base| {
@@ -335,7 +348,7 @@ const Conn = struct {
             _ = gio.IOStream.closeAsync(gobject.ext.as(gio.IOStream, tls_conn), 0, null, closeCallback, null);
         }
         transport.removeConn(self);
-        if (self.ready and !transport.stopped) {
+        if (report and self.ready and !transport.stopped) {
             if (transport.events.disconnected) |callback| callback(transport.events.context, self.deviceId());
         }
         self.ready = false;
@@ -392,6 +405,11 @@ const Conn = struct {
                     identity.deinit();
                     return error.ProtocolMismatch;
                 }
+                if (std.mem.eql(u8, identity.device_id, transport.device_id)) {
+                    identity.deinit();
+                    self.discard();
+                    return;
+                }
                 const peer = self.peer_certificate orelse {
                     identity.deinit();
                     return error.MissingCertificate;
@@ -400,9 +418,19 @@ const Conn = struct {
                     identity.deinit();
                     return error.CertificateIdentityMismatch;
                 }
-                if (transport.hasOtherReadyConnection(self, identity.device_id)) {
-                    identity.deinit();
-                    return error.DuplicateConnection;
+                // Simultaneous connects are possible when both peers react to
+                // each other's discovery packets. Both endpoints prefer the
+                // connection initiated by the lower device ID, so they settle
+                // on the same physical link. A sole ready link is always kept.
+                if (transport.findReady(identity.device_id)) |existing| {
+                    if (existing != self) {
+                        if (!transport.connectionPreferred(self, identity.device_id)) {
+                            identity.deinit();
+                            self.discard();
+                            return;
+                        }
+                        existing.discard();
+                    }
                 }
                 const decision: IdentityDecision = if (transport.events.identity) |callback|
                     callback(transport.events.context, &identity, &peer)
@@ -416,6 +444,7 @@ const Conn = struct {
                 self.setDeviceId(identity.device_id);
                 self.ready = true;
                 self.state = .ready;
+                self.cancelTimeout();
                 self.framer.limit = protocol.max_packet_bytes;
                 self.framer.reset();
                 if (self.unpaired_slot and self.trusted) {
@@ -459,6 +488,7 @@ pub const Transport = struct {
     outgoing_caps: []const []const u8,
     ports: link.Ports,
     custom_addresses: []const []const u8,
+    handshake_timeout_ms: u32 = @intCast(link.max_handshake_ms),
     tls_certificate: ?*gio.TlsCertificate = null,
     listener: ?*gio.SocketListener = null,
     listener_closed: bool = false,
@@ -475,8 +505,11 @@ pub const Transport = struct {
     unpaired: link.UnpairedBudget = .{},
     timer_id: c_uint = 0,
     timer_ticks: u64 = 0,
+    last_broadcast_ms: i64 = 0,
     conflict_mask: u32 = 0,
     watchers: [link.conflict_bus_names.len]c_uint = @splat(0),
+    network_monitor: ?*gio.NetworkMonitor = null,
+    network_signal: c_ulong = 0,
     stopped: bool = false,
 
     fn ref(self: *Transport) void {
@@ -523,6 +556,7 @@ pub const Transport = struct {
         }
         for (self.watchers) |watcher| if (watcher != 0) gio.busUnwatchName(watcher);
         self.watchers = @splat(0);
+        self.unwatchNetwork();
         self.arena.deinit();
         allocator.destroy(self);
     }
@@ -536,12 +570,14 @@ pub const Transport = struct {
         }
     }
 
-    fn hasOtherReadyConnection(self: *Transport, current: *Conn, id: []const u8) bool {
-        for (self.conns) |slot| if (slot) |other| {
-            if (other == current or other.closed or !other.ready) continue;
-            if (std.mem.eql(u8, other.deviceId(), id)) return true;
+    fn connectionPreferred(self: *Transport, conn: *const Conn, peer_id: []const u8) bool {
+        const initiator = switch (conn.role) {
+            .control_connector => self.device_id,
+            .control_acceptor => peer_id,
+            else => self.device_id,
         };
-        return false;
+        const acceptor = if (conn.role == .control_connector) peer_id else self.device_id;
+        return std.mem.order(u8, initiator, acceptor) == .lt;
     }
 
     fn findReady(self: *Transport, id: []const u8) ?*Conn {
@@ -554,6 +590,13 @@ pub const Transport = struct {
     fn hasAnyConnection(self: *Transport, id: []const u8) bool {
         for (self.conns) |slot| if (slot) |conn| {
             if (!conn.closed and std.mem.eql(u8, conn.deviceId(), id)) return true;
+        };
+        return false;
+    }
+
+    fn hasReadyConnection(self: *Transport) bool {
+        for (self.conns) |slot| if (slot) |conn| {
+            if (!conn.closed and conn.ready) return true;
         };
         return false;
     }
@@ -636,7 +679,6 @@ pub const Transport = struct {
         const now = nowMs();
         for (self.peers[0..self.peer_count]) |*peer| {
             if (!peer.used) continue;
-            if (std.mem.order(u8, self.device_id, peer.id()) != .lt) continue;
             if (!peer.backoff.canAttempt(now)) continue;
             if (self.hasAnyConnection(peer.id())) continue;
             if (self.launchConnect(peer)) |_| {} else |_| {
@@ -659,7 +701,10 @@ pub const Transport = struct {
         const peer = self.upsertPeer(&identity, ip);
         if (self.events.discovery) |callback| callback(self.events.context, identity.device_id, &identity, ip);
         if (peer) |value| {
-            if (std.mem.order(u8, self.device_id, identity.device_id) == .lt and value.backoff.canAttempt(now) and !self.hasAnyConnection(identity.device_id)) {
+            // A fresh discovery proves the peer is alive now; clear any stale
+            // connect backoff so manual/periodic refresh can reconnect promptly.
+            value.backoff.succeeded();
+            if (!self.hasAnyConnection(identity.device_id)) {
                 self.launchConnect(value) catch value.backoff.failed(now);
             }
         }
@@ -667,6 +712,7 @@ pub const Transport = struct {
 
     fn broadcastDiscovery(self: *Transport) void {
         if (self.stopped) return;
+        self.last_broadcast_ms = nowMs();
         const view: LocalView = .{
             .device_id = self.device_id,
             .device_name = self.device_name,
@@ -678,35 +724,39 @@ pub const Transport = struct {
             .incoming_capabilities = self.incoming_caps,
             .outgoing_capabilities = self.outgoing_caps,
         };
-        const encoded = protocol.encodeIdentity(allocator, .discovery, view) catch return;
+        const encoded = protocol.encodeIdentity(allocator, .discovery, nowEpochMs(), view) catch return;
         defer allocator.free(encoded);
         for (self.udp_sockets[0..self.udp_count]) |maybe_socket| {
             const socket = maybe_socket orelse continue;
-            if (self.ports.broadcast and !self.ports.test_loopback) {
-                sendText(socket, "255.255.255.255", self.ports.discovery, encoded);
+            if (gio.Socket.getFamily(socket) == .ipv4) {
+                if (self.ports.broadcast and !self.ports.test_loopback) {
+                    sendText(socket, "255.255.255.255", self.ports.discovery, encoded);
+                    sendDirectedBroadcasts(socket, self.ports.discovery, encoded);
+                }
+                if (self.ports.test_loopback) sendText(socket, "127.0.0.1", self.ports.discovery, encoded);
             }
-            if (self.ports.test_loopback) sendText(socket, "127.0.0.1", self.ports.discovery, encoded);
             for (self.custom_addresses) |custom| self.sendCustom(socket, custom, encoded);
         }
     }
 
     fn sendCustom(self: *Transport, socket: *gio.Socket, custom: []const u8, encoded: []const u8) void {
-        if (custom.len == 0 or custom.len > 256) return;
-        var host = custom;
+        const trimmed = std.mem.trim(u8, custom, " \t\r\n");
+        if (trimmed.len == 0 or trimmed.len > 256) return;
+        var host = trimmed;
         var port = self.ports.discovery;
-        if (custom[0] == '[') {
-            const close = std.mem.indexOfScalar(u8, custom, ']') orelse return;
-            host = custom[1..close];
-            if (close + 1 < custom.len) {
-                if (custom[close + 1] != ':') return;
-                port = std.fmt.parseInt(u16, custom[close + 2 ..], 10) catch return;
+        if (trimmed[0] == '[') {
+            const close = std.mem.indexOfScalar(u8, trimmed, ']') orelse return;
+            host = trimmed[1..close];
+            if (close + 1 < trimmed.len) {
+                if (trimmed[close + 1] != ':') return;
+                port = std.fmt.parseInt(u16, trimmed[close + 2 ..], 10) catch return;
             }
         } else {
-            const first_colon = std.mem.indexOfScalar(u8, custom, ':');
+            const first_colon = std.mem.indexOfScalar(u8, trimmed, ':');
             if (first_colon) |index| {
-                if (std.mem.lastIndexOfScalar(u8, custom, ':') == index) {
-                    host = custom[0..index];
-                    port = std.fmt.parseInt(u16, custom[index + 1 ..], 10) catch return;
+                if (std.mem.lastIndexOfScalar(u8, trimmed, ':') == index) {
+                    host = trimmed[0..index];
+                    port = std.fmt.parseInt(u16, trimmed[index + 1 ..], 10) catch return;
                 }
             }
         }
@@ -715,6 +765,7 @@ pub const Transport = struct {
         defer allocator.free(host_z);
         const inet = gio.InetAddress.newFromString(host_z.ptr) orelse return;
         defer gobject.ext.as(gobject.Object, inet).unref();
+        if (gio.InetAddress.getFamily(inet) != gio.Socket.getFamily(socket)) return;
         const socket_address = gio.InetSocketAddress.new(inet, port);
         defer gobject.ext.as(gobject.Object, socket_address).unref();
         sendAddress(socket, gobject.ext.as(gio.SocketAddress, socket_address), encoded);
@@ -747,6 +798,24 @@ pub const Transport = struct {
 
     fn startTimer(self: *Transport) void {
         self.timer_id = glib.timeoutAddSeconds(1, timerCallback, self);
+    }
+
+    fn watchNetwork(self: *Transport) void {
+        const monitor = gio.NetworkMonitor.getDefault();
+        _ = gobject.ext.as(gobject.Object, monitor).ref();
+        self.network_monitor = monitor;
+        self.network_signal = gio.NetworkMonitor.signals.network_changed.connect(monitor, *Transport, networkChanged, self, .{});
+    }
+
+    fn unwatchNetwork(self: *Transport) void {
+        if (self.network_monitor) |monitor| {
+            if (self.network_signal != 0) {
+                gobject.signalHandlerDisconnect(gobject.ext.as(gobject.Object, monitor), self.network_signal);
+                self.network_signal = 0;
+            }
+            gobject.ext.as(gobject.Object, monitor).unref();
+            self.network_monitor = null;
+        }
     }
 
     fn watchConflictNames(self: *Transport) !void {
@@ -788,6 +857,7 @@ pub const Transport = struct {
                 watcher.* = 0;
             }
         }
+        self.unwatchNetwork();
         for (&self.udp_sources) |*source| if (source.*) |value| {
             glib.Source.destroy(value);
             glib.Source.unref(value);
@@ -830,6 +900,7 @@ pub const Transport = struct {
 
     pub fn refresh(self: *Transport) void {
         if (self.stopped) return;
+        for (self.peers[0..self.peer_count]) |*peer| if (peer.used) peer.backoff.succeeded();
         self.broadcastDiscovery();
         self.connectDiscovered();
     }
@@ -848,6 +919,18 @@ pub const Transport = struct {
 
 fn nowMs() i64 {
     return @divTrunc(glib.getMonotonicTime(), 1000);
+}
+
+fn nowEpochMs() i64 {
+    return @divTrunc(glib.getRealTime(), 1000);
+}
+
+fn networkChanged(_: *gio.NetworkMonitor, _: c_int, data: *Transport) callconv(.c) void {
+    const transport: *Transport = data;
+    transport.ref();
+    defer transport.unref();
+    if (transport.stopped) return;
+    transport.refresh();
 }
 
 fn closeCallback(source: ?*gobject.Object, result: *gio.AsyncResult, data: ?*anyopaque) callconv(.c) void {
@@ -1016,7 +1099,8 @@ fn timerCallback(data: ?*anyopaque) callconv(.c) c_int {
     if (transport.stopped) return 0;
     transport.timer_ticks += 1;
     if (transport.events.tick) |callback| callback(transport.events.context);
-    if (transport.timer_ticks % 10 == 1) transport.broadcastDiscovery();
+    const now = nowMs();
+    if (!transport.hasReadyConnection() and (transport.last_broadcast_ms == 0 or now - transport.last_broadcast_ms >= link.discovery_interval_ms)) transport.broadcastDiscovery();
     transport.connectDiscovered();
     return 1;
 }
@@ -1035,6 +1119,79 @@ fn sendAddress(socket: *gio.Socket, address: *gio.SocketAddress, bytes: []const 
     var err: ?*glib.Error = null;
     _ = socket.sendTo(address, bytes.ptr, bytes.len, null, &err);
     if (err) |e| e.free();
+}
+
+fn sendOctets(socket: *gio.Socket, octets: [4]u8, port: u16, bytes: []const u8) void {
+    const inet = gio.InetAddress.newFromBytes(&octets, .ipv4);
+    defer gobject.ext.as(gobject.Object, inet).unref();
+    const address = gio.InetSocketAddress.new(inet, port);
+    defer gobject.ext.as(gobject.Object, address).unref();
+    sendAddress(socket, gobject.ext.as(gio.SocketAddress, address), bytes);
+}
+
+const IfAddrs = extern struct {
+    next: ?*IfAddrs,
+    name: ?[*:0]u8,
+    flags: c_uint,
+    addr: ?*const SockAddr,
+    netmask: ?*const SockAddr,
+    ifu: extern union {
+        broadaddr: ?*const SockAddr,
+        dstaddr: ?*const SockAddr,
+    },
+    data: ?*anyopaque,
+};
+
+const SockAddr = extern struct {
+    family: u16,
+    data: [14]u8,
+};
+
+const SockAddrIn = extern struct {
+    family: u16,
+    port: u16,
+    addr: u32,
+    zero: [8]u8,
+};
+
+extern fn getifaddrs(ifap: *?*IfAddrs) c_int;
+extern fn freeifaddrs(ifa: ?*IfAddrs) void;
+
+const af_inet: u16 = 2;
+const iff_up: c_uint = 0x1;
+const iff_broadcast: c_uint = 0x2;
+
+fn sendDirectedBroadcasts(socket: *gio.Socket, port: u16, bytes: []const u8) void {
+    var list: ?*IfAddrs = null;
+    if (getifaddrs(&list) != 0) return;
+    defer freeifaddrs(list);
+    var sent: [16][4]u8 = undefined;
+    var sent_count: usize = 0;
+    var current = list;
+    while (current) |ifa| : (current = ifa.next) {
+        if ((ifa.flags & iff_up) == 0 or (ifa.flags & iff_broadcast) == 0) continue;
+        const address = ifa.addr orelse continue;
+        const netmask = ifa.netmask orelse continue;
+        if (address.family != af_inet or netmask.family != af_inet) continue;
+        const in_address: *const SockAddrIn = @ptrCast(@alignCast(address));
+        const in_mask: *const SockAddrIn = @ptrCast(@alignCast(netmask));
+        const address_bytes: *const [4]u8 = @ptrCast(&in_address.addr);
+        const mask_bytes: *const [4]u8 = @ptrCast(&in_mask.addr);
+        const broadcast = link.ipv4DirectedBroadcast(address_bytes.*, mask_bytes.*) orelse continue;
+        var duplicate = false;
+        for (sent[0..sent_count]) |previous| {
+            if (std.mem.eql(u8, &previous, &broadcast)) {
+                duplicate = true;
+                break;
+            }
+        }
+        if (duplicate) continue;
+        if (sent_count < sent.len) {
+            sent[sent_count] = broadcast;
+            sent_count += 1;
+        }
+        sendOctets(socket, broadcast, port, bytes);
+    }
 }
 
 fn addressText(address: ?*gio.SocketAddress, buffer: *[64]u8) ?[]const u8 {
@@ -1204,6 +1361,7 @@ pub fn start(config: Config, identity: *const cert.Identity, events: Events) !St
         .outgoing_caps = outgoing,
         .ports = config.ports,
         .custom_addresses = custom,
+        .handshake_timeout_ms = config.handshake_timeout_ms,
     };
     arena_owned = false;
     errdefer transport.finalize();
@@ -1240,6 +1398,7 @@ pub fn start(config: Config, identity: *const cert.Identity, events: Events) !St
     transport.listener_cancel = gio.Cancellable.new();
 
     registerTransport(transport);
+    transport.watchNetwork();
     transport.watchConflictNames() catch {};
     transport.startAccept();
     transport.startTimer();

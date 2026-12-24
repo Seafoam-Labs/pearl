@@ -372,7 +372,7 @@ pub const Store = struct {
         return join(self.allocator, devices, device_id);
     }
 
-    pub fn saveDevice(self: *Store, device_id: []const u8, certificate: cert.Certificate, metadata: []const u8) !void {
+    pub fn saveDevice(self: *Store, device_id: []const u8, certificate: *const cert.Certificate, metadata: []const u8) !void {
         if (metadata.len > max_device_metadata_bytes or !std.unicode.utf8ValidateSlice(metadata)) return error.InvalidMetadata;
         const directory = try self.deviceDirectory(device_id);
         defer self.allocator.free(directory);

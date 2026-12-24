@@ -49,6 +49,8 @@ pub const Hooks = struct {
     clipboard_image: ?*const fn (?*anyopaque, png: []const u8) void = null,
     notification: ?*const fn (?*anyopaque, HookNotification) ?u32 = null,
     notification_close: ?*const fn (?*anyopaque, pearl_id: u32) void = null,
+    pair_request: ?*const fn (?*anyopaque, device_id: []const u8, device_name: []const u8, verification_key: []const u8, serial: u64) void = null,
+    pair_request_close: ?*const fn (?*anyopaque, device_id: []const u8) void = null,
 };
 
 /// Injectable runner used by tests and embedders to observe firewall rules
@@ -94,7 +96,6 @@ const RemoteAction = struct {
 };
 
 const RemoteNotice = struct {
-    used: bool = false,
     pearl_id: u32 = 0,
     device_id: device_mod.Text(38) = .{},
     remote_id: device_mod.Text(256) = .{},
@@ -102,6 +103,9 @@ const RemoteNotice = struct {
     default_action: device_mod.Text(256) = .{},
     actions: [8]RemoteAction = @splat(.{}),
     action_count: usize = 0,
+    /// Non-zero marks a local pairing-request prompt rather than a mirrored
+    /// phone notification.
+    pair_serial: u64 = 0,
 };
 
 const PayloadKind = enum { share_file, sms_attachment, share_file_out };
@@ -155,7 +159,7 @@ pub const KdeConnect = struct {
     hooks: Hooks = .{},
     conflict_retry: c_uint = 0,
     sms: [16]?*SmsCache = @splat(null),
-    remote_notices: [32]RemoteNotice = @splat(.{}),
+    remote_notices: [32]?*RemoteNotice = @splat(null),
     clipboard_echo: notification_plugin.EchoGuard = .{},
     payloads: [8]PayloadSlot = @splat(.{}),
     stopping: bool = false,
@@ -393,13 +397,13 @@ pub const KdeConnect = struct {
 
     fn loadStoredDevices(self: *KdeConnect) !void {
         self.clearCaches();
-        self.devices = .{};
+        self.devices.clear(self.allocator);
         const current = if (self.store) |*value| value else return;
         const records = try current.loadDeviceRecords(self.allocator);
         defer self.allocator.free(records);
         for (records) |*record| {
             defer record.deinit();
-            if (self.devices.count >= self.devices.devices.len) break;
+            if (self.devices.count >= device_mod.List.max_devices) break;
             var arena = std.heap.ArenaAllocator.init(self.allocator);
             defer arena.deinit();
             var name: []const u8 = "Device";
@@ -414,14 +418,22 @@ pub const KdeConnect = struct {
                     }
                 }
             } else |_| {}
-            const device = &self.devices.devices[self.devices.count];
-            device.* = .{};
+            const device = try self.devices.allocate(self.allocator);
+            errdefer self.devices.removeLast(self.allocator);
             device.id = try device_mod.Text(38).init(record.device_id);
             device.name = device_mod.Text(256).init(name) catch try device_mod.Text(256).init("Device");
             device.device_type = device_type;
             device.paired = true;
-            device.pairing_state.restore(record.certificate);
-            self.devices.count += 1;
+            try device.pairing_state.restore(self.allocator, &record.certificate);
+        }
+    }
+
+    fn disconnectDevices(self: *KdeConnect) void {
+        for (self.devices.items()) |device| {
+            if (!device.reachable and device.state == .disconnected) continue;
+            device.reachable = false;
+            device.state = .disconnected;
+            device.clearPeerCertificate(self.allocator);
         }
     }
 
@@ -430,6 +442,7 @@ pub const KdeConnect = struct {
         if (self.transport) |old| {
             self.transport = null;
             old.stop();
+            self.disconnectDevices();
         }
         const incoming = registry.localCapabilities(self.allocator, .incoming) catch {
             self.enterConflict("capabilities_unavailable");
@@ -475,6 +488,7 @@ pub const KdeConnect = struct {
     }
 
     fn enterConflict(self: *KdeConnect, reason: []const u8) void {
+        self.disconnectDevices();
         self.state = .conflict;
         self.conflict_reason = reason;
         self.err = switch (reason[0]) {
@@ -531,6 +545,7 @@ pub const KdeConnect = struct {
             slot.* = .{};
         }
         self.clearRemoteNotices(true);
+        if (self.hooks.pair_request_close) |hook| hook(self.hooks.context, "");
         if (self.conflict_retry != 0) {
             _ = glib.Source.remove(self.conflict_retry);
             self.conflict_retry = 0;
@@ -543,7 +558,7 @@ pub const KdeConnect = struct {
         self.state = .stopped;
         self.conflict_reason = null;
         self.err = null;
-        self.devices.count = 0;
+        self.devices.clear(self.allocator);
         self.operation_owner = null;
         self.pending = false;
         self.stopping = false;
@@ -684,7 +699,7 @@ pub const KdeConnect = struct {
         const enabled = settings.clipboard_send or settings.clipboard_receive;
         const transport = self.transport orelse return;
         const now = nowMillis();
-        for (self.devices.devices[0..self.devices.count]) |*device| {
+        for (self.devices.items()) |device| {
             if (!device.canSend(self.locked) or !device.pluginEnabled(.clipboard)) continue;
             const encoded = clipboard_plugin.encodeConnect(self.allocator, now, enabled) catch continue;
             transport.sendPacket(device.id.slice(), encoded) catch {};
@@ -704,11 +719,11 @@ pub const KdeConnect = struct {
         switch (action_value) {
             .unpair => {
                 if (self.store) |*value| try value.removeDevice(device.id.slice());
-                device.pairing_state.unpair();
+                device.pairing_state.unpair(self.allocator);
+                device.clearPeerCertificate(self.allocator);
                 device.paired = false;
                 device.reachable = false;
                 device.state = .disconnected;
-                device.peer_certificate = null;
                 if (self.transport) |transport| transport.dropDevice(device.id.slice());
                 self.removeCache(device.id.slice());
                 self.dropDeviceNotices(device.id.slice());
@@ -717,10 +732,12 @@ pub const KdeConnect = struct {
             .accept_pair => {
                 const requested = serial orelse return error.MissingPairingSerial;
                 if (!device.pairing_state.pending() or device.pairing_state.serial != requested) return error.StalePairingRequest;
-                try device.pairing_state.accept(requested, nowSeconds());
+                try device.pairing_state.accept(self.allocator, requested, nowSeconds());
+                device.clearPeerCertificate(self.allocator);
                 device.paired = true;
                 device.state = .connected;
                 try self.saveDevice(device);
+                self.closePairNotices(device.id.slice());
                 if (self.transport) |transport| transport.markTrusted(device.id.slice());
                 self.sendPair(device.id.slice(), true, null) catch {};
                 self.requestInitialState(device);
@@ -728,24 +745,27 @@ pub const KdeConnect = struct {
             .reject_pair => {
                 const requested = serial orelse return error.MissingPairingSerial;
                 if (!device.pairing_state.pending() or device.pairing_state.serial != requested) return error.StalePairingRequest;
-                try device.pairing_state.reject(requested, nowSeconds());
+                try device.pairing_state.reject(self.allocator, requested, nowSeconds());
+                self.closePairNotices(device.id.slice());
                 self.sendPair(device.id.slice(), false, null) catch {};
             },
             .cancel_pair => {
                 const requested = serial orelse return error.MissingPairingSerial;
                 if (device.pairing_state.serial != requested or !device.pairing_state.pending()) return error.StalePairingRequest;
-                try device.pairing_state.cancel(requested, nowSeconds());
+                try device.pairing_state.cancel(self.allocator, requested, nowSeconds());
+                self.closePairNotices(device.id.slice());
                 self.sendPair(device.id.slice(), false, null) catch {};
             },
             .pair => {
                 if (device.paired) return error.AlreadyPaired;
                 if (device.pairing_state.pending()) return error.PairingPending;
                 const peer = device.peer_certificate orelse return error.NotConnected;
-                const local = (self.store orelse return error.Unavailable).identity.certificate;
+                const current = if (self.store) |*value| value else return error.Unavailable;
+                const local = &current.identity.certificate;
                 const timestamp = nowSeconds();
-                _ = try device.pairing_state.request(timestamp, timestamp, peer, local);
+                _ = try device.pairing_state.request(self.allocator, timestamp, timestamp, peer, local);
                 self.sendPair(device.id.slice(), true, timestamp) catch |err| {
-                    device.pairing_state.unpair();
+                    device.pairing_state.unpair(self.allocator);
                     return err;
                 };
             },
@@ -827,58 +847,53 @@ pub const KdeConnect = struct {
     }
 
     fn clearRemoteNotices(self: *KdeConnect, close_pearl: bool) void {
-        for (&self.remote_notices) |*notice| {
-            if (!notice.used) continue;
-            if (close_pearl) if (self.hooks.notification_close) |hook| hook(self.hooks.context, notice.pearl_id);
-            notice.* = .{};
+        for (&self.remote_notices) |*slot| self.releaseRemoteNotice(slot, close_pearl);
+    }
+
+    fn releaseRemoteNotice(self: *KdeConnect, slot: *?*RemoteNotice, close_pearl: bool) void {
+        const notice = slot.* orelse return;
+        if (close_pearl) if (self.hooks.notification_close) |hook| hook(self.hooks.context, notice.pearl_id);
+        self.allocator.destroy(notice);
+        slot.* = null;
+    }
+
+    fn removeRemoteNotice(self: *KdeConnect, notice: *RemoteNotice, close_pearl: bool) void {
+        for (&self.remote_notices) |*slot| {
+            if (slot.* == notice) {
+                self.releaseRemoteNotice(slot, close_pearl);
+                return;
+            }
         }
     }
 
     fn dropDeviceNotices(self: *KdeConnect, device_id: []const u8) void {
-        for (&self.remote_notices) |*notice| {
-            if (!notice.used or !std.mem.eql(u8, notice.device_id.slice(), device_id)) continue;
-            if (self.hooks.notification_close) |hook| hook(self.hooks.context, notice.pearl_id);
-            notice.* = .{};
+        for (&self.remote_notices) |*slot| {
+            const notice = slot.* orelse continue;
+            if (!std.mem.eql(u8, notice.device_id.slice(), device_id)) continue;
+            self.releaseRemoteNotice(slot, true);
         }
+        if (self.hooks.pair_request_close) |hook| hook(self.hooks.context, device_id);
     }
 
     fn findRemoteNotice(self: *KdeConnect, device_id: []const u8, remote_id: []const u8) ?*RemoteNotice {
-        for (&self.remote_notices) |*notice| {
-            if (notice.used and std.mem.eql(u8, notice.device_id.slice(), device_id) and std.mem.eql(u8, notice.remote_id.slice(), remote_id)) return notice;
-        }
+        for (self.remote_notices) |slot| if (slot) |notice| {
+            if (std.mem.eql(u8, notice.device_id.slice(), device_id) and std.mem.eql(u8, notice.remote_id.slice(), remote_id)) return notice;
+        };
         return null;
     }
 
     fn findNoticeByPearl(self: *KdeConnect, pearl_id: u32) ?*RemoteNotice {
         if (pearl_id == 0) return null;
-        for (&self.remote_notices) |*notice| {
-            if (notice.used and notice.pearl_id == pearl_id) return notice;
-        }
+        for (self.remote_notices) |slot| if (slot) |notice| {
+            if (notice.pearl_id == pearl_id) return notice;
+        };
         return null;
     }
 
-    fn saveRemoteNotice(self: *KdeConnect, existing: ?*RemoteNotice, device_id: []const u8, remote_id: []const u8, pearl_id: u32, record: *const notification_plugin.Record) void {
-        var slot = existing;
-        if (slot == null) {
-            for (&self.remote_notices) |*notice| {
-                if (!notice.used) {
-                    slot = notice;
-                    break;
-                }
-            }
-        }
-        const notice = slot orelse return;
-        notice.* = .{};
-        notice.used = true;
-        notice.pearl_id = pearl_id;
-        notice.device_id = device_mod.Text(38).init(device_id) catch {
-            notice.* = .{};
-            return;
-        };
-        notice.remote_id = device_mod.Text(256).init(remote_id) catch {
-            notice.* = .{};
-            return;
-        };
+    fn fillRemoteNotice(notice: *RemoteNotice, device_id: []const u8, remote_id: []const u8, pearl_id: u32, record: *const notification_plugin.Record) bool {
+        notice.* = .{ .pearl_id = pearl_id };
+        notice.device_id = device_mod.Text(38).init(device_id) catch return false;
+        notice.remote_id = device_mod.Text(256).init(remote_id) catch return false;
         if (record.reply_id) |reply_id| notice.reply_id = device_mod.Text(256).init(reply_id) catch .{};
         if (record.default_action) |default_value| notice.default_action = device_mod.Text(256).init(default_value) catch .{};
         for (record.actions) |entry_action| {
@@ -888,15 +903,103 @@ pub const KdeConnect = struct {
             notice.actions[notice.action_count].label = device_mod.Text(160).init(entry_action.label) catch .{};
             notice.action_count += 1;
         }
+        return true;
+    }
+
+    fn findPairNoticeByPearl(self: *KdeConnect, pearl_id: u32) ?*RemoteNotice {
+        if (pearl_id == 0) return null;
+        for (self.remote_notices) |slot| if (slot) |notice| {
+            if (notice.pair_serial != 0 and notice.pearl_id == pearl_id) return notice;
+        };
+        return null;
+    }
+
+    fn findPairNoticeForDevice(self: *KdeConnect, device_id: []const u8) ?*RemoteNotice {
+        for (self.remote_notices) |slot| if (slot) |notice| {
+            if (notice.pair_serial != 0 and std.mem.eql(u8, notice.device_id.slice(), device_id)) return notice;
+        };
+        return null;
+    }
+
+    fn closePairNotices(self: *KdeConnect, device_id: ?[]const u8) void {
+        for (&self.remote_notices) |*slot| {
+            const notice = slot.* orelse continue;
+            if (notice.pair_serial == 0) continue;
+            if (device_id) |id| if (!std.mem.eql(u8, notice.device_id.slice(), id)) continue;
+            self.releaseRemoteNotice(slot, true);
+        }
+        if (device_id) |id| if (self.hooks.pair_request_close) |hook| hook(self.hooks.context, id);
+    }
+
+    fn savePairNotice(self: *KdeConnect, existing: ?*RemoteNotice, device_id: []const u8, pearl_id: u32, serial: u64) void {
+        var fresh: RemoteNotice = .{ .pearl_id = pearl_id, .pair_serial = serial };
+        fresh.device_id = device_mod.Text(38).init(device_id) catch return;
+        if (existing) |notice| {
+            notice.* = fresh;
+            return;
+        }
+        for (&self.remote_notices) |*slot| {
+            if (slot.* != null) continue;
+            const notice = self.allocator.create(RemoteNotice) catch break;
+            notice.* = fresh;
+            slot.* = notice;
+            return;
+        }
+        if (self.hooks.notification_close) |hook| hook(self.hooks.context, pearl_id);
+    }
+
+    fn notifyPairRequest(self: *KdeConnect, device: *const device_mod.Device) void {
+        if (self.hooks.pair_request) |hook| {
+            hook(self.hooks.context, device.id.slice(), device.name.slice(), device.pairing_state.verification_key[0..], device.pairing_state.serial);
+            return;
+        }
+        const previous = self.findPairNoticeForDevice(device.id.slice());
+        var title_buffer: [320]u8 = undefined;
+        var body_buffer: [512]u8 = undefined;
+        const title = std.fmt.bufPrint(&title_buffer, "Pairing request from {s}", .{device.name.slice()}) catch "Pairing request";
+        const body = std.fmt.bufPrint(&body_buffer, "Verification key: {s}\nCompare this key with the phone before accepting.", .{device.pairing_state.verification_key[0..]}) catch "Compare the verification key on your phone.";
+        const actions = [_]HookAction{
+            .{ .key = "a0", .label = "Accept" },
+            .{ .key = "a1", .label = "Reject" },
+        };
+        if (self.hooks.notification) |hook| {
+            if (hook(self.hooks.context, .{
+                .device_id = device.id.slice(),
+                .remote_id = "",
+                .app_name = "KDE Connect",
+                .title = title,
+                .body = body,
+                .urgent = true,
+                .replace_id = if (previous) |notice| notice.pearl_id else null,
+                .actions = actions[0..],
+            })) |pearl_id| {
+                if (pearl_id != 0) self.savePairNotice(previous, device.id.slice(), pearl_id, device.pairing_state.serial);
+                return;
+            }
+        }
+        if (self.hooks.notify) |hook| hook(self.hooks.context, title, body, true);
+    }
+
+    fn saveRemoteNotice(self: *KdeConnect, existing: ?*RemoteNotice, device_id: []const u8, remote_id: []const u8, pearl_id: u32, record: *const notification_plugin.Record) void {
+        var fresh: RemoteNotice = .{};
+        if (!fillRemoteNotice(&fresh, device_id, remote_id, pearl_id, record)) return;
+        if (existing) |notice| {
+            notice.* = fresh;
+            return;
+        }
+        for (&self.remote_notices) |*slot| {
+            if (slot.* != null) continue;
+            const notice = self.allocator.create(RemoteNotice) catch return;
+            notice.* = fresh;
+            slot.* = notice;
+            return;
+        }
     }
 
     fn presentPhoneNotification(self: *KdeConnect, device_id: []const u8, record: *const notification_plugin.Record) void {
         const existing = self.findRemoteNotice(device_id, record.id);
         if (record.cancel) {
-            if (existing) |notice| {
-                if (self.hooks.notification_close) |hook| hook(self.hooks.context, notice.pearl_id);
-                notice.* = .{};
-            }
+            if (existing) |notice| self.removeRemoteNotice(notice, true);
             return;
         }
         const filters = if (self.store) |*value| value.settings.notification_filters else &.{};
@@ -937,8 +1040,28 @@ pub const KdeConnect = struct {
         }
     }
 
-    /// Route a user action on a mirrored notification back to the phone.
+    /// Resolve an explicit local accept/reject decision for a pending request.
+    pub fn resolvePairRequest(self: *KdeConnect, device_id: []const u8, serial: u64, accept: bool) bool {
+        if (self.locked) return false;
+        const device = self.devices.find(device_id) orelse return false;
+        if (!device.pairing_state.pending() or device.pairing_state.serial != serial) return false;
+        const changed = self.performAction(device, if (accept) .accept_pair else .reject_pair, serial) catch return false;
+        if (changed) self.emit();
+        return changed;
+    }
+
+    /// Route a user action on a mirrored notification back to the phone, or
+    /// resolve a local pairing-request prompt.
     pub fn notificationAction(self: *KdeConnect, pearl_id: u32, key: []const u8) bool {
+        if (self.findPairNoticeByPearl(pearl_id)) |notice| {
+            const accept = std.mem.eql(u8, key, "a0");
+            const reject = std.mem.eql(u8, key, "a1");
+            if (!accept and !reject) return false;
+            const device_id = notice.device_id;
+            const serial = notice.pair_serial;
+            self.removeRemoteNotice(notice, false);
+            return self.resolvePairRequest(device_id.slice(), serial, accept);
+        }
         if (self.locked) return false;
         const notice = self.findNoticeByPearl(pearl_id) orelse return false;
         const transport = self.transport orelse return false;
@@ -981,7 +1104,7 @@ pub const KdeConnect = struct {
         var id_buffer: [32]u8 = undefined;
         const id = std.fmt.bufPrint(&id_buffer, "p{d}", .{local_id}) catch return;
         const now = nowMillis();
-        for (self.devices.devices[0..self.devices.count]) |*device| {
+        for (self.devices.items()) |device| {
             if (!device.canSend(self.locked) or !device.pluginEnabled(.notification)) continue;
             const encoded = notification_plugin.encodeNotification(self.allocator, now, .{
                 .id = id,
@@ -1001,7 +1124,7 @@ pub const KdeConnect = struct {
         var id_buffer: [32]u8 = undefined;
         const id = std.fmt.bufPrint(&id_buffer, "p{d}", .{local_id}) catch return;
         const now = nowMillis();
-        for (self.devices.devices[0..self.devices.count]) |*device| {
+        for (self.devices.items()) |device| {
             if (!device.canSend(self.locked) or !device.pluginEnabled(.notification)) continue;
             const encoded = notification_plugin.encodeDismiss(self.allocator, now, id) catch continue;
             transport.sendPacket(device.id.slice(), encoded) catch {};
@@ -1011,10 +1134,17 @@ pub const KdeConnect = struct {
 
     /// The user dismissed a mirrored notification locally; tell the phone.
     pub fn notificationDismissed(self: *KdeConnect, pearl_id: u32) void {
+        if (self.findPairNoticeByPearl(pearl_id)) |notice| {
+            const device_id = notice.device_id;
+            const serial = notice.pair_serial;
+            self.removeRemoteNotice(notice, false);
+            _ = self.resolvePairRequest(device_id.slice(), serial, false);
+            return;
+        }
         const notice = self.findNoticeByPearl(pearl_id) orelse return;
         const device_id = notice.device_id;
         const remote_id = notice.remote_id;
-        notice.* = .{};
+        self.removeRemoteNotice(notice, false);
         if (self.locked) return;
         const transport = self.transport orelse return;
         const encoded = notification_plugin.encodeDismiss(self.allocator, nowMillis(), remote_id.slice()) catch return;
@@ -1034,7 +1164,7 @@ pub const KdeConnect = struct {
         if (kind == .text and (bytes.len == 0 or bytes.len > 192 * 1024 or !std.unicode.utf8ValidateSlice(bytes))) return;
         if (kind == .image and (bytes.len == 0 or bytes.len > 128 * 1024)) return;
         const now = nowMillis();
-        for (self.devices.devices[0..self.devices.count]) |*device| {
+        for (self.devices.items()) |device| {
             if (!device.canSend(self.locked) or !device.pluginEnabled(.clipboard)) continue;
             if (!self.clipboard_echo.shouldForward(false, self.locked, false, device.id.slice(), bytes, now)) continue;
             if (kind == .text) {
@@ -1100,7 +1230,7 @@ pub const KdeConnect = struct {
         };
         const sender = payload_mod.createSender(.{
             .identity = &current.identity,
-            .expected_certificate = pinned,
+            .expected_certificate = pinned.*,
             .device_id = device_id,
             .source = .{ .file = path },
             .max_bytes = payload_mod.max_file_bytes,
@@ -1153,7 +1283,7 @@ pub const KdeConnect = struct {
             .host = host,
             .port = port,
             .device_id = device_id,
-            .expected_certificate = pinned,
+            .expected_certificate = pinned.*,
             .identity = &current.identity,
             .payload_size = size,
             .max_bytes = max_bytes,
@@ -1372,7 +1502,7 @@ pub const KdeConnect = struct {
     pub fn statusJson(self: *KdeConnect, allocator: std.mem.Allocator) ![]u8 {
         var devices: std.ArrayList(DeviceJson) = .empty;
         defer devices.deinit(allocator);
-        for (self.devices.devices[0..self.devices.count]) |*device| try devices.append(allocator, deviceJson(device));
+        for (self.devices.items()) |device| try devices.append(allocator, deviceJson(device));
         const settings = if (self.store) |*value| value.settings else null;
         return self.encodeStatus(allocator, settingsJson(settings, if (settings) |value| value.custom_addresses else &.{}, if (settings) |value| value.notification_filters else &.{}, if (settings) |value| value.command_allowlist else &.{}, null, null), devices.items, 0, self.devices.count, null, false, false);
     }
@@ -1392,7 +1522,7 @@ pub const KdeConnect = struct {
         const offset: usize = @min(@as(usize, requested_offset), total);
         var projections: std.ArrayList(DeviceJson) = .empty;
         defer projections.deinit(allocator);
-        for (self.devices.devices[0..total]) |*device| try projections.append(allocator, deviceJson(device));
+        for (self.devices.items()) |device| try projections.append(allocator, deviceJson(device));
         const settings = if (self.store) |*value| value.settings else null;
         var addresses = if (settings) |value| value.custom_addresses else &.{};
         var filters = if (settings) |value| value.notification_filters else &.{};
@@ -1461,28 +1591,28 @@ fn onDiscovery(ptr: ?*anyopaque, device_id: []const u8, identity: *const protoco
     if (self.devices.find(identity.device_id)) |device| {
         if (!device.reachable) device.updateDiscovery(identity) catch return;
     } else {
-        _ = self.devices.upsertDiscovery(identity) catch return;
+        _ = self.devices.upsertDiscovery(self.allocator, identity) catch return;
     }
     self.emit();
 }
 
 fn onIdentity(ptr: ?*anyopaque, identity: *const protocol.Identity, peer: *const cert_mod.Certificate) transport_mod.IdentityDecision {
     const self = serviceFromContext(ptr);
-    const device = self.devices.upsert(identity) catch return .reject;
-    device.peer_certificate = peer.*;
+    const device = self.devices.upsert(self.allocator, identity) catch return .reject;
     if (device.pairing_state.pinned_certificate != null) {
-        device.pairing_state.checkCertificate(peer.*) catch {
-            device.pairing_state.unpair();
+        device.pairing_state.checkCertificate(self.allocator, peer) catch {
+            device.pairing_state.unpair(self.allocator);
             device.paired = false;
             device.reachable = false;
             device.state = .disconnected;
-            device.peer_certificate = null;
+            device.clearPeerCertificate(self.allocator);
             if (self.store) |*value| value.removeDevice(identity.device_id) catch {};
             self.dropDeviceNotices(identity.device_id);
             self.err = "Peer certificate changed; the device was unpaired.";
             self.emit();
             return .reject;
         };
+        device.clearPeerCertificate(self.allocator);
         device.paired = true;
         device.reachable = true;
         device.state = .connected;
@@ -1490,8 +1620,9 @@ fn onIdentity(ptr: ?*anyopaque, identity: *const protocol.Identity, peer: *const
         self.emit();
         return .accept_trusted;
     }
+    device.setPeerCertificate(self.allocator, peer) catch return .reject;
     if (device.paired) {
-        device.pairing_state.unpair();
+        device.pairing_state.unpair(self.allocator);
         device.paired = false;
     }
     device.reachable = true;
@@ -1508,8 +1639,9 @@ fn handlePairPacket(self: *KdeConnect, device_id: []const u8, packet: *const pro
     const now = nowSeconds();
     if (!pair_value.bool) {
         if (device.pairing_state.pending()) {
-            device.pairing_state.unpair();
+            device.pairing_state.unpair(self.allocator);
             device.state = .connected;
+            self.closePairNotices(device.id.slice());
             self.emit();
         }
         return;
@@ -1517,15 +1649,17 @@ fn handlePairPacket(self: *KdeConnect, device_id: []const u8, packet: *const pro
     if (body.get("timestamp")) |timestamp_value| {
         if (timestamp_value != .integer) return;
         if (device.pairing_state.pending() or device.pairing_state.state == .paired) return;
-        const local = (self.store orelse return).identity.certificate;
-        _ = device.pairing_state.receiveRequest(timestamp_value.integer, now, peer.*, local) catch return;
+        const current = if (self.store) |*value| value else return;
+        _ = device.pairing_state.receiveRequest(self.allocator, timestamp_value.integer, now, peer, &current.identity.certificate) catch return;
         device.paired = false;
         device.state = .pairing;
+        self.notifyPairRequest(device);
         self.emit();
         return;
     }
     if (device.pairing_state.state != .requested) return;
-    device.pairing_state.confirm(device.pairing_state.serial, now) catch return;
+    device.pairing_state.confirm(self.allocator, device.pairing_state.serial, now) catch return;
+    device.clearPeerCertificate(self.allocator);
     device.paired = true;
     device.state = .connected;
     self.saveDevice(device) catch {};
@@ -1774,7 +1908,7 @@ fn onDisconnected(ptr: ?*anyopaque, device_id: []const u8) void {
     const device = self.devices.find(device_id) orelse return;
     device.reachable = false;
     device.state = .disconnected;
-    device.peer_certificate = null;
+    device.clearPeerCertificate(self.allocator);
     self.emit();
 }
 
@@ -1791,9 +1925,10 @@ fn onTick(ptr: ?*anyopaque) void {
     const self = serviceFromContext(ptr);
     const now = nowSeconds();
     var changed = false;
-    for (self.devices.devices[0..self.devices.count]) |*device| {
-        if (device.pairing_state.expire(now)) {
+    for (self.devices.items()) |device| {
+        if (device.pairing_state.expire(self.allocator, now)) {
             device.state = if (device.paired) .connected else .disconnected;
+            self.closePairNotices(device.id.slice());
             changed = true;
         }
     }
@@ -1832,8 +1967,7 @@ test "bounded status pages fit the control frame and paginate every device" {
     for (&addresses) |*item| item.* = long_text;
     try service.setSetting(owner, service.revision, .{ .command_allowlist = &long_commands, .notification_filters = &long_filters, .custom_addresses = &addresses });
     for (0..32) |index| {
-        const device = &service.devices.devices[index];
-        device.* = .{};
+        const device = try service.devices.allocate(testing.allocator);
         var id: [40]u8 = undefined;
         const id_text = try std.fmt.bufPrint(&id, "abcdefghijklmnopqrstuvwxyzABCDE{d}", .{index});
         device.id = try device_mod.Text(38).init(id_text);
@@ -1841,7 +1975,6 @@ test "bounded status pages fit the control frame and paginate every device" {
         device.paired = true;
         device.reachable = true;
     }
-    service.devices.count = 32;
     var offset: u16 = 0;
     var seen: usize = 0;
     while (true) {
@@ -1865,6 +1998,15 @@ test "bounded status pages fit the control frame and paginate every device" {
     try testing.expectEqual(@as(usize, 32), seen);
 }
 
+test "kde connect lazy pools keep service state bounded" {
+    const testing = std.testing;
+    try testing.expect(@sizeOf(KdeConnect) < 64 * 1024);
+    var service = KdeConnect.init(testing.allocator, null, null);
+    defer service.deinit();
+    try testing.expectEqual(@as(usize, 0), service.devices.count);
+    for (service.remote_notices) |slot| try testing.expect(slot == null);
+}
+
 test "status snapshot is bounded and contains no certificate material" {
     const testing = std.testing;
     var service = KdeConnect.init(testing.allocator, null, null);
@@ -1874,6 +2016,7 @@ test "status snapshot is bounded and contains no certificate material" {
     try testing.expect(std.mem.indexOf(u8, json, "private") == null);
     try testing.expect(std.mem.indexOf(u8, json, "conflict_reason") != null);
     try testing.expect(std.mem.indexOf(u8, json, "\"firewall\":") != null);
+    for (service.remote_notices) |slot| try testing.expect(slot == null);
 }
 
 const FirewallTestState = struct {

@@ -52,6 +52,13 @@ const ReplyDialog = struct {
     window: *gtk.Window,
     entry: *gtk.Entry,
 };
+const PairPrompt = struct {
+    manager: *Manager,
+    device_id: [38]u8,
+    device_id_len: usize,
+    serial: u64,
+    window: *gtk.Window,
+};
 const Kind = enum { switcher, wallpaper, desktop, bar, popup, osd, osk, frame, notification };
 const Surface = struct {
     manager: *Manager,
@@ -222,6 +229,7 @@ pub const Manager = struct {
     kdeconnect: @import("../../services/kdeconnect.zig").KdeConnect = undefined,
     kdeconnect_started: bool = false,
     kdeconnect_reply: ?*ReplyDialog = null,
+    kdeconnect_pair: ?*PairPrompt = null,
     autostart: @import("../../services/autostart.zig").Service = undefined,
     autostart_launched: bool = false,
     clipboard: @import("../../services/clipboard.zig").Clipboard = undefined,
@@ -285,8 +293,10 @@ pub const Manager = struct {
     context: ?*anyopaque = null,
     changed: ?*const fn (*anyopaque) void = null,
     logout: ?*const fn (*anyopaque) void = null,
-    pub fn init(app: *gtk.Application, display: *gdk.Display, client: *adapter.Client) Manager {
-        return .{ .app = app, .display = display, .client = client };
+    pub fn init(app: *gtk.Application, display: *gdk.Display, client: *adapter.Client) !*Manager {
+        const self = try a.create(Manager);
+        self.* = .{ .app = app, .display = display, .client = client };
+        return self;
     }
     pub fn start(self: *Manager) !void {
         if (layer.isSupported() == 0) return error.LayerShellUnavailable;
@@ -348,7 +358,7 @@ pub const Manager = struct {
         self.capture = .{ .app = self.app.as(gio.Application), .display = self.display, .context = self, .changed = captureChanged };
         self.session_services = .{ .app = self.app.as(gio.Application), .context = self, .changed = sessionChanged };
         self.kdeconnect = .init(a, self, kdeconnectChanged);
-        self.kdeconnect.hooks = .{ .context = self, .notify = kdeconnectNotify, .clipboard_text = kdeconnectClipboardText, .clipboard_image = kdeconnectClipboardImage, .notification = kdeconnectNotification, .notification_close = kdeconnectNotificationDismiss };
+        self.kdeconnect.hooks = .{ .context = self, .notify = kdeconnectNotify, .clipboard_text = kdeconnectClipboardText, .clipboard_image = kdeconnectClipboardImage, .notification = kdeconnectNotification, .notification_close = kdeconnectNotificationDismiss, .pair_request = kdeconnectPairRequest, .pair_request_close = kdeconnectPairRequestClose };
         self.preferences = .{ .app = self.app.as(gio.Application), .display = self.display, .context = self, .changed = preferencesChanged, .validate = validatePreferences, .shell_appearance = true };
         try self.preferences.start();
         self.slideshow = .{ .service = &self.preferences };
@@ -419,6 +429,7 @@ pub const Manager = struct {
         if (!self.running) return;
         self.running = false;
         self.closeReplyDialog();
+        self.closePairPrompt();
         if (self.desktop_directory) |store| {
             store.context = null;
             store.changed = null;
@@ -484,6 +495,10 @@ pub const Manager = struct {
         self.effects.deinit();
         if (self.layout) |*layout| layout.deinit();
         self.layout = null;
+    }
+    pub fn destroy(self: *Manager) void {
+        self.deinit();
+        a.destroy(self);
     }
     pub fn schedule(self: *Manager) void {
         if (self.running and self.sync_source == 0) self.sync_source = glib.idleAdd(syncIdle, self);
@@ -1260,6 +1275,72 @@ pub const Manager = struct {
             return true;
         }
         return self.kdeconnect.notificationAction(id, key);
+    }
+    fn kdeconnectPairRequest(context: ?*anyopaque, device_id: []const u8, device_name: []const u8, verification_key: []const u8, serial: u64) void {
+        const self: *Manager = @ptrCast(@alignCast(context.?));
+        self.showPairPrompt(device_id, device_name, verification_key, serial);
+    }
+    fn kdeconnectPairRequestClose(context: ?*anyopaque, device_id: []const u8) void {
+        const self: *Manager = @ptrCast(@alignCast(context.?));
+        const prompt = self.kdeconnect_pair orelse return;
+        if (device_id.len != 0 and !std.mem.eql(u8, prompt.device_id[0..prompt.device_id_len], device_id)) return;
+        self.closePairPrompt();
+    }
+    fn closePairPrompt(self: *Manager) void {
+        const prompt = self.kdeconnect_pair orelse return;
+        self.kdeconnect_pair = null;
+        prompt.window.destroy();
+        prompt.window.unref();
+        a.destroy(prompt);
+    }
+    fn pairAccepted(_: *gtk.Button, prompt: *PairPrompt) callconv(.c) void {
+        const manager = prompt.manager;
+        _ = manager.kdeconnect.resolvePairRequest(prompt.device_id[0..prompt.device_id_len], prompt.serial, true);
+        manager.closePairPrompt();
+    }
+    fn pairRejected(_: *gtk.Button, prompt: *PairPrompt) callconv(.c) void {
+        const manager = prompt.manager;
+        _ = manager.kdeconnect.resolvePairRequest(prompt.device_id[0..prompt.device_id_len], prompt.serial, false);
+        manager.closePairPrompt();
+    }
+    fn pairClosed(_: *gtk.Window, prompt: *PairPrompt) callconv(.c) c_int {
+        const manager = prompt.manager;
+        _ = manager.kdeconnect.resolvePairRequest(prompt.device_id[0..prompt.device_id_len], prompt.serial, false);
+        manager.closePairPrompt();
+        return 1;
+    }
+    fn showPairPrompt(self: *Manager, device_id: []const u8, device_name: []const u8, verification_key: []const u8, serial: u64) void {
+        if (device_id.len == 0 or device_id.len > 38) return;
+        self.closePairPrompt();
+        const prompt = a.create(PairPrompt) catch return;
+        const window = gtk.Window.new();
+        window.setTitle(@import("i18n").dtr("pearl", "Pairing request"));
+        window.setDefaultSize(420, 170);
+        const widgets = @import("libpearl").widgets;
+        const box = gtk.Box.new(.vertical, 10);
+        var title_buffer: [320]u8 = undefined;
+        const title_text = std.fmt.bufPrintSentinel(&title_buffer, "{s}: {s}", .{ @import("i18n").dtr("pearl", "Pairing request from"), device_name }, 0) catch "Pairing request";
+        var key_buffer: [64]u8 = undefined;
+        const key_text = std.fmt.bufPrintSentinel(&key_buffer, "{s}: {s}", .{ @import("i18n").dtr("pearl", "Verification key"), verification_key }, 0) catch "Verification key";
+        const key_label = widgets.label(key_text, "settings-row-title");
+        key_label.setSelectable(1);
+        box.append(widgets.label(title_text, "settings-group-heading").as(gtk.Widget));
+        box.append(key_label.as(gtk.Widget));
+        box.append(widgets.label(@import("i18n").dtr("pearl", "Compare this key with the phone before accepting."), "pearl-secondary").as(gtk.Widget));
+        const buttons = widgets.row(8);
+        const accept = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Accept"));
+        const reject = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Reject"));
+        buttons.append(accept.as(gtk.Widget));
+        buttons.append(reject.as(gtk.Widget));
+        box.append(buttons.as(gtk.Widget));
+        prompt.* = .{ .manager = self, .device_id = @splat(0), .device_id_len = device_id.len, .serial = serial, .window = window };
+        @memcpy(prompt.device_id[0..device_id.len], device_id);
+        _ = gtk.Button.signals.clicked.connect(accept, *PairPrompt, pairAccepted, prompt, .{});
+        _ = gtk.Button.signals.clicked.connect(reject, *PairPrompt, pairRejected, prompt, .{});
+        _ = gtk.Window.signals.close_request.connect(window, *PairPrompt, pairClosed, prompt, .{});
+        self.kdeconnect_pair = prompt;
+        window.setChild(box.as(gtk.Widget));
+        window.present();
     }
     fn closeReplyDialog(self: *Manager) void {
         const dialog = self.kdeconnect_reply orelse return;

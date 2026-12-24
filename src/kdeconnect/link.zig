@@ -128,6 +128,19 @@ pub fn payloadPortCount(ports: Ports) usize {
     return @as(usize, ports.payload_last - ports.payload_first) + 1;
 }
 
+/// Directed IPv4 broadcast address for one interface. Returns null for an
+/// unusable host address or netmask, or when the result would only duplicate
+/// the limited broadcast address.
+pub fn ipv4DirectedBroadcast(address: [4]u8, netmask: [4]u8) ?[4]u8 {
+    if (address[0] == 0 or address[0] == 127) return null;
+    if (netmask[0] == 0 and netmask[1] == 0 and netmask[2] == 0 and netmask[3] == 0) return null;
+    if (netmask[0] == 255 and netmask[1] == 255 and netmask[2] == 255 and netmask[3] == 255) return null;
+    var result: [4]u8 = undefined;
+    for (0..4) |index| result[index] = (address[index] & netmask[index]) | ~netmask[index];
+    if (result[0] == 255 and result[1] == 255 and result[2] == 255 and result[3] == 255) return null;
+    return result;
+}
+
 test "roles invert TLS for control connections and payload senders" {
     try std.testing.expect(Role.control_connector.tlsServer());
     try std.testing.expect(!Role.control_acceptor.tlsServer());
@@ -185,4 +198,15 @@ test "payload port ranges and conflict names are constrained" {
     try testing.expectEqual(@as(usize, 26), payloadPortCount(.{}));
     try testing.expectEqual(@as(usize, 0), payloadPortCount(.{ .payload_first = 1800, .payload_last = 1700 }));
     for (conflict_bus_names) |name| try testing.expect(name.len > 0 and name.len < 128);
+}
+
+test "directed ipv4 broadcast derives subnet broadcast and skips invalid masks" {
+    const testing = std.testing;
+    try testing.expectEqual([4]u8{ 192, 168, 1, 255 }, ipv4DirectedBroadcast(.{ 192, 168, 1, 184 }, .{ 255, 255, 255, 0 }).?);
+    try testing.expectEqual([4]u8{ 10, 20, 63, 255 }, ipv4DirectedBroadcast(.{ 10, 20, 32, 7 }, .{ 255, 255, 192, 0 }).?);
+    try testing.expect(ipv4DirectedBroadcast(.{ 127, 0, 0, 1 }, .{ 255, 0, 0, 0 }) == null);
+    try testing.expect(ipv4DirectedBroadcast(.{ 192, 168, 1, 2 }, .{ 0, 0, 0, 0 }) == null);
+    try testing.expect(ipv4DirectedBroadcast(.{ 10, 0, 0, 1 }, .{ 0, 0, 0, 0 }) == null);
+    try testing.expect(ipv4DirectedBroadcast(.{ 10, 0, 0, 1 }, .{ 255, 255, 255, 255 }) == null);
+    try testing.expect(ipv4DirectedBroadcast(.{ 255, 255, 255, 254 }, .{ 255, 255, 255, 254 }) == null);
 }

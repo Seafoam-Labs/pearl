@@ -23,6 +23,7 @@ pub const View = struct {
     status: *gtk.Label,
     firewall_status: *gtk.Label,
     firewall_button: *gtk.Button,
+    refresh_button: *gtk.Button,
     devices: *gtk.Box,
     clipboard_send: *gtk.Switch,
     clipboard_receive: *gtk.Switch,
@@ -63,6 +64,10 @@ pub const View = struct {
 
     fn firewallClicked(_: *gtk.Button, self: *View) callconv(.c) void {
         self.send(.@"kdeconnect.firewall", .{ .generation = self.generation });
+    }
+
+    fn refreshClicked(_: *gtk.Button, self: *View) callconv(.c) void {
+        self.send(.@"kdeconnect.action", .{ .generation = self.generation, .action = "refresh" });
     }
 
     fn actionClicked(_: *gtk.Button, action: *DeviceAction) callconv(.c) void {
@@ -171,6 +176,7 @@ pub const View = struct {
         const status = w.label("", "settings-notice");
         const firewall_status = w.label("", "pearl-secondary");
         const firewall_button = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Open firewall ports"));
+        const refresh_button = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Refresh discovery"));
         const devices = w.column(8);
         const clipboard_send = gtk.Switch.new();
         const clipboard_receive = gtk.Switch.new();
@@ -186,6 +192,7 @@ pub const View = struct {
             .status = status,
             .firewall_status = firewall_status,
             .firewall_button = firewall_button,
+            .refresh_button = refresh_button,
             .devices = devices,
             .clipboard_send = clipboard_send,
             .clipboard_receive = clipboard_receive,
@@ -203,6 +210,9 @@ pub const View = struct {
             host.remove(root.as(gtk.Widget));
         }
         root.append(status.as(gtk.Widget));
+        const discovery_row = w.row(8);
+        discovery_row.append(refresh_button.as(gtk.Widget));
+        root.append(discovery_row.as(gtk.Widget));
         const firewall = w.column(8);
         firewall.append(w.label(@import("i18n").dtr("pearl", "Firewall and ports"), "settings-group-heading").as(gtk.Widget));
         const firewall_help = w.label(policy_mod.firewall_guidance, "pearl-secondary");
@@ -220,6 +230,7 @@ pub const View = struct {
         _ = w.formLine(global, @import("i18n").dtr("pearl", "Indicator mode"), null, indicator.as(gtk.Widget));
         try self.addEntry(global, @import("i18n").dtr("pearl", "Download directory"), download, .download);
         try self.addEntry(global, @import("i18n").dtr("pearl", "Custom addresses (JSON array)"), addresses, .addresses);
+        global.append(w.label(@import("i18n").dtr("pearl", "Pearl sends discovery directly to these addresses on Refresh and periodically. Add a phone's IP or IP:port when it is on another Wi-Fi network, VLAN or subnet and the router allows KDE Connect traffic, for example [\"192.168.1.50\"] or [\"192.168.2.50:1716\"]."), "pearl-secondary").as(gtk.Widget));
         try self.addEntry(global, @import("i18n").dtr("pearl", "Notification filters (JSON array)"), filters, .filters);
         try self.addEntry(global, @import("i18n").dtr("pearl", "Command allowlist (JSON array)"), commands, .commands);
         root.append(global.as(gtk.Widget));
@@ -227,7 +238,9 @@ pub const View = struct {
         try self.remember(clipboard_receive, object.Object.signals.notify.connect(clipboard_receive.as(object.Object), *View, clipboardChanged, self, .{ .detail = "active" }));
         try self.remember(indicator, object.Object.signals.notify.connect(indicator.as(object.Object), *View, indicatorChanged, self, .{ .detail = "selected" }));
         try self.remember(firewall_button, gtk.Button.signals.clicked.connect(firewall_button, *View, firewallClicked, self, .{}));
+        try self.remember(refresh_button, gtk.Button.signals.clicked.connect(refresh_button, *View, refreshClicked, self, .{}));
         w.name(firewall_button.as(gtk.Widget), @import("i18n").dtr("pearl", "Open firewall ports"));
+        w.name(refresh_button.as(gtk.Widget), @import("i18n").dtr("pearl", "Refresh discovery"));
         w.name(firewall_status.as(gtk.Widget), @import("i18n").dtr("pearl", "Firewall status"));
         w.name(clipboard_send.as(gtk.Widget), @import("i18n").dtr("pearl", "Send clipboard"));
         w.name(clipboard_receive.as(gtk.Widget), @import("i18n").dtr("pearl", "Receive clipboard"));
@@ -274,6 +287,7 @@ pub const View = struct {
         self.firewall_status.setText(self.firewall_text.z());
         self.firewall_button.as(gtk.Widget).setVisible(@intFromBool(firewall.available));
         self.firewall_button.as(gtk.Widget).setSensitive(@intFromBool(firewall.available and !firewall.busy));
+        self.refresh_button.as(gtk.Widget).setSensitive(@intFromBool(std.mem.eql(u8, snapshot.state, "running")));
         self.clipboard_send.setActive(@intFromBool(snapshot.settings.clipboard_send));
         self.clipboard_receive.setActive(@intFromBool(snapshot.settings.clipboard_receive));
         self.indicator.setSelected(if (std.mem.eql(u8, snapshot.settings.indicator_mode, "per_device")) 1 else 0);

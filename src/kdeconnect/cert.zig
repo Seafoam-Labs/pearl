@@ -13,9 +13,12 @@ const Sha256 = std.crypto.hash.sha2.Sha256;
 const UncompressedPoint = [EcdsaP256.PublicKey.uncompressed_sec1_encoded_length]u8;
 
 pub const max_device_id_len = 128;
-pub const max_certificate_der_len = 16 * 1024;
-pub const max_certificate_pem_len = 24 * 1024;
-pub const max_spki_der_len = 2048;
+// KDE Connect identity certificates are small ECDSA P-256 certificates. Keep
+// bounds generous enough for peer certificates while avoiding the previous
+// 16 KiB inline reservation per certificate.
+pub const max_certificate_der_len = 4096;
+pub const max_certificate_pem_len = 8 * 1024;
+pub const max_spki_der_len = 512;
 pub const max_common_name_len = 256;
 pub const max_private_key_pem_len = 2048;
 pub const verification_key_len = 8;

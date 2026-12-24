@@ -20,6 +20,7 @@ pub const max_capabilities = 64;
 pub const max_capability_bytes = 128;
 pub const max_device_name_characters = 32;
 
+pub const packet_identity = "kdeconnect.identity";
 pub const packet_ping = "kdeconnect.ping";
 pub const packet_pair = "kdeconnect.pair";
 pub const packet_battery = "kdeconnect.battery";
@@ -217,6 +218,17 @@ fn integer(value: std.json.Value) !i64 {
     };
 }
 
+/// Android serializes `targetProtocolVersion` in connection identities as a
+/// decimal string, so identity fields accept either a JSON integer or a
+/// decimal string containing one.
+fn identityInteger(value: std.json.Value) !i64 {
+    return switch (value) {
+        .integer => |number| number,
+        .string => |text| std.fmt.parseInt(i64, std.mem.trim(u8, text, " \t\r\n"), 10) catch error.ExpectedInteger,
+        else => error.ExpectedInteger,
+    };
+}
+
 fn string(value: std.json.Value) ![]const u8 {
     return switch (value) {
         .string => |text| text,
@@ -267,18 +279,19 @@ pub fn parseIdentity(allocator: std.mem.Allocator, bytes: []const u8, kind: Iden
     var arena = std.heap.ArenaAllocator.init(allocator);
     errdefer arena.deinit();
     const a = arena.allocator();
-    const limits: Limits = .{ .max_bytes = identity_line_bytes, .max_text_bytes = 4096, .max_payload_bytes = 0 };
-    // Payload limits are not used for identities; validate the other limits
-    // explicitly rather than weakening the packet parser's hard ceiling.
-    if (limits.max_bytes == 0 or limits.max_depth == 0 or limits.max_items == 0 or limits.max_text_bytes == 0) return error.InvalidLimits;
     const value = try parseDocument(a, bytes, .{ .max_bytes = identity_line_bytes, .max_depth = max_json_depth, .max_items = 256, .max_text_bytes = 4096, .max_payload_bytes = max_payload_bytes });
     if (value != .object) return error.InvalidIdentity;
-    const object = value.object;
+    const envelope = value.object;
+    const packet_type = try string(try field(envelope, "type"));
+    if (!std.mem.eql(u8, packet_type, packet_identity)) return error.InvalidIdentityType;
+    const body_value = try field(envelope, "body");
+    if (body_value != .object) return error.InvalidIdentity;
+    const object = body_value.object;
     const id = try string(try field(object, "deviceId"));
     if (!validDeviceId(id)) return error.InvalidDeviceId;
     const raw_name = try string(try field(object, "deviceName"));
     const name = try sanitizeDeviceName(a, raw_name);
-    const version = try integer(try field(object, "protocolVersion"));
+    const version = try identityInteger(try field(object, "protocolVersion"));
     if (version < protocol_version) return error.ProtocolDowngrade;
     if (version != protocol_version) return error.UnsupportedProtocol;
     var result: Identity = .{
@@ -289,17 +302,17 @@ pub fn parseIdentity(allocator: std.mem.Allocator, bytes: []const u8, kind: Iden
     };
     if (optionalField(object, "deviceType")) |device_type| result.device_type = DeviceType.parse(try string(device_type));
     if (optionalField(object, "tcpPort")) |port_value| {
-        const port = try integer(port_value);
+        const port = try identityInteger(port_value);
         if (port < min_tcp_port or port > max_tcp_port or port > std.math.maxInt(u16)) return error.InvalidPort;
         result.tcp_port = @intCast(port);
     }
-    if (kind == .discovery or kind == .connection) {
-        if (result.tcp_port == null) return error.MissingField;
-    }
+    // Only UDP discovery carries the listener port. Real connection identity
+    // packets sent by KDE Connect desktop and Android omit tcpPort.
+    if (kind == .discovery and result.tcp_port == null) return error.MissingField;
     if (kind == .connection) {
         const target = try string(try field(object, "targetDeviceId"));
         if (!validDeviceId(target)) return error.InvalidDeviceId;
-        const target_version = try integer(try field(object, "targetProtocolVersion"));
+        const target_version = try identityInteger(try field(object, "targetProtocolVersion"));
         if (target_version < protocol_version) return error.ProtocolDowngrade;
         if (target_version != protocol_version) return error.UnsupportedProtocol;
         result.target_device_id = target;
@@ -417,33 +430,53 @@ fn encodePacketImpl(allocator: std.mem.Allocator, id: i64, packet_type: []const 
     return std.mem.concat(allocator, u8, &.{ json, "\n" });
 }
 
-pub fn encodeIdentity(allocator: std.mem.Allocator, kind: IdentityKind, value: anytype) ![]u8 {
-    const json = switch (kind) {
-        .discovery => try std.json.Stringify.valueAlloc(allocator, .{
-            .deviceId = value.device_id,
-            .deviceName = value.device_name,
-            .protocolVersion = value.protocol_version,
-            .tcpPort = value.tcp_port orelse return error.MissingField,
-        }, .{}),
-        .connection => try std.json.Stringify.valueAlloc(allocator, .{
-            .deviceId = value.device_id,
-            .deviceName = value.device_name,
-            .protocolVersion = value.protocol_version,
-            .tcpPort = value.tcp_port orelse return error.MissingField,
-            .targetDeviceId = value.target_device_id orelse return error.MissingField,
-            .targetProtocolVersion = value.target_protocol_version orelse return error.MissingField,
-        }, .{}),
-        .full => try std.json.Stringify.valueAlloc(allocator, .{
-            .deviceId = value.device_id,
-            .deviceName = value.device_name,
-            .deviceType = value.device_type.text(),
-            .protocolVersion = value.protocol_version,
-            .incomingCapabilities = value.incoming_capabilities,
-            .outgoingCapabilities = value.outgoing_capabilities,
-        }, .{}),
-    };
+fn identityEnvelope(allocator: std.mem.Allocator, id: i64, body: anytype) ![]u8 {
+    const json = try std.json.Stringify.valueAlloc(allocator, .{
+        .id = id,
+        .type = packet_identity,
+        .body = body,
+    }, .{});
     defer allocator.free(json);
     return std.mem.concat(allocator, u8, &.{ json, "\n" });
+}
+
+/// Serialize a complete `kdeconnect.identity` NetworkPacket envelope.
+pub fn encodeIdentity(allocator: std.mem.Allocator, kind: IdentityKind, id: i64, value: anytype) ![]u8 {
+    switch (kind) {
+        .discovery => {
+            const body = .{
+                .deviceId = value.device_id,
+                .deviceName = value.device_name,
+                .deviceType = value.device_type.text(),
+                .protocolVersion = value.protocol_version,
+                .tcpPort = value.tcp_port orelse return error.MissingField,
+                .incomingCapabilities = value.incoming_capabilities,
+                .outgoingCapabilities = value.outgoing_capabilities,
+            };
+            return identityEnvelope(allocator, id, body);
+        },
+        .connection => {
+            const body = .{
+                .deviceId = value.device_id,
+                .deviceName = value.device_name,
+                .protocolVersion = value.protocol_version,
+                .targetDeviceId = value.target_device_id orelse return error.MissingField,
+                .targetProtocolVersion = value.target_protocol_version orelse return error.MissingField,
+            };
+            return identityEnvelope(allocator, id, body);
+        },
+        .full => {
+            const body = .{
+                .deviceId = value.device_id,
+                .deviceName = value.device_name,
+                .deviceType = value.device_type.text(),
+                .protocolVersion = value.protocol_version,
+                .incomingCapabilities = value.incoming_capabilities,
+                .outgoingCapabilities = value.outgoing_capabilities,
+            };
+            return identityEnvelope(allocator, id, body);
+        },
+    }
 }
 
 /// Incremental LF framing. A failed stream remains poisoned until reset.
@@ -533,23 +566,73 @@ test "packet round trip enforces envelope and payload metadata" {
     try testing.expectEqual(@as(?i64, 10), with_payload.payload_size);
     try testing.expectEqual(@as(?u16, 1739), with_payload.payload_port);
     try testing.expectError(error.IncompletePayloadMetadata, decodePacket(testing.allocator, "{\"id\":1,\"type\":\"kdeconnect.ping\",\"body\":{},\"payloadSize\":2}", .{}));
-    try testing.expectError(error.ProtocolDowngrade, parseIdentity(testing.allocator, "{\"deviceId\":\"abcdefghijklmnopqrstuvwxyzABCDEF12\",\"deviceName\":\"Phone\",\"protocolVersion\":7,\"tcpPort\":1716}", .discovery));
+    const downgrade = "{\"id\":1,\"type\":\"kdeconnect.identity\",\"body\":{\"deviceId\":\"abcdefghijklmnopqrstuvwxyzABCDEF12\",\"deviceName\":\"Phone\",\"protocolVersion\":7,\"tcpPort\":1716}}";
+    try testing.expectError(error.ProtocolDowngrade, parseIdentity(testing.allocator, downgrade, .discovery));
+    try testing.expectError(error.InvalidIdentityType, parseIdentity(testing.allocator, "{\"id\":1,\"type\":\"kdeconnect.ping\",\"body\":{}}", .discovery));
+    try testing.expectError(error.MissingField, parseIdentity(testing.allocator, "{\"id\":1,\"type\":\"kdeconnect.identity\"}", .discovery));
 }
 
-test "identity parser validates full capabilities and connection targets" {
+test "identity parser validates enveloped full and connection identities" {
     const testing = std.testing;
     const id = "abcdefghijklmnopqrstuvwxyzABCDEF12";
-    const full = try std.fmt.allocPrint(testing.allocator, "{{\"deviceId\":\"{s}\",\"deviceName\":\"Phone\",\"deviceType\":\"smartphone\",\"protocolVersion\":8,\"incomingCapabilities\":[\"kdeconnect.ping\"],\"outgoingCapabilities\":[]}}", .{id});
+    const full = try std.fmt.allocPrint(testing.allocator, "{{\"id\":10,\"type\":\"kdeconnect.identity\",\"body\":{{\"deviceId\":\"{s}\",\"deviceName\":\"Phone\",\"deviceType\":\"smartphone\",\"protocolVersion\":8,\"incomingCapabilities\":[\"kdeconnect.ping\"],\"outgoingCapabilities\":[]}}}}", .{id});
     defer testing.allocator.free(full);
     var identity = try parseIdentity(testing.allocator, full, .full);
     defer identity.deinit();
     try testing.expectEqual(DeviceType.phone, identity.device_type);
     try testing.expect(hasCapability(identity.incoming_capabilities, packet_ping));
-    const connection = try std.fmt.allocPrint(testing.allocator, "{{\"deviceId\":\"{s}\",\"deviceName\":\"Phone\",\"protocolVersion\":8,\"tcpPort\":1716,\"targetDeviceId\":\"{s}\",\"targetProtocolVersion\":8}}", .{ id, id });
+    // Android and KDE Connect desktop omit tcpPort from connection identities.
+    const connection = try std.fmt.allocPrint(testing.allocator, "{{\"id\":11,\"type\":\"kdeconnect.identity\",\"body\":{{\"deviceId\":\"{s}\",\"deviceName\":\"Phone\",\"protocolVersion\":8,\"targetDeviceId\":\"{s}\",\"targetProtocolVersion\":8}}}}", .{ id, id });
     defer testing.allocator.free(connection);
     var target = try parseIdentity(testing.allocator, connection, .connection);
     defer target.deinit();
     try testing.expectEqualStrings(id, target.target_device_id.?);
+    try testing.expect(target.tcp_port == null);
+    // KDE Connect Android writes targetProtocolVersion as a JSON string.
+    const android_connection = try std.fmt.allocPrint(testing.allocator, "{{\"id\":12,\"type\":\"kdeconnect.identity\",\"body\":{{\"deviceId\":\"{s}\",\"deviceName\":\"Phone\",\"protocolVersion\":8,\"targetDeviceId\":\"{s}\",\"targetProtocolVersion\":\"8\"}}}}", .{ id, id });
+    defer testing.allocator.free(android_connection);
+    var android_target = try parseIdentity(testing.allocator, android_connection, .connection);
+    defer android_target.deinit();
+    try testing.expectEqualStrings(id, android_target.target_device_id.?);
+    try testing.expectEqual(@as(?u32, protocol_version), android_target.target_protocol_version);
+}
+
+test "identity encoder wraps every kind in a kdeconnect identity envelope" {
+    const testing = std.testing;
+    const id = "abcdefghijklmnopqrstuvwxyzABCDEF12";
+    const view = .{
+        .device_id = id,
+        .device_name = "Pearl",
+        .device_type = DeviceType.desktop,
+        .protocol_version = protocol_version,
+        .tcp_port = @as(?u16, 1716),
+        .target_device_id = @as(?[]const u8, id),
+        .target_protocol_version = @as(?u32, protocol_version),
+        .incoming_capabilities = @as([]const []const u8, &.{packet_ping}),
+        .outgoing_capabilities = @as([]const []const u8, &.{packet_ping}),
+    };
+    inline for ([_]IdentityKind{ .discovery, .connection, .full }) |kind| {
+        const encoded = try encodeIdentity(testing.allocator, kind, 77, view);
+        defer testing.allocator.free(encoded);
+        try testing.expect(std.mem.endsWith(u8, encoded, "\n"));
+        var arena = std.heap.ArenaAllocator.init(testing.allocator);
+        defer arena.deinit();
+        const parsed = try parseDocument(arena.allocator(), encoded[0 .. encoded.len - 1], .{});
+        switch (parsed) {
+            .object => |envelope| {
+                try testing.expectEqual(@as(i64, 77), try integer(try field(envelope, "id")));
+                try testing.expectEqualStrings(packet_identity, try string(try field(envelope, "type")));
+                const body = try field(envelope, "body");
+                try testing.expect(body == .object);
+                try testing.expectEqualStrings("Pearl", try string(try field(body.object, "deviceName")));
+            },
+            else => return error.ExpectedObject,
+        }
+        var identity = try parseIdentity(testing.allocator, encoded, kind);
+        defer identity.deinit();
+        try testing.expectEqualStrings(id, identity.device_id);
+        try testing.expectEqualStrings("Pearl", identity.device_name);
+    }
 }
 
 test "framer bounds lines and detects truncation" {

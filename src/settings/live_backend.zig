@@ -688,7 +688,7 @@ pub const Live = struct {
             if (self.kdeconnect) |service| {
                 const bytes = try service.statusPageJson(alloc, @intCast(@min(offset, std.math.maxInt(u16))));
                 defer alloc.free(bytes);
-                kdeconnect = try std.json.parseFromSliceLeaky(ui.KdeConnectPage, alloc, bytes, .{ .ignore_unknown_fields = true });
+                kdeconnect = try ui.decodeKdeConnectPage(alloc, bytes);
                 if (service.firewall_busy) pending = true;
             } else kdeconnect = .{ .available = false, .state = "stopped", .settings = .{ .device_name = "Pearl" } };
         }

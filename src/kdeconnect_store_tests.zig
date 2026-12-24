@@ -15,7 +15,7 @@ test "identity settings and pinned device survive a store restart" {
     defer testing.allocator.free(device_id);
     const peer_seed: [cert.EcdsaP256.KeyPair.seed_length]u8 = @splat(42);
     const peer = try cert.generateDeterministic(peer_seed, "zyxwvutsrqponmlkjihgfedcbaABCDEF12");
-    try config_store.saveDevice(peer.certificate.commonName(), peer.certificate, "{\"name\":\"Phone\",\"paired\":true}");
+    try config_store.saveDevice(peer.certificate.commonName(), &peer.certificate, "{\"name\":\"Phone\",\"paired\":true}");
     var loaded = (try config_store.loadDevice(peer.certificate.commonName())).?;
     defer loaded.deinit();
     try testing.expect(loaded.certificate.eql(&peer.certificate));

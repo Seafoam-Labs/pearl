@@ -110,6 +110,11 @@ pub const KdeConnectPage = struct {
     devices: []const KdeConnectDevice = &.{},
     firewall: KdeConnectFirewallState = .{},
 };
+/// Decodes a KDE Connect status page for presentation. Strings are copied so
+/// the result outlives the JSON buffer returned by statusPageJson.
+pub fn decodeKdeConnectPage(alloc: std.mem.Allocator, bytes: []const u8) !KdeConnectPage {
+    return std.json.parseFromSliceLeaky(KdeConnectPage, alloc, bytes, .{ .ignore_unknown_fields = true, .allocate = .alloc_always });
+}
 pub const KdeConnectAction = struct {
     view: []const u8,
     operation: []const u8,
@@ -177,6 +182,26 @@ test "kde connect page wire snapshot carries firewall state" {
     try std.testing.expect(!parsed.firewall.busy);
     try std.testing.expectEqualStrings("applied", parsed.firewall.status);
     try std.testing.expect(parsed.firewall.@"error" == null);
+}
+
+test "kde connect page decode owns strings after source reuse" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const bytes = try std.json.Stringify.valueAlloc(arena.allocator(), KdeConnectPage{
+        .state = "running",
+        .settings = .{ .device_name = "Pearl", .custom_addresses = &.{"192.168.1.50"} },
+        .devices = &.{.{ .id = "device-id", .name = "Galaxy S25 Ultra", .device_type = "phone", .paired = true, .reachable = true, .connection = "connected" }},
+        .firewall = .{ .available = true, .status = "not_checked" },
+    }, .{ .emit_null_optional_fields = false });
+    const source = try std.testing.allocator.dupe(u8, bytes);
+    defer std.testing.allocator.free(source);
+    const page = try decodeKdeConnectPage(arena.allocator(), source);
+    @memset(source, 0xaa);
+    try std.testing.expectEqualStrings("running", page.state);
+    try std.testing.expectEqualStrings("Pearl", page.settings.device_name);
+    try std.testing.expectEqualStrings("192.168.1.50", page.settings.custom_addresses[0]);
+    try std.testing.expectEqualStrings("Galaxy S25 Ultra", page.devices[0].name);
+    try std.testing.expectEqualStrings("not_checked", page.firewall.status);
 }
 
 test "plugin page wire snapshot accepts decimal offsets and omitted optional errors" {

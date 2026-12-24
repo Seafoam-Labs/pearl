@@ -1,6 +1,7 @@
 //! Bounded per-device lifecycle and presentation state.
 const std = @import("std");
 const protocol = @import("protocol.zig");
+const cert = @import("cert.zig");
 const pairing = @import("pairing.zig");
 const registry = @import("plugins/registry.zig");
 
@@ -51,9 +52,29 @@ pub const Device = struct {
     capabilities_initialized: bool = false,
     generation: u64 = 0,
     pairing_state: pairing.Pairing = .{},
-    /// Certificate observed on the current link; only used for pairing while
-    /// the device is not pinned.
-    peer_certificate: ?@import("cert.zig").Certificate = null,
+    /// Heap-owned certificate observed on the current link, allocated only
+    /// while an unpaired device could be paired. Paired devices compare against
+    /// the certificate pinned in pairing_state instead of keeping a duplicate.
+    peer_certificate: ?*cert.Certificate = null,
+
+    pub fn setPeerCertificate(self: *Device, allocator: std.mem.Allocator, certificate: *const cert.Certificate) !void {
+        const owned = try allocator.create(cert.Certificate);
+        errdefer allocator.destroy(owned);
+        owned.* = certificate.*;
+        self.clearPeerCertificate(allocator);
+        self.peer_certificate = owned;
+    }
+
+    pub fn clearPeerCertificate(self: *Device, allocator: std.mem.Allocator) void {
+        if (self.peer_certificate) |certificate| allocator.destroy(certificate);
+        self.peer_certificate = null;
+    }
+
+    pub fn deinit(self: *Device, allocator: std.mem.Allocator) void {
+        self.clearPeerCertificate(allocator);
+        self.pairing_state.deinit(allocator);
+        self.* = .{};
+    }
 
     pub fn updateDiscovery(self: *Device, identity: *const protocol.Identity) !void {
         self.id = try Text(38).init(identity.device_id);
@@ -100,68 +121,99 @@ pub const Device = struct {
 };
 
 pub const List = struct {
-    devices: [32]Device = undefined,
+    pub const max_devices = 32;
+    entries: [max_devices]*Device = undefined,
     count: usize = 0,
     truncated: bool = false,
 
+    pub fn items(self: *const List) []const *Device {
+        return self.entries[0..self.count];
+    }
+
     pub fn find(self: *List, id: []const u8) ?*Device {
-        for (self.devices[0..self.count]) |*device| if (std.mem.eql(u8, device.id.slice(), id)) return device;
+        for (self.items()) |device| if (std.mem.eql(u8, device.id.slice(), id)) return device;
         return null;
     }
 
     pub fn findConst(self: *const List, id: []const u8) ?*const Device {
-        for (self.devices[0..self.count]) |*device| if (std.mem.eql(u8, device.id.slice(), id)) return device;
+        for (self.items()) |device| if (std.mem.eql(u8, device.id.slice(), id)) return device;
         return null;
     }
 
-    pub fn upsertDiscovery(self: *List, identity: *const protocol.Identity) !*Device {
+    /// Allocate a device slot on demand. Only actual devices pay for a Device.
+    pub fn allocate(self: *List, allocator: std.mem.Allocator) !*Device {
+        if (self.count == self.entries.len) {
+            self.truncated = true;
+            return error.TooManyDevices;
+        }
+        const device = try allocator.create(Device);
+        device.* = .{};
+        self.entries[self.count] = device;
+        self.count += 1;
+        return device;
+    }
+
+    pub fn removeLast(self: *List, allocator: std.mem.Allocator) void {
+        if (self.count == 0) return;
+        self.count -= 1;
+        const device = self.entries[self.count];
+        self.entries[self.count] = undefined;
+        device.deinit(allocator);
+        allocator.destroy(device);
+    }
+
+    pub fn upsertDiscovery(self: *List, allocator: std.mem.Allocator, identity: *const protocol.Identity) !*Device {
         if (self.find(identity.device_id)) |device| {
             try device.updateDiscovery(identity);
             return device;
         }
-        if (self.count == self.devices.len) {
-            self.truncated = true;
-            return error.TooManyDevices;
-        }
-        const device = &self.devices[self.count];
-        device.* = .{};
+        const device = try self.allocate(allocator);
+        errdefer self.removeLast(allocator);
         try device.updateDiscovery(identity);
-        self.count += 1;
         return device;
     }
 
-    pub fn upsert(self: *List, identity: *const protocol.Identity) !*Device {
+    pub fn upsert(self: *List, allocator: std.mem.Allocator, identity: *const protocol.Identity) !*Device {
         if (self.find(identity.device_id)) |device| {
             try device.updateIdentity(identity);
             return device;
         }
-        if (self.count == self.devices.len) {
-            self.truncated = true;
-            return error.TooManyDevices;
-        }
-        const device = &self.devices[self.count];
-        device.* = .{};
+        const device = try self.allocate(allocator);
+        errdefer self.removeLast(allocator);
         try device.updateIdentity(identity);
-        self.count += 1;
         return device;
     }
 
-    pub fn remove(self: *List, id: []const u8) bool {
-        for (self.devices[0..self.count], 0..) |*device, index| {
+    pub fn remove(self: *List, allocator: std.mem.Allocator, id: []const u8) bool {
+        for (self.items(), 0..) |device, index| {
             if (!std.mem.eql(u8, device.id.slice(), id)) continue;
             const last = self.count - 1;
-            if (index != last) self.devices[index] = self.devices[last];
-            self.devices[last] = .{};
-            self.count -= 1;
+            if (index != last) self.entries[index] = self.entries[last];
+            self.entries[last] = undefined;
+            self.count = last;
+            device.deinit(allocator);
+            allocator.destroy(device);
             return true;
         }
         return false;
     }
+
+    pub fn clear(self: *List, allocator: std.mem.Allocator) void {
+        while (self.count > 0) self.removeLast(allocator);
+        self.truncated = false;
+    }
 };
+
+test "device and certificate state remain small enough for lazy allocation" {
+    const testing = std.testing;
+    try testing.expect(@sizeOf(Device) < 2048);
+    try testing.expect(@sizeOf(cert.Certificate) <= 5 * 1024);
+}
 
 test "device state gates sends and tracks bounded battery and signal" {
     const testing = std.testing;
     var device: Device = .{};
+    defer device.deinit(testing.allocator);
     device.paired = true;
     device.reachable = true;
     device.state = .connected;
@@ -175,19 +227,34 @@ test "device state gates sends and tracks bounded battery and signal" {
     try testing.expect(!device.pluginEnabled(.sms));
 }
 
+test "device list frees owned certificates when removed" {
+    const testing = std.testing;
+    const id = "abcdefghijklmnopqrstuvwxyzABCDEF12";
+    const identity = try cert.generateDeterministic(@splat(8), id);
+    var list: List = .{};
+    defer list.clear(testing.allocator);
+    const device = try list.allocate(testing.allocator);
+    device.id = try Text(38).init(id);
+    try device.setPeerCertificate(testing.allocator, &identity.certificate);
+    try device.pairing_state.restore(testing.allocator, &identity.certificate);
+    try testing.expect(list.remove(testing.allocator, id));
+    try testing.expectEqual(@as(usize, 0), list.count);
+}
+
 test "device list deduplicates identities and bounds capacity" {
     const testing = std.testing;
     const id = "abcdefghijklmnopqrstuvwxyzABCDEF12";
-    const json = "{\"deviceId\":\"" ++ id ++ "\",\"deviceName\":\"Phone\",\"deviceType\":\"phone\",\"protocolVersion\":8,\"incomingCapabilities\":[\"kdeconnect.ping\"],\"outgoingCapabilities\":[]}";
+    const json = "{\"id\":1,\"type\":\"kdeconnect.identity\",\"body\":{\"deviceId\":\"" ++ id ++ "\",\"deviceName\":\"Phone\",\"deviceType\":\"phone\",\"protocolVersion\":8,\"incomingCapabilities\":[\"kdeconnect.ping\"],\"outgoingCapabilities\":[]}}";
     var identity = try protocol.parseIdentity(testing.allocator, json, .full);
     defer identity.deinit();
     var list: List = .{};
-    const first = try list.upsert(&identity);
+    defer list.clear(testing.allocator);
+    const first = try list.upsert(testing.allocator, &identity);
     try testing.expectEqual(@as(usize, 1), list.count);
-    const second = try list.upsert(&identity);
+    const second = try list.upsert(testing.allocator, &identity);
     try testing.expect(first == second);
     try testing.expectEqual(@as(usize, 1), list.count);
     try testing.expect((second.supported & @import("plugins/registry.zig").bit(.ping)) != 0);
-    try testing.expect(list.remove(id));
+    try testing.expect(list.remove(testing.allocator, id));
     try testing.expectEqual(@as(usize, 0), list.count);
 }

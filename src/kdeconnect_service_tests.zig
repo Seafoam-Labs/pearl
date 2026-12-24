@@ -19,6 +19,7 @@ test {
 
 const Stage = struct {
     identity_seen: bool = false,
+    identity_count: usize = 0,
     packet_seen: bool = false,
     transport: ?*transport_mod.Transport = null,
     expected_peer: []const u8,
@@ -27,6 +28,7 @@ const Stage = struct {
 fn stageIdentity(ptr: ?*anyopaque, _: *const protocol.Identity, _: *const cert.Certificate) transport_mod.IdentityDecision {
     const stage: *Stage = @ptrCast(@alignCast(ptr.?));
     stage.identity_seen = true;
+    stage.identity_count += 1;
     return .accept_trusted;
 }
 
@@ -110,6 +112,67 @@ test "transport exchanges TLS identities and packets over loopback discovery" {
     transport_b.refresh();
     try testing.expect(pump(bothIdentities, &stage_a, &stage_b));
     const ping = try protocol.encodePacket(testing.allocator, 1, protocol.packet_ping, .{}, null, null);
+    defer testing.allocator.free(ping);
+    try transport_a.sendPacket(id_b, ping);
+    try testing.expect(pump(packetSeen, &stage_a, &stage_b));
+}
+
+test "ready links cancel the handshake timeout" {
+    const testing = std.testing;
+    const seed_a: [cert.EcdsaP256.KeyPair.seed_length]u8 = @splat(13);
+    const seed_b: [cert.EcdsaP256.KeyPair.seed_length]u8 = @splat(14);
+    const id_a = "cccccccccccccccccccccccccccccccc";
+    const id_b = "dddddddddddddddddddddddddddddddd";
+    const identity_a = try cert.generateDeterministic(seed_a, id_a);
+    const identity_b = try cert.generateDeterministic(seed_b, id_b);
+    var stage_a: Stage = .{ .expected_peer = id_b };
+    var stage_b: Stage = .{ .expected_peer = id_a };
+    const addresses_a = [_][]const u8{"127.0.0.1:19752"};
+    const addresses_b = [_][]const u8{"127.0.0.1:19751"};
+    const result_a = try transport_mod.start(.{
+        .device_id = id_a,
+        .device_name = "Alpha",
+        .incoming_capabilities = &.{"kdeconnect.ping"},
+        .outgoing_capabilities = &.{"kdeconnect.ping"},
+        .ports = .{ .discovery = 19751, .control = 1717, .broadcast = false, .test_loopback = true },
+        .custom_addresses = &addresses_a,
+        .handshake_timeout_ms = 1000,
+    }, &identity_a, .{ .context = &stage_a, .identity = stageIdentity, .packet = stagePacket });
+    const transport_a = switch (result_a) {
+        .running => |value| value,
+        .conflict => return error.TransportConflict,
+    };
+    stage_a.transport = transport_a;
+    defer transport_a.stop();
+    const result_b = try transport_mod.start(.{
+        .device_id = id_b,
+        .device_name = "Beta",
+        .incoming_capabilities = &.{"kdeconnect.ping"},
+        .outgoing_capabilities = &.{"kdeconnect.ping"},
+        .ports = .{ .discovery = 19752, .control = 1718, .broadcast = false, .test_loopback = true },
+        .custom_addresses = &addresses_b,
+        .handshake_timeout_ms = 1000,
+    }, &identity_b, .{ .context = &stage_b, .identity = stageIdentity, .packet = stagePacket });
+    const transport_b = switch (result_b) {
+        .running => |value| value,
+        .conflict => return error.TransportConflict,
+    };
+    stage_b.transport = transport_b;
+    defer transport_b.stop();
+    transport_a.refresh();
+    transport_b.refresh();
+    try testing.expect(pump(bothIdentities, &stage_a, &stage_b));
+    const identities_a = stage_a.identity_count;
+    const identities_b = stage_b.identity_count;
+    // Pump past the handshake deadline; a ready link must not time out.
+    var iterations: usize = 0;
+    while (iterations < 1500) : (iterations += 1) {
+        while (glib.MainContext.iteration(glib.MainContext.default(), 0) != 0) {}
+        glib.usleep(1000);
+    }
+    try testing.expectEqual(identities_a, stage_a.identity_count);
+    try testing.expectEqual(identities_b, stage_b.identity_count);
+    const ping = try protocol.encodePacket(testing.allocator, 2, protocol.packet_ping, .{}, null, null);
     defer testing.allocator.free(ping);
     try transport_a.sendPacket(id_b, ping);
     try testing.expect(pump(packetSeen, &stage_a, &stage_b));
@@ -871,6 +934,16 @@ const HookState = struct {
     notice_replyable: bool = false,
     close_calls: usize = 0,
     close_id: u32 = 0,
+    pair_request_calls: usize = 0,
+    pair_device_id: [38]u8 = @splat(0),
+    pair_device_id_len: usize = 0,
+    pair_device_name: [256]u8 = @splat(0),
+    pair_device_name_len: usize = 0,
+    pair_key: [cert.verification_key_len]u8 = @splat(0),
+    pair_serial: u64 = 0,
+    pair_close_calls: usize = 0,
+    pair_close_id: [38]u8 = @splat(0),
+    pair_close_id_len: usize = 0,
 };
 
 fn hookNotify(context: ?*anyopaque, title: []const u8, body: []const u8, _: bool) void {
@@ -912,6 +985,23 @@ fn hookNotificationClose(context: ?*anyopaque, id: u32) void {
     const state: *HookState = @ptrCast(@alignCast(context.?));
     state.close_calls += 1;
     state.close_id = id;
+}
+
+fn hookPairRequest(context: ?*anyopaque, device_id: []const u8, device_name: []const u8, verification_key: []const u8, serial: u64) void {
+    const state: *HookState = @ptrCast(@alignCast(context.?));
+    state.pair_request_calls += 1;
+    state.pair_device_id_len = copyInto(&state.pair_device_id, device_id);
+    state.pair_device_name_len = copyInto(&state.pair_device_name, device_name);
+    @memset(&state.pair_key, 0);
+    const key_len = @min(verification_key.len, state.pair_key.len);
+    @memcpy(state.pair_key[0..key_len], verification_key[0..key_len]);
+    state.pair_serial = serial;
+}
+
+fn hookPairRequestClose(context: ?*anyopaque, device_id: []const u8) void {
+    const state: *HookState = @ptrCast(@alignCast(context.?));
+    state.pair_close_calls += 1;
+    state.pair_close_id_len = copyInto(&state.pair_close_id, device_id);
 }
 
 const LoopbackFixture = struct {
@@ -1022,7 +1112,7 @@ test "loopback services pair and dispatch share notification clipboard sms and c
     defer testing.allocator.free(cache_b);
 
     var state_a: HookState = .{ .next_pearl_id = 77 };
-    var state_b: HookState = .{};
+    var state_b: HookState = .{ .next_pearl_id = 88 };
     var service_a = service_mod.KdeConnect.init(testing.allocator, &state_a, null);
     defer service_a.deinit();
     service_a.ports = .{ .discovery = 19730, .control = 1745, .broadcast = false, .test_loopback = true };
@@ -1051,6 +1141,8 @@ test "loopback services pair and dispatch share notification clipboard sms and c
         .clipboard_image = hookClipboardImage,
         .notification = hookNotification,
         .notification_close = hookNotificationClose,
+        .pair_request = hookPairRequest,
+        .pair_request_close = hookPairRequestClose,
     };
     try service_b.startWithRoots(testing.io, root_b, cache_b);
     {
@@ -1087,8 +1179,15 @@ test "loopback services pair and dispatch share notification clipboard sms and c
     try testing.expect(pumpUntil(*LoopbackFixture, &fixture, pendingOnB));
     const serial = service_b.devices.findConst(id_a).?.pairing_state.serial;
     try testing.expect(serial != 0);
+    try testing.expectEqual(@as(usize, 1), state_b.pair_request_calls);
+    try testing.expectEqualStrings(id_a, state_b.pair_device_id[0..state_b.pair_device_id_len]);
+    try testing.expect(state_b.pair_device_name_len > 0);
+    try testing.expectEqual(serial, state_b.pair_serial);
+    try testing.expectEqualSlices(u8, &service_b.devices.findConst(id_a).?.pairing_state.verification_key, &state_b.pair_key);
     try service_b.action(owner_b, service_b.generation, id_a, .accept_pair, serial);
     try testing.expect(pumpUntil(*LoopbackFixture, &fixture, loopbackPaired));
+    try testing.expect(state_b.pair_close_calls >= 1);
+    try testing.expectEqualStrings(id_a, state_b.pair_close_id[0..state_b.pair_close_id_len]);
 
     try service_b.shareText(owner_b, service_b.generation, id_a, "hello from phone");
     try testing.expect(pumpUntil(*LoopbackFixture, &fixture, sharedSeen));
@@ -1307,4 +1406,290 @@ test "service actions require running state valid views and arguments" {
     service.setLocked(true);
     try testing.expectError(error.Locked, service.action(owner, service.generation, null, .refresh, null));
     try testing.expectError(error.Locked, service.ringPhone(owner, service.generation, id));
+}
+
+fn drainUdp(socket: *gio2.Socket) void {
+    var buffer: [512]u8 = undefined;
+    while (true) {
+        var source: *gio2.SocketAddress = undefined;
+        var err: ?*glib.Error = null;
+        const count = socket.receiveFrom(&source, &buffer, buffer.len, null, &err);
+        if (err) |e| e.free();
+        if (count <= 0) break;
+        gobject2.ext.as(gobject2.Object, source).unref();
+    }
+}
+
+fn receiveUdp(socket: *gio2.Socket, buffer: []u8, timeout_iterations: usize) ?usize {
+    var iterations: usize = 0;
+    while (iterations < timeout_iterations) : (iterations += 1) {
+        var source: *gio2.SocketAddress = undefined;
+        var err: ?*glib.Error = null;
+        const count = socket.receiveFrom(&source, buffer.ptr, buffer.len, null, &err);
+        if (err) |e| e.free();
+        if (count > 0) {
+            gobject2.ext.as(gobject2.Object, source).unref();
+            return @intCast(count);
+        }
+        while (glib.MainContext.iteration(glib.MainContext.default(), 0) != 0) {}
+        glib.usleep(1000);
+    }
+    return null;
+}
+
+fn sendUdpDatagram(host: []const u8, port: u16, bytes: []const u8) !void {
+    const testing = std.testing;
+    var err: ?*glib.Error = null;
+    const socket = gio2.Socket.new(.ipv4, .datagram, .udp, &err) orelse return error.SocketUnavailable;
+    defer socket.unref();
+    const bind_inet = gio2.InetAddress.newFromString("0.0.0.0") orelse return error.InvalidAddress;
+    defer gobject2.ext.as(gobject2.Object, bind_inet).unref();
+    const bind_address = gio2.InetSocketAddress.new(bind_inet, 0);
+    defer gobject2.ext.as(gobject2.Object, bind_address).unref();
+    try testing.expect(socket.bind(gobject2.ext.as(gio2.SocketAddress, bind_address), 0, &err) != 0);
+    const host_z = try std.heap.c_allocator.dupeSentinel(u8, host, 0);
+    defer std.heap.c_allocator.free(host_z);
+    const inet = gio2.InetAddress.newFromString(host_z.ptr) orelse return error.InvalidAddress;
+    defer gobject2.ext.as(gobject2.Object, inet).unref();
+    const address = gio2.InetSocketAddress.new(inet, port);
+    defer gobject2.ext.as(gobject2.Object, address).unref();
+    const sent = socket.sendTo(gobject2.ext.as(gio2.SocketAddress, address), bytes.ptr, bytes.len, null, &err);
+    if (err) |e| e.free();
+    if (sent < 0) return error.SendFailed;
+}
+
+test "service refresh action sends discovery to configured custom addresses" {
+    const testing = std.testing;
+    var temporary = testing.tmpDir(.{});
+    defer temporary.cleanup();
+    const root = try std.fmt.allocPrint(testing.allocator, "/proc/self/fd/{d}", .{temporary.dir.handle});
+    defer testing.allocator.free(root);
+    const cache = try std.fmt.allocPrint(testing.allocator, "{s}/cache", .{root});
+    defer testing.allocator.free(cache);
+    const capture_port: u16 = 19747;
+    var err: ?*glib.Error = null;
+    const receiver = gio2.Socket.new(.ipv4, .datagram, .udp, &err) orelse return error.SocketUnavailable;
+    defer receiver.unref();
+    receiver.setBlocking(0);
+    const local_inet = gio2.InetAddress.newFromString("127.0.0.1") orelse return error.InvalidAddress;
+    defer gobject2.ext.as(gobject2.Object, local_inet).unref();
+    const local_address = gio2.InetSocketAddress.new(local_inet, capture_port);
+    defer gobject2.ext.as(gobject2.Object, local_address).unref();
+    try testing.expect(receiver.bind(gobject2.ext.as(gio2.SocketAddress, local_address), 0, &err) != 0);
+    var service = service_mod.KdeConnect.init(testing.allocator, null, null);
+    defer service.deinit();
+    try service.startWithRoots(testing.io, root, cache);
+    const owner = try service.acquireView();
+    defer service.releaseView(owner);
+    const addresses = [_][]const u8{"127.0.0.1:19747"};
+    try service.setSetting(owner, service.revision, .{ .custom_addresses = &addresses });
+    service.ports = .{ .discovery = 19748, .control = 1750, .broadcast = false, .test_loopback = true };
+    service.startTransport();
+    try testing.expectEqual(service_mod.State.running, service.state);
+    drainUdp(receiver);
+    try service.action(owner, service.generation, null, .refresh, null);
+    var buffer: [protocol.identity_line_bytes]u8 = undefined;
+    const received = receiveUdp(receiver, &buffer, 2000) orelse return error.NoDiscoveryPacket;
+    const datagram = buffer[0..received];
+    try testing.expect(std.mem.indexOf(u8, datagram, "\"type\":\"kdeconnect.identity\"") != null);
+    var parsed = try protocol.parseIdentity(testing.allocator, datagram, .discovery);
+    defer parsed.deinit();
+    try testing.expectEqualStrings(service.store.?.device_id, parsed.device_id);
+    try testing.expectEqual(@as(?u16, 1750), parsed.tcp_port);
+}
+
+test "transport refresh sends a standard enveloped kdconnect discovery packet" {
+    const testing = std.testing;
+    const discovery_port: u16 = 19740;
+    const capture_port: u16 = 19741;
+    const control_port: u16 = 1754;
+    var err: ?*glib.Error = null;
+    const receiver = gio2.Socket.new(.ipv4, .datagram, .udp, &err) orelse return error.SocketUnavailable;
+    defer receiver.unref();
+    receiver.setBlocking(0);
+    const local_inet = gio2.InetAddress.newFromString("127.0.0.1") orelse return error.InvalidAddress;
+    defer gobject2.ext.as(gobject2.Object, local_inet).unref();
+    const local_address = gio2.InetSocketAddress.new(local_inet, capture_port);
+    defer gobject2.ext.as(gobject2.Object, local_address).unref();
+    try testing.expect(receiver.bind(gobject2.ext.as(gio2.SocketAddress, local_address), 0, &err) != 0);
+    const seed: [cert.EcdsaP256.KeyPair.seed_length]u8 = @splat(31);
+    const id = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    const identity = try cert.generateDeterministic(seed, id);
+    const addresses = [_][]const u8{"127.0.0.1:19741"};
+    const result = try transport_mod.start(.{
+        .device_id = id,
+        .device_name = "Refresh Pearl",
+        .ports = .{ .discovery = discovery_port, .control = control_port, .broadcast = false, .test_loopback = true },
+        .custom_addresses = &addresses,
+    }, &identity, .{});
+    const transport = switch (result) {
+        .running => |value| value,
+        .conflict => return error.TransportConflict,
+    };
+    defer transport.stop();
+    transport.refresh();
+    var buffer: [protocol.identity_line_bytes]u8 = undefined;
+    var received: usize = 0;
+    var iterations: usize = 0;
+    while (iterations < 2000 and received == 0) : (iterations += 1) {
+        var source: *gio2.SocketAddress = undefined;
+        var read_err: ?*glib.Error = null;
+        const count = receiver.receiveFrom(&source, &buffer, buffer.len, null, &read_err);
+        if (read_err) |e| e.free();
+        if (count > 0) {
+            defer gobject2.ext.as(gobject2.Object, source).unref();
+            received = @intCast(count);
+            break;
+        }
+        if (count < 0) glib.usleep(1000);
+    }
+    try testing.expect(received > 0);
+    const datagram = buffer[0..received];
+    try testing.expect(std.mem.indexOf(u8, datagram, "\"type\":\"kdeconnect.identity\"") != null);
+    try testing.expect(std.mem.indexOf(u8, datagram, "\"body\":{") != null);
+    var parsed = try protocol.parseIdentity(testing.allocator, datagram, .discovery);
+    defer parsed.deinit();
+    try testing.expectEqualStrings(id, parsed.device_id);
+    try testing.expectEqualStrings("Refresh Pearl", parsed.device_name);
+    try testing.expectEqual(@as(?u16, control_port), parsed.tcp_port);
+}
+
+const DiscoveryStage = struct {
+    seen: bool = false,
+    device_id: [38]u8 = @splat(0),
+    device_id_len: usize = 0,
+    device_name: [64]u8 = @splat(0),
+    device_name_len: usize = 0,
+    device_type: protocol.DeviceType = .unknown,
+    tcp_port: ?u16 = null,
+};
+
+fn captureDiscovery(ptr: ?*anyopaque, device_id: []const u8, identity: *const protocol.Identity, _: []const u8) void {
+    const stage: *DiscoveryStage = @ptrCast(@alignCast(ptr.?));
+    stage.seen = true;
+    if (device_id.len <= stage.device_id.len) {
+        @memcpy(stage.device_id[0..device_id.len], device_id);
+        stage.device_id_len = device_id.len;
+    }
+    if (identity.device_name.len <= stage.device_name.len) {
+        @memcpy(stage.device_name[0..identity.device_name.len], identity.device_name);
+        stage.device_name_len = identity.device_name.len;
+    }
+    stage.device_type = identity.device_type;
+    stage.tcp_port = identity.tcp_port;
+}
+
+const PhoneConnectionCapture = struct {
+    listener: *gio2.SocketListener,
+    finished: std.atomic.Value(bool) = std.atomic.Value(bool).init(false),
+    accepted: bool = false,
+    length: usize = 0,
+    data: [2048]u8 = undefined,
+
+    fn run(self: *PhoneConnectionCapture) void {
+        defer self.finished.store(true, .release);
+        var err: ?*glib.Error = null;
+        const base = self.listener.accept(null, null, &err) orelse {
+            if (err) |e| e.free();
+            return;
+        };
+        defer gio2.SocketConnection.unref(base);
+        self.accepted = true;
+        const stream = gio2.IOStream.getInputStream(gobject2.ext.as(gio2.IOStream, base));
+        var total: usize = 0;
+        while (total < self.data.len) {
+            var read_error: ?*glib.Error = null;
+            const count = gio2.InputStream.read(stream, self.data[total..].ptr, self.data.len - total, null, &read_error);
+            if (read_error) |e| e.free();
+            if (count <= 0) break;
+            total += @intCast(count);
+            if (std.mem.indexOfScalar(u8, self.data[0..total], '\n') != null) break;
+        }
+        self.length = total;
+    }
+};
+
+fn phoneConnectionFinished(capture: *PhoneConnectionCapture) bool {
+    return capture.finished.load(.acquire);
+}
+
+test "transport accepts an Android style discovery identity envelope" {
+    const testing = std.testing;
+    const discovery_port: u16 = 19742;
+    const control_port: u16 = 1755;
+    const seed: [cert.EcdsaP256.KeyPair.seed_length]u8 = @splat(32);
+    const id = "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz";
+    const identity = try cert.generateDeterministic(seed, id);
+    var stage: DiscoveryStage = .{};
+    const result = try transport_mod.start(.{
+        .device_id = id,
+        .device_name = "Pearl",
+        .ports = .{ .discovery = discovery_port, .control = control_port, .broadcast = false, .test_loopback = true },
+    }, &identity, .{ .context = &stage, .discovery = captureDiscovery });
+    const transport = switch (result) {
+        .running => |value| value,
+        .conflict => return error.TransportConflict,
+    };
+    defer transport.stop();
+    const phone_id = "12345678901234567890123456789012";
+    const datagram = "{\"id\":99,\"type\":\"kdeconnect.identity\",\"body\":{\"deviceId\":\"" ++ phone_id ++ "\",\"deviceName\":\"Pixel\",\"protocolVersion\":8,\"deviceType\":\"phone\",\"incomingCapabilities\":[\"kdeconnect.ping\",\"kdeconnect.sms.messages\"],\"outgoingCapabilities\":[\"kdeconnect.ping\"],\"tcpPort\":1756}}\n";
+    try sendUdpDatagram("127.0.0.1", discovery_port, datagram);
+    var iterations: usize = 0;
+    while (iterations < 4000 and !stage.seen) : (iterations += 1) {
+        while (glib.MainContext.iteration(glib.MainContext.default(), 0) != 0) {}
+        glib.usleep(1000);
+    }
+    try testing.expect(stage.seen);
+    try testing.expectEqualStrings(phone_id, stage.device_id[0..stage.device_id_len]);
+    try testing.expectEqualStrings("Pixel", stage.device_name[0..stage.device_name_len]);
+    try testing.expectEqual(protocol.DeviceType.phone, stage.device_type);
+    try testing.expectEqual(@as(?u16, 1756), stage.tcp_port);
+}
+
+test "discovery triggers an outgoing connection identity to the advertised port" {
+    const testing = std.testing;
+    const discovery_port: u16 = 19743;
+    const control_port: u16 = 1751;
+    const phone_tcp_port: u16 = 1752;
+    var err: ?*glib.Error = null;
+    const listener = gio2.SocketListener.new();
+    defer listener.unref();
+    if (gio2.SocketListener.addInetPort(listener, phone_tcp_port, null, &err) == 0) {
+        if (err) |e| e.free();
+        return error.PortUnavailable;
+    }
+    if (err) |e| e.free();
+    const seed: [cert.EcdsaP256.KeyPair.seed_length]u8 = @splat(33);
+    const id = "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy";
+    const identity = try cert.generateDeterministic(seed, id);
+    const result = try transport_mod.start(.{
+        .device_id = id,
+        .device_name = "Pearl",
+        .ports = .{ .discovery = discovery_port, .control = control_port, .broadcast = false, .test_loopback = true },
+    }, &identity, .{});
+    const transport = switch (result) {
+        .running => |value| value,
+        .conflict => return error.TransportConflict,
+    };
+    defer transport.stop();
+    var capture = PhoneConnectionCapture{ .listener = listener };
+    const thread = try std.Thread.spawn(.{}, PhoneConnectionCapture.run, .{&capture});
+    var joined = false;
+    defer if (!joined) {
+        gio2.SocketListener.close(listener);
+        thread.join();
+    };
+    const phone_id = "23456789012345678901234567890123";
+    const datagram = "{\"id\":100,\"type\":\"kdeconnect.identity\",\"body\":{\"deviceId\":\"" ++ phone_id ++ "\",\"deviceName\":\"Pixel\",\"protocolVersion\":8,\"deviceType\":\"phone\",\"tcpPort\":1752}}";
+    try sendUdpDatagram("127.0.0.1", discovery_port, datagram);
+    try testing.expect(pumpUntil(*PhoneConnectionCapture, &capture, phoneConnectionFinished));
+    thread.join();
+    joined = true;
+    try testing.expect(capture.accepted);
+    try testing.expect(capture.length > 0);
+    var parsed = try protocol.parseIdentity(testing.allocator, capture.data[0..capture.length], .connection);
+    defer parsed.deinit();
+    try testing.expectEqualStrings(id, parsed.device_id);
+    try testing.expectEqualStrings(phone_id, parsed.target_device_id.?);
+    try testing.expectEqual(@as(?u16, null), parsed.tcp_port);
 }
