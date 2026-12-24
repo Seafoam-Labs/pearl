@@ -11,6 +11,8 @@ const clipboard_plugin = @import("kdeconnect/plugins/clipboard.zig");
 const basic_plugin = @import("kdeconnect/plugins/basic.zig");
 const sms_model = @import("kdeconnect/sms_model.zig");
 const payload_mod = @import("kdeconnect/payload.zig");
+const device_mod = @import("kdeconnect/device.zig");
+const store_mod = @import("kdeconnect/store.zig");
 
 test {
     _ = service_mod;
@@ -888,6 +890,70 @@ test "service root injection exposes conflict and applies typed settings" {
     defer testing.allocator.free(json);
     try testing.expect(std.mem.indexOf(u8, json, "\"clipboard_send\":true") != null);
     try testing.expect(std.mem.indexOf(u8, json, "\"state\":\"stopped\"") != null);
+}
+
+test "no paired devices keeps Phone Connection asleep until a view opens" {
+    const testing = std.testing;
+    var temporary = testing.tmpDir(.{});
+    defer temporary.cleanup();
+    const root = try std.fmt.allocPrint(testing.allocator, "/proc/self/fd/{d}", .{temporary.dir.handle});
+    defer testing.allocator.free(root);
+    const cache = try std.fmt.allocPrint(testing.allocator, "{s}/cache", .{root});
+    defer testing.allocator.free(cache);
+    var service = service_mod.KdeConnect.init(testing.allocator, null, null);
+    defer service.deinit();
+    service.ports = .{ .discovery = 19783, .control = 1719, .broadcast = false, .test_loopback = true };
+    try service.startWithRoots(testing.io, root, cache);
+    try testing.expectEqual(service_mod.State.stopped, service.state);
+    try testing.expect(service.transport == null);
+    const owner = try service.openView();
+    try testing.expectEqual(service_mod.State.running, service.state);
+    try testing.expect(service.transport != null);
+    const device = try service.devices.allocate(testing.allocator);
+    device.id = try device_mod.Text(38).init("abcdefghijklmnopqrstuvwxyzABCDEF12");
+    service.releaseView(owner);
+    try testing.expectEqual(service_mod.State.stopped, service.state);
+    try testing.expect(service.transport == null);
+    try testing.expectEqual(@as(usize, 0), service.devices.count);
+}
+
+test "paired devices keep Phone Connection awake across view release" {
+    const testing = std.testing;
+    var temporary = testing.tmpDir(.{});
+    defer temporary.cleanup();
+    const root = try std.fmt.allocPrint(testing.allocator, "/proc/self/fd/{d}", .{temporary.dir.handle});
+    defer testing.allocator.free(root);
+    const cache = try std.fmt.allocPrint(testing.allocator, "{s}/cache", .{root});
+    defer testing.allocator.free(cache);
+    const peer_id = "abcdefghijklmnopqrstuvwxyzABCDEF12";
+    {
+        var seed_store = try store_mod.Store.init(testing.allocator, testing.io, root, cache);
+        defer seed_store.deinit();
+        const seed: [cert.EcdsaP256.KeyPair.seed_length]u8 = @splat(17);
+        const peer = try cert.generateDeterministic(seed, peer_id);
+        try seed_store.saveDevice(peer_id, &peer.certificate, "{\"name\":\"Phone\",\"device_type\":\"phone\",\"paired\":true}");
+    }
+    var service = service_mod.KdeConnect.init(testing.allocator, null, null);
+    defer service.deinit();
+    service.ports = .{ .discovery = 19784, .control = 1720, .broadcast = false, .test_loopback = true };
+    try service.startWithRoots(testing.io, root, cache);
+    try testing.expectEqual(@as(usize, 1), service.devices.count);
+    try testing.expect(service.devices.findConst(peer_id).?.paired);
+    const owner = try service.openView();
+    try testing.expectEqual(service_mod.State.running, service.state);
+    service.releaseView(owner);
+    try testing.expectEqual(service_mod.State.running, service.state);
+    try testing.expect(service.transport != null);
+    try testing.expectEqual(@as(usize, 1), service.devices.count);
+
+    const unpair_owner = try service.openView();
+    try service.action(unpair_owner, service.generation, peer_id, .unpair, null);
+    try testing.expect(!service.devices.findConst(peer_id).?.paired);
+    try testing.expectEqual(service_mod.State.running, service.state);
+    service.releaseView(unpair_owner);
+    try testing.expectEqual(service_mod.State.stopped, service.state);
+    try testing.expect(service.transport == null);
+    try testing.expectEqual(@as(usize, 0), service.devices.count);
 }
 
 fn pumpUntil(comptime T: type, context: T, predicate: *const fn (T) bool) bool {

@@ -186,6 +186,7 @@ pub const KdeConnect = struct {
     /// ports before startTransport().
     hooks: Hooks = .{},
     conflict_retry: c_uint = 0,
+    idle_check: c_uint = 0,
     sms: [16]?*SmsCache = @splat(null),
     remote_notices: [32]?*RemoteNotice = @splat(null),
     clipboard_echo: notification_plugin.EchoGuard = .{},
@@ -208,13 +209,16 @@ pub const KdeConnect = struct {
         if (self.changed) |callback| callback(self.context);
     }
 
+    /// Load identity and settings, and start discovery only when a stored
+    /// paired device needs live links. With no paired devices the transport
+    /// wakes lazily when a UI view opens or discovery is explicitly requested.
     pub fn start(self: *KdeConnect, io: std.Io) !void {
         const config_home = try store.defaultConfigHome(self.allocator);
         defer self.allocator.free(config_home);
         const cache_home = try store.defaultCacheHome(self.allocator);
         defer self.allocator.free(cache_home);
         try self.startWithRoots(io, config_home, cache_home);
-        self.startTransport();
+        if (self.hasPairedDevices()) self.startTransport();
     }
 
     /// Deterministic root injection for tests and embedders. This loads the
@@ -549,9 +553,40 @@ pub const KdeConnect = struct {
         return 1;
     }
 
+    fn hasPairedDevices(self: *const KdeConnect) bool {
+        for (self.devices.items()) |device| if (device.paired) return true;
+        return false;
+    }
+
+    fn cancelIdleCheck(self: *KdeConnect) void {
+        if (self.idle_check != 0) {
+            _ = glib.Source.remove(self.idle_check);
+            self.idle_check = 0;
+        }
+    }
+
+    fn scheduleIdleCheck(self: *KdeConnect) void {
+        if (self.idle_check != 0 or self.stopping) return;
+        self.idle_check = glib.idleAdd(idleCheck, self);
+    }
+
+    fn stopIfIdle(self: *KdeConnect) void {
+        if (self.stopping) return;
+        if (self.interest.count() != 0 or self.hasPairedDevices()) return;
+        if (self.state == .stopped and self.transport == null and self.devices.count == 0) return;
+        self.stop();
+    }
+
+    /// Start the network transport on demand after the idle sleep.
+    pub fn wake(self: *KdeConnect) void {
+        if (self.stopping or self.locked or self.state == .disabled or self.store == null) return;
+        if (self.state == .stopped) self.startTransport();
+    }
+
     pub fn stop(self: *KdeConnect) void {
-        self.revokeViews();
         self.stopping = true;
+        self.cancelIdleCheck();
+        self.revokeViewLeases();
         const firewall_was_busy = self.firewall_busy or self.firewall_command != null;
         self.cancelFirewall();
         if (firewall_was_busy) {
@@ -620,18 +655,31 @@ pub const KdeConnect = struct {
         return self.interest.acquire();
     }
 
+    /// Acquire a UI view and wake idle discovery/pairing transport.
+    pub fn openView(self: *KdeConnect) !Owner {
+        const owner = try self.acquireView();
+        self.wake();
+        return owner;
+    }
+
     pub fn releaseView(self: *KdeConnect, owner: Owner) void {
         if (!self.interest.release(owner)) return;
         if (self.operation_owner == owner) {
             self.operation_owner = null;
             self.pending = false;
         }
+        if (self.interest.count() == 0) self.stopIfIdle();
     }
 
-    pub fn revokeViews(self: *KdeConnect) void {
+    fn revokeViewLeases(self: *KdeConnect) void {
         self.interest.revoke();
         self.operation_owner = null;
         self.pending = false;
+    }
+
+    pub fn revokeViews(self: *KdeConnect) void {
+        self.revokeViewLeases();
+        self.stopIfIdle();
     }
 
     fn checkView(self: *KdeConnect, owner: Owner, generation: u64) !void {
@@ -1720,6 +1768,13 @@ fn serviceFromContext(ptr: ?*anyopaque) *KdeConnect {
     return @ptrCast(@alignCast(ptr.?));
 }
 
+fn idleCheck(data: ?*anyopaque) callconv(.c) c_int {
+    const self = serviceFromContext(data);
+    self.idle_check = 0;
+    self.stopIfIdle();
+    return 0;
+}
+
 fn nowSeconds() i64 {
     return std.Io.Clock.real.now(std.Options.debug_io).toSeconds();
 }
@@ -1765,6 +1820,7 @@ fn onIdentity(ptr: ?*anyopaque, identity: *const protocol.Identity, peer: *const
             self.dropDeviceNotices(identity.device_id);
             self.err = "Peer certificate changed; the device was unpaired.";
             self.emit();
+            self.scheduleIdleCheck();
             return .reject;
         };
         device.clearPeerCertificate(self.allocator);

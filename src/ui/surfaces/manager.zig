@@ -3194,10 +3194,10 @@ pub const Manager = struct {
             },
             .kdeconnect_action => {
                 if (request.generation.? != self.kdeconnect.generation) return error.Unavailable;
-                const owner = try self.kdeconnect.acquireView();
-                defer self.kdeconnect.releaseView(owner);
                 const action_value = std.meta.stringToEnum(@import("../../services/kdeconnect.zig").Action, @tagName(request.kde_action.?)) orelse return error.InvalidRequest;
-                try self.kdeconnect.action(owner, request.generation.?, request.kde_device, action_value, request.kde_serial);
+                const owner = try self.kdeconnect.openView();
+                defer self.kdeconnect.releaseView(owner);
+                try self.kdeconnect.action(owner, self.kdeconnect.generation, request.kde_device, action_value, request.kde_serial);
                 return "{\"queued\":true}";
             },
             .connectivity_action => {

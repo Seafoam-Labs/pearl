@@ -53,7 +53,7 @@ pub const Live = struct {
             },
             .network => next.network = try self.network.acquireView(),
             .bluetooth => next.bluetooth = try self.bluetooth.acquireView(),
-            .kdeconnect => next.kdeconnect = try (self.kdeconnect orelse return error.Unsupported).acquireView(),
+            .kdeconnect => next.kdeconnect = try (self.kdeconnect orelse return error.Unsupported).openView(),
             .power => next.power = try self.power.acquireView(),
             else => {},
         }
