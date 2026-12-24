@@ -1,6 +1,8 @@
 //! Pearl control v1 is independent of Aqueous IPC v1. One bounded request/reply.
 const std = @import("std");
 const e = @import("../aqueous/entities.zig");
+const notes_model = @import("../notes/model.zig");
+const notes_spool = @import("../notes/spool.zig");
 pub const settings_navigation = @import("../desktop/settings_navigation.zig");
 pub const Edge = @import("../ui/surfaces/policy.zig").Edge;
 pub const max_frame = 8192;
@@ -8,13 +10,12 @@ pub const ConnectivityService = enum { network, bluetooth };
 pub const ConnectivityAction = enum { scan, connect, connect_saved, disconnect, enable, disable, cancel, pair, trust, untrust, discover, stop_discovery, service_on, service_off, boot_on, boot_off };
 pub const SessionAction = enum { dnd_on, dnd_off, clear_history, dismiss, invoke, select, play_pause, play, pause, stop, next, previous, seek, tray_activate, tray_secondary, tray_menu, tray_click };
 pub const KdeConnectAction = enum { pair, cancel_pair, accept_pair, reject_pair, unpair, connect, refresh, retry_conflict };
-pub const Op = enum { assistant_status, assistant_show, assistant_stop, assistant_clear, assistant_release, assistant_cancel, semantic_status, semantic_index, semantic_stop, semantic_delete, desktop_focus, window_switcher_next, window_switcher_previous, window_switcher_dismiss, night_light_status, night_light_action, running_apps_show, plugin_refresh, plugin_list, plugin_inspect, plugin_enable, plugin_disable, plugin_reload, wm_action, dock_show, dock_hide, dock_pin, dock_unpin, clipboard_status, clipboard_show, clipboard_toggle, clipboard_clear, clipboard_delete, clipboard_select, emoji_show, emoji_toggle, capture_status, capture_show, capture_output, capture_region, capture_window, capture_windows, capture_copy, capture_save, capture_cancel, lifecycle_status, lifecycle_action, aqueous_reload, aqueous_keep, aqueous_revert, aqueous_rebase, aqueous_resolve, aqueous_record, aqueous_show, aqueous_status, aqueous_refresh, aqueous_draft, aqueous_validate, aqueous_apply, aqueous_discard, preferences_status, preferences_apply, preferences_reload, settings_show, session_status, session_action, notifications_toggle, media_toggle, tray_toggle, connectivity_status, connectivity_action, kdeconnect_status, kdeconnect_action, status, report, popup_show, popup_hide, popup_toggle, bar_set, frame_set, osd_show, osk_show, osk_hide, osk_toggle, quit, launcher_show, launcher_hide, launcher_toggle, control_show, control_toggle, calendar_toggle, bar_groups, layout_get, layout_set, overview_toggle, services_status, audio_set, brightness_set, profile_set, apps_launch };
+pub const Op = enum { assistant_status, assistant_show, assistant_stop, assistant_clear, assistant_release, assistant_cancel, semantic_status, semantic_index, semantic_stop, semantic_delete, desktop_focus, window_switcher_next, window_switcher_previous, window_switcher_dismiss, night_light_status, night_light_action, running_apps_show, plugin_refresh, plugin_list, plugin_inspect, plugin_enable, plugin_disable, plugin_reload, wm_action, dock_show, dock_hide, dock_pin, dock_unpin, clipboard_status, clipboard_show, clipboard_toggle, clipboard_clear, clipboard_delete, clipboard_select, emoji_show, emoji_toggle, capture_status, capture_show, capture_output, capture_region, capture_window, capture_windows, capture_copy, capture_save, capture_cancel, lifecycle_status, lifecycle_action, aqueous_reload, aqueous_keep, aqueous_revert, aqueous_rebase, aqueous_resolve, aqueous_record, aqueous_show, aqueous_status, aqueous_refresh, aqueous_draft, aqueous_validate, aqueous_apply, aqueous_discard, preferences_status, preferences_apply, preferences_reload, settings_show, session_status, session_action, notifications_toggle, media_toggle, tray_toggle, connectivity_status, connectivity_action, kdeconnect_status, kdeconnect_action, status, report, popup_show, popup_hide, popup_toggle, bar_set, frame_set, osd_show, osk_show, osk_hide, osk_toggle, quit, launcher_show, launcher_hide, launcher_toggle, control_show, control_toggle, calendar_toggle, bar_groups, layout_get, layout_set, overview_toggle, services_status, audio_set, brightness_set, profile_set, apps_launch, notes_status, notes_new, notes_open, notes_board, notes_import };
 fn validKdeDeviceId(value: []const u8) bool {
     if (value.len < 32 or value.len > 38) return false;
     for (value) |c| if (!std.ascii.isAlphanumeric(c) and c != '_' and c != '-') return false;
     return true;
 }
-
 pub const Request = struct {
     pearl: u32 = 1,
     id: []const u8 = "1",
@@ -55,6 +56,9 @@ pub const Request = struct {
     center: ?[]const u8 = null,
     right: ?[]const u8 = null,
     layout: ?[]const u8 = null,
+    blob: ?[]const u8 = null,
+    color: ?[]const u8 = null,
+    note_id: ?[]const u8 = null,
 
     pub fn settingsTarget(self: Request) settings_navigation.Target {
         return settings_navigation.normalize(.{ .page = if (self.op == .aqueous_show) .aqueous else self.page orelse .overview, .section = if (self.op == .aqueous_show) self.section orelse self.text else self.section });
@@ -144,6 +148,10 @@ pub fn parse(a: std.mem.Allocator, bytes: []const u8) !Request {
             .audio_set => &[_][]const u8{ "generation", "device", "kind", "volume", "mute", "make_default", "target" },
             .brightness_set => &[_][]const u8{ "percent", "delta", "output" },
             .profile_set => &[_][]const u8{"profile"},
+            .notes_status, .notes_board => &[_][]const u8{},
+            .notes_new => &[_][]const u8{ "text", "blob", "color", "output" },
+            .notes_open => &[_][]const u8{"note_id"},
+            .notes_import => &[_][]const u8{"blob"},
         };
         var found = false;
         for (allowed) |name| if (std.mem.eql(u8, key, name)) {
@@ -153,6 +161,15 @@ pub fn parse(a: std.mem.Allocator, bytes: []const u8) !Request {
         if (!found) return error.InvalidRequest;
     }
     if (r.output) |id| if (id.len == 0 or id.len > 1024 or std.mem.indexOfScalar(u8, id, 0) != null) return error.InvalidRequest;
+    const notes_op = switch (r.op) {
+        .notes_status, .notes_new, .notes_open, .notes_board, .notes_import => true,
+        else => false,
+    };
+    if (notes_op) {
+        for ([_][]const u8{ "text", "blob", "color", "note_id", "output" }) |name| {
+            if (value.object.get(name)) |field| if (field == .null) return error.InvalidRequest;
+        }
+    }
     if (value.object.contains("page")) {
         const page = r.page orelse return error.InvalidRequest;
         if (r.op != .settings_show and !page.isCompact()) return error.InvalidRequest;
@@ -295,6 +312,19 @@ pub fn parse(a: std.mem.Allocator, bytes: []const u8) !Request {
             if (message.len == 0 or message.len > 512 or std.mem.indexOfScalar(u8, message, 0) != null) return error.InvalidRequest;
             if (r.duration_ms) |ms| if (ms < 100 or ms > 10000) return error.InvalidRequest;
         },
+        .notes_new => {
+            if (r.text != null and r.blob != null) return error.InvalidRequest;
+            if (r.blob) |token| if (!notes_spool.validToken(token)) return error.InvalidRequest;
+            if (r.color) |color| _ = notes_model.parseColor(color) catch return error.InvalidRequest;
+            if (r.output) |output| if (!notes_model.validOutput(output)) return error.InvalidRequest;
+        },
+        .notes_open => {
+            if (r.note_id) |note_id| if (!notes_model.validId(note_id)) return error.InvalidRequest;
+        },
+        .notes_import => {
+            if (r.blob == null or !notes_spool.validToken(r.blob.?)) return error.InvalidRequest;
+        },
+        .notes_status, .notes_board => {},
         else => {},
     }
     return r;
@@ -420,4 +450,69 @@ test "control fields have operation-specific bounds and endpoint identity is nor
     try t.expectEqualStrings("/run/user/1/wayland-1", try displayPath(a, "/unused", "/run/user/1/./wayland-1"));
     try t.expectError(error.InvalidDisplay, displayPath(a, "/run/user/1", "../wayland-1"));
     try t.expectError(error.InvalidEndpoint, endpoint(a, "/" ++ @import("test_strings").string("x", 90), r.session));
+}
+
+test "notes ops enforce strict fields, token shape and exclusive text or blob" {
+    const t = std.testing;
+    var arena = std.heap.ArenaAllocator.init(t.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const prefix = "{\"pearl\":1,\"id\":\"7\",\"session\":\"0123456789abcdef0123456789abcdef\",\"display\":\"/run/user/1/wayland-1\",";
+    const token = "0123456789abcdef0123456789abcdef";
+
+    for ([_][]const u8{
+        "\"op\":\"notes_status\"}",
+        "\"op\":\"notes_board\"}",
+        "\"op\":\"notes_new\"}",
+        "\"op\":\"notes_new\",\"text\":\"hello\",\"color\":\"pink\",\"output\":\"DP-1\"}",
+        "\"op\":\"notes_new\",\"blob\":\"0123456789abcdef0123456789abcdef\"}",
+        "\"op\":\"notes_open\"}",
+        "\"op\":\"notes_open\",\"note_id\":\"note123\"}",
+        "\"op\":\"notes_import\",\"blob\":\"0123456789abcdef0123456789abcdef\"}",
+    }) |suffix| {
+        const parsed = try parse(a, try std.mem.concat(a, u8, &.{ prefix, suffix }));
+        try t.expectEqual(true, switch (parsed.op) {
+            .notes_status, .notes_new, .notes_open, .notes_board, .notes_import => true,
+            else => false,
+        });
+    }
+    for ([_][]const u8{
+        "\"op\":\"notes_new\",\"text\":\"a\",\"blob\":\"0123456789abcdef0123456789abcdef\"}",
+        "\"op\":\"notes_new\",\"blob\":\"short\"}",
+        "\"op\":\"notes_new\",\"blob\":\"0123456789ABCDEF0123456789abcdef\"}",
+        "\"op\":\"notes_new\",\"blob\":\"../0123456789abcdef0123456789ab\"}",
+        "\"op\":\"notes_new\",\"blob\":\"/tmp/0123456789abcdef0123456789ab\"}",
+        "\"op\":\"notes_new\",\"blob\":123}",
+        "\"op\":\"notes_new\",\"blob\":null}",
+        "\"op\":\"notes_new\",\"text\":null}",
+        "\"op\":\"notes_new\",\"color\":\"chartreuse\"}",
+        "\"op\":\"notes_new\",\"color\":null}",
+        "\"op\":\"notes_new\",\"output\":\"\"}",
+        "\"op\":\"notes_new\",\"output\":\"bad\\u0000output\"}",
+        "\"op\":\"notes_new\",\"output\":null}",
+        "\"op\":\"notes_new\",\"extra\":true}",
+        "\"op\":\"notes_new\",\"text\":\"a\",\"text\":\"b\"}",
+        "\"op\":\"notes_open\",\"note_id\":\"bad/id\"}",
+        "\"op\":\"notes_open\",\"note_id\":null}",
+        "\"op\":\"notes_open\",\"note_id\":7}",
+        "\"op\":\"notes_open\",\"extra\":\"x\"}",
+        "\"op\":\"notes_import\"}",
+        "\"op\":\"notes_import\",\"blob\":null}",
+        "\"op\":\"notes_import\",\"blob\":\"not-a-token\"}",
+        "\"op\":\"notes_import\",\"blob\":\"0123456789abcdef0123456789abcdef\",\"text\":\"x\"}",
+        "\"op\":\"notes_status\",\"output\":\"DP-1\"}",
+        "\"op\":\"notes_board\",\"blob\":\"0123456789abcdef0123456789abcdef\"}",
+    }) |suffix| {
+        if (parse(a, try std.mem.concat(a, u8, &.{ prefix, suffix }))) |_| return error.AcceptedInvalidNotesRequest else |_| {}
+    }
+    var big: [max_frame]u8 = @splat('x');
+    var request: Request = .{ .op = .notes_new, .session = "0123456789abcdef0123456789abcdef", .display = "/run/user/1/wayland-1", .text = &big };
+    const encoded = try std.json.Stringify.valueAlloc(a, request, .{ .emit_null_optional_fields = false });
+    try t.expectError(error.InvalidRequest, parse(a, encoded));
+    request.text = big[0 .. max_frame / 2];
+    const small = try std.json.Stringify.valueAlloc(a, request, .{ .emit_null_optional_fields = false });
+    try t.expect(small.len <= max_frame);
+    const ok = try parse(a, small);
+    try t.expectEqual(Op.notes_new, ok.op);
+    try t.expectEqualStrings(token, "0123456789abcdef0123456789abcdef");
 }

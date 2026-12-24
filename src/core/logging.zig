@@ -21,6 +21,7 @@ pub const Scope = enum {
     theme,
     plugins,
     cli,
+    notes,
     pearl,
     gallery,
 };
@@ -151,7 +152,7 @@ pub fn report(rejection: Rejection, value: anytype) void {
 /// Unscoped `.default` lines always pass: they are the unconverted and
 /// third-party sites a scope filter must never hide.
 fn passes(comptime level: std.log.Level, comptime scope: Scope) bool {
-    if (@intFromEnum(level) > @intFromEnum(runtime_level)) return false;
+    if (@backingInt(level) > @backingInt(runtime_level)) return false;
     return scope == .default or runtime_scopes.contains(scope);
 }
 

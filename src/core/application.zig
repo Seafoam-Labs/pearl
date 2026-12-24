@@ -515,7 +515,9 @@ pub fn run(mode: Mode, hooks: TestHooks) !u8 {
     defer settings_colors.unref();
     const settings_layout = gio.resourcesLookupData("/org/aqueous/Pearl/settings-layout.css", .{}, &err) orelse return error.InvalidResources;
     defer settings_layout.unref();
-    const template = try std.mem.concat(std.heap.page_allocator, u8, &.{ stylesheet_data[0..stylesheet_length], "\n", bytesText(settings_colors) });
+    const notes_colors = gio.resourcesLookupData("/org/aqueous/Pearl/notes/notes.css", .{}, &err) orelse return error.InvalidResources;
+    defer notes_colors.unref();
+    const template = try std.mem.concat(std.heap.page_allocator, u8, &.{ stylesheet_data[0..stylesheet_length], "\n", bytesText(settings_colors), "\n", bytesText(notes_colors) });
     defer std.heap.page_allocator.free(template);
     const scoped_css = try theme.css(std.heap.page_allocator, template);
     defer std.heap.page_allocator.free(scoped_css);

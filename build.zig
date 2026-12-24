@@ -645,6 +645,36 @@ pub fn build(b: *std.Build) void {
     b.installArtifact(ctl);
     b.step("build-ctl", "Stage the Pearl command-line client").dependOn(&b.addInstallArtifact(ctl, .{}).step);
 
+    const notes_module = gtkModule(b, bindings, target, optimize, "src/notes_main.zig", pulse_module);
+    notes_module.addAnonymousImport("pearl_resources", .{ .root_source_file = resources });
+    notes_module.strip = release;
+    const notes_host = b.addExecutable(.{ .name = "pearl-notes", .root_module = notes_module });
+    notes_host.step.dependOn(&system_versions.step);
+    b.installArtifact(notes_host);
+    const notes_step = b.step("build-notes", "Stage the Pearl Sticky Notes standalone board host and assets");
+    notes_step.dependOn(&b.addInstallArtifact(notes_host, .{}).step);
+    for ([_][]const u8{ "applications/org.aqueous.Pearl.StickyNotes.desktop", "icons/hicolor/scalable/apps/org.aqueous.Pearl.StickyNotes.svg" }) |asset| {
+        const resource_install = b.addInstallFile(b.path(b.fmt("packaging/{s}", .{asset})), b.fmt("share/{s}", .{asset}));
+        notes_step.dependOn(&resource_install.step);
+        b.getInstallStep().dependOn(&resource_install.step);
+    }
+
+    const notes_ctl_module = gtkModule(b, bindings, target, optimize, "src/notes_ctl_test.zig", pulse_module);
+    const notes_ctl_tests = b.addRunArtifact(b.addTest(.{ .root_module = notes_ctl_module }));
+    b.step("test-notes-ctl", "Run Sticky Notes control loopback tests").dependOn(&notes_ctl_tests.step);
+    test_step.dependOn(&notes_ctl_tests.step);
+
+    const sticky_notes = b.addSystemCommand(&.{ "python3", "tests/integration/test_sticky_notes.py", "--pearl" });
+    sticky_notes.addArtifactArg(app);
+    sticky_notes.addArg("--ctl");
+    sticky_notes.addArtifactArg(ctl);
+    sticky_notes.addArg("--notes");
+    sticky_notes.addArtifactArg(notes_host);
+    sticky_notes.addArg("--locker");
+    sticky_notes.addArtifactArg(spike);
+    sticky_notes.addPassthruArgs();
+    b.step("test-sticky-notes", "Verify Sticky Notes manager/session wiring and standalone host forwarding").dependOn(&sticky_notes.step);
+
     if (wasm_plugins) {
         const check = b.addSystemCommand(&.{ "python3", "tests/integration/test_plugins.py", "--pearl" });
         check.addFileArg(.{ .relative = .{ .base = .install_bin, .sub_path = "pearl" } });
@@ -799,6 +829,8 @@ pub fn build(b: *std.Build) void {
     release_test.addArtifactArg(app);
     release_test.addArg("--themes");
     release_test.addArtifactArg(themes_tool);
+    release_test.addArg("--notes");
+    release_test.addArtifactArg(notes_host);
     release_test.addArg("--ctl");
     release_test.addArtifactArg(ctl);
     release_test.addArg("--settings");
@@ -975,6 +1007,8 @@ pub fn build(b: *std.Build) void {
     settings_integration.addArtifactArg(production_locker);
     settings_integration.addArg("--themes");
     settings_integration.addArtifactArg(themes_tool);
+    settings_integration.addArg("--notes");
+    settings_integration.addArtifactArg(notes_host);
     settings_integration.addArg("--portal");
     settings_integration.addArtifactArg(portal);
     settings_integration.addArg("--capture-picker");

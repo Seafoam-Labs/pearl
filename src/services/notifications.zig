@@ -27,6 +27,8 @@ pub const Forward = struct {
     notify: ?*const fn (?*anyopaque, record: *const policy.Record) void = null,
     close: ?*const fn (?*anyopaque, id: u32, reason: u32) void = null,
 };
+pub const LocalAction = struct { key: []const u8, label: []const u8 };
+pub const LocalInvokeFn = *const fn (context: *anyopaque, service: *Notifications, id: u32, key: []const u8) void;
 pub const Notifications = struct {
     bus: *transport.Bus,
     context: *anyopaque,
@@ -39,6 +41,11 @@ pub const Notifications = struct {
     filters: ?@import("notification_filter_policy.zig").Compiled = null,
     remote: ?Remote = null,
     forward: ?Forward = null,
+    /// Optional handler for shell-raised notifications with actions. Local
+    /// notifications have no D-Bus peer, so action invocations are delivered
+    /// in-process instead of emitting ActionInvoked to an owner that is us.
+    local_context: ?*anyopaque = null,
+    local_invoke: ?LocalInvokeFn = null,
     /// Pixels live outside the pure model: it is imported by the GObject-free test root.
     /// One slot per retained record, pruned against the model on every mutation.
     images: [64]struct { id: u32 = 0, pixels: ?*pixbuf.Pixbuf = null } = @splat(.{}),
@@ -148,6 +155,35 @@ pub const Notifications = struct {
         self.update();
         return record.id;
     }
+    /// Shell-originated notification carrying up to eight action buttons. The
+    /// record is local exactly like `warn`; actions are delivered through the
+    /// installed `local_invoke` handler when a surface invokes them.
+    pub fn warnLocal(self: *Notifications, summary: []const u8, body: []const u8, symbol: []const u8, urgent: bool, replaces: u32, actions: []const LocalAction) ?u32 {
+        if (!self.available) return null;
+        var r: policy.Record = .{};
+        r.local = true;
+        r.owner.set(local_owner);
+        r.app.set("Pearl");
+        r.summary = policy.sanitize(256, summary);
+        r.body = policy.sanitize(2048, body);
+        r.icon = policy.sanitize(160, symbol);
+        r.urgency = if (urgent) 2 else 1;
+        var count: usize = 0;
+        for (actions) |action| {
+            if (count >= r.actions.len) break;
+            r.actions[count].key.set(action.key);
+            r.actions[count].label.set(action.label);
+            count += 1;
+        }
+        r.action_count = count;
+        // Activating the notification body (the desktop card itself) invokes
+        // the reserved "default" action key, just like a D-Bus notification
+        // advertising "default". Keep it outside the button list.
+        r.default_key.set("default");
+        const record = self.model.add(r, replaces, 0, glib.getMonotonicTime()) catch return null;
+        self.update();
+        return record.id;
+    }
     pub fn invoke(self: *Notifications, id: u32, key: []const u8) !void {
         if (!self.available or self.model.locked) return error.Unavailable;
         const r = self.model.find(id) orelse return error.InvalidValue;
@@ -155,11 +191,20 @@ pub const Notifications = struct {
         const stored = for (r.actions[0..r.action_count]) |action| {
             if (std.mem.eql(u8, key, action.key.slice())) break action.key.z();
         } else if (r.default_key.len != 0 and std.mem.eql(u8, key, r.default_key.slice())) r.default_key.z() else return error.InvalidValue;
-        if (!r.local) {
-            self.bus.emit(r.owner.z(), path, name, "ActionInvoked", db.tuple(&.{ glib.Variant.newUint32(id), db.str(stored) }));
-        } else if (std.mem.eql(u8, r.owner.slice(), remote_owner)) if (self.remote) |remote| if (remote.action) |callback| {
-            if (!callback(remote.context, id, stored)) return error.InvalidValue;
-        };
+        if (r.local) {
+            if (std.mem.eql(u8, r.owner.slice(), remote_owner)) {
+                if (self.remote) |remote| if (remote.action) |callback| {
+                    if (!callback(remote.context, id, stored)) return error.InvalidValue;
+                };
+                if (!r.resident) _ = self.closeInternal(id, 2, false);
+                return;
+            }
+            if (self.local_invoke) |handler| {
+                if (self.local_context) |context| handler(context, self, id, key);
+            }
+            return;
+        }
+        self.bus.emit(r.owner.z(), path, name, "ActionInvoked", db.tuple(&.{ glib.Variant.newUint32(id), db.str(stored) }));
         if (!r.resident) _ = self.closeInternal(id, 2, false);
     }
     pub fn update(self: *Notifications) void {
