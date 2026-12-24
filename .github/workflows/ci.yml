@@ -22,7 +22,7 @@ concurrency:
 jobs:
   tests:
     name: Unit tests
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     steps:
       - name: Check out source
@@ -39,11 +39,10 @@ jobs:
         run: |
           sudo apt-get update
           # Fast tests translate libpearl's C bindings (png/archive/curl) and link
-          # its facade against GTK4 even for the no-GTK test targets; noble's
-          # GTK 4.14/glib 2.80 cover every symbol libpearl references (<= 4.12/2.72).
+          # its facade against GTK4 even for the no-GTK test targets.
           sudo apt-get install --yes --no-install-recommends \
             libglib2.0-dev libgtk-4-dev libpng-dev libarchive-dev libcurl4-openssl-dev \
-            libwayland-dev libwayland-bin pkg-config python3 tzdata
+            libwayland-dev libwayland-bin pkg-config python3 tzdata tzdata-legacy
 
       # Reads minimum_zig_version from build.zig.zon and caches Zig builds.
       - name: Set up Zig
