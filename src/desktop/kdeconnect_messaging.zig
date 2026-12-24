@@ -16,9 +16,30 @@ const a = std.heap.c_allocator;
 const Connection = struct { obj: *object.Object, id: c_ulong };
 const ThreadAction = struct { view: *View, thread_id: i64, address: []u8, sub_id: ?i64 };
 const AttachmentAction = struct { view: *View, part_id: i64, unique_identifier: []u8 };
+const Page = enum { conversations, thread };
+const ThreadSummary = struct { thread_id: i64, latest: sms_model.Message, unread: usize };
 const max_thread_buttons = 32;
 const max_attachment_bytes = 128 * 1024;
 const max_sim_choices = 17;
+
+fn newerMessage(candidate: sms_model.Message, current: sms_model.Message) bool {
+    if (candidate.date != current.date) return candidate.date > current.date;
+    return std.mem.order(u8, candidate.id orelse "", current.id orelse "") == .gt;
+}
+
+fn compareMessageAsc(_: void, left: sms_model.Message, right: sms_model.Message) bool {
+    if (left.date != right.date) return left.date < right.date;
+    const order = std.mem.order(u8, left.id orelse "", right.id orelse "");
+    if (order != .eq) return order == .lt;
+    return left.thread_id < right.thread_id;
+}
+
+fn compareThreadNewer(_: void, left: ThreadSummary, right: ThreadSummary) bool {
+    if (left.latest.date != right.latest.date) return left.latest.date > right.latest.date;
+    const order = std.mem.order(u8, left.latest.id orelse "", right.latest.id orelse "");
+    if (order != .eq) return order == .gt;
+    return left.thread_id > right.thread_id;
+}
 
 fn mimeForPath(path: []const u8) []const u8 {
     const extension = std.fs.path.extension(path);
@@ -39,6 +60,12 @@ pub const View = struct {
     device_id_len: usize = 0,
     window: ?*gtk.Window = null,
     root: *gtk.Box,
+    heading_title: *gtk.Label,
+    heading_subtitle: *gtk.Label,
+    back_button: *gtk.Button,
+    stack: *gtk.Stack,
+    conversations_scroll: *gtk.ScrolledWindow,
+    thread_scroll: *gtk.ScrolledWindow,
     status: *gtk.Label,
     threads: *gtk.Box,
     history: *gtk.Box,
@@ -54,8 +81,20 @@ pub const View = struct {
     load_older_button: *gtk.Button,
     attachment_row: *gtk.Box,
     attachment_label: *gtk.Label,
+    page: Page = .conversations,
     selected_thread: ?i64 = null,
     selected_sub_id: ?i64 = null,
+    device_name: [256]u8 = @splat(0),
+    device_name_len: usize = 0,
+    selected_address: [256]u8 = @splat(0),
+    selected_address_len: usize = 0,
+    loading_thread: bool = false,
+    preserve_scroll: bool = false,
+    last_history_thread: ?i64 = null,
+    last_history_count: usize = 0,
+    scroll_source: c_uint = 0,
+    scroll_bottom: bool = false,
+    scroll_restore: ?f64 = null,
     timer: c_uint = 0,
     status_text: [1024]u8 = @splat(0),
     thread_arena: std.heap.ArenaAllocator,
@@ -82,6 +121,50 @@ pub const View = struct {
 
     fn deviceId(self: *const View) []const u8 {
         return self.device_id[0..self.device_id_len];
+    }
+
+    fn deviceName(self: *const View) []const u8 {
+        return self.device_name[0..self.device_name_len];
+    }
+
+    fn selectedAddress(self: *const View) []const u8 {
+        return self.selected_address[0..self.selected_address_len];
+    }
+
+    fn setSelectedAddress(self: *View, address: []const u8) void {
+        const length = @min(address.len, self.selected_address.len);
+        @memcpy(self.selected_address[0..length], address[0..length]);
+        self.selected_address_len = length;
+    }
+
+    fn setLabelText(_: *View, label: *gtk.Label, text: []const u8) void {
+        var buffer: [1024]u8 = undefined;
+        const clipped = clipInto(buffer[0 .. buffer.len - 1], text);
+        buffer[clipped.len] = 0;
+        const z: [*:0]const u8 = @ptrCast(&buffer);
+        label.setText(z);
+    }
+
+    fn updateHeader(self: *View) void {
+        if (self.page == .thread) {
+            const address = self.selectedAddress();
+            const resolved = self.resolveName(address);
+            const title = if (resolved.len != 0) resolved else if (address.len != 0) address else i18n.dtr("pearl", "Conversation");
+            self.setLabelText(self.heading_title, title);
+            const subtitle = if (resolved.len != 0 and address.len != 0 and !std.mem.eql(u8, resolved, address)) address else self.deviceName();
+            self.setLabelText(self.heading_subtitle, subtitle);
+        } else {
+            self.heading_title.setText(i18n.dtr("pearl", "Messages"));
+            self.setLabelText(self.heading_subtitle, self.deviceName());
+        }
+    }
+
+    fn showPage(self: *View, page: Page) void {
+        self.page = page;
+        self.stack.setVisibleChildName(if (page == .thread) "thread" else "conversations");
+        self.back_button.as(gtk.Widget).setVisible(@intFromBool(page == .thread));
+        self.load_older_button.as(gtk.Widget).setVisible(@intFromBool(page == .thread));
+        self.updateHeader();
     }
 
     fn validOwner(self: *View) ?service_mod.Owner {
@@ -152,8 +235,27 @@ pub const View = struct {
             }
         }
         self.service.requestConversation(self.deviceId(), thread_id, range_start, 64) catch |err| {
-            self.setStatus(@errorName(err));
+            self.loading_thread = false;
+            self.setStatus(kc.errorText(err));
         };
+    }
+
+    fn applySimSelection(self: *View) void {
+        if (self.selected_sub_id) |selected| {
+            var selected_index: ?usize = null;
+            for (self.sim_ids[0..self.sim_count], 0..) |maybe, index| {
+                if (maybe) |id| if (id == selected) {
+                    selected_index = index;
+                    break;
+                };
+            }
+            if (selected_index) |index| {
+                self.sim_selector.setSelected(@intCast(index));
+            } else {
+                self.selected_sub_id = null;
+                self.sim_selector.setSelected(0);
+            }
+        } else self.sim_selector.setSelected(0);
     }
 
     fn selectThread(_: *gtk.Button, action: *ThreadAction) callconv(.c) void {
@@ -161,11 +263,33 @@ pub const View = struct {
         if (self.validOwner() == null) return;
         self.selected_thread = action.thread_id;
         self.selected_sub_id = action.sub_id;
+        self.setSelectedAddress(action.address);
+        self.loading_thread = true;
         const address_z = a.dupeSentinel(u8, action.address, 0) catch return;
         defer a.free(address_z);
         self.recipient.as(gtk.Editable).setText(address_z.ptr);
+        self.filling = true;
+        self.applySimSelection();
+        self.filling = false;
+        self.showPage(.thread);
+        self.setStatus(i18n.dtr("pearl", "Loading messages"));
         self.requestHistory(false);
-        self.updateHistory();
+        self.updateHistory(true);
+    }
+
+    fn backClicked(_: *gtk.Button, self: *View) callconv(.c) void {
+        if (self.validOwner() == null) return;
+        self.selected_thread = null;
+        self.loading_thread = false;
+        self.last_history_thread = null;
+        self.last_history_count = 0;
+        self.showPage(.conversations);
+        self.clearHistory();
+        self.service.requestConversations(self.deviceId()) catch |err| {
+            self.setStatus(kc.errorText(err));
+            return;
+        };
+        self.setStatus(i18n.dtr("pearl", "Refreshing conversations"));
     }
 
     fn simChanged(_: *object.Object, _: *object.ParamSpec, self: *View) callconv(.c) void {
@@ -184,7 +308,7 @@ pub const View = struct {
         const self = action.view;
         if (self.validOwner() == null) return;
         self.service.requestAttachment(self.deviceId(), action.part_id, action.unique_identifier) catch |err| {
-            self.setStatus(@errorName(err));
+            self.setStatus(kc.errorText(err));
             return;
         };
         self.setStatus(i18n.dtr("pearl", "Requested attachment from phone"));
@@ -218,23 +342,29 @@ pub const View = struct {
             .sub_id = self.selected_sub_id,
         };
         self.service.sendSms(owner, self.service.generation, self.deviceId(), request) catch |err| {
-            self.setStatus(@errorName(err));
+            self.setStatus(kc.errorText(err));
             return;
         };
         self.composer.as(gtk.Editable).setText("");
         self.clearPendingAttachment();
         self.setStatus(i18n.dtr("pearl", "Queued for the phone"));
-        self.updateHistory();
+        self.updateHistory(true);
     }
 
     fn refreshClicked(_: *gtk.Button, self: *View) callconv(.c) void {
         self.service.requestConversations(self.deviceId()) catch |err| {
-            self.setStatus(@errorName(err));
+            self.setStatus(kc.errorText(err));
             return;
         };
-        self.requestHistory(false);
-        self.setStatus(i18n.dtr("pearl", "Refreshing conversations"));
-        _ = self.update();
+        if (self.page == .thread and self.selected_thread != null) {
+            self.loading_thread = true;
+            self.setStatus(i18n.dtr("pearl", "Refreshing messages"));
+            self.requestHistory(false);
+            self.updateHistory(false);
+        } else {
+            self.setStatus(i18n.dtr("pearl", "Refreshing conversations"));
+            _ = self.update();
+        }
     }
 
     fn loadOlderClicked(_: *gtk.Button, self: *View) callconv(.c) void {
@@ -243,6 +373,7 @@ pub const View = struct {
             self.setStatus(i18n.dtr("pearl", "Select a conversation first"));
             return;
         }
+        self.preserve_scroll = true;
         self.requestHistory(true);
         self.setStatus(i18n.dtr("pearl", "Requested older messages"));
     }
@@ -318,20 +449,30 @@ pub const View = struct {
         self.setStatus(i18n.dtr("pearl", "Attachment selected"));
     }
 
-    fn updateHistory(self: *View) void {
+    fn updateHistory(self: *View, force_bottom: bool) void {
+        const preserve = self.preserve_scroll;
+        self.preserve_scroll = false;
+        const previous_scroll = if (preserve) self.thread_scroll.getVadjustment().getValue() else 0;
         self.clearHistory();
-        const thread = self.service.smsThread(self.deviceId()) orelse {
-            self.history.append(w.label(i18n.dtr("pearl", "No messages"), "pearl-secondary").as(gtk.Widget));
+        const selected = self.selected_thread orelse {
+            self.history.append(w.label(i18n.dtr("pearl", "Select a conversation"), "pearl-secondary").as(gtk.Widget));
             self.load_older_button.as(gtk.Widget).setSensitive(0);
+            self.last_history_thread = null;
+            self.last_history_count = 0;
             return;
         };
-        var count: usize = 0;
-        var has_message = false;
-        for (thread.messages.items) |message| {
-            if (self.selected_thread) |selected| if (message.thread_id != selected) continue;
-            has_message = true;
-            if (count >= 128) continue;
-            count += 1;
+        var ordered: std.ArrayList(sms_model.Message) = .empty;
+        defer ordered.deinit(a);
+        if (self.service.smsThread(self.deviceId())) |thread| {
+            for (thread.messages.items) |message| {
+                if (message.thread_id != selected) continue;
+                ordered.append(a, message) catch continue;
+            }
+        }
+        std.mem.sort(sms_model.Message, ordered.items, {}, compareMessageAsc);
+        const total = ordered.items.len;
+        const start = if (total > 128) total - 128 else 0;
+        for (ordered.items[start..]) |message| {
             var body_buffer: [1024]u8 = undefined;
             const body = clipInto(&body_buffer, message.body);
             const address = if (message.addresses.len != 0) message.addresses[0].address else "";
@@ -376,7 +517,15 @@ pub const View = struct {
             }
             self.history.append(row.as(gtk.Widget));
         }
-        if (!has_message) self.history.append(w.label(i18n.dtr("pearl", "No messages"), "pearl-secondary").as(gtk.Widget));
+        if (total == 0) {
+            const empty = if (self.loading_thread)
+                i18n.dtr("pearl", "Loading messages…")
+            else if (self.service.smsRejected(self.deviceId()) != 0)
+                i18n.dtr("pearl", "Some messages could not be read")
+            else
+                i18n.dtr("pearl", "No messages");
+            self.history.append(w.label(empty, "pearl-secondary").as(gtk.Widget));
+        }
         for (self.service.attachmentsFor(self.deviceId())) |attachment| {
             var name_buffer: [256]u8 = undefined;
             const file_name = clipInto(&name_buffer, attachment.file_name);
@@ -389,7 +538,13 @@ pub const View = struct {
             row.append(w.label(detail_z, "pearl-secondary").as(gtk.Widget));
             self.history.append(row.as(gtk.Widget));
         }
-        self.load_older_button.as(gtk.Widget).setSensitive(if (self.selected_thread != null and has_message) 1 else 0);
+        self.load_older_button.as(gtk.Widget).setSensitive(if (self.page == .thread and total != 0) 1 else 0);
+        const count_changed = self.last_history_thread != selected or self.last_history_count != total;
+        self.last_history_thread = selected;
+        self.last_history_count = total;
+        if (self.page == .thread) {
+            if (preserve) self.requestScrollRestore(previous_scroll) else if (force_bottom or count_changed) self.requestScrollBottom();
+        }
     }
 
     pub fn update(self: *View) bool {
@@ -412,8 +567,10 @@ pub const View = struct {
         self.composer.as(gtk.Widget).setSensitive(1);
         self.sim_selector.as(gtk.Widget).setSensitive(1);
         if (self.built and self.last_generation == self.service.generation) return true;
+        const generation_changed = self.built;
         self.last_generation = self.service.generation;
         self.built = true;
+        if (generation_changed) self.loading_thread = false;
         self.filling = true;
         defer self.filling = false;
         const thread = self.service.smsThread(self.deviceId());
@@ -440,21 +597,7 @@ pub const View = struct {
                 var label_buffer: [64]u8 = undefined;
                 self.sim_names.append(i18n.fmt(&label_buffer, "SIM {d}", .{sub_id}));
             }
-            if (self.selected_sub_id) |selected| {
-                var selected_index: ?usize = null;
-                for (self.sim_ids[0..self.sim_count], 0..) |maybe, index| {
-                    if (maybe) |id| if (id == selected) {
-                        selected_index = index;
-                        break;
-                    };
-                }
-                if (selected_index) |index| {
-                    self.sim_selector.setSelected(@intCast(index));
-                } else {
-                    self.selected_sub_id = null;
-                    self.sim_selector.setSelected(0);
-                }
-            } else self.sim_selector.setSelected(0);
+            self.applySimSelection();
             var seen: [max_thread_buttons]i64 = undefined;
             var seen_count: usize = 0;
             for (messages.messages.items) |message| {
@@ -466,22 +609,32 @@ pub const View = struct {
                 if (known or seen_count >= seen.len) continue;
                 seen[seen_count] = message.thread_id;
                 seen_count += 1;
-                var last: ?sms_model.Message = null;
+            }
+            var summaries: [max_thread_buttons]ThreadSummary = undefined;
+            var summary_count: usize = 0;
+            for (seen[0..seen_count]) |thread_id| {
+                var latest: ?sms_model.Message = null;
                 var unread: usize = 0;
                 for (messages.messages.items) |candidate| {
-                    if (candidate.thread_id != message.thread_id) continue;
-                    if (last == null or candidate.date >= last.?.date) last = candidate;
+                    if (candidate.thread_id != thread_id) continue;
+                    if (latest == null or newerMessage(candidate, latest.?)) latest = candidate;
                     if (!candidate.read and candidate.message_type != 2) unread += 1;
                 }
-                const latest = last orelse continue;
+                const last = latest orelse continue;
+                summaries[summary_count] = .{ .thread_id = thread_id, .latest = last, .unread = unread };
+                summary_count += 1;
+            }
+            std.mem.sort(ThreadSummary, summaries[0..summary_count], {}, compareThreadNewer);
+            for (summaries[0..summary_count]) |summary| {
+                const latest = summary.latest;
                 const address = if (latest.addresses.len != 0) latest.addresses[0].address else "";
                 const resolved = self.resolveName(address);
                 const display_name = if (resolved.len != 0) resolved else i18n.dtr("pearl", "Unknown");
                 var body_buffer: [256]u8 = undefined;
                 const body = clipInto(&body_buffer, latest.body);
                 var preview_buffer: [400]u8 = undefined;
-                const preview = if (unread != 0)
-                    i18n.fmt(&preview_buffer, "{d} unread · {s}", .{ unread, body })
+                const preview = if (summary.unread != 0)
+                    i18n.fmt(&preview_buffer, "{d} unread · {s}", .{ summary.unread, body })
                 else if (body.len != 0)
                     i18n.fmt(&preview_buffer, "{s}", .{body})
                 else
@@ -516,7 +669,7 @@ pub const View = struct {
                 const action = self.thread_arena.allocator().create(ThreadAction) catch continue;
                 action.* = .{
                     .view = self,
-                    .thread_id = message.thread_id,
+                    .thread_id = summary.thread_id,
                     .address = self.thread_arena.allocator().dupe(u8, address) catch continue,
                     .sub_id = latest.sub_id,
                 };
@@ -526,11 +679,44 @@ pub const View = struct {
             }
         } else {
             self.selected_sub_id = null;
-            self.sim_selector.setSelected(0);
+            self.applySimSelection();
         }
-        if (self.threads.as(gtk.Widget).getFirstChild() == null) self.threads.append(w.label(i18n.dtr("pearl", "No conversations"), "pearl-secondary").as(gtk.Widget));
-        self.updateHistory();
+        if (self.threads.as(gtk.Widget).getFirstChild() == null) {
+            self.threads.append(w.label(i18n.dtr("pearl", "No conversations"), "pearl-secondary").as(gtk.Widget));
+            if (self.service.smsRejected(self.deviceId()) != 0) {
+                self.threads.append(w.label(i18n.dtr("pearl", "Some messages could not be read"), "pearl-secondary").as(gtk.Widget));
+            }
+        }
+        self.updateHeader();
+        self.updateHistory(false);
         return true;
+    }
+
+    fn requestScrollBottom(self: *View) void {
+        self.scroll_bottom = true;
+        self.scroll_restore = null;
+        if (self.scroll_source == 0) self.scroll_source = glib.idleAdd(scrollIdle, self);
+    }
+
+    fn requestScrollRestore(self: *View, value: f64) void {
+        self.scroll_restore = value;
+        self.scroll_bottom = false;
+        if (self.scroll_source == 0) self.scroll_source = glib.idleAdd(scrollIdle, self);
+    }
+
+    fn scrollIdle(data: ?*anyopaque) callconv(.c) c_int {
+        const self: *View = @ptrCast(@alignCast(data.?));
+        self.scroll_source = 0;
+        if (self.window == null) return 0;
+        const adjustment = self.thread_scroll.getVadjustment();
+        if (self.scroll_restore) |value| {
+            self.scroll_restore = null;
+            adjustment.setValue(@max(0, value));
+        } else if (self.scroll_bottom) {
+            self.scroll_bottom = false;
+            adjustment.setValue(@max(0, adjustment.getUpper() - adjustment.getPageSize()));
+        }
+        return 0;
     }
 
     fn closeRequested(_: *gtk.Window, self: *View) callconv(.c) c_int {
@@ -563,6 +749,10 @@ pub const View = struct {
 
         const header = w.row(16);
         header.as(gtk.Widget).addCssClass("settings-page-header");
+        const back_button = w.iconButton(w.backIcon(i18n.rtl()), i18n.dtr("pearl", "Back"));
+        back_button.as(gtk.Widget).setValign(.center);
+        back_button.as(gtk.Widget).setVisible(0);
+        header.append(back_button.as(gtk.Widget));
         const heading = w.column(4);
         heading.as(gtk.Widget).setHexpand(1);
         heading.as(gtk.Widget).setValign(.center);
@@ -570,25 +760,43 @@ pub const View = struct {
         title.as(object.Object).set("accessible-role", @backingInt(gtk.AccessibleRole.heading), @as(?[*:0]const u8, null));
         title.as(gtk.Accessible).updateProperty(.level, @as(c_int, 1), @as(c_int, -1));
         heading.append(title.as(gtk.Widget));
+        const device_label = if (device_name.len != 0) device_name else i18n.dtr("pearl", "Device");
         var subtitle_buffer: [320]u8 = undefined;
-        const subtitle = std.mem.printSentinel(&subtitle_buffer, "{s}", .{if (device_name.len != 0) device_name else i18n.dtr("pearl", "Device")}, 0) catch i18n.dtr("pearl", "Device");
-        heading.append(w.label(subtitle, "pearl-secondary").as(gtk.Widget));
+        const subtitle = std.mem.printSentinel(&subtitle_buffer, "{s}", .{device_label}, 0) catch i18n.dtr("pearl", "Device");
+        const subtitle_label = w.label(subtitle, "pearl-secondary");
+        heading.append(subtitle_label.as(gtk.Widget));
         header.append(heading.as(gtk.Widget));
         const refresh_button = w.iconButton("pearl-view-refresh-symbolic", i18n.dtr("pearl", "Refresh conversations"));
         refresh_button.as(gtk.Widget).setValign(.center);
         header.append(refresh_button.as(gtk.Widget));
         root.append(header.as(gtk.Widget));
 
-        const scroll = gtk.ScrolledWindow.new();
-        scroll.setPolicy(.never, .automatic);
-        scroll.as(gtk.Widget).setVexpand(1);
-        scroll.as(gtk.Widget).setHexpand(1);
-        const body = w.column(16);
-        body.as(gtk.Widget).addCssClass("settings-body");
-        const threads = kc.group(body, i18n.dtr("pearl", "Conversations"));
-        const history = kc.group(body, i18n.dtr("pearl", "Messages"));
-        scroll.setChild(body.as(gtk.Widget));
-        root.append(scroll.as(gtk.Widget));
+        const stack = gtk.Stack.new();
+        stack.setHhomogeneous(0);
+        stack.setVhomogeneous(0);
+        stack.as(gtk.Widget).setVexpand(1);
+        stack.as(gtk.Widget).setHexpand(1);
+
+        const conversations_scroll = gtk.ScrolledWindow.new();
+        conversations_scroll.setPolicy(.never, .automatic);
+        conversations_scroll.as(gtk.Widget).setVexpand(1);
+        conversations_scroll.as(gtk.Widget).setHexpand(1);
+        const conversations_body = w.column(16);
+        conversations_body.as(gtk.Widget).addCssClass("settings-body");
+        const threads = kc.group(conversations_body, i18n.dtr("pearl", "Conversations"));
+        conversations_scroll.setChild(conversations_body.as(gtk.Widget));
+        _ = stack.addNamed(conversations_scroll.as(gtk.Widget), "conversations");
+
+        const thread_scroll = gtk.ScrolledWindow.new();
+        thread_scroll.setPolicy(.never, .automatic);
+        thread_scroll.as(gtk.Widget).setVexpand(1);
+        thread_scroll.as(gtk.Widget).setHexpand(1);
+        const thread_body = w.column(16);
+        thread_body.as(gtk.Widget).addCssClass("settings-body");
+        const history = kc.group(thread_body, i18n.dtr("pearl", "Messages"));
+        thread_scroll.setChild(thread_body.as(gtk.Widget));
+        _ = stack.addNamed(thread_scroll.as(gtk.Widget), "thread");
+        root.append(stack.as(gtk.Widget));
 
         const composer_host = w.column(0);
         composer_host.as(gtk.Widget).setMarginStart(30);
@@ -645,6 +853,12 @@ pub const View = struct {
             .owner = owner,
             .window = window,
             .root = root,
+            .heading_title = title,
+            .heading_subtitle = subtitle_label,
+            .back_button = back_button,
+            .stack = stack,
+            .conversations_scroll = conversations_scroll,
+            .thread_scroll = thread_scroll,
             .status = status,
             .threads = threads,
             .history = history,
@@ -663,6 +877,9 @@ pub const View = struct {
         };
         @memcpy(self.device_id[0..device_id.len], device_id);
         self.device_id_len = device_id.len;
+        const stored_name_len = @min(device_label.len, self.device_name.len);
+        @memcpy(self.device_name[0..stored_name_len], device_label[0..stored_name_len]);
+        self.device_name_len = stored_name_len;
         self.sim_signal = object.Object.signals.notify.connect(sim_selector.as(object.Object), *View, simChanged, self, .{ .detail = "selected" });
         w.name(recipient.as(gtk.Widget), i18n.dtr("pearl", "Recipient number"));
         w.name(composer.as(gtk.Widget), i18n.dtr("pearl", "Message"));
@@ -671,16 +888,18 @@ pub const View = struct {
         w.name(load_older_button.as(gtk.Widget), i18n.dtr("pearl", "Load older messages"));
         _ = gtk.Button.signals.clicked.connect(send_button, *View, sendClicked, self, .{});
         _ = gtk.Button.signals.clicked.connect(refresh_button, *View, refreshClicked, self, .{});
+        _ = gtk.Button.signals.clicked.connect(back_button, *View, backClicked, self, .{});
         _ = gtk.Button.signals.clicked.connect(attach_button, *View, attachClicked, self, .{});
         _ = gtk.Button.signals.clicked.connect(load_older_button, *View, loadOlderClicked, self, .{});
         _ = gtk.Window.signals.close_request.connect(window, *View, closeRequested, self, .{});
         load_older_button.as(gtk.Widget).setSensitive(0);
+        self.showPage(.conversations);
         var title_buffer: [320]u8 = undefined;
         window.setTitle(i18n.fmt(&title_buffer, "Messages · {s}", .{if (device_name.len != 0) device_name else i18n.dtr("pearl", "Device")}));
         window.setDefaultSize(720, 640);
         window.setChild(root.as(gtk.Widget));
         window.present();
-        service.requestConversations(device_id) catch {};
+        service.requestConversations(device_id) catch |err| self.setStatus(kc.errorText(err));
         _ = self.update();
         self.timer = glib.timeoutAddSeconds(1, timerTick, self);
         return self;
@@ -690,6 +909,10 @@ pub const View = struct {
         if (self.timer != 0) {
             _ = glib.Source.remove(self.timer);
             self.timer = 0;
+        }
+        if (self.scroll_source != 0) {
+            _ = glib.Source.remove(self.scroll_source);
+            self.scroll_source = 0;
         }
         if (self.picker) |picker| {
             self.picker = null;

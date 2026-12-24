@@ -125,6 +125,7 @@ const SmsCache = struct {
     contacts_cache: contacts.Cache,
     attachments: std.ArrayList(ReceivedAttachment) = .empty,
     attachment_bytes: usize = 0,
+    rejected_messages: usize = 0,
 
     fn deinit(self: *SmsCache, allocator: std.mem.Allocator) void {
         for (self.attachments.items) |attachment| {
@@ -671,7 +672,7 @@ pub const KdeConnect = struct {
         try transport.sendPacket(device_id, encoded);
     }
 
-    fn requestInitialState(self: *KdeConnect, device: *const device_mod.Device) void {
+    fn requestInitialState(self: *KdeConnect, device: *device_mod.Device) void {
         if (!device.canSend(false)) return;
         const id = device.id.slice();
         if (device.pluginEnabled(.battery)) {
@@ -684,7 +685,11 @@ pub const KdeConnect = struct {
             defer self.allocator.free(encoded);
             if (self.transport) |transport| transport.sendPacket(id, encoded) catch {};
         }
-        if (device.pluginEnabled(.sms)) self.sendEmpty(id, sms_model.conversations_request_packet) catch {};
+        if (device.pluginEnabled(.sms)) {
+            if (self.sendEmpty(id, sms_model.conversations_request_packet)) |_| {
+                device.sms_sync_requested = true;
+            } else |_| {}
+        }
         if (device.pluginEnabled(.contacts)) self.sendEmpty(id, contacts.request_all_uids_timestamps_packet_type) catch {};
         if (device.pluginEnabled(.clipboard)) {
             const enabled = if (self.store) |*value| value.settings.clipboard_send or value.settings.clipboard_receive else false;
@@ -724,6 +729,7 @@ pub const KdeConnect = struct {
                 device.paired = false;
                 device.reachable = false;
                 device.state = .disconnected;
+                device.sms_sync_requested = false;
                 if (self.transport) |transport| transport.dropDevice(device.id.slice());
                 self.removeCache(device.id.slice());
                 self.dropDeviceNotices(device.id.slice());
@@ -803,6 +809,13 @@ pub const KdeConnect = struct {
             if (std.mem.eql(u8, cache.device_id.slice(), device_id)) return &cache.thread;
         };
         return null;
+    }
+
+    pub fn smsRejected(self: *const KdeConnect, device_id: []const u8) usize {
+        for (self.sms) |slot| if (slot) |cache| {
+            if (std.mem.eql(u8, cache.device_id.slice(), device_id)) return cache.rejected_messages;
+        };
+        return 0;
     }
 
     pub fn contactsFor(self: *const KdeConnect, device_id: []const u8) ?*const contacts.Cache {
@@ -1334,6 +1347,7 @@ pub const KdeConnect = struct {
         if (!device.canSend(self.locked)) return error.NotConnected;
         if (!device.pluginEnabled(.sms)) return error.PluginDisabled;
         try self.sendEmpty(device_id, sms_model.conversations_request_packet);
+        device.sms_sync_requested = true;
     }
 
     pub fn requestConversation(self: *KdeConnect, device_id: []const u8, thread_id: i64, range_start: ?i64, count: u32) !void {
@@ -1347,6 +1361,7 @@ pub const KdeConnect = struct {
         const encoded = try protocol.encodePacket(self.allocator, nowMillis(), sms_model.conversation_request_packet, Body{ .threadID = thread_id, .rangeStartTimestamp = range_start, .numberToRequest = count }, null, null);
         defer self.allocator.free(encoded);
         try transport.sendPacket(device_id, encoded);
+        device.sms_sync_requested = true;
     }
 
     pub fn requestAttachment(self: *KdeConnect, device_id: []const u8, part_id: i64, unique_identifier: []const u8) !void {
@@ -1703,6 +1718,7 @@ fn onPacket(ptr: ?*anyopaque, device_id: []const u8, frame: []const u8, peer: *c
         defer parsed.deinit();
         const cache = self.smsCache(device_id, true) orelse return;
         _ = cache.thread.merge(parsed.messages) catch return;
+        cache.rejected_messages = parsed.rejected;
         self.emit();
         return;
     }
@@ -1908,6 +1924,7 @@ fn onDisconnected(ptr: ?*anyopaque, device_id: []const u8) void {
     const device = self.devices.find(device_id) orelse return;
     device.reachable = false;
     device.state = .disconnected;
+    device.sms_sync_requested = false;
     device.clearPeerCertificate(self.allocator);
     self.emit();
 }
@@ -1930,6 +1947,11 @@ fn onTick(ptr: ?*anyopaque) void {
             device.state = if (device.paired) .connected else .disconnected;
             self.closePairNotices(device.id.slice());
             changed = true;
+        }
+        if (device.canSend(self.locked) and device.pluginEnabled(.sms) and !device.sms_sync_requested) {
+            if (self.sendEmpty(device.id.slice(), sms_model.conversations_request_packet)) |_| {
+                device.sms_sync_requested = true;
+            } else |_| {}
         }
     }
     if (changed) self.emit();

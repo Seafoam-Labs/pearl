@@ -50,6 +50,9 @@ pub const Device = struct {
     supported: u128 = 0,
     enabled: u128 = 0,
     capabilities_initialized: bool = false,
+    /// Whether this link has asked the phone to start pushing SMS updates.
+    /// Reset on disconnect so the request is re-sent after reconnecting.
+    sms_sync_requested: bool = false,
     generation: u64 = 0,
     pairing_state: pairing.Pairing = .{},
     /// Heap-owned certificate observed on the current link, allocated only

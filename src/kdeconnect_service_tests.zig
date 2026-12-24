@@ -1063,6 +1063,19 @@ fn smsSeen(f: *LoopbackFixture) bool {
     return thread.messages.items.len != 0;
 }
 
+fn smsPartialSeen(f: *LoopbackFixture) bool {
+    const thread = f.a.smsThread(f.id_b) orelse return false;
+    return thread.messages.items.len >= 2 and f.a.smsRejected(f.id_b) == 1;
+}
+
+fn smsUpdated(f: *LoopbackFixture) bool {
+    const thread = f.a.smsThread(f.id_b) orelse return false;
+    for (thread.messages.items) |message| {
+        if (message.id) |id| if (std.mem.eql(u8, id, "501")) return message.read and std.mem.eql(u8, message.body, "incoming update edited");
+    }
+    return false;
+}
+
 fn attachmentSeen(f: *LoopbackFixture) bool {
     return f.a.attachmentsFor(f.id_b).len != 0;
 }
@@ -1262,6 +1275,20 @@ test "loopback services pair and dispatch share notification clipboard sms and c
     try testing.expectEqual(@as(usize, 1), thread.messages.items.len);
     try testing.expectEqualStrings("hello sms", thread.messages.items[0].body);
     try testing.expectEqual(@as(?i64, 2), thread.messages.items[0].sub_id);
+
+    const generation_before_push = service_a.generation;
+    const sms_partial = "{\"id\":13,\"type\":\"kdeconnect.sms.messages\",\"body\":{\"version\":2,\"messages\":[{\"_id\":501,\"event\":1,\"body\":\"incoming update\",\"addresses\":[{\"address\":\"+12025550100\"}],\"date\":1700000001000,\"type\":1,\"thread_id\":5,\"read\":0,\"sub_id\":2},{\"_id\":502,\"thread_id\":5,\"date\":{},\"type\":1}]}}\n";
+    try service_b.transport.?.sendPacket(id_a, sms_partial);
+    try testing.expect(pumpUntil(*LoopbackFixture, &fixture, smsPartialSeen));
+    try testing.expect(service_a.generation > generation_before_push);
+    try testing.expectEqual(@as(usize, 2), service_a.smsThread(id_b).?.messages.items.len);
+    try testing.expectEqual(@as(usize, 1), service_a.smsRejected(id_b));
+
+    const sms_update = "{\"id\":14,\"type\":\"kdeconnect.sms.messages\",\"body\":{\"version\":2,\"messages\":[{\"_id\":501,\"event\":1,\"body\":\"incoming update edited\",\"addresses\":[{\"address\":\"+12025550100\"}],\"date\":1700000001000,\"type\":1,\"thread_id\":5,\"read\":1,\"sub_id\":2}]}}\n";
+    try service_b.transport.?.sendPacket(id_a, sms_update);
+    try testing.expect(pumpUntil(*LoopbackFixture, &fixture, smsUpdated));
+    try testing.expectEqual(@as(usize, 2), service_a.smsThread(id_b).?.messages.items.len);
+    try testing.expectEqual(@as(usize, 0), service_a.smsRejected(id_b));
 
     const attachment = "{\"id\":11,\"type\":\"kdeconnect.sms.attachment_file\",\"body\":{\"filename\":\"note.txt\",\"base64EncodedFile\":\"aGk=\"}}\n";
     try service_b.transport.?.sendPacket(id_a, attachment);

@@ -81,11 +81,32 @@ fn optionalText(object: std.json.ObjectMap, first: []const u8, second: []const u
     return try text(value, maximum);
 }
 
-fn optionalId(allocator: std.mem.Allocator, object: std.json.ObjectMap, first: []const u8, second: []const u8, maximum: usize) !?[]const u8 {
-    const value = any(object, first, second) orelse return null;
+fn optionalIntegerDefault(object: std.json.ObjectMap, first: []const u8, second: []const u8, default: i64) !i64 {
+    const value = any(object, first, second) orelse return default;
+    if (value == .null) return default;
+    return try integer(value);
+}
+
+fn optionalBooleanDefault(object: std.json.ObjectMap, name: []const u8, default: bool) !bool {
+    const value = object.get(name) orelse return default;
+    if (value == .null) return default;
+    return try boolean(value);
+}
+
+fn optionalBody(object: std.json.ObjectMap, maximum: usize) ![]const u8 {
+    const value = any(object, "body", "messageBody") orelse return "";
+    if (value == .null) return "";
+    return try text(value, maximum);
+}
+
+fn optionalId(allocator: std.mem.Allocator, object: std.json.ObjectMap, maximum: usize) !?[]const u8 {
+    const value = object.get("_id") orelse object.get("id") orelse object.get("u_id") orelse return null;
     if (value == .null) return null;
-    if (value == .string) return try text(value, maximum);
-    const number = try integer(value);
+    if (value == .string) {
+        const id = text(value, maximum) catch return null;
+        return if (id.len == 0) null else id;
+    }
+    const number = integer(value) catch return null;
     return try std.fmt.allocPrint(allocator, "{d}", .{number});
 }
 
@@ -111,6 +132,7 @@ pub const Message = struct {
 pub const Messages = struct {
     packet: protocol.Packet,
     messages: []const Message,
+    rejected: usize = 0,
     pub fn deinit(self: *Messages) void {
         self.packet.deinit();
         self.* = undefined;
@@ -118,10 +140,32 @@ pub const Messages = struct {
 };
 
 fn parseAddress(value: std.json.Value, limits: Limits) !Address {
-    if (value != .object) return error.InvalidAddress;
-    const address = try text(try required(value.object, "address", "number"), limits.max_address_bytes);
+    const address = switch (value) {
+        .string => try text(value, limits.max_address_bytes),
+        .object => try text(try required(value.object, "address", "number"), limits.max_address_bytes),
+        else => return error.InvalidAddress,
+    };
     if (address.len == 0) return error.InvalidAddress;
     return .{ .address = address };
+}
+
+fn parseAddresses(allocator: std.mem.Allocator, value: std.json.Value, limits: Limits) ![]const Address {
+    if (value == .null) return &.{};
+    if (value == .array) {
+        if (value.array.items.len > limits.max_addresses) return error.InvalidAddresses;
+        const addresses = try allocator.alloc(Address, value.array.items.len);
+        var count: usize = 0;
+        for (value.array.items) |item| {
+            const address = parseAddress(item, limits) catch continue;
+            addresses[count] = address;
+            count += 1;
+        }
+        return addresses[0..count];
+    }
+    const single = parseAddress(value, limits) catch return &.{};
+    const addresses = try allocator.alloc(Address, 1);
+    addresses[0] = single;
+    return addresses;
 }
 
 fn parseAttachment(value: std.json.Value, limits: Limits) !Attachment {
@@ -132,41 +176,57 @@ fn parseAttachment(value: std.json.Value, limits: Limits) !Attachment {
     const identifier = try text(try required(value.object, "unique_identifier", "uniqueIdentifier"), limits.max_text_bytes);
     if (identifier.len == 0) return error.InvalidAttachment;
     var thumbnail: ?[]const u8 = null;
-    if (value.object.get("encoded_thumbnail")) |encoded| {
+    if (value.object.get("encoded_thumbnail") orelse value.object.get("encodedThumbnail")) |encoded| {
         if (encoded != .null) {
-            thumbnail = try text(encoded, limits.max_base64_bytes);
-            _ = try validateBase64(thumbnail.?, limits.max_base64_bytes, limits.max_decoded_bytes);
+            if (text(encoded, limits.max_base64_bytes)) |candidate| {
+                if (validateBase64(candidate, limits.max_base64_bytes, limits.max_decoded_bytes)) |_| {
+                    thumbnail = candidate;
+                } else |_| {}
+            } else |_| {}
         }
     }
     return .{ .part_id = part_id, .mime_type = mime_type, .encoded_thumbnail = thumbnail, .unique_identifier = identifier };
 }
 
+fn parseAttachments(allocator: std.mem.Allocator, value: std.json.Value, limits: Limits) ![]const Attachment {
+    if (value == .null) return &.{};
+    if (value != .array) return error.InvalidAttachments;
+    if (value.array.items.len > limits.max_attachments) return error.InvalidAttachments;
+    const attachments = try allocator.alloc(Attachment, value.array.items.len);
+    var count: usize = 0;
+    for (value.array.items) |item| {
+        const attachment = parseAttachment(item, limits) catch continue;
+        attachments[count] = attachment;
+        count += 1;
+    }
+    return attachments[0..count];
+}
+
 fn parseMessage(allocator: std.mem.Allocator, value: std.json.Value, limits: Limits) !Message {
     if (value != .object) return error.InvalidMessage;
     const object = value.object;
-    const addresses_value = try required(object, "addresses", "address");
-    if (addresses_value != .array or addresses_value.array.items.len == 0 or addresses_value.array.items.len > limits.max_addresses) return error.InvalidAddresses;
-    const addresses = try allocator.alloc(Address, addresses_value.array.items.len);
-    for (addresses_value.array.items, 0..) |item, index| addresses[index] = try parseAddress(item, limits);
-    var attachments: []const Attachment = &.{};
-    if (object.get("attachments")) |attachment_value| {
-        if (attachment_value != .null) {
-            if (attachment_value != .array or attachment_value.array.items.len > limits.max_attachments) return error.InvalidAttachments;
-            const parsed = try allocator.alloc(Attachment, attachment_value.array.items.len);
-            for (attachment_value.array.items, 0..) |item, index| parsed[index] = try parseAttachment(item, limits);
-            attachments = parsed;
-        }
+    const addresses = if (object.get("addresses") orelse object.get("address")) |addresses_value|
+        try parseAddresses(allocator, addresses_value, limits)
+    else
+        &.{};
+    const attachments = if (object.get("attachments")) |attachment_value|
+        try parseAttachments(allocator, attachment_value, limits)
+    else
+        &.{};
+    var sub_id: ?i64 = null;
+    if (object.get("sub_id") orelse object.get("subId") orelse object.get("subscription_id")) |sub_value| {
+        if (sub_value != .null) sub_id = integer(sub_value) catch null;
     }
     const result: Message = .{
-        .id = try optionalId(allocator, object, "_id", "id", limits.max_text_bytes),
-        .event = try integer(try required(object, "event", "event")),
-        .body = try text(try required(object, "body", "messageBody"), limits.max_body_bytes),
+        .id = try optionalId(allocator, object, limits.max_text_bytes),
+        .event = try optionalIntegerDefault(object, "event", "event", 0),
+        .body = try optionalBody(object, limits.max_body_bytes),
         .addresses = addresses,
-        .date = try integer(try required(object, "date", "timestamp")),
-        .message_type = try integer(try required(object, "type", "type")),
-        .thread_id = try integer(try required(object, "thread_id", "threadID")),
-        .read = try boolean(try required(object, "read", "read")),
-        .sub_id = try optionalInteger(object, "sub_id", "subId"),
+        .date = try optionalIntegerDefault(object, "date", "timestamp", 0),
+        .message_type = try optionalIntegerDefault(object, "type", "type", 0),
+        .thread_id = try optionalIntegerDefault(object, "thread_id", "threadID", -1),
+        .read = try optionalBooleanDefault(object, "read", true),
+        .sub_id = sub_id,
         .attachments = attachments,
     };
     if (result.thread_id < 0) return error.InvalidThread;
@@ -184,8 +244,17 @@ pub fn parseMessages(allocator: std.mem.Allocator, input: []const u8, limits: Li
     if (values != .array or values.array.items.len > limits.max_messages) return error.TooManyMessages;
     const a = packet.arena.allocator();
     const messages = try a.alloc(Message, values.array.items.len);
-    for (values.array.items, 0..) |value, index| messages[index] = try parseMessage(a, value, limits);
-    return .{ .packet = packet, .messages = messages };
+    var count: usize = 0;
+    var rejected: usize = 0;
+    for (values.array.items) |value| {
+        const message = parseMessage(a, value, limits) catch {
+            rejected += 1;
+            continue;
+        };
+        messages[count] = message;
+        count += 1;
+    }
+    return .{ .packet = packet, .messages = messages[0..count], .rejected = rejected };
 }
 
 fn cloneMessage(allocator: std.mem.Allocator, message: Message) !Message {
@@ -219,12 +288,17 @@ fn sameMessage(a: Message, b: Message) bool {
     return true;
 }
 
-fn duplicateMessage(a: Message, b: Message) bool {
-    if (a.id != null or b.id != null) return a.id != null and b.id != null and std.mem.eql(u8, a.id.?, b.id.?);
-    return sameMessage(a, b);
+fn sameMessageId(a: Message, b: Message) bool {
+    return a.id != null and b.id != null and std.mem.eql(u8, a.id.?, b.id.?);
 }
 
-pub const MergeResult = struct { added: usize, duplicates: usize };
+fn duplicateMessage(a: Message, b: Message) bool {
+    if (a.id != null and b.id != null) return std.mem.eql(u8, a.id.?, b.id.?);
+    if (a.id == null and b.id == null) return sameMessage(a, b);
+    return false;
+}
+
+pub const MergeResult = struct { added: usize = 0, updated: usize = 0, duplicates: usize = 0 };
 
 pub const Thread = struct {
     backing: std.mem.Allocator,
@@ -245,8 +319,31 @@ pub const Thread = struct {
     }
     pub fn merge(self: *Thread, incoming: []const Message) !MergeResult {
         const allocator = self.arena.allocator();
-        var result: MergeResult = .{ .added = 0, .duplicates = 0 };
+        var result: MergeResult = .{};
         for (incoming) |message| {
+            var matched_index: ?usize = null;
+            for (self.messages.items, 0..) |existing, index| {
+                if (sameMessageId(existing, message)) {
+                    matched_index = index;
+                    break;
+                }
+                if ((existing.id == null or message.id == null) and sameMessage(existing, message)) {
+                    matched_index = index;
+                    break;
+                }
+            }
+            if (matched_index) |index| {
+                const existing = self.messages.items[index];
+                if (sameMessageId(existing, message) and sameMessage(existing, message)) {
+                    result.duplicates += 1;
+                    continue;
+                }
+                var replacement = try cloneMessage(allocator, message);
+                if (replacement.id == null and existing.id != null) replacement.id = try allocator.dupe(u8, existing.id.?);
+                self.messages.items[index] = replacement;
+                result.updated += 1;
+                continue;
+            }
             var duplicate = false;
             for (self.messages.items) |existing| if (duplicateMessage(existing, message)) {
                 duplicate = true;
@@ -307,9 +404,49 @@ pub const SendRequest = struct {
     phone_number: ?[]const u8 = null,
 };
 
+fn base64Whitespace(c: u8) bool {
+    return c == ' ' or c == '\t' or c == '\r' or c == '\n';
+}
+
+fn base64Value(c: u8) ?u8 {
+    if (c >= 'A' and c <= 'Z') return c - 'A';
+    if (c >= 'a' and c <= 'z') return c - 'a' + 26;
+    if (c >= '0' and c <= '9') return c - '0' + 52;
+    if (c == '+') return 62;
+    if (c == '/') return 63;
+    return null;
+}
+
 pub fn validateBase64(encoded: []const u8, max_encoded: usize, max_decoded: usize) !usize {
     if (encoded.len > max_encoded) return error.Base64TooLarge;
-    const decoded = std.base64.standard.Decoder.calcSizeForSlice(encoded) catch return error.InvalidBase64;
+    var compact_len: usize = 0;
+    var padding: usize = 0;
+    var last_value: ?u8 = null;
+    var seen_padding = false;
+    for (encoded) |c| {
+        if (base64Whitespace(c)) continue;
+        compact_len += 1;
+        if (c == '=') {
+            seen_padding = true;
+            padding += 1;
+            if (padding > 2) return error.InvalidBase64;
+            continue;
+        }
+        if (seen_padding) return error.InvalidBase64;
+        last_value = base64Value(c) orelse return error.InvalidBase64;
+    }
+    if (compact_len == 0) return 0;
+    if (compact_len % 4 != 0) return error.InvalidBase64;
+    if (padding == 0) {
+        if (compact_len == 0) return error.InvalidBase64;
+    } else if (padding == 1) {
+        const value = last_value orelse return error.InvalidBase64;
+        if ((value & 0x3) != 0) return error.InvalidBase64;
+    } else {
+        const value = last_value orelse return error.InvalidBase64;
+        if ((value & 0xf) != 0) return error.InvalidBase64;
+    }
+    const decoded = (compact_len / 4) * 3 - padding;
     if (decoded > max_decoded) return error.Base64TooLarge;
     return decoded;
 }
@@ -318,7 +455,27 @@ pub fn decodeBase64(allocator: std.mem.Allocator, encoded: []const u8, limits: L
     const decoded_len = try validateBase64(encoded, limits.max_base64_bytes, limits.max_decoded_bytes);
     const output = try allocator.alloc(u8, decoded_len);
     errdefer allocator.free(output);
-    std.base64.standard.Decoder.decode(output, encoded) catch return error.InvalidBase64;
+    var has_whitespace = false;
+    for (encoded) |c| if (base64Whitespace(c)) {
+        has_whitespace = true;
+        break;
+    };
+    if (!has_whitespace) {
+        std.base64.standard.Decoder.decode(output, encoded) catch return error.InvalidBase64;
+        return output;
+    }
+    var compact_len: usize = 0;
+    for (encoded) |c| if (!base64Whitespace(c)) {
+        compact_len += 1;
+    };
+    const compact = try allocator.alloc(u8, compact_len);
+    defer allocator.free(compact);
+    var index: usize = 0;
+    for (encoded) |c| if (!base64Whitespace(c)) {
+        compact[index] = c;
+        index += 1;
+    };
+    std.base64.standard.Decoder.decode(output, compact) catch return error.InvalidBase64;
     return output;
 }
 
@@ -451,6 +608,53 @@ test "SMS message ids accept Android numeric values" {
     try testing.expectEqualStrings("101", parsed.messages[0].id.?);
     try testing.expect(parsed.messages[0].read);
     try testing.expectEqual(@as(?i64, 2), parsed.messages[0].sub_id);
+}
+
+test "SMS batches keep valid messages and tolerate peer field variants" {
+    const testing = std.testing;
+    const input = "{\"id\":3,\"type\":\"kdeconnect.sms.messages\",\"body\":{\"version\":2,\"messages\":[" ++
+        "{\"_id\":201,\"thread_id\":\"9\",\"event\":1,\"body\":\"photo\",\"addresses\":[{\"address\":\"+1555\"}],\"date\":\"1700000000000\",\"type\":2,\"read\":0,\"sub_id\":1,\"attachments\":[{\"part_id\":7,\"mime_type\":\"image/png\",\"unique_identifier\":\"a.png\",\"encoded_thumbnail\":\"aGVs\\r\\nbG8=\"}]}," ++
+        "{\"_id\":202,\"thread_id\":9,\"addresses\":[],\"date\":1700000000001,\"type\":1}," ++
+        "{\"_id\":203,\"thread_id\":9,\"date\":{},\"type\":1}" ++
+        "]}}";
+    var parsed = try parseMessages(testing.allocator, input, .{});
+    defer parsed.deinit();
+    try testing.expectEqual(@as(usize, 2), parsed.messages.len);
+    try testing.expectEqual(@as(usize, 1), parsed.rejected);
+    try testing.expectEqualStrings("201", parsed.messages[0].id.?);
+    try testing.expectEqual(@as(i64, 9), parsed.messages[0].thread_id);
+    try testing.expectEqual(@as(usize, 1), parsed.messages[0].attachments.len);
+    try testing.expectEqualStrings("aGVs\r\nbG8=", parsed.messages[0].attachments[0].encoded_thumbnail.?);
+    try testing.expectEqualStrings("202", parsed.messages[1].id.?);
+    try testing.expectEqualStrings("", parsed.messages[1].body);
+    try testing.expect(parsed.messages[1].read);
+}
+
+test "SMS thread merge upserts changed messages by stable id" {
+    const testing = std.testing;
+    const addresses = [_]Address{.{ .address = "+1555" }};
+    var thread = Thread.init(testing.allocator);
+    defer thread.deinit();
+    const first = [_]Message{.{ .id = "55", .event = 1, .body = "old", .addresses = &addresses, .date = 10, .message_type = 1, .thread_id = 3, .read = false }};
+    const merged_add = try thread.merge(&first);
+    try testing.expectEqual(@as(usize, 1), merged_add.added);
+    const second = [_]Message{.{ .id = "55", .event = 1, .body = "new", .addresses = &addresses, .date = 10, .message_type = 2, .thread_id = 3, .read = true }};
+    const merged_update = try thread.merge(&second);
+    try testing.expectEqual(@as(usize, 1), merged_update.updated);
+    try testing.expectEqual(@as(usize, 1), thread.messages.items.len);
+    try testing.expectEqualStrings("new", thread.messages.items[0].body);
+    try testing.expect(thread.messages.items[0].read);
+    const merged_duplicate = try thread.merge(&second);
+    try testing.expectEqual(@as(usize, 1), merged_duplicate.duplicates);
+}
+
+test "base64 accepts line-wrapped input and rejects invalid padding bits" {
+    const testing = std.testing;
+    try testing.expectEqual(@as(usize, 5), try validateBase64("aGVs\r\nbG8=", 1024, 1024));
+    const decoded = try decodeBase64(testing.allocator, "aG\nVs\tbG8=", .{});
+    defer testing.allocator.free(decoded);
+    try testing.expectEqualStrings("hello", decoded);
+    try testing.expectError(error.InvalidBase64, validateBase64("AB==", 1024, 1024));
 }
 
 test "pagination retains equal timestamp messages" {
