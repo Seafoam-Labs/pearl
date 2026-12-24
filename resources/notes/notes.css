@@ -1,18 +1,19 @@
 /* Sticky Notes surfaces. Kept in the same scoped-token style as settings.css so
    the shell's palette machinery supplies the light and dark roles. */
 .notes-root.$scope { background: var(--pearl-container); color: var(--pearl-text); }
-.notes-root.$scope .notes-header { background: var(--pearl-surface); border-bottom: 1px solid alpha(var(--pearl-outline), 0.2); }
+.notes-root.$scope .notes-header { background: var(--pearl-surface); border-bottom: 1px solid alpha(var(--pearl-outline), 0.2); padding: 12px 16px 10px 16px; }
+.notes-root.$scope button.notes-new { border-radius: 999px; }
 .notes-root.$scope .notes-title { font-size: 18px; font-weight: 700; }
 .notes-root.$scope .notes-subtitle, .notes-root.$scope .notes-meta, .notes-root.$scope .notes-secondary { color: var(--pearl-secondary); }
-.notes-root.$scope .notes-chip { background: var(--pearl-high); color: var(--pearl-secondary); border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 600; }
-.notes-root.$scope .notes-chip.notes-built-in { background: var(--pearl-primary-container); color: var(--pearl-on-container); }
+.notes-root.$scope .notes-chip { background: var(--pearl-low); color: var(--pearl-secondary); border: 1px solid alpha(var(--pearl-outline), 0.3); border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 600; }
+.notes-root.$scope .notes-chip.notes-built-in { background: var(--pearl-primary-container); color: var(--pearl-on-container); border-color: transparent; }
 .notes-root.$scope .notes-warning { background: var(--pearl-warning, #e5a50a); color: #201600; padding: 8px 12px; border-radius: 12px; }
 .notes-root.$scope .notes-toolbar { background: transparent; }
 .notes-root.$scope button.notes-filter:checked { background: var(--pearl-primary-container); color: var(--pearl-on-container); }
 .notes-root.$scope .notes-card { background: var(--pearl-high); border: 1px solid alpha(var(--pearl-outline), 0.22); border-radius: 18px; padding: 14px; }
 .notes-root.$scope .notes-card:hover { background: mix(var(--pearl-high), var(--pearl-primary), 0.08); }
 .notes-root.$scope .notes-card.notes-card-colored { border-top: 5px solid transparent; }
-.notes-root.$scope .notes-card .notes-preview { font-size: 14px; }
+.notes-root.$scope .notes-card .notes-preview { font-size: 14px; font-weight: 400; }
 .notes-root.$scope .notes-switch { border-radius: 999px; padding: 6px 14px; }
 .notes-root.$scope .notes-empty { color: var(--pearl-secondary); }
 .notes-root.$scope .notes-undo { background: var(--pearl-primary-container); color: var(--pearl-on-container); border-radius: 12px; padding: 8px 12px; }
@@ -103,5 +104,4 @@
 .pearl-root.$scope .notes-palette { padding: 6px; }
 .pearl-root.$scope .notes-reminder-menu { padding: 8px; min-width: 210px; }
 .pearl-root.$scope .notes-reminder-menu button:disabled { opacity: 0.4; }
-.notes-root.$scope .notes-card-images { padding: 0 10px; }
 .notes-root.$scope .notes-card-thumb { border-radius: 8px; background: alpha(#000000, 0.08); }

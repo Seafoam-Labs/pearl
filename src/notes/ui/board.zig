@@ -22,6 +22,9 @@ const common = @import("common.zig");
 const a = std.heap.c_allocator;
 
 const Service = service_mod.Service;
+/// Below this width the header sheds its branding chip and footer hint and
+/// tightens row spacing so the 480px minimum view keeps full labels readable.
+const narrow_window_width: c_int = 640;
 
 const FilterData = struct {
     board: *Board,
@@ -63,9 +66,13 @@ pub const Board = struct {
     service: *Service,
     window: *gtk.Window,
     root: *gtk.Box,
+    title_row: *gtk.Box,
+    built_in: *gtk.Label,
+    toolbar: *gtk.Box,
     search: *gtk.SearchEntry,
     flow: *gtk.FlowBox,
     count: *gtk.Label,
+    hint: *gtk.Label,
     warning: *gtk.Label,
     message: *gtk.Label,
     empty_box: *gtk.Box,
@@ -84,6 +91,8 @@ pub const Board = struct {
     /// Desired visibility while unlocked; lock hiding keeps this state so
     /// unlock can re-present a board that was open before locking.
     shown: bool = false,
+    narrow: bool = false,
+    width_check: c_uint = 0,
     hidden_cb: ?*const fn (ctx: *anyopaque) void = null,
     hidden_ctx: ?*anyopaque = null,
 
@@ -117,19 +126,22 @@ pub const Board = struct {
         // Header.
         const header = gtk.Box.new(.vertical, 8);
         header.as(gtk.Widget).addCssClass("notes-header");
-        header.as(gtk.Widget).setMarginTop(12);
-        header.as(gtk.Widget).setMarginBottom(10);
-        header.as(gtk.Widget).setMarginStart(16);
-        header.as(gtk.Widget).setMarginEnd(16);
 
         const title_row = gtk.Box.new(.horizontal, 8);
         const app_icon = gtk.Image.newFromIconName("pearl-sticky-notes-symbolic");
         app_icon.setPixelSize(24);
         title_row.append(app_icon.as(gtk.Widget));
         const title_box = gtk.Box.new(.vertical, 0);
+        title_box.as(gtk.Widget).setHexpand(0);
         const title = w.label(tr("Sticky Notes"), "notes-title");
+        title.as(gtk.Widget).setHexpand(0);
+        title.setWrap(0);
+        title.setEllipsize(.end);
         title_box.append(title.as(gtk.Widget));
         const subtitle = w.label(tr("Local · saved automatically"), "notes-subtitle");
+        subtitle.as(gtk.Widget).setHexpand(0);
+        subtitle.setWrap(0);
+        subtitle.setEllipsize(.end);
         title_box.append(subtitle.as(gtk.Widget));
         title_row.append(title_box.as(gtk.Widget));
         const spacer = gtk.Box.new(.horizontal, 0);
@@ -153,6 +165,8 @@ pub const Board = struct {
         title_row.append(import_button.as(gtk.Widget));
         const new_button = gtk.Button.newFromIconName("list-add-symbolic");
         new_button.as(gtk.Widget).addCssClass("suggested-action");
+        new_button.as(gtk.Widget).addCssClass("notes-new");
+        new_button.as(gtk.Widget).setValign(.center);
         new_button.as(gtk.Widget).setTooltipText(tr("New note"));
         w.name(new_button.as(gtk.Widget), tr("New note"));
         title_row.append(new_button.as(gtk.Widget));
@@ -193,8 +207,11 @@ pub const Board = struct {
         const undo_bar = gtk.Box.new(.horizontal, 8);
         undo_bar.as(gtk.Widget).addCssClass("notes-undo");
         const undo_label = w.label(tr("Note deleted"), "notes-meta");
-        undo_label.as(gtk.Widget).setHexpand(1);
+        undo_label.as(gtk.Widget).setHexpand(0);
         undo_bar.append(undo_label.as(gtk.Widget));
+        const undo_spacer = gtk.Box.new(.horizontal, 0);
+        undo_spacer.as(gtk.Widget).setHexpand(1);
+        undo_bar.append(undo_spacer.as(gtk.Widget));
         const undo_button = gtk.Button.newWithLabel(tr("Undo").ptr);
         undo_button.as(gtk.Widget).addCssClass("flat");
         undo_bar.append(undo_button.as(gtk.Widget));
@@ -225,7 +242,10 @@ pub const Board = struct {
         scroller.as(gtk.Widget).setVexpand(1);
         scroller.as(gtk.Widget).setHexpand(1);
         const content = gtk.Box.new(.vertical, 12);
-        content.as(gtk.Widget).setMarginTop(4);
+        // Keep rows at their natural heights instead of stretching to the
+        // scroller's viewport when card children request vertical expansion.
+        content.as(gtk.Widget).setValign(.start);
+        content.as(gtk.Widget).setMarginTop(12);
         content.as(gtk.Widget).setMarginBottom(16);
         content.as(gtk.Widget).setMarginStart(16);
         content.as(gtk.Widget).setMarginEnd(16);
@@ -261,9 +281,13 @@ pub const Board = struct {
         footer.as(gtk.Widget).setMarginStart(16);
         footer.as(gtk.Widget).setMarginEnd(16);
         const count = w.label("", "notes-meta");
-        count.as(gtk.Widget).setHexpand(1);
+        count.as(gtk.Widget).setHexpand(0);
         footer.append(count.as(gtk.Widget));
+        const footer_spacer = gtk.Box.new(.horizontal, 0);
+        footer_spacer.as(gtk.Widget).setHexpand(1);
+        footer.append(footer_spacer.as(gtk.Widget));
         const hint = w.label(tr("Images and reminders stay on this device"), "notes-meta");
+        hint.as(gtk.Widget).setHexpand(0);
         footer.append(hint.as(gtk.Widget));
         root.append(footer.as(gtk.Widget));
 
@@ -273,9 +297,13 @@ pub const Board = struct {
             .service = service,
             .window = window,
             .root = root,
+            .title_row = title_row,
+            .built_in = built_in,
+            .toolbar = toolbar,
             .search = search,
             .flow = flow,
             .count = count,
+            .hint = hint,
             .warning = warning,
             .message = message,
             .empty_box = empty_box,
@@ -305,14 +333,34 @@ pub const Board = struct {
         _ = gtk.EventControllerKey.signals.key_pressed.connect(key_ctl, *Board, keyPressed, self, .{});
         window.as(gtk.Widget).addController(key_ctl.as(gtk.EventController));
         self.refresh();
+        // Wayland configure/fullscreen changes do not notify a GTK width
+        // property, so poll the allocation for the narrow breakpoint.
+        self.width_check = glib.timeoutAdd(200, boardWidthTick, self);
         return self;
     }
 
     pub fn destroy(self: *Board) void {
         if (self.destroyed) return;
         self.destroyed = true;
+        if (self.width_check != 0) {
+            _ = glib.Source.remove(self.width_check);
+            self.width_check = 0;
+        }
         self.window.destroy();
         a.destroy(self);
+    }
+
+    fn updateNarrow(self: *Board) void {
+        if (self.destroyed) return;
+        const width = self.window.as(gtk.Widget).getWidth();
+        if (width <= 0) return;
+        const narrow = width < narrow_window_width;
+        if (narrow == self.narrow) return;
+        self.narrow = narrow;
+        self.built_in.as(gtk.Widget).setVisible(@intFromBool(!narrow));
+        self.hint.as(gtk.Widget).setVisible(@intFromBool(!narrow));
+        self.title_row.setSpacing(if (narrow) 4 else 8);
+        self.toolbar.setSpacing(if (narrow) 4 else 6);
     }
 
     pub fn hide(self: *Board) void {
@@ -374,6 +422,7 @@ pub const Board = struct {
         for (ordered) |note| {
             self.flow.insert(buildCard(self, note), -1);
         }
+        self.flow.as(gtk.Widget).setVisible(@intFromBool(ordered.len > 0));
         if (ordered.len == 0) {
             if (self.service.core.doc.notes.len == 0) {
                 self.empty_mode = .create;
@@ -395,6 +444,13 @@ pub const Board = struct {
     }
 };
 
+fn boardWidthTick(data: ?*anyopaque) callconv(.c) c_int {
+    const board: *Board = @ptrCast(@alignCast(data.?));
+    if (board.destroyed) return 0;
+    board.updateNarrow();
+    return 1;
+}
+
 fn buildCard(board: *Board, note: model.Note) *gtk.Widget {
     const card = gtk.Box.new(.vertical, 6);
     card.as(gtk.Widget).addCssClass("notes-card");
@@ -406,6 +462,7 @@ fn buildCard(board: *Board, note: model.Note) *gtk.Widget {
     strip.as(gtk.Widget).addCssClass("notes-card-strip");
     strip.as(gtk.Widget).addCssClass(common.colorClass(note.color));
     strip.as(gtk.Widget).setSizeRequest(-1, 6);
+    strip.as(gtk.Widget).setMarginBottom(4);
     card.append(strip.as(gtk.Widget));
 
     // Up to three thumbnails from the note's content-addressed blobs.
@@ -458,6 +515,11 @@ fn buildCard(board: *Board, note: model.Note) *gtk.Widget {
         empty_label.setXalign(0.0);
         body.append(empty_label.as(gtk.Widget));
     }
+    // Flow rows equalise card heights; let the preview button absorb the
+    // slack so meta chips and footer actions sit on the same lines across
+    // the row while the preview stays top-aligned.
+    body.as(gtk.Widget).setValign(.start);
+    open.as(gtk.Widget).setVexpand(1);
     open.setChild(body.as(gtk.Widget));
     common.setTooltip(open.as(gtk.Widget), tr("Open note"));
     _ = gtk.Button.signals.clicked.connect(open, *CardData, cardClicked, data, .{});
@@ -468,6 +530,8 @@ fn buildCard(board: *Board, note: model.Note) *gtk.Widget {
     const meta = gtk.Box.new(.horizontal, 4);
     if (note.pinned) {
         const chip = w.label(tr("Pinned"), "notes-chip");
+        chip.as(gtk.Widget).setHexpand(0);
+        chip.setWrap(0);
         meta.append(chip.as(gtk.Widget));
     }
     if (note.reminder) |reminder| {
@@ -480,6 +544,8 @@ fn buildCard(board: *Board, note: model.Note) *gtk.Widget {
         };
         const chip = w.label("", "notes-chip");
         common.setLabel(chip, chip_text);
+        chip.as(gtk.Widget).setHexpand(0);
+        chip.setWrap(0);
         meta.append(chip.as(gtk.Widget));
     }
     if (note.images.len > 0) {
@@ -487,6 +553,8 @@ fn buildCard(board: *Board, note: model.Note) *gtk.Widget {
         const text = i18n.fmt(&text_buf, "{d} {s}", .{ note.images.len, if (note.images.len == 1) tr("image") else tr("images") });
         const chip = w.label("", "notes-chip");
         common.setLabel(chip, text);
+        chip.as(gtk.Widget).setHexpand(0);
+        chip.setWrap(0);
         meta.append(chip.as(gtk.Widget));
     }
     if (meta.as(gtk.Widget).getFirstChild() != null) card.append(meta.as(gtk.Widget));

@@ -189,12 +189,10 @@ pub const Editor = struct {
         reminder_button.setPopover(reminder_pop);
         header.append(reminder_button.as(gtk.Widget));
 
-        const spacer = gtk.Box.new(.horizontal, 0);
-        spacer.as(gtk.Widget).setHexpand(1);
-        header.append(spacer.as(gtk.Widget));
-
         const state_label = w.label("", "note-state");
         state_label.as(gtk.Widget).addCssClass("pearl-secondary");
+        state_label.as(gtk.Widget).setHexpand(1);
+        state_label.setXalign(1.0);
         header.append(state_label.as(gtk.Widget));
 
         const delete_button = gtk.Button.newFromIconName("user-trash-symbolic");
@@ -280,6 +278,8 @@ pub const Editor = struct {
         const footer = gtk.Box.new(.horizontal, 6);
         footer.as(gtk.Widget).addCssClass("note-footer");
         const reminder_chip = w.label("", "note-chip");
+        reminder_chip.as(gtk.Widget).setHexpand(0);
+        reminder_chip.setWrap(0);
         reminder_chip.as(gtk.Widget).setVisible(0);
         footer.append(reminder_chip.as(gtk.Widget));
         const footer_spacer = gtk.Box.new(.horizontal, 0);
@@ -881,10 +881,16 @@ pub const Editor = struct {
                 chip.append(picture.as(gtk.Widget));
             } else {
                 const missing = w.label(tr("Image unavailable — remove"), "note-state");
+                missing.as(gtk.Widget).setHexpand(0);
                 chip.append(missing.as(gtk.Widget));
             }
             const caption = w.label("", "note-state");
             common.setLabel(caption, ref.name);
+            caption.as(gtk.Widget).setHexpand(0);
+            caption.setWrap(0);
+            caption.setEllipsize(.end);
+            caption.setMaxWidthChars(12);
+            if (ref.name.len > 0) common.setTooltip(caption.as(gtk.Widget), ref.name);
             chip.append(caption.as(gtk.Widget));
             const remove = gtk.Button.newFromIconName("window-close-symbolic");
             remove.as(gtk.Widget).addCssClass("flat");

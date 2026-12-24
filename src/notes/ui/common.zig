@@ -30,7 +30,10 @@ pub fn setTooltip(widget: *gtk.Widget, text: []const u8) void {
 }
 
 pub fn scopeRoot(widget: *gtk.Widget) void {
-    pearl.scope(widget, &.{ "pearl-dark", "pearl-shell" });
+    // Board windows are ordinary app windows, not transparent shell surfaces.
+    // pearl-shell's transparent rule would otherwise win over notes-root's
+    // container background and let the desktop show through the board.
+    pearl.scope(widget, &.{"pearl-dark"});
 }
 
 pub fn scopeNote(widget: *gtk.Widget) void {
