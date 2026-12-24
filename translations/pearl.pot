@@ -188,8 +188,12 @@ msgstr ""
 msgid "A little less noise. A little more space for what matters."
 msgstr ""
 
-#: src/notes/ui/board.zig:748 src/notes/ui/editor.zig:932
+#: src/notes/error_text.zig:11 src/notes/ui/editor.zig:932
 msgid "A note can hold up to 8 images"
+msgstr ""
+
+#: src/notes/error_text.zig:16
+msgid "A note with this ID already exists"
 msgstr ""
 
 #: src/core/application.zig:190
@@ -532,7 +536,7 @@ msgstr ""
 msgid "Align edges"
 msgstr ""
 
-#: src/notes/ui/board.zig:174
+#: src/notes/ui/board.zig:179
 msgid "All"
 msgstr ""
 
@@ -1008,7 +1012,7 @@ msgstr ""
 msgid "Back"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:3747 src/ui/surfaces/manager.zig:3752
+#: src/ui/surfaces/manager.zig:3750 src/ui/surfaces/manager.zig:3755
 msgid "Back to control center"
 msgstr ""
 
@@ -1312,7 +1316,7 @@ msgstr ""
 msgid "Browsers"
 msgstr ""
 
-#: src/notes/ui/board.zig:134
+#: src/notes/ui/board.zig:139
 msgid "Built into Pearl"
 msgstr ""
 
@@ -1763,7 +1767,7 @@ msgstr ""
 msgid "Clear history"
 msgstr ""
 
-#: src/notes/ui/board.zig:373
+#: src/notes/ui/board.zig:385
 msgid "Clear search"
 msgstr ""
 
@@ -1811,7 +1815,7 @@ msgstr ""
 msgid "Close Pearl"
 msgstr ""
 
-#: src/notes/ui/board.zig:156 src/notes/ui/board.zig:157
+#: src/notes/ui/board.zig:161 src/notes/ui/board.zig:162
 msgid "Close notes board"
 msgstr ""
 
@@ -2150,7 +2154,7 @@ msgctxt "aqueous.blur.contrast.description"
 msgid "Contrast applied to the blurred backdrop; 1 is neutral."
 msgstr ""
 
-#: src/ui/i18n.zig:13 src/ui/surfaces/manager.zig:3747
+#: src/ui/i18n.zig:13 src/ui/surfaces/manager.zig:3750
 msgid "Control center"
 msgstr ""
 
@@ -2202,7 +2206,7 @@ msgstr ""
 msgid "Could not copy: clipboard unavailable or paused. Try again."
 msgstr ""
 
-#: src/notes/ui/desktop.zig:370
+#: src/notes/ui/desktop.zig:397
 msgid "Could not create a note"
 msgstr ""
 
@@ -2310,7 +2314,7 @@ msgstr ""
 msgid "Create a new local user."
 msgstr ""
 
-#: src/notes/ui/board.zig:244 src/notes/ui/board.zig:369
+#: src/notes/ui/board.zig:249 src/notes/ui/board.zig:381
 msgid "Create a note"
 msgstr ""
 
@@ -2583,7 +2587,7 @@ msgstr ""
 msgid "Delete index"
 msgstr ""
 
-#: src/notes/ui/board.zig:496 src/notes/ui/board.zig:497 src/notes/ui/editor.zig:202 src/notes/ui/editor.zig:203
+#: src/notes/ui/board.zig:508 src/notes/ui/board.zig:509 src/notes/ui/editor.zig:202 src/notes/ui/editor.zig:203
 msgid "Delete note"
 msgstr ""
 
@@ -2982,7 +2986,7 @@ msgstr ""
 msgid "Drop an image file to add it to this note"
 msgstr ""
 
-#: src/notes/ui/board.zig:490 src/settings/palette_editor.zig:55
+#: src/notes/ui/board.zig:502 src/settings/palette_editor.zig:55
 msgid "Duplicate"
 msgstr ""
 
@@ -3112,7 +3116,7 @@ msgstr ""
 msgid "Emoji you copy will appear here"
 msgstr ""
 
-#: src/notes/ui/board.zig:443
+#: src/notes/ui/board.zig:455
 msgid "Empty note"
 msgstr ""
 
@@ -3311,7 +3315,7 @@ msgstr ""
 msgid "Explore Pearl’s appearance with sample content."
 msgstr ""
 
-#: src/notes/ui/board.zig:141
+#: src/notes/ui/board.zig:146
 msgid "Export"
 msgstr ""
 
@@ -3323,11 +3327,11 @@ msgstr ""
 msgid "Export appearance…"
 msgstr ""
 
-#: src/notes/ui/board.zig:668
+#: src/notes/ui/board.zig:682
 msgid "Export notes"
 msgstr ""
 
-#: src/notes/ui/board.zig:143
+#: src/notes/ui/board.zig:148
 msgid "Export notes to a file"
 msgstr ""
 
@@ -3343,7 +3347,7 @@ msgstr ""
 msgid "Exported your appearance."
 msgstr ""
 
-#: src/notes/ui/board.zig:704
+#: src/notes/ui/board.zig:718
 msgid "Exported {0} notes"
 msgstr ""
 
@@ -3935,11 +3939,11 @@ msgstr ""
 msgid "Image unavailable — remove"
 msgstr ""
 
-#: src/notes/ui/board.zig:174 src/settings/greeter_sync.zig:111 src/settings/users_view.zig:715
+#: src/notes/ui/board.zig:179 src/settings/greeter_sync.zig:111 src/settings/users_view.zig:715
 msgid "Images"
 msgstr ""
 
-#: src/notes/ui/board.zig:261
+#: src/notes/ui/board.zig:266
 msgid "Images and reminders stay on this device"
 msgstr ""
 
@@ -3947,7 +3951,7 @@ msgstr ""
 msgid "Images and videos"
 msgstr ""
 
-#: src/notes/ui/board.zig:145
+#: src/notes/ui/board.zig:150
 msgid "Import"
 msgstr ""
 
@@ -3963,11 +3967,11 @@ msgstr ""
 msgid "Import local archive"
 msgstr ""
 
-#: src/notes/ui/board.zig:711
+#: src/notes/ui/board.zig:725
 msgid "Import notes"
 msgstr ""
 
-#: src/notes/ui/board.zig:147
+#: src/notes/ui/board.zig:152
 msgid "Import notes from a file"
 msgstr ""
 
@@ -3979,7 +3983,7 @@ msgstr ""
 msgid "Imported the appearance. Review the changes, then Apply."
 msgstr ""
 
-#: src/notes/ui/board.zig:738
+#: src/notes/ui/board.zig:752
 msgid "Imported {0} notes ({1} total)"
 msgstr ""
 
@@ -4309,7 +4313,7 @@ msgstr ""
 msgid "Layout behavior"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:3735
+#: src/ui/surfaces/manager.zig:3738
 msgid "Layout change unavailable"
 msgstr ""
 
@@ -4536,7 +4540,7 @@ msgstr ""
 msgid "Local changes need review. Merge them or discard only the local copy."
 msgstr ""
 
-#: src/notes/ui/board.zig:127
+#: src/notes/ui/board.zig:132
 msgid "Local · saved automatically"
 msgstr ""
 
@@ -4860,7 +4864,7 @@ msgstr ""
 msgid "Mirror target connector"
 msgstr ""
 
-#: src/notes/ui/board.zig:466 src/notes/ui/editor.zig:486
+#: src/notes/ui/board.zig:478 src/notes/ui/editor.zig:486
 msgid "Missed reminder"
 msgstr ""
 
@@ -5049,7 +5053,7 @@ msgstr ""
 msgid "New folder…"
 msgstr ""
 
-#: src/notes/ui/bar_widget.zig:123 src/notes/ui/board.zig:151 src/notes/ui/board.zig:152
+#: src/notes/ui/bar_widget.zig:123 src/notes/ui/board.zig:156 src/notes/ui/board.zig:157
 msgid "New note"
 msgstr ""
 
@@ -5222,15 +5226,15 @@ msgstr ""
 msgid "No matching shortcuts. Clear the search to see all actions."
 msgstr ""
 
-#: src/notes/ui/board.zig:376
+#: src/notes/ui/board.zig:388
 msgid "No notes in this view."
 msgstr ""
 
-#: src/notes/ui/board.zig:372
+#: src/notes/ui/board.zig:384
 msgid "No notes match your search."
 msgstr ""
 
-#: src/notes/ui/board.zig:368
+#: src/notes/ui/board.zig:380
 msgid "No notes yet. Create one to get started."
 msgstr ""
 
@@ -5347,23 +5351,23 @@ msgstr ""
 msgid "Note colour"
 msgstr ""
 
-#: src/notes/ui/board.zig:190 src/notes/ui/editor.zig:468
+#: src/notes/ui/board.zig:195 src/notes/ui/editor.zig:468
 msgid "Note deleted"
 msgstr ""
 
-#: src/notes/ui/board.zig:414
+#: src/notes/ui/board.zig:426
 msgid "Note image"
 msgstr ""
 
-#: src/notes/ui/board.zig:856 src/notes/ui/desktop.zig:103
+#: src/notes/ui/board.zig:883 src/notes/ui/desktop.zig:124
 msgid "Note not found"
 msgstr ""
 
-#: src/notes/ui/board.zig:745
+#: src/notes/error_text.zig:8
 msgid "Notes are busy in another session"
 msgstr ""
 
-#: src/notes/ui/board.zig:753 src/notes/ui/board.zig:848 src/notes/ui/editor.zig:934
+#: src/notes/error_text.zig:17 src/notes/ui/board.zig:875 src/notes/ui/editor.zig:934
 msgid "Notes storage is unavailable"
 msgstr ""
 
@@ -5371,7 +5375,7 @@ msgstr ""
 msgid "Notes unavailable"
 msgstr ""
 
-#: src/notes/ui/board.zig:347
+#: src/notes/ui/board.zig:359
 msgid "Notes were recovered from a backup. Check recent notes for anything missing."
 msgstr ""
 
@@ -5519,7 +5523,7 @@ msgctxt "aqueous.opacity.unfocused.description"
 msgid "Opacity of unfocused windows."
 msgstr ""
 
-#: src/desktop/icons/view.zig:466 src/notes/ui/board.zig:484 src/portal/notification.zig:456 src/ui/surfaces/manager.zig:3588
+#: src/desktop/icons/view.zig:466 src/notes/ui/board.zig:496 src/portal/notification.zig:456 src/ui/surfaces/manager.zig:3588
 msgid "Open"
 msgstr ""
 
@@ -5585,7 +5589,7 @@ msgctxt "aqueous.layout.options.reverse-dwindle.split_focused.description"
 msgid "Open new windows by splitting the focused window along its longer side instead of the last window."
 msgstr ""
 
-#: src/notes/ui/board.zig:450
+#: src/notes/ui/board.zig:462
 msgid "Open note"
 msgstr ""
 
@@ -6008,7 +6012,7 @@ msgstr ""
 msgid "Pinboard · no window pinned"
 msgstr ""
 
-#: src/notes/ui/board.zig:174 src/notes/ui/board.zig:458
+#: src/notes/ui/board.zig:179 src/notes/ui/board.zig:470
 msgid "Pinned"
 msgstr ""
 
@@ -6569,7 +6573,7 @@ msgstr ""
 msgid "Remind me"
 msgstr ""
 
-#: src/notes/ui/board.zig:467 src/notes/ui/common.zig:80 src/notes/ui/common.zig:82 src/notes/ui/common.zig:91 src/notes/ui/common.zig:93 src/notes/ui/editor.zig:153 src/notes/ui/editor.zig:154 src/notes/ui/editor.zig:484
+#: src/notes/ui/board.zig:479 src/notes/ui/common.zig:80 src/notes/ui/common.zig:82 src/notes/ui/common.zig:91 src/notes/ui/common.zig:93 src/notes/ui/editor.zig:153 src/notes/ui/editor.zig:154 src/notes/ui/editor.zig:484
 msgid "Reminder"
 msgstr ""
 
@@ -6577,11 +6581,11 @@ msgstr ""
 msgid "Reminder date and time"
 msgstr ""
 
-#: src/notes/service.zig:463 src/notes/ui/board.zig:465 src/notes/ui/editor.zig:485
+#: src/notes/service.zig:475 src/notes/ui/board.zig:477 src/notes/ui/editor.zig:485
 msgid "Reminder due"
 msgstr ""
 
-#: src/notes/ui/board.zig:174
+#: src/notes/ui/board.zig:179
 msgid "Reminders"
 msgstr ""
 
@@ -7263,7 +7267,7 @@ msgstr ""
 msgid "Search names or authors"
 msgstr ""
 
-#: src/notes/ui/board.zig:168 src/notes/ui/board.zig:169
+#: src/notes/ui/board.zig:173 src/notes/ui/board.zig:174
 msgid "Search notes"
 msgstr ""
 
@@ -8131,7 +8135,7 @@ msgstr ""
 msgid "Show album art instead of the media icon"
 msgstr ""
 
-#: src/notes/ui/board.zig:377
+#: src/notes/ui/board.zig:389
 msgid "Show all notes"
 msgstr ""
 
@@ -8422,15 +8426,15 @@ msgstr ""
 msgid "Static light"
 msgstr ""
 
-#: src/notes/ui/desktop.zig:361
+#: src/notes/ui/desktop.zig:388
 msgid "Sticky Note"
 msgstr ""
 
-#: src/notes/service.zig:448 src/notes/ui/bar_widget.zig:58 src/notes/ui/board.zig:93 src/notes/ui/board.zig:125
+#: src/notes/service.zig:460 src/notes/ui/bar_widget.zig:58 src/notes/ui/board.zig:98 src/notes/ui/board.zig:130
 msgid "Sticky Notes"
 msgstr ""
 
-#: src/notes/service.zig:464
+#: src/notes/service.zig:476
 msgid "Sticky Notes reminder"
 msgstr ""
 
@@ -8698,19 +8702,19 @@ msgstr ""
 msgid "That application could not be resolved. It may have been uninstalled."
 msgstr ""
 
-#: src/notes/ui/board.zig:752
+#: src/notes/error_text.zig:15
 msgid "That export has a missing or invalid image"
 msgstr ""
 
-#: src/notes/ui/board.zig:751
+#: src/notes/error_text.zig:14
 msgid "That export is too large to import"
 msgstr ""
 
-#: src/notes/ui/board.zig:724 src/notes/ui/board.zig:729
+#: src/notes/ui/board.zig:738 src/notes/ui/board.zig:743
 msgid "That file could not be read"
 msgstr ""
 
-#: src/notes/ui/board.zig:682 src/notes/ui/board.zig:694 src/notes/ui/board.zig:699
+#: src/notes/ui/board.zig:696 src/notes/ui/board.zig:708 src/notes/ui/board.zig:713
 msgid "That file could not be written"
 msgstr ""
 
@@ -8722,7 +8726,7 @@ msgstr ""
 msgid "That image could not be read"
 msgstr ""
 
-#: src/notes/ui/board.zig:750
+#: src/notes/error_text.zig:13
 msgid "That is not a valid Sticky Notes export"
 msgstr ""
 
@@ -8786,7 +8790,7 @@ msgstr ""
 msgid "The change could not be completed. Your draft is retained. Review Advanced and try again."
 msgstr ""
 
-#: src/notes/ui/board.zig:755 src/notes/ui/editor.zig:936
+#: src/notes/error_text.zig:19 src/notes/ui/editor.zig:936
 msgid "The change could not be saved"
 msgstr ""
 
@@ -8846,7 +8850,7 @@ msgstr ""
 msgid "The folder path is too long or is not valid UTF-8."
 msgstr ""
 
-#: src/notes/ui/board.zig:749 src/notes/ui/editor.zig:933
+#: src/notes/error_text.zig:12 src/notes/ui/editor.zig:933
 msgid "The image could not be added"
 msgstr ""
 
@@ -9079,11 +9083,11 @@ msgstr ""
 msgid "This network will be saved after you connect."
 msgstr ""
 
-#: src/notes/ui/board.zig:747 src/notes/ui/editor.zig:931
+#: src/notes/error_text.zig:10 src/notes/ui/editor.zig:931
 msgid "This note is too long to save"
 msgstr ""
 
-#: src/notes/ui/board.zig:754 src/notes/ui/editor.zig:935
+#: src/notes/error_text.zig:18 src/notes/ui/editor.zig:935
 msgid "This note no longer exists"
 msgstr ""
 
@@ -9328,7 +9332,7 @@ msgstr ""
 msgid "Underline"
 msgstr ""
 
-#: src/notes/ui/board.zig:193
+#: src/notes/ui/board.zig:198
 msgid "Undo"
 msgstr ""
 
@@ -9934,7 +9938,7 @@ msgstr ""
 msgid "You cannot remove your own account."
 msgstr ""
 
-#: src/notes/ui/board.zig:746 src/notes/ui/desktop.zig:370 src/notes/ui/editor.zig:930
+#: src/notes/error_text.zig:9 src/notes/ui/desktop.zig:397 src/notes/ui/editor.zig:930
 msgid "You have reached the note limit"
 msgstr ""
 
@@ -10472,11 +10476,11 @@ msgstr ""
 msgid "https://search.example.org"
 msgstr ""
 
-#: src/notes/ui/board.zig:475
+#: src/notes/ui/board.zig:487
 msgid "image"
 msgstr ""
 
-#: src/notes/ui/board.zig:475
+#: src/notes/ui/board.zig:487
 msgid "images"
 msgstr ""
 
@@ -11515,11 +11519,11 @@ msgstr ""
 msgid "{0} more windows"
 msgstr ""
 
-#: src/notes/ui/board.zig:343
+#: src/notes/ui/board.zig:355
 msgid "{0} notes · {1} pinned · {2} reminders"
 msgstr ""
 
-#: src/notes/service.zig:447
+#: src/notes/service.zig:459
 msgid "{0} reminders due"
 msgstr ""
 
@@ -11548,7 +11552,7 @@ msgstr ""
 msgid "{0} with its own defaults"
 msgstr ""
 
-#: src/notes/ui/board.zig:467 src/notes/ui/board.zig:475 src/ui/surfaces/manager.zig:1306
+#: src/notes/ui/board.zig:479 src/notes/ui/board.zig:487 src/ui/surfaces/manager.zig:1306
 msgid "{0} {1}"
 msgstr ""
 
