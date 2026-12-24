@@ -172,6 +172,7 @@ pub const Board = struct {
         title_row.append(new_button.as(gtk.Widget));
         const close_button = gtk.Button.newFromIconName("window-close-symbolic");
         close_button.as(gtk.Widget).addCssClass("flat");
+        close_button.as(gtk.Widget).addCssClass("notes-close");
         close_button.as(gtk.Widget).setTooltipText(tr("Close notes board"));
         w.name(close_button.as(gtk.Widget), tr("Close notes board"));
         title_row.append(close_button.as(gtk.Widget));
