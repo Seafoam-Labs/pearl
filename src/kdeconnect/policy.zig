@@ -4,6 +4,32 @@ const std = @import("std");
 pub const max_filename_bytes = 255;
 pub const max_download_directory_bytes = 4096;
 
+/// Incoming firewall rules required by Pearl's KDE Connect listener and
+/// payload listeners. Each entry is the exact rule argument passed to
+/// `ufw allow`; no shell, user input, `--force`, or disable operation is used.
+pub const firewall_rules = [_][:0]const u8{ "1716/udp", "1716/tcp", "1739:1764/tcp" };
+pub const firewall_ufw_paths = [_][:0]const u8{ "/usr/bin/ufw", "/usr/sbin/ufw" };
+pub const firewall_ufw: [:0]const u8 = "/usr/bin/ufw";
+pub const firewall_pkexec: [:0]const u8 = "/usr/bin/pkexec";
+
+/// Fixed argv for a single firewall rule. The first element can only be
+/// `/usr/bin/pkexec`, the second must be an absolute `ufw` path, and the only
+/// verbs are `allow` with one of `firewall_rules`.
+pub fn firewallArgv(ufw_path: [*:0]const u8, rule: [*:0]const u8) [4:null]?[*:0]const u8 {
+    return .{ firewall_pkexec, ufw_path, "allow", rule };
+}
+
+pub const firewall_guidance: [:0]const u8 =
+    "Allow incoming KDE Connect traffic:\n" ++
+    "  UDP 1716 — discovery\n" ++
+    "  TCP 1716 — control\n" ++
+    "  TCP 1739–1764 — payload transfers\n" ++
+    "\nWith ufw, the exact commands are:\n" ++
+    "  pkexec ufw allow 1716/udp\n" ++
+    "  pkexec ufw allow 1716/tcp\n" ++
+    "  pkexec ufw allow 1739:1764/tcp\n" ++
+    "\nWhen ufw is available, the button below runs only these incoming allow rules sequentially and never disables the firewall. Other firewalls (firewalld, nftables), router isolation and access-point isolation must allow the same ports manually.";
+
 /// Accept a single remote filename, never a path. The returned string is owned
 /// by the caller. Rejecting rather than silently stripping path components is
 /// important: a peer must not be able to choose a different destination.
@@ -97,4 +123,27 @@ test "notification filters match application or title case-insensitively" {
     try testing.expect(!notificationFiltered(&.{ "", "zzz" }, "Signal", "Hello"));
     try testing.expect(!notificationFiltered(&.{"chat"}, "", "Hello"));
     try testing.expect(!validDownloadDirectory("/tmp/bad\npath"));
+}
+
+test "firewall rules cover the KDE Connect ports and use fixed pkexec ufw argv" {
+    const testing = std.testing;
+    const protocol = @import("protocol.zig");
+    try testing.expectEqual(@as(u16, 1716), protocol.discovery_port);
+    try testing.expectEqual(@as(u16, 1716), protocol.min_tcp_port);
+    try testing.expectEqual(@as(u16, 1739), protocol.min_payload_port);
+    try testing.expectEqual(@as(u16, 1764), protocol.max_payload_port);
+    try testing.expectEqualStrings("1716/udp", firewall_rules[0]);
+    try testing.expectEqualStrings("1716/tcp", firewall_rules[1]);
+    try testing.expectEqualStrings("1739:1764/tcp", firewall_rules[2]);
+    try testing.expectEqualStrings("/usr/bin/ufw", firewall_ufw);
+    const argv = firewallArgv(firewall_ufw.ptr, firewall_rules[0].ptr);
+    try testing.expectEqualStrings("/usr/bin/pkexec", std.mem.span(argv[0].?));
+    try testing.expectEqualStrings("/usr/bin/ufw", std.mem.span(argv[1].?));
+    try testing.expectEqualStrings("allow", std.mem.span(argv[2].?));
+    try testing.expectEqualStrings("1716/udp", std.mem.span(argv[3].?));
+    try testing.expect(std.mem.indexOf(u8, firewall_guidance, "pkexec ufw allow 1716/udp") != null);
+    try testing.expect(std.mem.indexOf(u8, firewall_guidance, "pkexec ufw allow 1716/tcp") != null);
+    try testing.expect(std.mem.indexOf(u8, firewall_guidance, "pkexec ufw allow 1739:1764/tcp") != null);
+    try testing.expect(std.mem.indexOf(u8, firewall_guidance, "never disables the firewall") != null);
+    try testing.expect(std.mem.indexOf(u8, firewall_guidance, "firewalld") != null);
 }

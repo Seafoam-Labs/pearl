@@ -6,6 +6,8 @@
 //! queued packets honestly and never claim delivery before the peer confirms.
 const std = @import("std");
 const glib = @import("glib2");
+const gio = @import("gio2");
+const gobject = @import("gobject2");
 const store = @import("../kdeconnect/store.zig");
 const protocol = @import("../kdeconnect/protocol.zig");
 const cert_mod = @import("../kdeconnect/cert.zig");
@@ -47,6 +49,21 @@ pub const Hooks = struct {
     clipboard_image: ?*const fn (?*anyopaque, png: []const u8) void = null,
     notification: ?*const fn (?*anyopaque, HookNotification) ?u32 = null,
     notification_close: ?*const fn (?*anyopaque, pearl_id: u32) void = null,
+};
+
+/// Injectable runner used by tests and embedders to observe firewall rules
+/// without invoking pkexec. Production uses fixed argv through GIO; wire input
+/// never selects a command, path, or rule.
+pub const FirewallRunner = struct {
+    context: ?*anyopaque = null,
+    available: ?*const fn (?*anyopaque) bool = null,
+    run: ?*const fn (?*anyopaque, rule: [:0]const u8) c_int = null,
+};
+
+const FirewallCommand = struct {
+    owner: ?*KdeConnect,
+    cancel: *gio.Cancellable,
+    rule_index: usize,
 };
 
 pub const HookAction = struct { key: []const u8, label: []const u8 };
@@ -143,6 +160,12 @@ pub const KdeConnect = struct {
     payloads: [8]PayloadSlot = @splat(.{}),
     stopping: bool = false,
     ports: link_mod.Ports = .{},
+    firewall_available: bool = false,
+    firewall_busy: bool = false,
+    firewall_status: []const u8 = "not_checked",
+    firewall_err: ?[]const u8 = null,
+    firewall_command: ?*FirewallCommand = null,
+    firewall_runner: ?FirewallRunner = null,
 
     pub fn init(allocator: std.mem.Allocator, context: ?*anyopaque, changed: ?*const fn (?*anyopaque) void) KdeConnect {
         return .{ .allocator = allocator, .context = context, .changed = changed };
@@ -171,7 +194,162 @@ pub const KdeConnect = struct {
         self.state = .stopped;
         self.conflict_reason = null;
         self.err = null;
+        self.cancelFirewall();
+        self.firewall_err = null;
+        self.refreshFirewallAvailability();
+        if (self.firewall_available) self.firewall_status = "not_checked";
         self.emit();
+    }
+
+    fn firewallUfwPath(self: *KdeConnect) ?[:0]const u8 {
+        if (self.firewall_runner) |runner| {
+            if (runner.available) |available| {
+                return if (available(runner.context)) policy_mod.firewall_ufw else null;
+            }
+            return policy_mod.firewall_ufw;
+        }
+        for (policy_mod.firewall_ufw_paths) |path| {
+            if (std.c.access(path, std.c.X_OK) == 0) return path;
+        }
+        return null;
+    }
+
+    /// Refresh whether a ufw executable is present. Detection is read-only and
+    /// never prompts or changes firewall state.
+    pub fn refreshFirewallAvailability(self: *KdeConnect) void {
+        const available = self.firewallUfwPath() != null;
+        self.firewall_available = available;
+        if (!available) {
+            self.firewall_status = "unavailable";
+            self.firewall_err = null;
+        } else if (std.mem.eql(u8, self.firewall_status, "unavailable")) {
+            self.firewall_status = "not_checked";
+        }
+    }
+
+    fn cancelFirewall(self: *KdeConnect) void {
+        if (self.firewall_command) |command| {
+            self.firewall_command = null;
+            command.owner = null;
+            gio.Cancellable.cancel(command.cancel);
+        }
+        self.firewall_busy = false;
+    }
+
+    /// Apply only the fixed incoming allow rules through pkexec/ufw. This is
+    /// explicit and opt-in; it never disables the firewall or uses --force.
+    pub fn openFirewall(self: *KdeConnect, owner: Owner, generation: u64) !void {
+        try self.checkView(owner, generation);
+        if (self.firewall_busy) return error.Busy;
+        if (self.firewallUfwPath() == null) {
+            self.firewall_available = false;
+            self.firewall_status = "unavailable";
+            self.firewall_err = "ufw was not found. Configure your firewall manually.";
+            self.emit();
+            return error.FirewallUnavailable;
+        }
+        self.firewall_available = true;
+        self.firewall_busy = true;
+        self.firewall_err = null;
+        self.firewall_status = "applying";
+        self.emit();
+        self.startFirewallRule(0) catch |err| {
+            self.finishFirewall(null);
+            return err;
+        };
+    }
+
+    fn finishFirewall(self: *KdeConnect, code: ?c_int) void {
+        self.firewall_busy = false;
+        if (code) |value| {
+            if (value == 0) {
+                self.firewall_err = null;
+                self.firewall_status = "applied";
+            } else if (value == 126 or value == 127) {
+                self.firewall_err = "Administrator authorization was denied or cancelled.";
+                self.firewall_status = "denied";
+            } else {
+                self.firewall_err = "The firewall rules could not be applied.";
+                self.firewall_status = "failed";
+            }
+        } else {
+            self.firewall_err = "The firewall rules could not be applied.";
+            self.firewall_status = "failed";
+        }
+        self.emit();
+    }
+
+    fn startFirewallRule(self: *KdeConnect, index: usize) !void {
+        if (index >= policy_mod.firewall_rules.len) return error.InvalidState;
+        if (self.firewall_runner) |runner| {
+            if (runner.run) |run| {
+                var current = index;
+                while (current < policy_mod.firewall_rules.len) : (current += 1) {
+                    const code = run(runner.context, policy_mod.firewall_rules[current]);
+                    if (code != 0) {
+                        self.finishFirewall(code);
+                        return;
+                    }
+                }
+                self.finishFirewall(0);
+                return;
+            }
+        }
+        const ufw_path = self.firewallUfwPath() orelse return error.FirewallUnavailable;
+        const command = std.heap.c_allocator.create(FirewallCommand) catch return error.OutOfMemory;
+        command.* = .{ .owner = self, .cancel = gio.Cancellable.new(), .rule_index = index };
+        var argv = policy_mod.firewallArgv(ufw_path.ptr, policy_mod.firewall_rules[index].ptr);
+        var err: ?*glib.Error = null;
+        const process = gio.Subprocess.newv(@ptrCast(&argv), .{ .stdout_pipe = true, .stderr_pipe = true }, &err) orelse {
+            if (err) |e| e.free();
+            command.cancel.unref();
+            std.heap.c_allocator.destroy(command);
+            return error.FirewallUnavailable;
+        };
+        self.firewall_command = command;
+        process.communicateUtf8Async(null, command.cancel, firewallDone, command);
+    }
+
+    fn firewallDone(source: ?*gobject.Object, result: *gio.AsyncResult, data: ?*anyopaque) callconv(.c) void {
+        const command: *FirewallCommand = @ptrCast(@alignCast(data.?));
+        const process = gobject.ext.cast(gio.Subprocess, source.?).?;
+        var stdout: [*:0]u8 = undefined;
+        var stderr: [*:0]u8 = undefined;
+        var err: ?*glib.Error = null;
+        const finished = process.communicateUtf8Finish(result, &stdout, &stderr, &err) != 0;
+        if (err) |e| e.free();
+        const code: ?c_int = if (finished and process.getIfExited() != 0) process.getExitStatus() else null;
+        if (finished) {
+            glib.free(stdout);
+            glib.free(stderr);
+        } else process.forceExit();
+        process.unref();
+        command.cancel.unref();
+        const owner = command.owner;
+        const index = command.rule_index;
+        if (owner) |self| {
+            if (self.firewall_command == command) {
+                self.firewall_command = null;
+            } else {
+                std.heap.c_allocator.destroy(command);
+                return;
+            }
+        }
+        std.heap.c_allocator.destroy(command);
+        const self = owner orelse return;
+        if (self.stopping) {
+            self.firewall_busy = false;
+            return;
+        }
+        if (finished and code != null and code.? == 0) {
+            if (index + 1 < policy_mod.firewall_rules.len) {
+                self.startFirewallRule(index + 1) catch self.finishFirewall(null);
+            } else {
+                self.finishFirewall(0);
+            }
+        } else {
+            self.finishFirewall(code);
+        }
     }
 
     fn clearCaches(self: *KdeConnect) void {
@@ -332,6 +510,15 @@ pub const KdeConnect = struct {
     pub fn stop(self: *KdeConnect) void {
         self.revokeViews();
         self.stopping = true;
+        const firewall_was_busy = self.firewall_busy or self.firewall_command != null;
+        self.cancelFirewall();
+        if (firewall_was_busy) {
+            self.firewall_status = "cancelled";
+            self.firewall_err = "The firewall operation was cancelled.";
+        } else {
+            self.firewall_err = null;
+            self.firewall_status = if (self.firewall_available) "not_checked" else "unavailable";
+        }
         for (&self.payloads) |*slot| {
             if (slot.receiver) |receiver| {
                 slot.receiver = null;
@@ -373,6 +560,11 @@ pub const KdeConnect = struct {
         if (self.locked == locked) return;
         self.locked = locked;
         if (locked) {
+            if (self.firewall_busy or self.firewall_command != null) {
+                self.cancelFirewall();
+                self.firewall_status = "cancelled";
+                self.firewall_err = "The KDE Connect service was locked.";
+            }
             self.revokeViews();
             self.operation_owner = null;
             self.pending = false;
@@ -1110,6 +1302,12 @@ pub const KdeConnect = struct {
         notification_filters: []const []const u8,
         command_allowlist: []const []const u8,
     };
+    const FirewallJson = struct {
+        available: bool,
+        busy: bool,
+        status: []const u8,
+        @"error": ?[]const u8,
+    };
 
     fn deviceJson(device: *const device_mod.Device) DeviceJson {
         const pending = device.pairing_state.pending();
@@ -1160,6 +1358,12 @@ pub const KdeConnect = struct {
             .settings_truncated = settings_truncated,
             .settings = settings,
             .devices = devices,
+            .firewall = FirewallJson{
+                .available = self.firewall_available,
+                .busy = self.firewall_busy,
+                .status = self.firewall_status,
+                .@"error" = self.firewall_err,
+            },
         }, .{ .emit_null_optional_fields = false });
     }
 
@@ -1669,4 +1873,102 @@ test "status snapshot is bounded and contains no certificate material" {
     try testing.expect(std.mem.indexOf(u8, json, "certificate") == null);
     try testing.expect(std.mem.indexOf(u8, json, "private") == null);
     try testing.expect(std.mem.indexOf(u8, json, "conflict_reason") != null);
+    try testing.expect(std.mem.indexOf(u8, json, "\"firewall\":") != null);
+}
+
+const FirewallTestState = struct {
+    available: bool = true,
+    calls: usize = 0,
+    codes: [3]c_int = .{ 0, 0, 0 },
+    seen: [3][:0]const u8 = .{ "", "", "" },
+
+    fn availableFn(ptr: ?*anyopaque) bool {
+        const state: *FirewallTestState = @ptrCast(@alignCast(ptr.?));
+        return state.available;
+    }
+
+    fn runFn(ptr: ?*anyopaque, rule: [:0]const u8) c_int {
+        const state: *FirewallTestState = @ptrCast(@alignCast(ptr.?));
+        if (state.calls < state.seen.len) state.seen[state.calls] = rule;
+        const code = if (state.calls < state.codes.len) state.codes[state.calls] else 0;
+        state.calls += 1;
+        return code;
+    }
+};
+
+test "firewall action applies fixed rules sequentially and reports denial or failure" {
+    const testing = std.testing;
+    var temporary = testing.tmpDir(.{});
+    defer temporary.cleanup();
+    const root = try std.fmt.allocPrint(testing.allocator, "/proc/self/fd/{d}", .{temporary.dir.handle});
+    defer testing.allocator.free(root);
+    const cache = try std.fmt.allocPrint(testing.allocator, "{s}/cache", .{root});
+    defer testing.allocator.free(cache);
+    var state = FirewallTestState{};
+    var service = KdeConnect.init(testing.allocator, null, null);
+    defer service.deinit();
+    service.firewall_runner = .{ .context = &state, .available = FirewallTestState.availableFn, .run = FirewallTestState.runFn };
+    try service.startWithRoots(testing.io, root, cache);
+    try testing.expect(service.firewall_available);
+    try testing.expectEqualStrings("not_checked", service.firewall_status);
+    const owner = try service.acquireView();
+    try testing.expectError(error.StaleGeneration, service.openFirewall(owner, service.generation + 1));
+    try service.openFirewall(owner, service.generation);
+    try testing.expect(!service.firewall_busy);
+    try testing.expectEqualStrings("applied", service.firewall_status);
+    try testing.expect(service.firewall_err == null);
+    try testing.expectEqual(@as(usize, 3), state.calls);
+    for (policy_mod.firewall_rules, state.seen) |expected, actual| try testing.expectEqualStrings(expected, actual);
+
+    const json = try service.statusJson(testing.allocator);
+    defer testing.allocator.free(json);
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    const Snapshot = struct {
+        firewall: struct {
+            available: bool,
+            busy: bool,
+            status: []const u8,
+            @"error": ?[]const u8 = null,
+        },
+    };
+    const snapshot = try std.json.parseFromSliceLeaky(Snapshot, arena.allocator(), json, .{ .ignore_unknown_fields = true });
+    try testing.expect(snapshot.firewall.available);
+    try testing.expect(!snapshot.firewall.busy);
+    try testing.expectEqualStrings("applied", snapshot.firewall.status);
+    try testing.expect(snapshot.firewall.@"error" == null);
+
+    state = .{ .codes = .{ 0, 126, 0 } };
+    try service.openFirewall(owner, service.generation);
+    try testing.expectEqual(@as(usize, 2), state.calls);
+    try testing.expectEqualStrings("denied", service.firewall_status);
+    try testing.expectEqualStrings("Administrator authorization was denied or cancelled.", service.firewall_err.?);
+
+    state = .{ .codes = .{ 1, 0, 0 } };
+    try service.openFirewall(owner, service.generation);
+    try testing.expectEqual(@as(usize, 1), state.calls);
+    try testing.expectEqualStrings("failed", service.firewall_status);
+    try testing.expectEqualStrings("The firewall rules could not be applied.", service.firewall_err.?);
+
+    state = .{ .available = false };
+    service.firewall_runner = .{ .context = &state, .available = FirewallTestState.availableFn, .run = FirewallTestState.runFn };
+    try testing.expectError(error.FirewallUnavailable, service.openFirewall(owner, service.generation));
+    try testing.expect(!service.firewall_available);
+    try testing.expectEqualStrings("unavailable", service.firewall_status);
+    try testing.expect(service.firewall_err != null);
+}
+
+test "firewall action rejects busy locked and stale views" {
+    const testing = std.testing;
+    var state = FirewallTestState{};
+    var service = KdeConnect.init(testing.allocator, null, null);
+    defer service.deinit();
+    service.firewall_runner = .{ .context = &state, .available = FirewallTestState.availableFn, .run = FirewallTestState.runFn };
+    const owner = try service.acquireView();
+    try testing.expectError(error.StaleGeneration, service.openFirewall(owner, service.generation + 1));
+    service.firewall_busy = true;
+    try testing.expectError(error.Busy, service.openFirewall(owner, service.generation));
+    service.firewall_busy = false;
+    service.setLocked(true);
+    try testing.expectError(error.Locked, service.openFirewall(owner, service.generation));
 }

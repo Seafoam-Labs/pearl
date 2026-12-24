@@ -16,7 +16,7 @@ pub const Scope = struct {
     power_confirmation: ?struct { serial: u64, reboot: bool, deadline: i64 } = null,
     bluetooth_service_confirmation: ?struct { serial: u64, deadline: i64 } = null,
 };
-pub const Pending = enum { none, audio, network, scan, bluetooth, kdeconnect, discovery, brightness, charge, profile, power, media, lifecycle, layout };
+pub const Pending = enum { none, audio, network, scan, bluetooth, kdeconnect, kdeconnect_firewall, discovery, brightness, charge, profile, power, media, lifecycle, layout };
 pub const Live = struct {
     preferences: ?*@import("../config/service.zig").Service = null,
     night_light: ?*@import("../services/night_light.zig").NightLight = null,
@@ -69,6 +69,7 @@ pub const Live = struct {
             .scan => self.network.scan_pending,
             .bluetooth => self.bluetooth.pending or self.bluetooth.unit.pending != null,
             .kdeconnect => if (self.kdeconnect) |service| service.pending else false,
+            .kdeconnect_firewall => if (self.kdeconnect) |service| service.firewall_busy else false,
             .discovery => self.bluetooth.discovery_waiting,
             .brightness => self.power.brightnessBusy(),
             .charge => self.power.charge_pending or self.power.charge_wanted != null,
@@ -88,6 +89,7 @@ pub const Live = struct {
             .network, .scan => self.network.err,
             .bluetooth, .discovery => self.bluetooth.err orelse self.bluetooth.unit.err,
             .kdeconnect => if (self.kdeconnect) |service| service.err else "Unavailable",
+            .kdeconnect_firewall => if (self.kdeconnect) |service| service.firewall_err else "Unavailable",
             .brightness, .charge, .profile, .power => self.power.err,
             .lifecycle => self.lifecycle.err,
             .media => self.session.media.err,
@@ -290,6 +292,14 @@ pub const Live = struct {
                     try service.setPlugin(owner, service.generation, id, plugin, enabled);
                 }
                 return .kdeconnect;
+            },
+            .@"kdeconnect.firewall" => {
+                if (route != .kdeconnect) return error.WrongPage;
+                const v = try p.fields(ui.KdeConnectFirewall, alloc, params);
+                const service = self.kdeconnect orelse return error.Unsupported;
+                const owner = scope.kdeconnect orelse return error.Unavailable;
+                try service.openFirewall(owner, v.generation);
+                return .kdeconnect_firewall;
             },
             .@"notifications.action" => {
                 if (route != .notifications) return error.WrongPage;
@@ -679,6 +689,7 @@ pub const Live = struct {
                 const bytes = try service.statusPageJson(alloc, @intCast(@min(offset, std.math.maxInt(u16))));
                 defer alloc.free(bytes);
                 kdeconnect = try std.json.parseFromSliceLeaky(ui.KdeConnectPage, alloc, bytes, .{ .ignore_unknown_fields = true });
+                if (service.firewall_busy) pending = true;
             } else kdeconnect = .{ .available = false, .state = "stopped", .settings = .{ .device_name = "Pearl" } };
         }
         var network: ?@import("../services/network_presentation.zig").Snapshot = null;

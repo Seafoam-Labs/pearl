@@ -87,6 +87,12 @@ pub const KdeConnectSettings = struct {
     notification_filters: []const []const u8 = &.{},
     command_allowlist: []const []const u8 = &.{},
 };
+pub const KdeConnectFirewallState = struct {
+    available: bool = false,
+    busy: bool = false,
+    status: []const u8 = "not_checked",
+    @"error": ?[]const u8 = null,
+};
 pub const KdeConnectPage = struct {
     available: bool = true,
     state: []const u8 = "stopped",
@@ -102,6 +108,7 @@ pub const KdeConnectPage = struct {
     settings_truncated: bool = false,
     settings: KdeConnectSettings,
     devices: []const KdeConnectDevice = &.{},
+    firewall: KdeConnectFirewallState = .{},
 };
 pub const KdeConnectAction = struct {
     view: []const u8,
@@ -110,6 +117,11 @@ pub const KdeConnectAction = struct {
     device_id: ?[]const u8 = null,
     action: enum { pair, cancel_pair, accept_pair, reject_pair, unpair, connect, refresh, retry_conflict },
     serial: ?u64 = null,
+};
+pub const KdeConnectFirewall = struct {
+    view: []const u8,
+    operation: []const u8,
+    generation: u64,
 };
 pub const KdeConnectSetting = struct {
     view: []const u8,
@@ -150,6 +162,21 @@ pub const Media = struct { view: []const u8, operation: []const u8, generation: 
 pub const Layout = struct { view: []const u8, operation: []const u8, output: []const u8, generation: []const u8, layout: ?[]const u8 = null };
 pub fn button(a: std.mem.Allocator, id: []const u8, label: []const u8, op: Op, params: anytype, enabled: bool) !Control {
     return .{ .id = id, .label = label, .op = op, .params = try std.json.Stringify.valueAlloc(a, params, .{ .emit_null_optional_fields = false }), .enabled = enabled };
+}
+
+test "kde connect page wire snapshot carries firewall state" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const alloc = arena.allocator();
+    const bytes = try std.json.Stringify.valueAlloc(alloc, KdeConnectPage{
+        .settings = .{ .device_name = "Pearl" },
+        .firewall = .{ .available = true, .busy = false, .status = "applied", .@"error" = null },
+    }, .{ .emit_null_optional_fields = false });
+    const parsed = try std.json.parseFromSliceLeaky(KdeConnectPage, alloc, bytes, .{ .ignore_unknown_fields = true });
+    try std.testing.expect(parsed.firewall.available);
+    try std.testing.expect(!parsed.firewall.busy);
+    try std.testing.expectEqualStrings("applied", parsed.firewall.status);
+    try std.testing.expect(parsed.firewall.@"error" == null);
 }
 
 test "plugin page wire snapshot accepts decimal offsets and omitted optional errors" {

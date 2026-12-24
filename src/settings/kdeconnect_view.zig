@@ -5,6 +5,7 @@ const object = @import("gobject2");
 const w = @import("libpearl").widgets;
 const ui = @import("live_protocol.zig");
 const registry = @import("../kdeconnect/plugins/registry.zig");
+const policy_mod = @import("../kdeconnect/policy.zig");
 const Editor = @import("editor.zig").Editor;
 const Text = @import("../services/policy.zig").Text;
 const a = std.heap.c_allocator;
@@ -20,6 +21,8 @@ pub const View = struct {
     lease: u64,
     root: *gtk.Box,
     status: *gtk.Label,
+    firewall_status: *gtk.Label,
+    firewall_button: *gtk.Button,
     devices: *gtk.Box,
     clipboard_send: *gtk.Switch,
     clipboard_receive: *gtk.Switch,
@@ -32,6 +35,7 @@ pub const View = struct {
     revision: u64 = 0,
     filling: bool = false,
     status_text: Text(1024) = .{},
+    firewall_text: Text(1024) = .{},
     download_text: Text(4096) = .{},
     addresses_text: Text(4096) = .{},
     filters_text: Text(4096) = .{},
@@ -55,6 +59,10 @@ pub const View = struct {
         const bytes = std.json.Stringify.valueAlloc(alloc, value, .{ .emit_null_optional_fields = false }) catch return;
         const params = std.json.parseFromSliceLeaky(std.json.Value, alloc, bytes, .{}) catch return;
         self.editor.liveAction(op, params) catch |err| self.editor.error_code.set(@errorName(err));
+    }
+
+    fn firewallClicked(_: *gtk.Button, self: *View) callconv(.c) void {
+        self.send(.@"kdeconnect.firewall", .{ .generation = self.generation });
     }
 
     fn actionClicked(_: *gtk.Button, action: *DeviceAction) callconv(.c) void {
@@ -161,6 +169,8 @@ pub const View = struct {
         const self = try a.create(View);
         const root = w.column(16);
         const status = w.label("", "settings-notice");
+        const firewall_status = w.label("", "pearl-secondary");
+        const firewall_button = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Open firewall ports"));
         const devices = w.column(8);
         const clipboard_send = gtk.Switch.new();
         const clipboard_receive = gtk.Switch.new();
@@ -174,6 +184,8 @@ pub const View = struct {
             .lease = editor.view,
             .root = root,
             .status = status,
+            .firewall_status = firewall_status,
+            .firewall_button = firewall_button,
             .devices = devices,
             .clipboard_send = clipboard_send,
             .clipboard_receive = clipboard_receive,
@@ -191,6 +203,16 @@ pub const View = struct {
             host.remove(root.as(gtk.Widget));
         }
         root.append(status.as(gtk.Widget));
+        const firewall = w.column(8);
+        firewall.append(w.label(@import("i18n").dtr("pearl", "Firewall and ports"), "settings-group-heading").as(gtk.Widget));
+        const firewall_help = w.label(policy_mod.firewall_guidance, "pearl-secondary");
+        firewall_help.setSelectable(1);
+        firewall.append(firewall_help.as(gtk.Widget));
+        firewall.append(firewall_status.as(gtk.Widget));
+        firewall_button.as(gtk.Widget).setVisible(@intFromBool(false));
+        firewall_button.as(gtk.Widget).setSensitive(@intFromBool(false));
+        firewall.append(firewall_button.as(gtk.Widget));
+        root.append(firewall.as(gtk.Widget));
         root.append(devices.as(gtk.Widget));
         const global = w.column(8);
         _ = w.formLine(global, @import("i18n").dtr("pearl", "Send clipboard"), null, clipboard_send.as(gtk.Widget));
@@ -204,6 +226,9 @@ pub const View = struct {
         try self.remember(clipboard_send, object.Object.signals.notify.connect(clipboard_send.as(object.Object), *View, clipboardChanged, self, .{ .detail = "active" }));
         try self.remember(clipboard_receive, object.Object.signals.notify.connect(clipboard_receive.as(object.Object), *View, clipboardChanged, self, .{ .detail = "active" }));
         try self.remember(indicator, object.Object.signals.notify.connect(indicator.as(object.Object), *View, indicatorChanged, self, .{ .detail = "selected" }));
+        try self.remember(firewall_button, gtk.Button.signals.clicked.connect(firewall_button, *View, firewallClicked, self, .{}));
+        w.name(firewall_button.as(gtk.Widget), @import("i18n").dtr("pearl", "Open firewall ports"));
+        w.name(firewall_status.as(gtk.Widget), @import("i18n").dtr("pearl", "Firewall status"));
         w.name(clipboard_send.as(gtk.Widget), @import("i18n").dtr("pearl", "Send clipboard"));
         w.name(clipboard_receive.as(gtk.Widget), @import("i18n").dtr("pearl", "Receive clipboard"));
         return self;
@@ -224,6 +249,31 @@ pub const View = struct {
         defer self.filling = false;
         self.status_text.set(if (snapshot.conflict_reason.len != 0) snapshot.conflict_reason else if (snapshot.error_code) |err| err else snapshot.state);
         self.status.setText(self.status_text.z());
+        const firewall = snapshot.firewall;
+        if (firewall.@"error") |err| {
+            self.firewall_text.set(err);
+        } else if (firewall.busy) {
+            self.firewall_text.set(@import("i18n").dtr("pearl", "Applying firewall rules…"));
+        } else if (std.mem.eql(u8, firewall.status, "applied")) {
+            self.firewall_text.set(@import("i18n").dtr("pearl", "Firewall rules applied with ufw."));
+        } else if (std.mem.eql(u8, firewall.status, "denied")) {
+            self.firewall_text.set(@import("i18n").dtr("pearl", "Administrator authorization was denied or cancelled."));
+        } else if (std.mem.eql(u8, firewall.status, "cancelled")) {
+            self.firewall_text.set(@import("i18n").dtr("pearl", "Firewall changes were cancelled."));
+        } else if (std.mem.eql(u8, firewall.status, "failed")) {
+            self.firewall_text.set(@import("i18n").dtr("pearl", "The firewall rules could not be applied."));
+        } else if (!firewall.available) {
+            if (snapshot.available) {
+                self.firewall_text.set(@import("i18n").dtr("pearl", "ufw was not found. Configure your firewall manually."));
+            } else {
+                self.firewall_text.set(@import("i18n").dtr("pearl", "Firewall status unavailable."));
+            }
+        } else {
+            self.firewall_text.set(@import("i18n").dtr("pearl", "No firewall changes have been made."));
+        }
+        self.firewall_status.setText(self.firewall_text.z());
+        self.firewall_button.as(gtk.Widget).setVisible(@intFromBool(firewall.available));
+        self.firewall_button.as(gtk.Widget).setSensitive(@intFromBool(firewall.available and !firewall.busy));
         self.clipboard_send.setActive(@intFromBool(snapshot.settings.clipboard_send));
         self.clipboard_receive.setActive(@intFromBool(snapshot.settings.clipboard_receive));
         self.indicator.setSelected(if (std.mem.eql(u8, snapshot.settings.indicator_mode, "per_device")) 1 else 0);
