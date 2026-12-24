@@ -46,6 +46,12 @@ const Rect = policy.Rect;
 const Edge = policy.Edge;
 
 const Switcher = @import("../../desktop/window_switcher.zig");
+const ReplyDialog = struct {
+    manager: *Manager,
+    pearl_id: u32,
+    window: *gtk.Window,
+    entry: *gtk.Entry,
+};
 const Kind = enum { switcher, wallpaper, desktop, bar, popup, osd, osk, frame, notification };
 const Surface = struct {
     manager: *Manager,
@@ -79,6 +85,7 @@ const Surface = struct {
     notifications: ?*@import("../../desktop/notifications.zig").View = null,
     media: ?*@import("../../desktop/media.zig").View = null,
     tray: ?*@import("../../desktop/tray.zig").View = null,
+    kdeconnect: ?*@import("../../desktop/kdeconnect_view.zig").View = null,
     aqueous_settings: ?*@import("../../desktop/aqueous_settings.zig").View = null,
     clipboard_capture: ?*@import("../../desktop/clipboard_capture.zig").View = null,
     emoji: ?*@import("../../desktop/emoji.zig").View = null,
@@ -113,6 +120,7 @@ const Surface = struct {
         if (self.notifications) |view| view.destroy();
         if (self.media) |view| view.destroy();
         if (self.tray) |view| view.destroy();
+        if (self.kdeconnect) |view| view.destroy();
         if (self.bar) |bar| bar.destroy();
         if (self.launcher) |launcher| launcher.destroy();
         if (self.launcher_picker) |view| view.destroy();
@@ -211,6 +219,9 @@ pub const Manager = struct {
     network: @import("../../services/network.zig").Network = undefined,
     bluetooth: @import("../../services/bluetooth.zig").Bluetooth = undefined,
     session_services: @import("../../services/session.zig").Session = undefined,
+    kdeconnect: @import("../../services/kdeconnect.zig").KdeConnect = undefined,
+    kdeconnect_started: bool = false,
+    kdeconnect_reply: ?*ReplyDialog = null,
     autostart: @import("../../services/autostart.zig").Service = undefined,
     autostart_launched: bool = false,
     clipboard: @import("../../services/clipboard.zig").Clipboard = undefined,
@@ -333,9 +344,11 @@ pub const Manager = struct {
         if (@import("build_options").test_hooks) if (glib.getenv("PEARL_TEST_DRM")) |root| self.power.drm_root.set(std.mem.span(root));
         self.network = .{ .app = self.app.as(gio.Application), .context = self, .changed = connectivityChanged };
         self.bluetooth = .{ .app = self.app.as(gio.Application), .context = self, .changed = connectivityChanged };
-        self.clipboard = .{ .display = self.display, .context = self, .changed = nativeChanged };
+        self.clipboard = .{ .display = self.display, .context = self, .changed = nativeChanged, .export_context = self, .export_value = kdeconnectClipboardExported };
         self.capture = .{ .app = self.app.as(gio.Application), .display = self.display, .context = self, .changed = captureChanged };
         self.session_services = .{ .app = self.app.as(gio.Application), .context = self, .changed = sessionChanged };
+        self.kdeconnect = .init(a, self, kdeconnectChanged);
+        self.kdeconnect.hooks = .{ .context = self, .notify = kdeconnectNotify, .clipboard_text = kdeconnectClipboardText, .clipboard_image = kdeconnectClipboardImage, .notification = kdeconnectNotification, .notification_close = kdeconnectNotificationDismiss };
         self.preferences = .{ .app = self.app.as(gio.Application), .display = self.display, .context = self, .changed = preferencesChanged, .validate = validatePreferences, .shell_appearance = true };
         try self.preferences.start();
         self.slideshow = .{ .service = &self.preferences };
@@ -361,6 +374,17 @@ pub const Manager = struct {
         self.network.start();
         self.bluetooth.start();
         try self.session_services.start(if (self.preferences.live != null) self.preferences.prefs().notifications else null);
+        self.session_services.notifications.remote = .{ .context = self, .action = kdeconnectNotificationAction, .close = kdeconnectNotificationClosed };
+        self.session_services.notifications.forward = .{ .context = self, .notify = kdeconnectForwardNotification, .close = kdeconnectForwardClose };
+        var kdeconnect_io: std.Io.Threaded = .init_single_threaded;
+        defer kdeconnect_io.deinit();
+        self.kdeconnect.start(kdeconnect_io.io()) catch |err| {
+            self.kdeconnect.state = .conflict;
+            self.kdeconnect.conflict_reason = "store_unavailable";
+            self.kdeconnect.err = "KDE Connect identity storage is unavailable.";
+            log.warn("event=kdeconnect-start-failed error={s}", .{@errorName(err)});
+        };
+        self.kdeconnect_started = true;
         self.autostart = .{ .app = self.app.as(gio.Application), .context = self, .changed = autostartChanged };
         self.autostart.start() catch |err| log.warn("event=autostart-unavailable error={s}", .{@errorName(err)});
         try self.clipboard.start();
@@ -394,6 +418,7 @@ pub const Manager = struct {
         self.power_profile = null;
         if (!self.running) return;
         self.running = false;
+        self.closeReplyDialog();
         if (self.desktop_directory) |store| {
             store.context = null;
             store.changed = null;
@@ -433,6 +458,10 @@ pub const Manager = struct {
             self.bluetooth.stop();
             self.clipboard.stop();
             self.capture.stop();
+            if (self.kdeconnect_started) {
+                self.kdeconnect.deinit();
+                self.kdeconnect_started = false;
+            }
             self.session_services.stop();
             self.autostart.stop();
             self.services_started = false;
@@ -897,6 +926,7 @@ pub const Manager = struct {
         if (self.barInhibited() and self.popup != null) self.schedule();
         self.night_light.interactive = !locked;
         self.clipboard.setLocked(locked);
+        if (self.kdeconnect_started) self.kdeconnect.setLocked(locked);
         self.agent.setLocked(locked);
         self.semantic.setLocked(locked);
         self.capture.setLocked(locked);
@@ -1168,6 +1198,120 @@ pub const Manager = struct {
         if (self.settings_observer) |notify| notify(self.settings_observer_context.?);
         // Reconcile UI only in an idle callback, outside service signal stacks.
         self.schedule();
+    }
+    fn kdeconnectChanged(context: ?*anyopaque) void {
+        const self: *Manager = @ptrCast(@alignCast(context.?));
+        self.servicesChanged();
+    }
+    fn kdeconnectNotify(context: ?*anyopaque, title: []const u8, body: []const u8, urgent: bool) void {
+        const self: *Manager = @ptrCast(@alignCast(context.?));
+        if (!self.session_services.notifications.available) return;
+        _ = self.session_services.notifications.warn(title, body, "pearl-phone-symbolic", urgent, 0);
+    }
+    fn kdeconnectClipboardText(context: ?*anyopaque, text: []const u8) void {
+        const self: *Manager = @ptrCast(@alignCast(context.?));
+        if (self.clipboard.locked) return;
+        self.clipboard.copyText(text) catch {};
+    }
+    fn kdeconnectClipboardImage(context: ?*anyopaque, png: []const u8) void {
+        const self: *Manager = @ptrCast(@alignCast(context.?));
+        if (self.clipboard.locked) return;
+        self.clipboard.copyImage(png) catch {};
+    }
+    fn kdeconnectClipboardExported(context: ?*anyopaque, kind: @import("../../services/clipboard.zig").policy.Kind, bytes: []const u8) void {
+        const self: *Manager = @ptrCast(@alignCast(context.?));
+        if (!self.kdeconnect_started) return;
+        const plugin_kind: @import("../../kdeconnect/plugins/clipboard.zig").Kind = switch (kind) {
+            .text => .text,
+            .png => .image,
+        };
+        self.kdeconnect.forwardClipboard(plugin_kind, bytes);
+    }
+    fn kdeconnectNotification(context: ?*anyopaque, note: @import("../../services/kdeconnect.zig").HookNotification) ?u32 {
+        const self: *Manager = @ptrCast(@alignCast(context.?));
+        const notifications = &self.session_services.notifications;
+        if (!notifications.available) return null;
+        var record: @import("../../services/notification_policy.zig").Record = .{};
+        record.app.set(if (note.app_name.len != 0) note.app_name else "Phone");
+        record.summary.set(note.title);
+        record.body.set(note.body);
+        record.icon.set("pearl-phone-symbolic");
+        record.urgency = if (note.urgent) 2 else 1;
+        var action_count: usize = 0;
+        for (note.actions) |action| {
+            if (action_count >= record.actions.len) break;
+            record.actions[action_count].key.set(action.key);
+            record.actions[action_count].label.set(action.label);
+            action_count += 1;
+        }
+        if (note.replyable and note.reply_id != null and action_count < record.actions.len) {
+            record.actions[action_count].key.set("reply");
+            record.actions[action_count].label.set(@import("i18n").dtr("pearl", "Reply"));
+            action_count += 1;
+        }
+        record.action_count = action_count;
+        if (note.default_action != null) record.default_key.set("default");
+        return notifications.postRemote(record, note.replace_id orelse 0);
+    }
+    fn kdeconnectNotificationAction(context: ?*anyopaque, id: u32, key: []const u8) bool {
+        const self: *Manager = @ptrCast(@alignCast(context.?));
+        if (std.mem.eql(u8, key, "reply")) {
+            self.showReplyDialog(id);
+            return true;
+        }
+        return self.kdeconnect.notificationAction(id, key);
+    }
+    fn closeReplyDialog(self: *Manager) void {
+        const dialog = self.kdeconnect_reply orelse return;
+        self.kdeconnect_reply = null;
+        dialog.window.destroy();
+        dialog.window.unref();
+        a.destroy(dialog);
+    }
+    fn replySubmitted(_: *gtk.Button, dialog: *ReplyDialog) callconv(.c) void {
+        const text = std.mem.span(dialog.entry.as(gtk.Editable).getText());
+        if (text.len != 0) _ = dialog.manager.kdeconnect.notificationReply(dialog.pearl_id, text);
+        dialog.manager.closeReplyDialog();
+    }
+    fn replyClosed(_: *gtk.Window, dialog: *ReplyDialog) callconv(.c) c_int {
+        dialog.manager.closeReplyDialog();
+        return 1;
+    }
+    fn showReplyDialog(self: *Manager, pearl_id: u32) void {
+        self.closeReplyDialog();
+        const dialog = a.create(ReplyDialog) catch return;
+        const window = gtk.Window.new();
+        window.setTitle(@import("i18n").dtr("pearl", "Reply"));
+        window.setDefaultSize(360, 120);
+        const box = gtk.Box.new(.vertical, 8);
+        const entry = gtk.Entry.new();
+        entry.setPlaceholderText(@import("i18n").dtr("pearl", "Reply message"));
+        const send = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Send"));
+        dialog.* = .{ .manager = self, .pearl_id = pearl_id, .window = window, .entry = entry };
+        box.append(entry.as(gtk.Widget));
+        box.append(send.as(gtk.Widget));
+        _ = gtk.Button.signals.clicked.connect(send, *ReplyDialog, replySubmitted, dialog, .{});
+        _ = gtk.Window.signals.close_request.connect(window, *ReplyDialog, replyClosed, dialog, .{});
+        self.kdeconnect_reply = dialog;
+        window.setChild(box.as(gtk.Widget));
+        window.present();
+    }
+    fn kdeconnectNotificationDismiss(context: ?*anyopaque, id: u32) void {
+        const self: *Manager = @ptrCast(@alignCast(context.?));
+        _ = self.session_services.notifications.dismissRemote(id, 2);
+    }
+    fn kdeconnectNotificationClosed(context: ?*anyopaque, id: u32, _: u32) void {
+        const self: *Manager = @ptrCast(@alignCast(context.?));
+        self.kdeconnect.notificationDismissed(id);
+    }
+    fn kdeconnectForwardNotification(context: ?*anyopaque, record: *const @import("../../services/notification_policy.zig").Record) void {
+        const self: *Manager = @ptrCast(@alignCast(context.?));
+        if (self.session_services.notifications.model.dnd) return;
+        self.kdeconnect.forwardNotification(record.id, record.app.slice(), record.summary.slice(), record.body.slice(), record.urgency == 0 or record.history_only);
+    }
+    fn kdeconnectForwardClose(context: ?*anyopaque, id: u32, _: u32) void {
+        const self: *Manager = @ptrCast(@alignCast(context.?));
+        self.kdeconnect.dismissForwardedNotification(id);
     }
     fn connectivityChanged(context: *anyopaque, _: @import("../../services/audio.zig").Event) void {
         const self: *Manager = @ptrCast(@alignCast(context));
@@ -1778,6 +1922,7 @@ pub const Manager = struct {
             if (popup.control) |panel| panel.update();
             if (popup.notifications) |view| view.update();
             if (popup.media) |view| view.update();
+            if (popup.kdeconnect) |view| view.update() catch {};
             if (popup.tray) |view| {
                 const bar = if (popup.output.bar) |surface| surface.bar else null;
                 view.setBar(if (bar) |b| b.tray else null);
@@ -1870,6 +2015,7 @@ pub const Manager = struct {
             if (s.notifications) |view| view.destroy();
             if (s.media) |view| view.destroy();
             if (s.tray) |view| view.destroy();
+            if (s.kdeconnect) |view| view.destroy();
             if (s.aqueous_settings) |view| view.destroy();
             if (s.settings) |view| view.destroy();
         }
@@ -2012,6 +2158,7 @@ pub const Manager = struct {
                         panel.append(scroll.as(gtk.Widget));
                         s.media = try @import("../../desktop/media.zig").View.create(content, &self.session_services.media);
                     },
+                    .kdeconnect => s.kdeconnect = try @import("../../desktop/kdeconnect_view.zig").View.create(panel, &self.kdeconnect),
                     .tray => {
                         s.tray = try @import("../../desktop/tray.zig").View.create(panel, &self.session_services.tray, .{ .bounds = &output.usable });
                         const bar = if (output.bar) |surface| surface.bar else null;
@@ -2233,11 +2380,13 @@ pub const Manager = struct {
         self.preferences.setIntegrationAllowed(allowed);
         self.network.interest.enabled = allowed;
         self.bluetooth.interest.enabled = allowed;
+        if (self.kdeconnect_started) self.kdeconnect.interest.enabled = allowed;
         self.power.interest.enabled = allowed;
         self.scheduling.enabled = allowed;
         if (allowed) return;
         if (self.network.interest.count() != 0) self.network.revokeViews();
         if (self.bluetooth.interest.count() != 0) self.bluetooth.revokeViews();
+        if (self.kdeconnect_started and self.kdeconnect.interest.count() != 0) self.kdeconnect.revokeViews();
         if (self.power.interest.count() != 0) self.power.revokeViews();
     }
     fn openSettings(self: *Manager, target: navigation.Target, activation: ?[]const u8) !void {
@@ -2877,6 +3026,7 @@ pub const Manager = struct {
         if (request.op == .preferences_status) return self.preferences.status(alloc);
         if (request.op == .status) return self.status(alloc);
         if (request.op == .connectivity_status) return @import("../../services/connectivity_status.zig").encode(alloc, &self.network, &self.bluetooth, request.offset orelse 0);
+        if (request.op == .kdeconnect_status) return self.kdeconnect.statusPageJson(alloc, request.offset orelse 0);
         if (request.op == .night_light_status) return std.json.Stringify.valueAlloc(alloc, try self.night_light.snapshot(alloc), .{});
         if (request.op == .services_status) return std.json.Stringify.valueAlloc(alloc, try self.serviceStatus(alloc, request.offset orelse 0), .{});
         if (self.client.availability != .ready) return error.Unavailable;
@@ -2898,7 +3048,7 @@ pub const Manager = struct {
                 try self.night_light.act(std.meta.stringToEnum(@import("../../services/night_light_policy.zig").Action, request.text.?).?);
                 return std.json.Stringify.valueAlloc(alloc, try self.night_light.snapshot(alloc), .{});
             },
-            .night_light_status, .plugin_refresh, .plugin_list, .plugin_inspect, .clipboard_status, .capture_status, .capture_windows, .lifecycle_action, .lifecycle_status, .aqueous_status, .preferences_status, .status, .report, .services_status, .connectivity_status, .session_status => unreachable,
+            .night_light_status, .plugin_refresh, .plugin_list, .plugin_inspect, .clipboard_status, .capture_status, .capture_windows, .lifecycle_action, .lifecycle_status, .aqueous_status, .preferences_status, .status, .report, .services_status, .connectivity_status, .kdeconnect_status, .session_status => unreachable,
             .dock_show, .dock_hide, .dock_pin, .dock_unpin => {
                 const dock = (try self.selected(request.output)).dock orelse return error.Unavailable;
                 if (dock.locked) return error.Locked;
@@ -3041,6 +3191,14 @@ pub const Manager = struct {
                     log.debug("event=popup-close-reason reason=pane-toggle", .{});
                     self.hidePopup();
                 } else try self.showPane(output, pane);
+            },
+            .kdeconnect_action => {
+                if (request.generation.? != self.kdeconnect.generation) return error.Unavailable;
+                const owner = try self.kdeconnect.acquireView();
+                defer self.kdeconnect.releaseView(owner);
+                const action_value = std.meta.stringToEnum(@import("../../services/kdeconnect.zig").Action, @tagName(request.kde_action.?)) orelse return error.InvalidRequest;
+                try self.kdeconnect.action(owner, request.generation.?, request.kde_device, action_value, request.kde_serial);
+                return "{\"queued\":true}";
             },
             .connectivity_action => {
                 if (request.service.? == .network) {

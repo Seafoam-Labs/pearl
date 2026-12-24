@@ -10,12 +10,13 @@ pub const Scope = struct {
     media: bool = false,
     network: ?Owner = null,
     bluetooth: ?Owner = null,
+    kdeconnect: ?Owner = null,
     power: ?Owner = null,
     confirmation: ?u64 = null,
     power_confirmation: ?struct { serial: u64, reboot: bool, deadline: i64 } = null,
     bluetooth_service_confirmation: ?struct { serial: u64, deadline: i64 } = null,
 };
-pub const Pending = enum { none, audio, network, scan, bluetooth, discovery, brightness, charge, profile, power, media, lifecycle, layout };
+pub const Pending = enum { none, audio, network, scan, bluetooth, kdeconnect, discovery, brightness, charge, profile, power, media, lifecycle, layout };
 pub const Live = struct {
     preferences: ?*@import("../config/service.zig").Service = null,
     night_light: ?*@import("../services/night_light.zig").NightLight = null,
@@ -23,6 +24,7 @@ pub const Live = struct {
     audio: *@import("../services/audio.zig").Audio,
     network: *@import("../services/network.zig").Network,
     bluetooth: *@import("../services/bluetooth.zig").Bluetooth,
+    kdeconnect: ?*@import("../services/kdeconnect.zig").KdeConnect = null,
     power: *@import("../services/power.zig").Power,
     session: *@import("../services/session.zig").Session,
     lifecycle: *@import("../services/lifecycle.zig").Lifecycle,
@@ -38,6 +40,7 @@ pub const Live = struct {
         if (previous.media) self.session.media.view(false);
         if (previous.network) |owner| self.network.releaseView(owner);
         if (previous.bluetooth) |owner| self.bluetooth.releaseView(owner);
+        if (previous.kdeconnect) |owner| if (self.kdeconnect) |service| service.releaseView(owner);
         if (previous.power) |owner| self.power.releaseView(owner);
         if (previous.confirmation != null and previous.confirmation == self.lifecycle.confirmation and self.lifecycle.pending != null) self.lifecycle.act("cancel", null) catch {};
     }
@@ -50,6 +53,7 @@ pub const Live = struct {
             },
             .network => next.network = try self.network.acquireView(),
             .bluetooth => next.bluetooth = try self.bluetooth.acquireView(),
+            .kdeconnect => next.kdeconnect = try (self.kdeconnect orelse return error.Unsupported).acquireView(),
             .power => next.power = try self.power.acquireView(),
             else => {},
         }
@@ -64,6 +68,7 @@ pub const Live = struct {
             .network => self.network.pending,
             .scan => self.network.scan_pending,
             .bluetooth => self.bluetooth.pending or self.bluetooth.unit.pending != null,
+            .kdeconnect => if (self.kdeconnect) |service| service.pending else false,
             .discovery => self.bluetooth.discovery_waiting,
             .brightness => self.power.brightnessBusy(),
             .charge => self.power.charge_pending or self.power.charge_wanted != null,
@@ -82,6 +87,7 @@ pub const Live = struct {
             .audio => self.audio.err,
             .network, .scan => self.network.err,
             .bluetooth, .discovery => self.bluetooth.err orelse self.bluetooth.unit.err,
+            .kdeconnect => if (self.kdeconnect) |service| service.err else "Unavailable",
             .brightness, .charge, .profile, .power => self.power.err,
             .lifecycle => self.lifecycle.err,
             .media => self.session.media.err,
@@ -252,6 +258,38 @@ pub const Live = struct {
                     if (!v.accept and self.bluetooth.prompt_kind == .display) self.bluetooth.cancelOwned(owner) else try self.bluetooth.answer(owner, try p.number(v.prompt), v.accept, v.text orelse "");
                 }
                 return .none; // Answer delivery, not connection/pairing completion.
+            },
+            .@"kdeconnect.action" => {
+                if (route != .kdeconnect) return error.WrongPage;
+                const v = try p.fields(ui.KdeConnectAction, alloc, params);
+                const service = self.kdeconnect orelse return error.Unsupported;
+                const owner = scope.kdeconnect orelse return error.Unavailable;
+                const action = std.meta.stringToEnum(@import("../services/kdeconnect.zig").Action, @tagName(v.action)) orelse return error.InvalidRequest;
+                try service.action(owner, v.generation, v.device_id, action, v.serial);
+                return .kdeconnect;
+            },
+            .@"kdeconnect.setting" => {
+                if (route != .kdeconnect) return error.WrongPage;
+                const v = try p.fields(ui.KdeConnectSetting, alloc, params);
+                const service = self.kdeconnect orelse return error.Unsupported;
+                const owner = scope.kdeconnect orelse return error.Unavailable;
+                var patch: @import("../services/kdeconnect.zig").SettingPatch = .{};
+                patch.device_name = v.device_name;
+                patch.custom_addresses = v.custom_addresses;
+                patch.download_directory = v.download_directory;
+                patch.clipboard_send = v.clipboard_send;
+                patch.clipboard_receive = v.clipboard_receive;
+                patch.indicator_mode = v.indicator_mode;
+                patch.notification_filters = v.notification_filters;
+                patch.command_allowlist = v.command_allowlist;
+                try service.setSetting(owner, v.revision, patch);
+                if (v.plugin_enabled) |enabled| {
+                    const id = v.device_id orelse return error.InvalidDevice;
+                    const plugin_name = v.plugin orelse return error.InvalidPlugin;
+                    const plugin = std.meta.stringToEnum(@import("../kdeconnect/plugins/registry.zig").Plugin, plugin_name) orelse return error.InvalidPlugin;
+                    try service.setPlugin(owner, service.generation, id, plugin, enabled);
+                }
+                return .kdeconnect;
             },
             .@"notifications.action" => {
                 if (route != .notifications) return error.WrongPage;
@@ -635,11 +673,23 @@ pub const Live = struct {
         }
         const first = @min(offset, rows.items.len);
         const end = @min(first + 16, rows.items.len);
+        var kdeconnect: ?ui.KdeConnectPage = null;
+        if (route == .kdeconnect) {
+            if (self.kdeconnect) |service| {
+                const bytes = try service.statusPageJson(alloc, @intCast(@min(offset, std.math.maxInt(u16))));
+                defer alloc.free(bytes);
+                kdeconnect = try std.json.parseFromSliceLeaky(ui.KdeConnectPage, alloc, bytes, .{ .ignore_unknown_fields = true });
+            } else kdeconnect = .{ .available = false, .state = "stopped", .settings = .{ .device_name = "Pearl" } };
+        }
         var network: ?@import("../services/network_presentation.zig").Snapshot = null;
         if (route == .network) {
             network = try @import("../services/network_presentation.zig").build(alloc, self.network, scope.network, glib.getMonotonicTime());
         }
-        return .{ .power = power_snapshot, .sound = sound_snapshot, .network = network, .notification_header = if (route == .notifications and rows.items.len > 0) rows.items[0] else null, .summary = summary, .pending = pending, .truncated = truncated, .rows = rows.items[first..end], .offset = p.num(first), .next_offset = if (end < rows.items.len) p.num(end) else null, .prompt = prompt };
+        const page_offset = if (kdeconnect) |value| value.offset else first;
+        const page_next: ?p.Number = if (kdeconnect) |value|
+            if (value.next_offset) |next| p.num(@intCast(next)) else null
+        else if (end < rows.items.len) p.num(end) else null;
+        return .{ .kdeconnect = kdeconnect, .power = power_snapshot, .sound = sound_snapshot, .network = network, .notification_header = if (route == .notifications and rows.items.len > 0) rows.items[0] else null, .summary = summary, .pending = pending, .truncated = truncated, .rows = rows.items[first..end], .offset = p.num(page_offset), .next_offset = page_next, .prompt = prompt };
     }
 };
 fn json(alloc: std.mem.Allocator, value: anytype) !std.json.Value {

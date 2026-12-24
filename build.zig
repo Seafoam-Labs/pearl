@@ -516,6 +516,16 @@ pub fn build(b: *std.Build) void {
     // scx's contract fixtures for scxcli's clients.
     pure_module.addImport("scx_fixtures", createModule(b, .{ .root_source_file = b.path("tests/fixtures/scx/fixtures.zig"), .target = target, .optimize = optimize }));
     const pure = b.addTest(.{ .root_module = pure_module });
+    const kde_store_module = createModule(b, .{ .root_source_file = b.path("src/kdeconnect_store_tests.zig"), .target = target, .optimize = optimize, .link_libc = true });
+    const kde_store_tests = b.addRunArtifact(b.addTest(.{ .root_module = kde_store_module }));
+    b.step("test-kdeconnect-store", "Verify KDE Connect identity, settings and pinned-device persistence").dependOn(&kde_store_tests.step);
+    const kde_service_module = createModule(b, .{ .root_source_file = b.path("src/kdeconnect_service_tests.zig"), .target = target, .optimize = optimize, .link_libc = true });
+    for ([_][]const u8{ "gio2", "glib2", "gobject2" }) |name| kde_service_module.addImport(name, bindings.module(name));
+    kde_service_module.linkSystemLibrary("gio-2.0", .{ .use_pkg_config = .yes });
+    kde_service_module.linkSystemLibrary("gobject-2.0", .{ .use_pkg_config = .yes });
+    kde_service_module.linkSystemLibrary("glib-2.0", .{ .use_pkg_config = .yes });
+    const kde_service_tests = b.addRunArtifact(b.addTest(.{ .root_module = kde_service_module }));
+    b.step("test-kdeconnect-service", "Verify KDE Connect service leases, conflict state and typed settings").dependOn(&kde_service_tests.step);
     const filter_module = createModule(b, .{ .root_source_file = b.path("src/notification_filter_tests.zig"), .target = target, .optimize = optimize, .link_libc = true });
     filter_module.linkSystemLibrary("glib-2.0", .{ .use_pkg_config = .yes });
     const filter_tests = b.addRunArtifact(b.addTest(.{ .root_module = filter_module }));
@@ -584,6 +594,8 @@ pub fn build(b: *std.Build) void {
 
     const test_step = b.step("test", "Run model and Unicode policy tests without GTK or a compositor");
     test_step.dependOn(&b.addRunArtifact(pure).step);
+    test_step.dependOn(&kde_store_tests.step);
+    test_step.dependOn(&kde_service_tests.step);
     test_step.dependOn(&emoji_state_tests.step);
     test_step.dependOn(&filter_tests.step);
     test_step.dependOn(&catalog_watch.step);

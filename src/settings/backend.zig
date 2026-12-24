@@ -144,7 +144,8 @@ pub const Backend = struct {
     }
     fn envelope(self: *Backend, peer: *Peer, alloc: std.mem.Allocator) ![]const u8 {
         const target = peer.target orelse return error.NoView;
-        const available = target.page != .aqueous or self.aqueous != null;
+        const kde_available = if (self.live) |live| live.kdeconnect != null else false;
+        const available = (target.page != .aqueous or self.aqueous != null) and (target.page != .kdeconnect or kde_available);
         const state = try self.snapshot(alloc);
         const metadata = try std.json.Stringify.valueAlloc(alloc, .{ .page = target.page, .view = p.num(peer.view), .revision = p.num(self.revision), .available = available and !self.locked(), .reason = @as(?[]const u8, if (self.locked()) "Locked" else if (!available) "Unavailable" else null) }, .{});
         const data = if (self.live) |*live| if (!self.locked()) try std.json.Stringify.valueAlloc(alloc, try live.page(alloc, &peer.scope, target.page, self.revision, 0), .{}) else "null" else "null";
@@ -311,6 +312,7 @@ pub const Backend = struct {
                         const needs_lease = switch (target.page) {
                             .network => peer.scope.network == null,
                             .bluetooth => peer.scope.bluetooth == null,
+                            .kdeconnect => peer.scope.kdeconnect == null,
                             .power => peer.scope.power == null,
                             .overview => !peer.scope.media,
                             else => false,
@@ -356,7 +358,7 @@ pub const Backend = struct {
                 if (std.mem.eql(u8, v.action, "cancel")) service.cancel();
                 return std.json.Stringify.valueAlloc(alloc, service.statusSnapshot(), .{});
             },
-            .@"launcher-icon.retry", .@"night-light.action", .@"plugin.refresh", .@"plugin.action", .@"audio.set", .@"brightness.set", .@"charge-limit.set", .@"profile.set", .@"network.action", .@"network.editor", .@"bluetooth.action", .@"bluetooth.service", .@"prompt.answer", .@"notifications.action", .@"lifecycle.action", .@"power.action", .@"media.action", .@"layout.get", .@"layout.set" => return self.liveMutate(peer, request, alloc),
+            .@"launcher-icon.retry", .@"night-light.action", .@"plugin.refresh", .@"plugin.action", .@"audio.set", .@"brightness.set", .@"charge-limit.set", .@"profile.set", .@"network.action", .@"network.editor", .@"bluetooth.action", .@"bluetooth.service", .@"kdeconnect.action", .@"kdeconnect.setting", .@"prompt.answer", .@"notifications.action", .@"lifecycle.action", .@"power.action", .@"media.action", .@"layout.get", .@"layout.set" => return self.liveMutate(peer, request, alloc),
             .@"document.get" => {
                 const v = try p.fields(p.GetDocument, alloc, params);
                 if (peer.transfer != null) return error.TransferBusy;
@@ -454,7 +456,7 @@ pub const Backend = struct {
         try self.allowed(self.context);
         if (try p.number(view) != peer.view or peer.target == null) return error.StaleView;
         const canonical = switch (request.op) {
-            inline .@"launcher-icon.retry", .@"night-light.action", .@"plugin.refresh", .@"plugin.action", .@"audio.set", .@"brightness.set", .@"charge-limit.set", .@"profile.set", .@"network.action", .@"network.editor", .@"bluetooth.action", .@"bluetooth.service", .@"prompt.answer", .@"notifications.action", .@"lifecycle.action", .@"power.action", .@"media.action", .@"layout.get", .@"layout.set" => |op| blk: {
+            inline .@"launcher-icon.retry", .@"night-light.action", .@"plugin.refresh", .@"plugin.action", .@"audio.set", .@"brightness.set", .@"charge-limit.set", .@"profile.set", .@"network.action", .@"network.editor", .@"bluetooth.action", .@"bluetooth.service", .@"kdeconnect.action", .@"kdeconnect.setting", .@"prompt.answer", .@"notifications.action", .@"lifecycle.action", .@"power.action", .@"media.action", .@"layout.get", .@"layout.set" => |op| blk: {
                 const T = switch (op) {
                     .@"launcher-icon.retry" => ui.LauncherIconRetry,
                     .@"night-light.action" => ui.NightLight,
@@ -468,6 +470,8 @@ pub const Backend = struct {
                     .@"network.editor" => ui.NetworkEditor,
                     .@"bluetooth.action" => ui.Bluetooth,
                     .@"bluetooth.service" => ui.BluetoothService,
+                    .@"kdeconnect.action" => ui.KdeConnectAction,
+                    .@"kdeconnect.setting" => ui.KdeConnectSetting,
                     .@"prompt.answer" => ui.Answer,
                     .@"notifications.action" => ui.Notifications,
                     .@"lifecycle.action" => ui.Lifecycle,

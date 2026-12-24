@@ -61,7 +61,73 @@ pub const Plugin = struct { view: []const u8, operation: []const u8, id: []const
 pub const PluginRefresh = struct { view: []const u8, operation: []const u8 };
 pub const PluginInfo = struct { available: bool = true, sources: []const @import("../plugins/model.zig").PackageSource = &.{}, source: []const u8 = "", path: []const u8 = "", shadowed: usize = 0, installed: bool = true, id: []const u8, name: []const u8, version: []const u8, digest: []const u8, capabilities: @import("../plugins/model.zig").Grants, settings: []const @import("../plugins/model.zig").Schema, artwork: []const @import("../plugins/model.zig").ArtworkChoice = &.{}, status: []const u8, input_activity: []const u8 = "unsupported", display_info: []const u8 = "unsupported", process_control: bool = false, error_code: ?[]const u8 = null };
 pub const PluginPage = struct { discovery_issue: ?[]const u8 = null, refresh_available: bool = false, pending: bool = false, discovery_revision: []const u8 = "0", requested: []const u8 = "0", completed: []const u8 = "0", monitoring: []const u8 = "", summary: []const u8, plugins: []const PluginInfo = &.{}, next_offset: ?[]const u8 = null };
-pub const Page = struct { discovery_issue: ?[]const u8 = null, power: ?@import("../services/power_presentation.zig").Snapshot = null, sound: ?Sound = null, network: ?@import("../services/network_presentation.zig").Snapshot = null, notification_header: ?Row = null, bar_widgets: ?[]const @import("bar_model.zig").Plugin = null, refresh_available: bool = false, discovery_revision: p.Number = p.num(0), requested: p.Number = p.num(0), completed: p.Number = p.num(0), monitoring: []const u8 = "", plugins: []const PluginInfo = &.{}, summary: []const u8, pending: bool = false, truncated: bool = false, rows: []const Row, offset: p.Number, next_offset: ?p.Number = null, prompt: ?Prompt = null };
+pub const KdeConnectDevice = struct {
+    id: []const u8,
+    name: []const u8,
+    device_type: []const u8,
+    paired: bool,
+    reachable: bool,
+    connection: []const u8,
+    battery: ?u8 = null,
+    charging: bool = false,
+    cellular_type: []const u8 = "",
+    signal: ?u8 = null,
+    supported_plugins: u64 = 0,
+    enabled_plugins: u64 = 0,
+    pending_pairing_serial: ?u64 = null,
+    verification_key: []const u8 = "",
+};
+pub const KdeConnectSettings = struct {
+    device_name: []const u8,
+    custom_addresses: []const []const u8 = &.{},
+    download_directory: []const u8 = "",
+    clipboard_send: bool = false,
+    clipboard_receive: bool = false,
+    indicator_mode: []const u8 = "single",
+    notification_filters: []const []const u8 = &.{},
+    command_allowlist: []const []const u8 = &.{},
+};
+pub const KdeConnectPage = struct {
+    available: bool = true,
+    state: []const u8 = "stopped",
+    conflict_reason: []const u8 = "",
+    generation: u64 = 0,
+    revision: u64 = 0,
+    pending: bool = false,
+    error_code: ?[]const u8 = null,
+    offset: u64 = 0,
+    total_devices: u64 = 0,
+    next_offset: ?u64 = null,
+    truncated: bool = false,
+    settings_truncated: bool = false,
+    settings: KdeConnectSettings,
+    devices: []const KdeConnectDevice = &.{},
+};
+pub const KdeConnectAction = struct {
+    view: []const u8,
+    operation: []const u8,
+    generation: u64,
+    device_id: ?[]const u8 = null,
+    action: enum { pair, cancel_pair, accept_pair, reject_pair, unpair, connect, refresh, retry_conflict },
+    serial: ?u64 = null,
+};
+pub const KdeConnectSetting = struct {
+    view: []const u8,
+    operation: []const u8,
+    revision: u64,
+    device_id: ?[]const u8 = null,
+    device_name: ?[]const u8 = null,
+    custom_addresses: ?[]const []const u8 = null,
+    download_directory: ?[]const u8 = null,
+    clipboard_send: ?bool = null,
+    clipboard_receive: ?bool = null,
+    indicator_mode: ?[]const u8 = null,
+    plugin_enabled: ?bool = null,
+    plugin: ?[]const u8 = null,
+    notification_filters: ?[]const []const u8 = null,
+    command_allowlist: ?[]const []const u8 = null,
+};
+pub const Page = struct { kdeconnect: ?KdeConnectPage = null, discovery_issue: ?[]const u8 = null, power: ?@import("../services/power_presentation.zig").Snapshot = null, sound: ?Sound = null, network: ?@import("../services/network_presentation.zig").Snapshot = null, notification_header: ?Row = null, bar_widgets: ?[]const @import("bar_model.zig").Plugin = null, refresh_available: bool = false, discovery_revision: p.Number = p.num(0), requested: p.Number = p.num(0), completed: p.Number = p.num(0), monitoring: []const u8 = "", plugins: []const PluginInfo = &.{}, summary: []const u8, pending: bool = false, truncated: bool = false, rows: []const Row, offset: p.Number, next_offset: ?p.Number = null, prompt: ?Prompt = null };
 pub const List = struct { view: []const u8, list: enum { items }, revision: []const u8, offset: []const u8 };
 pub const Audio = struct { view: []const u8, operation: []const u8, generation: []const u8, device: u32, kind: @import("../services/policy.zig").Kind, volume: ?u8 = null, mute: ?bool = null, make_default: ?bool = null, target: ?u32 = null };
 pub const NightLight = struct { view: []const u8, operation: []const u8, generation: []const u8, action: @import("../services/night_light_policy.zig").Action };

@@ -7,7 +7,14 @@ pub const max_frame = 8192;
 pub const ConnectivityService = enum { network, bluetooth };
 pub const ConnectivityAction = enum { scan, connect, connect_saved, disconnect, enable, disable, cancel, pair, trust, untrust, discover, stop_discovery, service_on, service_off, boot_on, boot_off };
 pub const SessionAction = enum { dnd_on, dnd_off, clear_history, dismiss, invoke, select, play_pause, play, pause, stop, next, previous, seek, tray_activate, tray_secondary, tray_menu, tray_click };
-pub const Op = enum { assistant_status, assistant_show, assistant_stop, assistant_clear, assistant_release, assistant_cancel, semantic_status, semantic_index, semantic_stop, semantic_delete, desktop_focus, window_switcher_next, window_switcher_previous, window_switcher_dismiss, night_light_status, night_light_action, running_apps_show, plugin_refresh, plugin_list, plugin_inspect, plugin_enable, plugin_disable, plugin_reload, wm_action, dock_show, dock_hide, dock_pin, dock_unpin, clipboard_status, clipboard_show, clipboard_toggle, clipboard_clear, clipboard_delete, clipboard_select, emoji_show, emoji_toggle, capture_status, capture_show, capture_output, capture_region, capture_window, capture_windows, capture_copy, capture_save, capture_cancel, lifecycle_status, lifecycle_action, aqueous_reload, aqueous_keep, aqueous_revert, aqueous_rebase, aqueous_resolve, aqueous_record, aqueous_show, aqueous_status, aqueous_refresh, aqueous_draft, aqueous_validate, aqueous_apply, aqueous_discard, preferences_status, preferences_apply, preferences_reload, settings_show, session_status, session_action, notifications_toggle, media_toggle, tray_toggle, connectivity_status, connectivity_action, status, report, popup_show, popup_hide, popup_toggle, bar_set, frame_set, osd_show, osk_show, osk_hide, osk_toggle, quit, launcher_show, launcher_hide, launcher_toggle, control_show, control_toggle, calendar_toggle, bar_groups, layout_get, layout_set, overview_toggle, services_status, audio_set, brightness_set, profile_set, apps_launch };
+pub const KdeConnectAction = enum { pair, cancel_pair, accept_pair, reject_pair, unpair, connect, refresh, retry_conflict };
+pub const Op = enum { assistant_status, assistant_show, assistant_stop, assistant_clear, assistant_release, assistant_cancel, semantic_status, semantic_index, semantic_stop, semantic_delete, desktop_focus, window_switcher_next, window_switcher_previous, window_switcher_dismiss, night_light_status, night_light_action, running_apps_show, plugin_refresh, plugin_list, plugin_inspect, plugin_enable, plugin_disable, plugin_reload, wm_action, dock_show, dock_hide, dock_pin, dock_unpin, clipboard_status, clipboard_show, clipboard_toggle, clipboard_clear, clipboard_delete, clipboard_select, emoji_show, emoji_toggle, capture_status, capture_show, capture_output, capture_region, capture_window, capture_windows, capture_copy, capture_save, capture_cancel, lifecycle_status, lifecycle_action, aqueous_reload, aqueous_keep, aqueous_revert, aqueous_rebase, aqueous_resolve, aqueous_record, aqueous_show, aqueous_status, aqueous_refresh, aqueous_draft, aqueous_validate, aqueous_apply, aqueous_discard, preferences_status, preferences_apply, preferences_reload, settings_show, session_status, session_action, notifications_toggle, media_toggle, tray_toggle, connectivity_status, connectivity_action, kdeconnect_status, kdeconnect_action, status, report, popup_show, popup_hide, popup_toggle, bar_set, frame_set, osd_show, osk_show, osk_hide, osk_toggle, quit, launcher_show, launcher_hide, launcher_toggle, control_show, control_toggle, calendar_toggle, bar_groups, layout_get, layout_set, overview_toggle, services_status, audio_set, brightness_set, profile_set, apps_launch };
+fn validKdeDeviceId(value: []const u8) bool {
+    if (value.len < 32 or value.len > 38) return false;
+    for (value) |c| if (!std.ascii.isAlphanumeric(c) and c != '_' and c != '-') return false;
+    return true;
+}
+
 pub const Request = struct {
     pearl: u32 = 1,
     id: []const u8 = "1",
@@ -21,6 +28,9 @@ pub const Request = struct {
     revision: ?u64 = null,
     service: ?ConnectivityService = null,
     action: ?ConnectivityAction = null,
+    kde_device: ?[]const u8 = null,
+    kde_action: ?KdeConnectAction = null,
+    kde_serial: ?u64 = null,
     path: ?[]const u8 = null,
     generation: ?u64 = null,
     device: ?u32 = null,
@@ -128,6 +138,8 @@ pub fn parse(a: std.mem.Allocator, bytes: []const u8) !Request {
             .session_action => &[_][]const u8{ "command", "notification", "generation", "position", "menu_id", "revision", "text" },
             .connectivity_status => &[_][]const u8{"offset"},
             .connectivity_action => &[_][]const u8{ "service", "action", "path", "generation" },
+            .kdeconnect_status => &[_][]const u8{"offset"},
+            .kdeconnect_action => &[_][]const u8{ "kde_device", "kde_action", "kde_serial", "generation" },
             .services_status => &[_][]const u8{"offset"},
             .audio_set => &[_][]const u8{ "generation", "device", "kind", "volume", "mute", "make_default", "target" },
             .brightness_set => &[_][]const u8{ "percent", "delta", "output" },
@@ -245,6 +257,26 @@ pub fn parse(a: std.mem.Allocator, bytes: []const u8) !Request {
         },
         .profile_set => if (r.profile == null or r.profile.? > 2) return error.InvalidRequest,
         .services_status => if (r.offset != null and r.offset.? > 128) return error.InvalidRequest,
+        .kdeconnect_status => if ((r.offset orelse 0) > 32) return error.InvalidRequest,
+        .kdeconnect_action => {
+            if (value.object.contains("kde_action") and r.kde_action == null) return error.InvalidRequest;
+            const action = r.kde_action orelse return error.InvalidRequest;
+            if (value.object.contains("generation") and r.generation == null) return error.InvalidRequest;
+            if (r.generation == null) return error.InvalidRequest;
+            if (value.object.contains("kde_device") and r.kde_device == null) return error.InvalidRequest;
+            if (value.object.contains("kde_serial") and r.kde_serial == null) return error.InvalidRequest;
+            if (r.kde_device) |id| if (!validKdeDeviceId(id)) return error.InvalidRequest;
+            switch (action) {
+                .retry_conflict => if (r.kde_device != null or r.kde_serial != null) return error.InvalidRequest,
+                .refresh => if (r.kde_serial != null) return error.InvalidRequest,
+                .pair, .connect, .unpair => {
+                    if (r.kde_device == null or r.kde_serial != null) return error.InvalidRequest;
+                },
+                .cancel_pair, .accept_pair, .reject_pair => {
+                    if (r.kde_device == null or r.kde_serial == null or r.kde_serial.? == 0) return error.InvalidRequest;
+                },
+            }
+        },
         .bar_groups => {
             if (r.output == null or r.left == null or r.center == null or r.right == null) return error.InvalidRequest;
             try (@import("../desktop/policy.zig").Groups{ .left = r.left.?, .center = r.center.?, .right = r.right.? }).validate();

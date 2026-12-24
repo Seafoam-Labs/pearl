@@ -10,7 +10,23 @@ const name = "org.freedesktop.Notifications";
 /// Owner marker for shell-raised records. A real sender is always a unique
 /// `:1.N` name or a well-known bus name, so this can never collide.
 const local_owner = "pearl";
+/// Owner marker for notifications mirrored from a paired KDE Connect device.
+/// Kept separate from shell warnings so user dismissal and actions can be
+/// routed back to the originating device without echoing on programmatic
+/// updates from that device.
+const remote_owner = "pearl-kdeconnect";
 const path = "/org/freedesktop/Notifications";
+pub const Remote = struct {
+    context: ?*anyopaque = null,
+    /// Return true when the key was consumed by the remote source.
+    action: ?*const fn (?*anyopaque, id: u32, key: []const u8) bool = null,
+    close: ?*const fn (?*anyopaque, id: u32, reason: u32) void = null,
+};
+pub const Forward = struct {
+    context: ?*anyopaque = null,
+    notify: ?*const fn (?*anyopaque, record: *const policy.Record) void = null,
+    close: ?*const fn (?*anyopaque, id: u32, reason: u32) void = null,
+};
 pub const Notifications = struct {
     bus: *transport.Bus,
     context: *anyopaque,
@@ -21,6 +37,8 @@ pub const Notifications = struct {
     available: bool = false,
     timer: c_uint = 0,
     filters: ?@import("notification_filter_policy.zig").Compiled = null,
+    remote: ?Remote = null,
+    forward: ?Forward = null,
     /// Pixels live outside the pure model: it is imported by the GObject-free test root.
     /// One slot per retained record, pruned against the model on every mutation.
     images: [64]struct { id: u32 = 0, pixels: ?*pixbuf.Pixbuf = null } = @splat(.{}),
@@ -48,7 +66,7 @@ pub const Notifications = struct {
         self.available = false;
         self.exported.stop();
         for (&self.model.records) |*r| if (r.active) {
-            _ = self.model.close(r.id);
+            _ = self.closeInternal(r.id, 0, false);
         };
         self.pruneImages();
         self.changed(self.context);
@@ -76,14 +94,42 @@ pub const Notifications = struct {
         self.update();
     }
     pub fn close(self: *Notifications, id: u32, reason: u32) bool {
+        return self.closeInternal(id, reason, true);
+    }
+    fn closeInternal(self: *Notifications, id: u32, reason: u32, notify_remote: bool) bool {
         const r = self.model.find(id) orelse return false;
         const owner = r.owner;
         // Read before close(): retiring a transient record clears it in place.
         const local = r.local;
+        const from_remote = std.mem.eql(u8, owner.slice(), remote_owner);
         if (!self.model.close(id)) return false;
         if (!local) self.bus.emit(owner.z(), path, name, "NotificationClosed", db.tuple(&.{ glib.Variant.newUint32(id), glib.Variant.newUint32(reason) }));
+        if (notify_remote and from_remote) if (self.remote) |remote| if (remote.close) |callback| callback(remote.context, id, reason);
+        if (notify_remote and !local) if (self.forward) |forward| if (forward.close) |callback| callback(forward.context, id, reason);
         self.update();
         return true;
+    }
+    /// Dismiss a mirrored notification because its source cancelled or replaced
+    /// it. This closes the record without sending a dismissal back to the peer.
+    pub fn dismissRemote(self: *Notifications, id: u32, reason: u32) bool {
+        return self.closeInternal(id, reason, false);
+    }
+    /// Create or replace a notification mirrored from a paired device. The
+    /// record is local (there is no D-Bus notification peer) and routes user
+    /// actions/dismissals through `remote`.
+    pub fn postRemote(self: *Notifications, input: policy.Record, replaces: u32) ?u32 {
+        if (!self.available) return null;
+        var r = input;
+        r.local = true;
+        r.owner.set(remote_owner);
+        r.app = policy.sanitize(160, input.app.slice());
+        r.summary = policy.sanitize(256, input.summary.slice());
+        r.body = policy.sanitize(2048, input.body.slice());
+        r.icon = policy.sanitize(160, input.icon.slice());
+        for (r.actions[0..r.action_count]) |*action| action.label = policy.sanitize(160, action.label.slice());
+        const record = self.model.add(r, replaces, 0, glib.getMonotonicTime()) catch return null;
+        self.update();
+        return record.id;
     }
     /// Shell-originated warning. There is no sending peer, so the record is marked
     /// local and no protocol signal is emitted on its behalf. A zero timeout keeps
@@ -109,8 +155,12 @@ pub const Notifications = struct {
         const stored = for (r.actions[0..r.action_count]) |action| {
             if (std.mem.eql(u8, key, action.key.slice())) break action.key.z();
         } else if (r.default_key.len != 0 and std.mem.eql(u8, key, r.default_key.slice())) r.default_key.z() else return error.InvalidValue;
-        self.bus.emit(r.owner.z(), path, name, "ActionInvoked", db.tuple(&.{ glib.Variant.newUint32(id), db.str(stored) }));
-        if (!r.resident) _ = self.close(id, 2);
+        if (!r.local) {
+            self.bus.emit(r.owner.z(), path, name, "ActionInvoked", db.tuple(&.{ glib.Variant.newUint32(id), db.str(stored) }));
+        } else if (std.mem.eql(u8, r.owner.slice(), remote_owner)) if (self.remote) |remote| if (remote.action) |callback| {
+            if (!callback(remote.context, id, stored)) return error.InvalidValue;
+        };
+        if (!r.resident) _ = self.closeInternal(id, 2, false);
     }
     pub fn update(self: *Notifications) void {
         if (self.timer != 0) _ = glib.Source.remove(self.timer);
@@ -283,6 +333,7 @@ pub const Notifications = struct {
                 return;
             };
             self.putImage(record.id, icon);
+            if (!record.local) if (self.forward) |forward| if (forward.notify) |callback| callback(forward.context, record);
             invocation.returnValue(db.tuple(&.{glib.Variant.newUint32(record.id)}));
             self.update();
         } else invocation.returnDbusError("org.freedesktop.DBus.Error.UnknownMethod", "Unknown method.");

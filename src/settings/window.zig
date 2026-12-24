@@ -407,7 +407,7 @@ pub const Window = struct {
             while (body.as(gtk.Widget).getFirstChild()) |child| body.remove(child);
             self.default_apps_view = try @import("default_apps_view.zig").View.create(body);
         }
-        if (!fixture) for ([_]nav.Route{ .overview, .network, .bluetooth, .sound, .power, .notifications }) |route| {
+        if (!fixture) for ([_]nav.Route{ .overview, .network, .bluetooth, .kdeconnect, .sound, .power, .notifications }) |route| {
             const body = object.ext.cast(gtk.Box, self.pages[@backingInt(route)].body).?;
             if (route != .overview) while (body.as(gtk.Widget).getFirstChild()) |child| {
                 body.remove(child);
@@ -547,6 +547,7 @@ pub const Window = struct {
             .assistant => @import("i18n").dtr("pearl", "Optional local answers with your chosen search engines."),
             .network => @import("i18n").dtr("pearl", "Manage your connections and nearby networks."),
             .bluetooth => @import("i18n").dtr("pearl", "Connect and manage your wireless devices."),
+            .kdeconnect => @import("i18n").dtr("pearl", "Pair phones and manage KDE Connect devices, messages and sharing."),
             .sound => @import("i18n").dtr("pearl", "Choose where sound plays and how you are heard."),
             .power => @import("i18n").dtr("pearl", "Balance performance, battery life, sleep and locking."),
             .bar => @import("i18n").dtr("pearl", "Arrange your desktop bar and dock."),
@@ -566,6 +567,7 @@ pub const Window = struct {
             .overview => "pearl-view-grid-symbolic",
             .network => "pearl-network-wireless-symbolic",
             .bluetooth => "pearl-bluetooth-active-symbolic",
+            .kdeconnect => "pearl-phone-symbolic",
             .sound => "pearl-audio-volume-high-symbolic",
             .power => "pearl-battery-symbolic",
             .appearance => "pearl-applications-graphics-symbolic",
@@ -1076,6 +1078,9 @@ pub const Window = struct {
                 self.sampleRow(self.card(body), "Ethernet", @import("i18n").dtr("pearl", "Disconnected · enp3s0"), value("Set up…"));
                 self.sampleRow(self.card(body), "Saved networks", @import("i18n").dtr("pearl", "View saved connections"), value("View"));
                 self.sampleRow(self.card(body), "Advanced network settings", @import("i18n").dtr("pearl", "VPN, hidden networks, IP & DNS"), value("Network editor…"));
+            },
+            .kdeconnect => {
+                self.sampleRow(self.card(body), "KDE Connect", @import("i18n").dtr("pearl", "Phone and device integration"), gtk.Switch.new().as(gtk.Widget));
             },
             .bluetooth => {
                 self.sampleRow(self.card(body), "Bluetooth", @import("i18n").dtr("pearl", "Built-in adapter · Available"), gtk.Switch.new().as(gtk.Widget));
