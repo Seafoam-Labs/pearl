@@ -43,8 +43,32 @@ msgstr ""
 msgid " · Minimized"
 msgstr ""
 
+#: src/notes/ui/bar_widget.zig:65
+msgid " · Next reminder: due now"
+msgstr ""
+
+#: src/notes/ui/bar_widget.zig:67
+msgid " · Next reminder: in <1 min"
+msgstr ""
+
+#: src/notes/ui/bar_widget.zig:80
+msgid " · Notes store recovered; open the board for details"
+msgstr ""
+
 #: src/settings/preferences_view.zig:631
 msgid " · Reduced motion"
+msgstr ""
+
+#: src/notes/ui/bar_widget.zig:75
+msgid " · {0} {1} d"
+msgstr ""
+
+#: src/notes/ui/bar_widget.zig:72
+msgid " · {0} {1} h"
+msgstr ""
+
+#: src/notes/ui/bar_widget.zig:69
+msgid " · {0} {1} min"
 msgstr ""
 
 #: src/settings/preferences_view.zig:211 src/settings/profiles_view.zig:57
@@ -71,11 +95,11 @@ msgstr ""
 msgid ", minimized"
 msgstr ""
 
-#: src/desktop/bar.zig:778
+#: src/desktop/bar.zig:797
 msgid "-"
 msgstr ""
 
-#: src/desktop/bar.zig:774
+#: src/desktop/bar.zig:793
 msgid "..."
 msgstr ""
 
@@ -164,6 +188,10 @@ msgstr ""
 msgid "A little less noise. A little more space for what matters."
 msgstr ""
 
+#: src/notes/ui/board.zig:733 src/notes/ui/editor.zig:926
+msgid "A note can hold up to 8 images"
+msgstr ""
+
 #: src/core/application.zig:190
 msgid "A place for your day"
 msgstr ""
@@ -219,7 +247,7 @@ msgstr ""
 msgid "About this system"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1273
+#: src/ui/surfaces/manager.zig:1300
 msgid "About {0} h {1} min left"
 msgstr ""
 
@@ -283,6 +311,10 @@ msgstr ""
 msgid "Actions & recovery"
 msgstr ""
 
+#: src/notes/ui/bar_widget.zig:86
+msgid "Activate to open the notes board"
+msgstr ""
+
 #: src/settings/editor.zig:882 src/settings/editor.zig:891
 msgid "Active"
 msgstr ""
@@ -321,6 +353,10 @@ msgstr ""
 
 #: src/desktop/aqueous_display_setup.zig:210
 msgid "Adaptive sync preview is not available for this display."
+msgstr ""
+
+#: src/notes/ui/editor.zig:843
+msgid "Add"
 msgstr ""
 
 #: src/settings/autostart_view.zig:250
@@ -373,6 +409,10 @@ msgstr ""
 
 #: src/settings/assistant_tools_view.zig:55 src/settings/semantic_view.zig:108
 msgid "Add folder…"
+msgstr ""
+
+#: src/notes/ui/editor.zig:241 src/notes/ui/editor.zig:242 src/notes/ui/editor.zig:842
+msgid "Add image"
 msgstr ""
 
 #: tests/fixtures/aqueous-master/snapshot.json
@@ -490,6 +530,10 @@ msgstr ""
 
 #: src/desktop/aqueous_display_setup.zig:542
 msgid "Align edges"
+msgstr ""
+
+#: src/notes/ui/board.zig:163
+msgid "All"
 msgstr ""
 
 #: src/desktop/aqueous_settings.zig:727
@@ -691,7 +735,7 @@ msgstr ""
 msgid "Application themes"
 msgstr ""
 
-#: src/desktop/bar.zig:474 src/settings/autostart_view.zig:54 src/settings/sound_view.zig:363
+#: src/desktop/bar.zig:486 src/settings/autostart_view.zig:54 src/settings/sound_view.zig:363
 msgid "Applications"
 msgstr ""
 
@@ -868,7 +912,7 @@ msgstr ""
 msgid "Attach bar to screen edge"
 msgstr ""
 
-#: src/desktop/bar.zig:751 src/desktop/services.zig:145
+#: src/desktop/bar.zig:770 src/desktop/services.zig:145
 msgid "Audio unavailable"
 msgstr ""
 
@@ -964,7 +1008,7 @@ msgstr ""
 msgid "Back"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:3559 src/ui/surfaces/manager.zig:3564
+#: src/ui/surfaces/manager.zig:3747 src/ui/surfaces/manager.zig:3752
 msgid "Back to control center"
 msgstr ""
 
@@ -1087,7 +1131,7 @@ msgstr ""
 msgid "Battery service unavailable"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1263
+#: src/ui/surfaces/manager.zig:1290
 msgid "Battery very low"
 msgstr ""
 
@@ -1146,11 +1190,11 @@ msgstr ""
 msgid "Bluetooth PIN or passkey"
 msgstr ""
 
-#: src/desktop/bar.zig:821
+#: src/desktop/bar.zig:840
 msgid "Bluetooth off"
 msgstr ""
 
-#: src/desktop/bar.zig:821
+#: src/desktop/bar.zig:840
 msgid "Bluetooth on"
 msgstr ""
 
@@ -1158,7 +1202,7 @@ msgstr ""
 msgid "Bluetooth pairing"
 msgstr ""
 
-#: src/desktop/bar.zig:821
+#: src/desktop/bar.zig:840
 msgid "Bluetooth unavailable"
 msgstr ""
 
@@ -1207,6 +1251,10 @@ msgstr ""
 
 #: src/theme/palette_preview.zig:73
 msgid "Body text and secondary text"
+msgstr ""
+
+#: src/notes/ui/editor.zig:211
+msgid "Bold"
 msgstr ""
 
 #: src/desktop/aqueous_layout.zig:287
@@ -1264,6 +1312,10 @@ msgstr ""
 msgid "Browsers"
 msgstr ""
 
+#: src/notes/ui/board.zig:128
+msgid "Built into Pearl"
+msgstr ""
+
 #: src/settings/window.zig:1081
 msgid "Built-in adapter · Available"
 msgstr ""
@@ -1282,6 +1334,10 @@ msgstr ""
 
 #: src/settings/window.zig:1053
 msgid "Built-in speakers · Default device"
+msgstr ""
+
+#: src/notes/ui/editor.zig:227 src/notes/ui/editor.zig:228
+msgid "Bulleted list"
 msgstr ""
 
 #: src/ui/i18n.zig:4
@@ -1499,7 +1555,7 @@ msgctxt "aqueous.input.repeat_rate.description"
 msgid "Characters per second; zero disables repeat."
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1280
+#: src/ui/surfaces/manager.zig:1307
 msgid "Charge is running low."
 msgstr ""
 
@@ -1619,6 +1675,10 @@ msgstr ""
 msgid "Choose a scheduler."
 msgstr ""
 
+#: src/notes/ui/editor.zig:1095
+msgid "Choose a time in the future"
+msgstr ""
+
 #: src/settings/bar_view.zig:1129
 msgid "Choose an available time zone."
 msgstr ""
@@ -1703,6 +1763,10 @@ msgstr ""
 msgid "Clear history"
 msgstr ""
 
+#: src/notes/ui/board.zig:361
+msgid "Clear search"
+msgstr ""
+
 #: src/desktop/weather_policy.zig:139
 msgid "Clear sky"
 msgstr ""
@@ -1719,7 +1783,7 @@ msgstr ""
 msgid "Clipboard"
 msgstr ""
 
-#: src/desktop/bar.zig:481 src/desktop/clipboard_capture.zig:110
+#: src/desktop/bar.zig:493 src/desktop/clipboard_capture.zig:110
 msgid "Clipboard & capture"
 msgstr ""
 
@@ -1745,6 +1809,10 @@ msgstr ""
 
 #: src/ui/i18n.zig:12
 msgid "Close Pearl"
+msgstr ""
+
+#: src/notes/ui/board.zig:147 src/notes/ui/board.zig:148
+msgid "Close notes board"
 msgstr ""
 
 #: src/settings/plugins_view.zig:453
@@ -1985,7 +2053,7 @@ msgstr ""
 msgid "Connect and manage your wireless devices."
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1276
+#: src/ui/surfaces/manager.zig:1303
 msgid "Connect power now to avoid losing unsaved work."
 msgstr ""
 
@@ -2009,7 +2077,7 @@ msgstr ""
 msgid "Connect to a Pearl session to change your password."
 msgstr ""
 
-#: src/ui/i18n.zig:18 src/desktop/bar.zig:808 src/ui/components/network.zig:303 src/ui/components/network.zig:495
+#: src/ui/i18n.zig:18 src/desktop/bar.zig:827 src/ui/components/network.zig:303 src/ui/components/network.zig:495
 msgid "Connected"
 msgstr ""
 
@@ -2041,7 +2109,7 @@ msgstr ""
 msgid "Connecting to your Pearl session…"
 msgstr ""
 
-#: src/desktop/bar.zig:808 src/ui/components/network.zig:303 src/ui/components/network.zig:501
+#: src/desktop/bar.zig:827 src/ui/components/network.zig:303 src/ui/components/network.zig:501
 msgid "Connecting…"
 msgstr ""
 
@@ -2082,7 +2150,7 @@ msgctxt "aqueous.blur.contrast.description"
 msgid "Contrast applied to the blurred backdrop; 1 is neutral."
 msgstr ""
 
-#: src/ui/i18n.zig:13 src/ui/surfaces/manager.zig:3559
+#: src/ui/i18n.zig:13 src/ui/surfaces/manager.zig:3747
 msgid "Control center"
 msgstr ""
 
@@ -2132,6 +2200,10 @@ msgstr ""
 
 #: src/desktop/launcher.zig:561
 msgid "Could not copy: clipboard unavailable or paused. Try again."
+msgstr ""
+
+#: src/notes/ui/desktop.zig:370
+msgid "Could not create a note"
 msgstr ""
 
 #: src/settings/preferences_view.zig:1406 src/settings/preferences_view.zig:1412
@@ -2238,6 +2310,10 @@ msgstr ""
 msgid "Create a new local user."
 msgstr ""
 
+#: src/notes/ui/board.zig:232 src/notes/ui/board.zig:357
+msgid "Create a note"
+msgstr ""
+
 #: src/settings/palette_editor.zig:37
 msgid "Create a palette or choose Edit colors on a local palette."
 msgstr ""
@@ -2258,7 +2334,7 @@ msgstr ""
 msgid "Critical"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1264
+#: src/ui/surfaces/manager.zig:1291
 msgid "Critical battery level"
 msgstr ""
 
@@ -2332,7 +2408,7 @@ msgctxt "aqueous.desktop.cursor.theme.label"
 msgid "Cursor theme"
 msgstr ""
 
-#: src/desktop/bar.zig:777 src/settings/power_view.zig:246 src/settings/preference_pages.zig:397 src/settings/scheduler_view.zig:184
+#: src/desktop/bar.zig:796 src/settings/power_view.zig:246 src/settings/preference_pages.zig:397 src/settings/scheduler_view.zig:184
 msgid "Custom"
 msgstr ""
 
@@ -2392,19 +2468,19 @@ msgstr ""
 msgid "Custom: {0} seconds"
 msgstr ""
 
-#: src/desktop/bar.zig:478
+#: src/desktop/bar.zig:490
 msgid "Cycle windows"
 msgstr ""
 
-#: src/desktop/bar.zig:703
+#: src/desktop/bar.zig:722
 msgid "Cycle windows across all workspaces and displays"
 msgstr ""
 
-#: src/desktop/bar.zig:703
+#: src/desktop/bar.zig:722
 msgid "Cycle windows on this workspace"
 msgstr ""
 
-#: src/desktop/bar.zig:703
+#: src/desktop/bar.zig:722
 msgid "Cycle windows requires updated Aqueous"
 msgstr ""
 
@@ -2434,6 +2510,10 @@ msgctxt "aqueous.blur.vibrancy_darkness.label"
 msgid "Dark-area vibrancy"
 msgstr ""
 
+#: src/notes/ui/editor.zig:173
+msgid "Date and time for the reminder"
+msgstr ""
+
 #: src/settings/bar_view.zig:1104
 msgid "Date pattern (optional)"
 msgstr ""
@@ -2446,7 +2526,7 @@ msgstr ""
 msgid "December"
 msgstr ""
 
-#: src/desktop/bar.zig:773 src/services/scheduling.zig:330
+#: src/desktop/bar.zig:792 src/services/scheduling.zig:330
 msgid "Default"
 msgstr ""
 
@@ -2503,6 +2583,10 @@ msgstr ""
 msgid "Delete index"
 msgstr ""
 
+#: src/notes/ui/board.zig:481 src/notes/ui/board.zig:482 src/notes/ui/editor.zig:200 src/notes/ui/editor.zig:201
+msgid "Delete note"
+msgstr ""
+
 #: src/settings/scheduler_view.zig:440
 msgid "Delete profile"
 msgstr ""
@@ -2531,7 +2615,7 @@ msgstr ""
 msgid "Design review"
 msgstr ""
 
-#: src/desktop/bar.zig:843 src/desktop/bar.zig:844 src/desktop/settings_navigation.zig:84
+#: src/desktop/bar.zig:862 src/desktop/bar.zig:863 src/desktop/settings_navigation.zig:84
 msgid "Desktop"
 msgstr ""
 
@@ -2684,12 +2768,16 @@ msgstr ""
 msgid "Discovery starts when you choose Find devices."
 msgstr ""
 
-#: src/desktop/notifications.zig:80 src/ui/components/network.zig:116
+#: src/desktop/notifications.zig:80 src/ui/components/network.zig:116 src/ui/surfaces/manager.zig:3591
 msgid "Dismiss"
 msgstr ""
 
 #: src/desktop/settings.zig:151
 msgid "Dismiss popups when clicking outside"
+msgstr ""
+
+#: src/notes/ui/editor.zig:164
+msgid "Dismiss reminder"
 msgstr ""
 
 #: src/desktop/brightness_controls.zig:31 src/settings/power_view.zig:212 src/settings/power_view.zig:225 src/settings/preferences_view.zig:254
@@ -2890,7 +2978,11 @@ msgstr ""
 msgid "Drizzle"
 msgstr ""
 
-#: src/settings/palette_editor.zig:55
+#: src/notes/ui/editor.zig:1220
+msgid "Drop an image file to add it to this note"
+msgstr ""
+
+#: src/notes/ui/board.zig:475 src/settings/palette_editor.zig:55
 msgid "Duplicate"
 msgstr ""
 
@@ -3012,12 +3104,16 @@ msgstr ""
 msgid "Embedding model license"
 msgstr ""
 
-#: src/desktop/bar.zig:482 src/desktop/emoji.zig:110 src/ui/surfaces/osk.zig:262 src/ui/surfaces/osk.zig:337
+#: src/desktop/bar.zig:494 src/desktop/emoji.zig:110 src/ui/surfaces/osk.zig:262 src/ui/surfaces/osk.zig:337
 msgid "Emoji"
 msgstr ""
 
 #: src/desktop/emoji.zig:294
 msgid "Emoji you copy will appear here"
+msgstr ""
+
+#: src/notes/ui/board.zig:430
+msgid "Empty note"
 msgstr ""
 
 #: tests/fixtures/aqueous-master/snapshot.json
@@ -3167,6 +3263,10 @@ msgstr ""
 msgid "Enter a region inside this output: x,y,width,height"
 msgstr ""
 
+#: src/notes/ui/editor.zig:1091
+msgid "Enter the reminder time as YYYY-MM-DD HH:MM"
+msgstr ""
+
 #: src/desktop/connectivity.zig:207
 msgid "Enter this network’s Wi-Fi password."
 msgstr ""
@@ -3211,12 +3311,24 @@ msgstr ""
 msgid "Explore Pearl’s appearance with sample content."
 msgstr ""
 
+#: src/notes/ui/board.zig:132
+msgid "Export"
+msgstr ""
+
 #: src/settings/preferences_view.zig:1240
 msgid "Export appearance"
 msgstr ""
 
 #: src/settings/preferences_view.zig:462
 msgid "Export appearance…"
+msgstr ""
+
+#: src/notes/ui/board.zig:653
+msgid "Export notes"
+msgstr ""
+
+#: src/notes/ui/board.zig:134
+msgid "Export notes to a file"
 msgstr ""
 
 #: src/settings/palette_editor.zig:108
@@ -3229,6 +3341,10 @@ msgstr ""
 
 #: src/settings/preferences_view.zig:1350
 msgid "Exported your appearance."
+msgstr ""
+
+#: src/notes/ui/board.zig:689
+msgid "Exported {0} notes"
 msgstr ""
 
 #: src/settings/power_view.zig:188
@@ -3251,7 +3367,7 @@ msgstr ""
 msgid "Fahrenheit (°F)"
 msgstr ""
 
-#: src/desktop/bar.zig:776
+#: src/desktop/bar.zig:795
 msgid "Failed"
 msgstr ""
 
@@ -3269,7 +3385,7 @@ msgstr ""
 msgid "February"
 msgstr ""
 
-#: src/desktop/bar.zig:836 src/desktop/weather_view.zig:35
+#: src/desktop/bar.zig:855 src/desktop/weather_view.zig:35
 msgid "Fetching weather…"
 msgstr ""
 
@@ -3723,7 +3839,7 @@ msgstr ""
 msgid "Hide over fullscreen windows"
 msgstr ""
 
-#: src/desktop/bar.zig:717
+#: src/desktop/bar.zig:736
 msgid "Hide pinboard"
 msgstr ""
 
@@ -3815,12 +3931,24 @@ msgstr ""
 msgid "Image folder"
 msgstr ""
 
-#: src/settings/greeter_sync.zig:111 src/settings/users_view.zig:715
+#: src/notes/ui/editor.zig:877
+msgid "Image unavailable — remove"
+msgstr ""
+
+#: src/notes/ui/board.zig:163 src/settings/greeter_sync.zig:111 src/settings/users_view.zig:715
 msgid "Images"
+msgstr ""
+
+#: src/notes/ui/board.zig:249
+msgid "Images and reminders stay on this device"
 msgstr ""
 
 #: src/desktop/settings.zig:281 src/settings/preferences_view.zig:1108
 msgid "Images and videos"
+msgstr ""
+
+#: src/notes/ui/board.zig:136
+msgid "Import"
 msgstr ""
 
 #: src/settings/preferences_view.zig:1260
@@ -3835,12 +3963,24 @@ msgstr ""
 msgid "Import local archive"
 msgstr ""
 
+#: src/notes/ui/board.zig:696
+msgid "Import notes"
+msgstr ""
+
+#: src/notes/ui/board.zig:138
+msgid "Import notes from a file"
+msgstr ""
+
 #: src/settings/palette_editor.zig:107
 msgid "Import palette"
 msgstr ""
 
 #: src/settings/preferences_view.zig:1426
 msgid "Imported the appearance. Review the changes, then Apply."
+msgstr ""
+
+#: src/notes/ui/board.zig:723
+msgid "Imported {0} notes ({1} total)"
 msgstr ""
 
 #: src/desktop/settings.zig:153
@@ -3975,6 +4115,10 @@ msgstr ""
 msgid "Isolated window source"
 msgstr ""
 
+#: src/notes/ui/editor.zig:211
+msgid "Italic"
+msgstr ""
+
 #: src/config/aqueous_presentation.zig:94
 msgid "JSON and explicit user overrides"
 msgstr ""
@@ -3989,6 +4133,10 @@ msgstr ""
 
 #: src/desktop/calendar.zig:21
 msgid "June"
+msgstr ""
+
+#: src/notes/model.zig:244
+msgid "Just now"
 msgstr ""
 
 #: src/settings/notification_filters_view.zig:486
@@ -4108,6 +4256,10 @@ msgstr ""
 msgid "Last {0} minutes · this session"
 msgstr ""
 
+#: src/notes/ui/editor.zig:159
+msgid "Later today"
+msgstr ""
+
 #: src/desktop/aqueous_settings.zig:307
 msgid "Latest native preview and rollback status"
 msgstr ""
@@ -4157,7 +4309,7 @@ msgstr ""
 msgid "Layout behavior"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:3547
+#: src/ui/surfaces/manager.zig:3735
 msgid "Layout change unavailable"
 msgstr ""
 
@@ -4324,6 +4476,10 @@ msgstr ""
 msgid "Light skin tone"
 msgstr ""
 
+#: src/notes/ui/common.zig:71
+msgid "Lilac"
+msgstr ""
+
 #: src/ui/components/network.zig:465
 msgid "Limited connection"
 msgstr ""
@@ -4380,6 +4536,10 @@ msgstr ""
 msgid "Local changes need review. Merge them or discard only the local copy."
 msgstr ""
 
+#: src/notes/ui/board.zig:121
+msgid "Local · saved automatically"
+msgstr ""
+
 #: src/settings/bar_view.zig:629
 msgid "Location"
 msgstr ""
@@ -4417,6 +4577,10 @@ msgstr ""
 msgid "Lock the screen, sleep, or end this session."
 msgstr ""
 
+#: src/notes/ui/editor.zig:447
+msgid "Locked"
+msgstr ""
+
 #: src/settings/preference_pages.zig:100
 msgid "Locked to bar"
 msgstr ""
@@ -4441,7 +4605,7 @@ msgstr ""
 msgid "Low"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1262
+#: src/ui/surfaces/manager.zig:1289
 msgid "Low battery"
 msgstr ""
 
@@ -4628,7 +4792,7 @@ msgstr ""
 msgid "Meadow"
 msgstr ""
 
-#: src/desktop/bar.zig:452
+#: src/desktop/bar.zig:464
 msgid "Media"
 msgstr ""
 
@@ -4694,6 +4858,10 @@ msgstr ""
 
 #: src/desktop/aqueous_settings.zig:591
 msgid "Mirror target connector"
+msgstr ""
+
+#: src/notes/ui/board.zig:451 src/notes/ui/editor.zig:480
+msgid "Missed reminder"
 msgstr ""
 
 #: src/settings/assistant_view.zig:115
@@ -4807,7 +4975,7 @@ msgstr ""
 msgid "Mute"
 msgstr ""
 
-#: src/desktop/bar.zig:745 src/ui/surfaces/osd.zig:19 src/ui/surfaces/osd.zig:81
+#: src/desktop/bar.zig:764 src/ui/surfaces/osd.zig:19 src/ui/surfaces/osd.zig:81
 msgid "Muted"
 msgstr ""
 
@@ -4869,7 +5037,7 @@ msgstr ""
 msgid "Network settings"
 msgstr ""
 
-#: src/desktop/bar.zig:808
+#: src/desktop/bar.zig:827
 msgid "Network unavailable"
 msgstr ""
 
@@ -4879,6 +5047,10 @@ msgstr ""
 
 #: src/desktop/icons/view.zig:472
 msgid "New folder…"
+msgstr ""
+
+#: src/notes/ui/bar_widget.zig:123 src/notes/ui/board.zig:142 src/notes/ui/board.zig:143
+msgid "New note"
 msgstr ""
 
 #: src/ui/i18n.zig:35
@@ -4914,6 +5086,10 @@ msgstr ""
 msgid "Next page"
 msgstr ""
 
+#: src/notes/ui/bar_widget.zig:69 src/notes/ui/bar_widget.zig:72 src/notes/ui/bar_widget.zig:75
+msgid "Next reminder:"
+msgstr ""
+
 #: src/settings/themes_view.zig:296
 msgid "Next repository page"
 msgstr ""
@@ -4926,7 +5102,11 @@ msgstr ""
 msgid "Next to"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:2067
+#: src/notes/ui/editor.zig:161
+msgid "Next week"
+msgstr ""
+
+#: src/ui/surfaces/manager.zig:2107
 msgid "Next window"
 msgstr ""
 
@@ -5042,15 +5222,27 @@ msgstr ""
 msgid "No matching shortcuts. Clear the search to see all actions."
 msgstr ""
 
+#: src/notes/ui/board.zig:364
+msgid "No notes in this view."
+msgstr ""
+
+#: src/notes/ui/board.zig:360
+msgid "No notes match your search."
+msgstr ""
+
+#: src/notes/ui/board.zig:356
+msgid "No notes yet. Create one to get started."
+msgstr ""
+
 #: src/desktop/running_apps.zig:358
 msgid "No open applications"
 msgstr ""
 
-#: src/desktop/bar.zig:703
+#: src/desktop/bar.zig:722
 msgid "No open windows"
 msgstr ""
 
-#: src/desktop/bar.zig:703
+#: src/desktop/bar.zig:722
 msgid "No open windows on this workspace"
 msgstr ""
 
@@ -5147,6 +5339,42 @@ msgstr ""
 msgid "Not installed"
 msgstr ""
 
+#: src/notes/ui/editor.zig:451
+msgid "Not saved"
+msgstr ""
+
+#: src/notes/ui/editor.zig:129 src/notes/ui/editor.zig:130
+msgid "Note colour"
+msgstr ""
+
+#: src/notes/ui/board.zig:179 src/notes/ui/editor.zig:465
+msgid "Note deleted"
+msgstr ""
+
+#: src/notes/ui/board.zig:402
+msgid "Note image"
+msgstr ""
+
+#: src/notes/ui/board.zig:841 src/notes/ui/desktop.zig:103
+msgid "Note not found"
+msgstr ""
+
+#: src/notes/ui/board.zig:730
+msgid "Notes are busy in another session"
+msgstr ""
+
+#: src/notes/ui/board.zig:738 src/notes/ui/board.zig:833 src/notes/ui/editor.zig:928
+msgid "Notes storage is unavailable"
+msgstr ""
+
+#: src/notes/ui/editor.zig:449
+msgid "Notes unavailable"
+msgstr ""
+
+#: src/notes/ui/board.zig:335
+msgid "Notes were recovered from a backup. Check recent notes for anything missing."
+msgstr ""
+
 #: src/settings/semantic_view.zig:105
 msgid "Nothing is indexed until you add a folder. The first index pass starts automatically once enabling is saved; Index now re-runs it. Hidden files, symlinks and common cache directories are skipped."
 msgstr ""
@@ -5159,7 +5387,7 @@ msgstr ""
 msgid "Notification filters"
 msgstr ""
 
-#: src/desktop/bar.zig:452 src/desktop/notifications.zig:28 src/desktop/settings_navigation.zig:37
+#: src/desktop/bar.zig:464 src/desktop/notifications.zig:28 src/desktop/settings_navigation.zig:37
 msgid "Notifications"
 msgstr ""
 
@@ -5184,6 +5412,10 @@ msgstr ""
 msgid "Number row"
 msgstr ""
 
+#: src/notes/ui/editor.zig:231 src/notes/ui/editor.zig:232
+msgid "Numbered list"
+msgstr ""
+
 #: src/desktop/emoji.zig:54
 msgid "Objects"
 msgstr ""
@@ -5196,7 +5428,7 @@ msgstr ""
 msgid "October"
 msgstr ""
 
-#: src/ui/i18n.zig:22 src/desktop/bar.zig:806 src/settings/editor.zig:878 src/settings/power_view.zig:129 src/settings/power_view.zig:229 src/settings/preferences_view.zig:632 src/settings/preferences_view.zig:633
+#: src/ui/i18n.zig:22 src/desktop/bar.zig:825 src/settings/editor.zig:878 src/settings/power_view.zig:129 src/settings/power_view.zig:229 src/settings/preferences_view.zig:632 src/settings/preferences_view.zig:633
 msgid "Off"
 msgstr ""
 
@@ -5216,7 +5448,7 @@ msgstr ""
 msgid "Offline · showing cached repository metadata"
 msgstr ""
 
-#: src/ui/i18n.zig:23 src/desktop/bar.zig:806 src/settings/preferences_view.zig:632 src/settings/preferences_view.zig:633
+#: src/ui/i18n.zig:23 src/desktop/bar.zig:825 src/settings/preferences_view.zig:632 src/settings/preferences_view.zig:633
 msgid "On"
 msgstr ""
 
@@ -5265,7 +5497,7 @@ msgstr ""
 msgid "Only when a fullscreen app is running"
 msgstr ""
 
-#: src/desktop/bar.zig:703
+#: src/desktop/bar.zig:722
 msgid "Only window on this workspace"
 msgstr ""
 
@@ -5287,7 +5519,7 @@ msgctxt "aqueous.opacity.unfocused.description"
 msgid "Opacity of unfocused windows."
 msgstr ""
 
-#: src/desktop/icons/view.zig:466 src/portal/notification.zig:456
+#: src/desktop/icons/view.zig:466 src/notes/ui/board.zig:469 src/portal/notification.zig:456 src/ui/surfaces/manager.zig:3588
 msgid "Open"
 msgstr ""
 
@@ -5295,11 +5527,11 @@ msgstr ""
 msgid "Open Advanced"
 msgstr ""
 
-#: src/desktop/bar.zig:821
+#: src/desktop/bar.zig:840
 msgid "Open Bluetooth controls"
 msgstr ""
 
-#: src/desktop/bar.zig:784
+#: src/desktop/bar.zig:803
 msgid "Open CPU scheduler profiles"
 msgstr ""
 
@@ -5307,15 +5539,15 @@ msgstr ""
 msgid "Open Desktop folder"
 msgstr ""
 
-#: src/desktop/bar.zig:808
+#: src/desktop/bar.zig:827
 msgid "Open Network controls"
 msgstr ""
 
-#: src/desktop/bar.zig:766
+#: src/desktop/bar.zig:785
 msgid "Open Power controls"
 msgstr ""
 
-#: src/desktop/bar.zig:751
+#: src/desktop/bar.zig:770
 msgid "Open Sound controls"
 msgstr ""
 
@@ -5353,7 +5585,15 @@ msgctxt "aqueous.layout.options.reverse-dwindle.split_focused.description"
 msgid "Open new windows by splitting the focused window along its longer side instead of the last window."
 msgstr ""
 
-#: src/desktop/bar.zig:484
+#: src/notes/ui/board.zig:435
+msgid "Open note"
+msgstr ""
+
+#: src/notes/ui/bar_widget.zig:125
+msgid "Open notes board"
+msgstr ""
+
+#: src/desktop/bar.zig:496
 msgid "Open settings Overview"
 msgstr ""
 
@@ -5361,7 +5601,7 @@ msgstr ""
 msgid "Open terminal"
 msgstr ""
 
-#: src/desktop/bar.zig:825
+#: src/desktop/bar.zig:844
 msgid "Open weather forecast"
 msgstr ""
 
@@ -5466,7 +5706,7 @@ msgstr ""
 msgid "Overrides a system entry"
 msgstr ""
 
-#: src/desktop/bar.zig:479 src/desktop/settings_navigation.zig:29
+#: src/desktop/bar.zig:491 src/desktop/settings_navigation.zig:29
 msgid "Overview"
 msgstr ""
 
@@ -5575,7 +5815,11 @@ msgstr ""
 msgid "Pause automatic idle"
 msgstr ""
 
-#: src/core/application.zig:184 src/desktop/settings.zig:495 src/settings/preferences_view.zig:679 src/ui/surfaces/manager.zig:1826
+#: src/notes/ui/common.zig:72
+msgid "Peach"
+msgstr ""
+
+#: src/core/application.zig:184 src/desktop/settings.zig:495 src/settings/preferences_view.zig:679 src/ui/surfaces/manager.zig:1866
 msgid "Pearl"
 msgstr ""
 
@@ -5748,16 +5992,24 @@ msgstr ""
 msgid "Pin applications using their dock action menu. Per-output dock overrides and pinned desktop IDs are available in Advanced."
 msgstr ""
 
+#: src/notes/ui/editor.zig:122 src/notes/ui/editor.zig:123
+msgid "Pin note"
+msgstr ""
+
 #: src/desktop/dock.zig:894
 msgid "Pin to pinboard"
 msgstr ""
 
-#: src/desktop/bar.zig:480 src/desktop/bar.zig:714
+#: src/desktop/bar.zig:492 src/desktop/bar.zig:733
 msgid "Pinboard"
 msgstr ""
 
-#: src/desktop/bar.zig:715
+#: src/desktop/bar.zig:734
 msgid "Pinboard · no window pinned"
+msgstr ""
+
+#: src/notes/ui/board.zig:163 src/notes/ui/board.zig:443
+msgid "Pinned"
 msgstr ""
 
 #: src/settings/power_view.zig:229
@@ -6052,7 +6304,7 @@ msgstr ""
 msgid "Previous rules"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:2066
+#: src/ui/surfaces/manager.zig:2106
 msgid "Previous window"
 msgstr ""
 
@@ -6313,6 +6565,26 @@ msgstr ""
 msgid "Remainder layout, fallback and spacing"
 msgstr ""
 
+#: src/notes/ui/editor.zig:157
+msgid "Remind me"
+msgstr ""
+
+#: src/notes/ui/board.zig:452 src/notes/ui/common.zig:80 src/notes/ui/common.zig:82 src/notes/ui/common.zig:91 src/notes/ui/common.zig:93 src/notes/ui/editor.zig:152 src/notes/ui/editor.zig:153 src/notes/ui/editor.zig:478
+msgid "Reminder"
+msgstr ""
+
+#: src/notes/ui/editor.zig:174
+msgid "Reminder date and time"
+msgstr ""
+
+#: src/notes/service.zig:455 src/notes/ui/board.zig:450 src/notes/ui/editor.zig:479
+msgid "Reminder due"
+msgstr ""
+
+#: src/notes/ui/board.zig:163
+msgid "Reminders"
+msgstr ""
+
 #: src/settings/assistant_tools_view.zig:173 src/settings/assistant_tools_view.zig:174 src/settings/autostart_view.zig:150 src/settings/notification_filters_view.zig:377 src/settings/semantic_view.zig:243 src/settings/window_rules_view.zig:580
 msgid "Remove"
 msgstr ""
@@ -6333,8 +6605,16 @@ msgstr ""
 msgid "Remove embedding download"
 msgstr ""
 
+#: src/notes/ui/editor.zig:885 src/notes/ui/editor.zig:886
+msgid "Remove image"
+msgstr ""
+
 #: src/settings/themes_view.zig:321
 msgid "Remove installed package"
+msgstr ""
+
+#: src/notes/ui/editor.zig:165
+msgid "Remove reminder"
 msgstr ""
 
 #: src/settings/themes_view.zig:100
@@ -6451,6 +6731,10 @@ msgstr ""
 msgid "Reset to default"
 msgstr ""
 
+#: src/notes/ui/editor.zig:291
+msgid "Resize note"
+msgstr ""
+
 #: src/desktop/aqueous_display_setup.zig:522
 msgid "Resolution"
 msgstr ""
@@ -6467,7 +6751,7 @@ msgstr ""
 msgid "Resolving retires the pending record and unblocks writes. The configuration may already contain the interrupted save; review the current settings before applying again. Your draft is retained."
 msgstr ""
 
-#: src/desktop/bar.zig:433 src/desktop/resource_view.zig:247
+#: src/desktop/bar.zig:445 src/desktop/resource_view.zig:247
 msgid "Resource monitor"
 msgstr ""
 
@@ -6667,6 +6951,10 @@ msgstr ""
 msgid "Room for every state"
 msgstr ""
 
+#: src/notes/ui/common.zig:68
+msgid "Rose"
+msgstr ""
+
 #: src/settings/preferences_view.zig:314
 msgid "Rotate"
 msgstr ""
@@ -6759,6 +7047,10 @@ msgstr ""
 msgid "Safe search"
 msgstr ""
 
+#: src/notes/ui/common.zig:69
+msgid "Sage"
+msgstr ""
+
 #: src/settings/themes_view.zig:109
 msgid "Sample card"
 msgstr ""
@@ -6812,6 +7104,10 @@ msgstr ""
 msgid "Save writes this palette file. Saved edits to an active local palette apply live. Select a new palette in the list, then Apply & save."
 msgstr ""
 
+#: src/notes/ui/editor.zig:455
+msgid "Saved"
+msgstr ""
+
 #: src/settings/window.zig:1591
 msgid "Saved Pearl preferences"
 msgstr ""
@@ -6852,7 +7148,7 @@ msgstr ""
 msgid "Saving power settings…"
 msgstr ""
 
-#: src/settings/sound_view.zig:411
+#: src/notes/ui/editor.zig:453 src/settings/sound_view.zig:411
 msgid "Saving…"
 msgstr ""
 
@@ -6965,6 +7261,10 @@ msgstr ""
 
 #: src/settings/themes_view.zig:83
 msgid "Search names or authors"
+msgstr ""
+
+#: src/notes/ui/board.zig:157 src/notes/ui/board.zig:158
+msgid "Search notes"
 msgstr ""
 
 #: src/ui/i18n.zig:29
@@ -7103,6 +7403,10 @@ msgstr ""
 msgid "Session services are not available yet."
 msgstr ""
 
+#: src/notes/ui/editor.zig:175
+msgid "Set"
+msgstr ""
+
 #: src/desktop/wallpapers.zig:183
 msgid "Set a wallpaper folder in Settings → Appearance → Slideshow."
 msgstr ""
@@ -7121,6 +7425,10 @@ msgstr ""
 
 #: src/settings/users_view.zig:935
 msgid "Set password now"
+msgstr ""
+
+#: src/notes/ui/editor.zig:176
+msgid "Set reminder for this time"
 msgstr ""
 
 #: src/settings/semantic_view.zig:103
@@ -7823,6 +8131,10 @@ msgstr ""
 msgid "Show album art instead of the media icon"
 msgstr ""
 
+#: src/notes/ui/board.zig:365
+msgid "Show all notes"
+msgstr ""
+
 #: src/desktop/settings.zig:143
 msgid "Show applications dock"
 msgstr ""
@@ -7855,11 +8167,11 @@ msgstr ""
 msgid "Show more ({0} remaining)"
 msgstr ""
 
-#: src/desktop/bar.zig:563
+#: src/desktop/bar.zig:582
 msgid "Show onscreen keyboard"
 msgstr ""
 
-#: src/desktop/bar.zig:716
+#: src/desktop/bar.zig:735
 msgid "Show pinboard"
 msgstr ""
 
@@ -7902,6 +8214,14 @@ msgstr ""
 
 #: src/settings/benchmark_view.zig:331
 msgid "Skipping this configuration after any current file verification completes…"
+msgstr ""
+
+#: src/notes/ui/common.zig:70
+msgid "Sky"
+msgstr ""
+
+#: src/notes/ui/common.zig:73
+msgid "Slate"
 msgstr ""
 
 #: src/settings/power_view.zig:239
@@ -7953,6 +8273,26 @@ msgstr ""
 
 #: src/desktop/aqueous_snap_layouts.zig:171
 msgid "Snap zone"
+msgstr ""
+
+#: src/ui/surfaces/manager.zig:3590
+msgid "Snooze 1 h"
+msgstr ""
+
+#: src/notes/ui/editor.zig:163
+msgid "Snooze 1 hour"
+msgstr ""
+
+#: src/ui/surfaces/manager.zig:3589
+msgid "Snooze 10 min"
+msgstr ""
+
+#: src/notes/ui/editor.zig:162
+msgid "Snooze 10 minutes"
+msgstr ""
+
+#: src/notes/ui/editor.zig:478
+msgid "Snoozed"
 msgstr ""
 
 #: src/desktop/weather_policy.zig:149
@@ -8082,6 +8422,30 @@ msgstr ""
 msgid "Static light"
 msgstr ""
 
+#: src/notes/ui/desktop.zig:361
+msgid "Sticky Note"
+msgstr ""
+
+#: src/notes/service.zig:440 src/notes/ui/bar_widget.zig:58 src/notes/ui/board.zig:93 src/notes/ui/board.zig:119
+msgid "Sticky Notes"
+msgstr ""
+
+#: src/notes/service.zig:456
+msgid "Sticky Notes reminder"
+msgstr ""
+
+#: src/notes/ui/bar_widget.zig:97
+msgid "Sticky Notes · 0 notes"
+msgstr ""
+
+#: src/notes/ui/bar_widget.zig:98
+msgid "Sticky Notes · 0 notes. Activate to open the notes board"
+msgstr ""
+
+#: src/notes/ui/bar_widget.zig:56
+msgid "Sticky Notes · 1 note"
+msgstr ""
+
 #: src/desktop/media.zig:72
 msgid "Stop"
 msgstr ""
@@ -8098,12 +8462,16 @@ msgstr ""
 msgid "Stop the current answer?"
 msgstr ""
 
-#: src/desktop/bar.zig:775
+#: src/desktop/bar.zig:794
 msgid "Stopped"
 msgstr ""
 
 #: src/services/scheduling.zig:275 src/services/scheduling.zig:306
 msgid "Stopping the scheduler..."
+msgstr ""
+
+#: src/notes/ui/editor.zig:211
+msgid "Strikethrough"
 msgstr ""
 
 #: src/ui/components/network.zig:481
@@ -8120,6 +8488,10 @@ msgstr ""
 
 #: src/settings/themes_view.zig:457
 msgid "Style preview uses default dark colors; generated colors apply on save."
+msgstr ""
+
+#: src/notes/ui/common.zig:67
+msgid "Sunflower"
 msgstr ""
 
 #: src/settings/window.zig:708
@@ -8157,7 +8529,7 @@ msgstr ""
 msgid "Switch dark / light"
 msgstr ""
 
-#: src/desktop/bar.zig:555 src/ui/surfaces/osk.zig:91 src/ui/surfaces/osk.zig:92
+#: src/desktop/bar.zig:574 src/ui/surfaces/osk.zig:91 src/ui/surfaces/osk.zig:92
 msgid "Switch keyboard layout"
 msgstr ""
 
@@ -8165,11 +8537,11 @@ msgstr ""
 msgid "Switch the bar off on displays you do not want it on. One display always keeps its bar."
 msgstr ""
 
-#: src/desktop/bar.zig:266
+#: src/desktop/bar.zig:270
 msgid "Switch to the dark theme"
 msgstr ""
 
-#: src/desktop/bar.zig:266
+#: src/desktop/bar.zig:270
 msgid "Switch to the light theme"
 msgstr ""
 
@@ -8326,8 +8698,32 @@ msgstr ""
 msgid "That application could not be resolved. It may have been uninstalled."
 msgstr ""
 
+#: src/notes/ui/board.zig:737
+msgid "That export has a missing or invalid image"
+msgstr ""
+
+#: src/notes/ui/board.zig:736
+msgid "That export is too large to import"
+msgstr ""
+
+#: src/notes/ui/board.zig:709 src/notes/ui/board.zig:714
+msgid "That file could not be read"
+msgstr ""
+
+#: src/notes/ui/board.zig:667 src/notes/ui/board.zig:679 src/notes/ui/board.zig:684
+msgid "That file could not be written"
+msgstr ""
+
 #: src/settings/assistant_tools_view.zig:273
 msgid "That folder is already granted."
+msgstr ""
+
+#: src/notes/ui/editor.zig:1242
+msgid "That image could not be read"
+msgstr ""
+
+#: src/notes/ui/board.zig:735
+msgid "That is not a valid Sticky Notes export"
 msgstr ""
 
 #: src/desktop/wallpapers.zig:265 src/desktop/wallpapers.zig:270
@@ -8390,6 +8786,10 @@ msgstr ""
 msgid "The change could not be completed. Your draft is retained. Review Advanced and try again."
 msgstr ""
 
+#: src/notes/ui/board.zig:740 src/notes/ui/editor.zig:930
+msgid "The change could not be saved"
+msgstr ""
+
 #: src/settings/window.zig:336
 msgid "The complete preferences document. Edits here change the draft the other pages show."
 msgstr ""
@@ -8406,11 +8806,11 @@ msgstr ""
 msgid "The default profiles could not be restored."
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1800
+#: src/ui/surfaces/manager.zig:1835
 msgid "The desktop action could not be completed."
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1796
+#: src/ui/surfaces/manager.zig:1831
 msgid "The desktop action could not be confirmed."
 msgstr ""
 
@@ -8444,6 +8844,10 @@ msgstr ""
 
 #: src/settings/preferences_view.zig:1196
 msgid "The folder path is too long or is not valid UTF-8."
+msgstr ""
+
+#: src/notes/ui/board.zig:734 src/notes/ui/editor.zig:927
+msgid "The image could not be added"
 msgstr ""
 
 #: src/settings/users_view.zig:153 src/settings/users_view.zig:759
@@ -8675,6 +9079,14 @@ msgstr ""
 msgid "This network will be saved after you connect."
 msgstr ""
 
+#: src/notes/ui/board.zig:732 src/notes/ui/editor.zig:925
+msgid "This note is too long to save"
+msgstr ""
+
+#: src/notes/ui/board.zig:739 src/notes/ui/editor.zig:929
+msgid "This note no longer exists"
+msgstr ""
+
 #: src/settings/window.zig:993
 msgid "This page needs a compatible Pearl session. Your settings will appear here when they are available."
 msgstr ""
@@ -8763,6 +9175,10 @@ msgstr ""
 
 #: src/desktop/panels.zig:324
 msgid "Toggle Night Light"
+msgstr ""
+
+#: src/notes/ui/editor.zig:160
+msgid "Tomorrow morning"
 msgstr ""
 
 #: src/ui/i18n.zig:46
@@ -8908,6 +9324,14 @@ msgstr ""
 msgid "Unavailable action"
 msgstr ""
 
+#: src/notes/ui/editor.zig:211
+msgid "Underline"
+msgstr ""
+
+#: src/notes/ui/board.zig:182
+msgid "Undo"
+msgstr ""
+
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.opacity.unfocused.label"
 msgid "Unfocused opacity"
@@ -8971,7 +9395,7 @@ msgid "Usage: pearl-settings [--page PAGE] [--section AQUEOUS_SECTION]\n\nPages:
 msgstr ""
 
 #: src/cli/options.zig:181
-msgid "Usage: pearlctl status | report | quit | lock\n       pearlctl assistant status|show|stop|clear|release|cancel\n       pearlctl semantic status|index|stop|delete\n       pearlctl night-light status|on|off|toggle|resume|retry\n       pearlctl clipboard status|show|toggle|clear\n       pearlctl clipboard select|delete --generation ENTRY_ID\n       pearlctl emoji show|toggle [--output ID]\n       pearlctl migrate dms --input SETTINGS [--session-file SESSION] [--base PEARL_JSON] [--bundle NEW_DIRECTORY]\n       pearlctl preferences apply --revision N --file PREFERENCES_JSON\n       pearlctl dock show|hide [--output ID]\n       pearlctl dock pin|unpin --text DESKTOP_ID [--output ID]\n       pearlctl capture status|show|cancel\n       pearlctl wm action --text ACTION_JSON\n       pearlctl apps launch --text browser|files|terminal|mail|editor|music|video\n       Launches the session's default application for the category.\n       pearlctl capture windows [--offset N]\n       pearlctl capture window --text TOPLEVEL_ID\n       pearlctl capture output [--output ID]\n       pearlctl capture region --text X,Y,WIDTH,HEIGHT [--output ID]\n       pearlctl capture copy --generation N\n       pearlctl capture save --generation N [--path /absolute/new.png]\n       pearlctl lifecycle status\n       pearlctl lifecycle action --text lock|suspend|hibernate|logout|cancel|inhibit|uninhibit\n       pearlctl lifecycle action --text confirm --generation N\n       pearlctl aqueous show [--section SECTION] (legacy --text SECTION accepted)\n       pearlctl aqueous status|refresh|validate|apply|discard|rebase|reload\n       pearlctl aqueous keep|revert\n       pearlctl aqueous record --text FIELD_ID\n       pearlctl aqueous draft --text JSON\n       pearlctl settings show [--page PAGE] [--section AQUEOUS_SECTION] [--output ID]\n       Settings pages: overview, appearance, network, bluetooth, sound, power,\n                       bar, notifications, defaults, session, aqueous, advanced\n       Aqueous sections: appearance, layouts, input, keybinds, rules, displays\n                       (advanced opens the shared Advanced page)\n       Repeated settings launches activate the window; they never toggle it closed.\n       pearlctl plugins refresh\n       pearlctl plugins list [--offset N]\n       pearlctl plugins inspect|reload --path ID\n       pearlctl plugins enable --path ID --text PACKAGE_SHA256 --revision N\n       pearlctl plugins disable --path ID --revision N\n       pearlctl preferences status|reload\n       pearlctl preferences apply --revision N --text JSON\n       pearlctl popup show|toggle [--output ID]\n       pearlctl popup hide\n       pearlctl bar set --output ID --edge top|right|bottom|left --size 32..160\n       pearlctl frame set --output ID --edge EDGE --size 0..160\n       pearlctl osd show --text TEXT [--output ID] [--duration 100..10000]\n       pearlctl osk show|hide|toggle [--output ID]\n\n       pearlctl launcher show|hide|toggle [--output ID]\n       pearlctl control-center show|toggle [--output ID] [--page PAGE]\n       PAGE: overview (default), sound, network, bluetooth, power\n       Opens the compact flyout. Toggle closes the same page or switches to another.\n       Status popup.page reports its route; invalid pages leave the flyout unchanged.\n       pearlctl window-switcher next|previous|dismiss [--output ID]\n         Cycle all workspaces/displays on updated Aqueous; output anchors the switcher.\n       pearlctl running-apps show [--output ID]\n       pearlctl desktop focus [--output ID]\n       pearlctl calendar toggle [--output ID]\n       pearlctl overview toggle [--output ID]\n       pearlctl layout get|set --output ID [--layout NAME]\n       pearlctl bar groups --output ID --left ITEMS --center ITEMS --right ITEMS\n       ITEMS: comma-separated launcher,workspaces,title,clock,keyboard,overview,control,audio,battery,network,bluetooth,notifications,media,tray,clipboard\n       Also clock:ID for instances defined in the output's effective bar.clocks preferences.\n\n       pearlctl notifications|media|tray toggle [--output ID]\n       pearlctl session status [--offset N]\n       pearlctl session action --command COMMAND [--generation N] [--notification ID]\n                               [--position MICROSECONDS] [--menu-id ID --revision N] [--text ACTION_KEY]\n       See docs/SESSION_SERVICES.md for commands and identity fields.\n\n       pearlctl connectivity status [--offset N]\n       pearlctl connectivity action --service network|bluetooth --action ACTION --generation N [--path PATH]\n       Bluetooth unit actions service_on|service_off|boot_on|boot_off take no --path;\n       their --generation is bluetooth.service.generation from connectivity status.\n       pearlctl services status [--offset N]\n       pearlctl audio set --kind sink|source|playback|recording [--generation N --device ID]\n                          [--volume 0..100] [--mute true|false] [--default true] [--target ID]\n       pearlctl brightness set --percent 0..100 [--output NAME_OR_DEVICE_ID]\n       pearlctl brightness adjust --delta -100..100 [--output NAME_OR_DEVICE_ID]\n       pearlctl profile set --profile power-saver|balanced|performance\n\n       pearlctl report: write a bounded support report (environment, status,\n       recent journal lines) to ~/.local/state/pearl/report-*.log and print\n       its path. Contents and retention: docs/LOGGING.md.\n\nUses the current AQUEOUS_SOCKET, WAYLAND_DISPLAY and XDG_RUNTIME_DIR.\nOutput IDs come from `pearlctl status`. Replies are Pearl control v1 JSON.\n\nAny command also accepts --log-level error|warning|info|debug and\n--log-scopes LIST (all, or comma-separated scopes; ~scope excludes one).\n"
+msgid "Usage: pearlctl status | report | quit | lock\n       pearlctl assistant status|show|stop|clear|release|cancel\n       pearlctl semantic status|index|stop|delete\n       pearlctl night-light status|on|off|toggle|resume|retry\n       pearlctl clipboard status|show|toggle|clear\n       pearlctl clipboard select|delete --generation ENTRY_ID\n       pearlctl emoji show|toggle [--output ID]\n       pearlctl migrate dms --input SETTINGS [--session-file SESSION] [--base PEARL_JSON] [--bundle NEW_DIRECTORY]\n       pearlctl preferences apply --revision N --file PREFERENCES_JSON\n       pearlctl notes [--store DIR] list|new|open|board|export|import\n       pearlctl dock show|hide [--output ID]\n       pearlctl dock pin|unpin --text DESKTOP_ID [--output ID]\n       pearlctl capture status|show|cancel\n       pearlctl wm action --text ACTION_JSON\n       pearlctl apps launch --text browser|files|terminal|mail|editor|music|video\n       Launches the session's default application for the category.\n       pearlctl capture windows [--offset N]\n       pearlctl capture window --text TOPLEVEL_ID\n       pearlctl capture output [--output ID]\n       pearlctl capture region --text X,Y,WIDTH,HEIGHT [--output ID]\n       pearlctl capture copy --generation N\n       pearlctl capture save --generation N [--path /absolute/new.png]\n       pearlctl lifecycle status\n       pearlctl lifecycle action --text lock|suspend|hibernate|logout|cancel|inhibit|uninhibit\n       pearlctl lifecycle action --text confirm --generation N\n       pearlctl aqueous show [--section SECTION] (legacy --text SECTION accepted)\n       pearlctl aqueous status|refresh|validate|apply|discard|rebase|reload\n       pearlctl aqueous keep|revert\n       pearlctl aqueous record --text FIELD_ID\n       pearlctl aqueous draft --text JSON\n       pearlctl settings show [--page PAGE] [--section AQUEOUS_SECTION] [--output ID]\n       Settings pages: overview, appearance, network, bluetooth, sound, power,\n                       bar, notifications, defaults, session, aqueous, advanced\n       Aqueous sections: appearance, layouts, input, keybinds, rules, displays\n                       (advanced opens the shared Advanced page)\n       Repeated settings launches activate the window; they never toggle it closed.\n       pearlctl plugins refresh\n       pearlctl plugins list [--offset N]\n       pearlctl plugins inspect|reload --path ID\n       pearlctl plugins enable --path ID --text PACKAGE_SHA256 --revision N\n       pearlctl plugins disable --path ID --revision N\n       pearlctl preferences status|reload\n       pearlctl preferences apply --revision N --text JSON\n       pearlctl popup show|toggle [--output ID]\n       pearlctl popup hide\n       pearlctl bar set --output ID --edge top|right|bottom|left --size 32..160\n       pearlctl frame set --output ID --edge EDGE --size 0..160\n       pearlctl osd show --text TEXT [--output ID] [--duration 100..10000]\n       pearlctl osk show|hide|toggle [--output ID]\n\n       pearlctl launcher show|hide|toggle [--output ID]\n       pearlctl control-center show|toggle [--output ID] [--page PAGE]\n       PAGE: overview (default), sound, network, bluetooth, power\n       Opens the compact flyout. Toggle closes the same page or switches to another.\n       Status popup.page reports its route; invalid pages leave the flyout unchanged.\n       pearlctl window-switcher next|previous|dismiss [--output ID]\n         Cycle all workspaces/displays on updated Aqueous; output anchors the switcher.\n       pearlctl running-apps show [--output ID]\n       pearlctl desktop focus [--output ID]\n       pearlctl calendar toggle [--output ID]\n       pearlctl overview toggle [--output ID]\n       pearlctl layout get|set --output ID [--layout NAME]\n       pearlctl bar groups --output ID --left ITEMS --center ITEMS --right ITEMS\n       ITEMS: comma-separated launcher,workspaces,title,clock,keyboard,overview,control,audio,battery,network,bluetooth,notifications,media,tray,clipboard\n       Also clock:ID for instances defined in the output's effective bar.clocks preferences.\n\n       pearlctl notifications|media|tray toggle [--output ID]\n       pearlctl session status [--offset N]\n       pearlctl session action --command COMMAND [--generation N] [--notification ID]\n                               [--position MICROSECONDS] [--menu-id ID --revision N] [--text ACTION_KEY]\n       See docs/SESSION_SERVICES.md for commands and identity fields.\n\n       pearlctl connectivity status [--offset N]\n       pearlctl connectivity action --service network|bluetooth --action ACTION --generation N [--path PATH]\n       Bluetooth unit actions service_on|service_off|boot_on|boot_off take no --path;\n       their --generation is bluetooth.service.generation from connectivity status.\n       pearlctl services status [--offset N]\n       pearlctl audio set --kind sink|source|playback|recording [--generation N --device ID]\n                          [--volume 0..100] [--mute true|false] [--default true] [--target ID]\n       pearlctl brightness set --percent 0..100 [--output NAME_OR_DEVICE_ID]\n       pearlctl brightness adjust --delta -100..100 [--output NAME_OR_DEVICE_ID]\n       pearlctl profile set --profile power-saver|balanced|performance\n\n       pearlctl report: write a bounded support report (environment, status,\n       recent journal lines) to ~/.local/state/pearl/report-*.log and print\n       its path. Contents and retention: docs/LOGGING.md.\n\nUses the current AQUEOUS_SOCKET, WAYLAND_DISPLAY and XDG_RUNTIME_DIR.\nOutput IDs come from `pearlctl status`. Replies are Pearl control v1 JSON.\n\nAny command also accepts --log-level error|warning|info|debug and\n--log-scopes LIST (all, or comma-separated scopes; ~scope excludes one).\n"
 msgstr ""
 
 #: src/settings/assistant_view.zig:167
@@ -9255,7 +9679,7 @@ msgstr ""
 msgid "Waits for pending Aqueous edits. Turning off keeps the last colors; GTK mode pauses synchronization."
 msgstr ""
 
-#: src/desktop/bar.zig:483 src/desktop/settings.zig:83 src/desktop/wallpapers.zig:63
+#: src/desktop/bar.zig:495 src/desktop/settings.zig:83 src/desktop/wallpapers.zig:63
 msgid "Wallpaper"
 msgstr ""
 
@@ -9299,7 +9723,7 @@ msgstr ""
 msgid "Weak signal"
 msgstr ""
 
-#: src/desktop/bar.zig:470 src/desktop/weather_policy.zig:154
+#: src/desktop/bar.zig:482 src/desktop/weather_policy.zig:154
 msgid "Weather"
 msgstr ""
 
@@ -9307,7 +9731,7 @@ msgstr ""
 msgid "Weather location search"
 msgstr ""
 
-#: src/desktop/bar.zig:836 src/desktop/weather_view.zig:35
+#: src/desktop/bar.zig:855 src/desktop/weather_view.zig:35
 msgid "Weather unavailable"
 msgstr ""
 
@@ -9346,7 +9770,7 @@ msgctxt "aqueous.decoration.renderer.description"
 msgid "Who draws server-side window decorations: the compositor's built-in borders, or the Pearl shell's themed titlebars. Pearl must be running for shell rendering; otherwise borders remain."
 msgstr ""
 
-#: src/ui/i18n.zig:17 src/desktop/bar.zig:806 src/desktop/connectivity.zig:79 src/ui/components/network.zig:89 src/ui/components/network.zig:92
+#: src/ui/i18n.zig:17 src/desktop/bar.zig:825 src/desktop/connectivity.zig:79 src/ui/components/network.zig:89 src/ui/components/network.zig:92
 msgid "Wi-Fi"
 msgstr ""
 
@@ -9358,11 +9782,11 @@ msgstr ""
 msgid "Wi-Fi is turned off. Turn it on to find nearby networks."
 msgstr ""
 
-#: src/desktop/bar.zig:808
+#: src/desktop/bar.zig:827
 msgid "Wi-Fi off"
 msgstr ""
 
-#: src/desktop/bar.zig:808
+#: src/desktop/bar.zig:827
 msgid "Wi-Fi on"
 msgstr ""
 
@@ -9464,7 +9888,7 @@ msgstr ""
 msgid "Working…"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:2155
+#: src/ui/surfaces/manager.zig:2195
 msgid "Workspace"
 msgstr ""
 
@@ -9498,12 +9922,20 @@ msgctxt "aqueous.input.xkb_variant.description"
 msgid "XKB layout variant."
 msgstr ""
 
+#: src/notes/ui/editor.zig:171
+msgid "YYYY-MM-DD HH:MM"
+msgstr ""
+
 #: src/settings/users_view.zig:1023
 msgid "You cannot disable your own account."
 msgstr ""
 
 #: src/settings/users_view.zig:1022
 msgid "You cannot remove your own account."
+msgstr ""
+
+#: src/notes/ui/board.zig:731 src/notes/ui/desktop.zig:370 src/notes/ui/editor.zig:924
+msgid "You have reached the note limit"
 msgstr ""
 
 #: src/desktop/notifications.zig:176
@@ -9690,7 +10122,7 @@ msgctxt "aqueous.desktop.font.width.option"
 msgid "condensed"
 msgstr ""
 
-#: src/desktop/bar.zig:821
+#: src/desktop/bar.zig:840
 msgid "connected"
 msgstr ""
 
@@ -9738,6 +10170,10 @@ msgstr ""
 #. Display label only; the underlying Aqueous option value is unchanged.
 msgctxt "aqueous.accessibility.color_filter.option"
 msgid "deuteranopia"
+msgstr ""
+
+#: src/notes/scheduler.zig:176
+msgid "due now"
 msgstr ""
 
 #: tests/fixtures/aqueous-master/snapshot.json
@@ -10034,6 +10470,30 @@ msgstr ""
 
 #: src/settings/assistant_view.zig:195
 msgid "https://search.example.org"
+msgstr ""
+
+#: src/notes/ui/board.zig:460
+msgid "image"
+msgstr ""
+
+#: src/notes/ui/board.zig:460
+msgid "images"
+msgstr ""
+
+#: src/notes/scheduler.zig:177
+msgid "in <1 min"
+msgstr ""
+
+#: src/notes/scheduler.zig:180
+msgid "in {0} d"
+msgstr ""
+
+#: src/notes/scheduler.zig:179
+msgid "in {0} h"
+msgstr ""
+
+#: src/notes/scheduler.zig:178
+msgid "in {0} min"
 msgstr ""
 
 #: src/desktop/aqueous_settings.zig:319
@@ -11026,6 +11486,14 @@ msgstr ""
 msgid "{0} - kernel scheduler (EEVDF). scx.service is set to run {1}, but it is not enabled, so nothing starts it; choose that profile to start it."
 msgstr ""
 
+#: src/notes/model.zig:247
+msgid "{0} d ago"
+msgstr ""
+
+#: src/notes/model.zig:246
+msgid "{0} h ago"
+msgstr ""
+
 #: src/services/scheduling.zig:308
 #. A profile kept selected while scx.service is stopped, for example by scxcli stop.
 msgid "{0} is selected but stopped; the kernel's default scheduler is running. Choose it to start it again."
@@ -11035,12 +11503,24 @@ msgstr ""
 msgid "{0} matching actions"
 msgstr ""
 
+#: src/notes/model.zig:245
+msgid "{0} min ago"
+msgstr ""
+
 #: src/desktop/running_apps.zig:162
 msgid "{0} more applications"
 msgstr ""
 
 #: src/desktop/running_apps.zig:162
 msgid "{0} more windows"
+msgstr ""
+
+#: src/notes/ui/board.zig:331
+msgid "{0} notes · {1} pinned · {2} reminders"
+msgstr ""
+
+#: src/notes/service.zig:439
+msgid "{0} reminders due"
 msgstr ""
 
 #: src/services/scheduling.zig:324
@@ -11068,7 +11548,7 @@ msgstr ""
 msgid "{0} with its own defaults"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1279
+#: src/notes/ui/board.zig:452 src/notes/ui/board.zig:460 src/ui/surfaces/manager.zig:1306
 msgid "{0} {1}"
 msgstr ""
 
@@ -11080,7 +11560,15 @@ msgstr ""
 msgid "{0} {1}{2}{3}"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1284
+#: src/notes/ui/editor.zig:478
+msgid "{0} · {1}"
+msgstr ""
+
+#: src/notes/ui/bar_widget.zig:58
+msgid "{0} · {1} notes"
+msgstr ""
+
+#: src/ui/surfaces/manager.zig:1311
 msgid "{0} · {1}%"
 msgstr ""
 
@@ -11088,11 +11576,11 @@ msgstr ""
 msgid "{0} — {1} {2}, all workspaces{3}{4}"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1271
+#: src/ui/surfaces/manager.zig:1298
 msgid "{0}% charge remaining"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1271
+#: src/ui/surfaces/manager.zig:1298
 msgid "{0}% remaining · about {1} h {2} min left"
 msgstr ""
 
@@ -11101,7 +11589,7 @@ msgstr ""
 msgid "{0}. The next start runs {1}."
 msgstr ""
 
-#: src/desktop/bar.zig:745 src/desktop/bar.zig:757 src/desktop/bar.zig:806 src/desktop/bar.zig:816 src/desktop/bar.zig:835 src/desktop/clock_view.zig:69 src/desktop/resource_view.zig:275
+#: src/desktop/bar.zig:764 src/desktop/bar.zig:776 src/desktop/bar.zig:825 src/desktop/bar.zig:835 src/desktop/bar.zig:854 src/desktop/clock_view.zig:69 src/desktop/resource_view.zig:275
 msgid "—"
 msgstr ""
 
@@ -11109,7 +11597,7 @@ msgstr ""
 msgid "• • •"
 msgstr ""
 
-#: src/desktop/bar.zig:806 src/desktop/bar.zig:835
+#: src/desktop/bar.zig:825 src/desktop/bar.zig:854
 msgid "…"
 msgstr ""
 
