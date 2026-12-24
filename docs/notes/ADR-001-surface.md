@@ -38,9 +38,9 @@ binding but owns its surfaces and geometry in `src/notes/`.
 - Pinned notes sort above unpinned notes within the notes layer. They do not
   float above ordinary application windows in v1.
 - A note explicitly opened from the board, CLI or notification is raised to
-  the `top` layer while it has focus so it is reachable when tiled apps cover
-  the desktop, then returns to `bottom` when focus leaves. Notes shown at rest
-  remain desktop cards below ordinary windows.
+  the `overlay` layer while it has focus so it is reachable when tiled or
+  fullscreen apps cover the desktop, then returns to `bottom` when focus
+  leaves. Notes shown at rest remain desktop cards below ordinary windows.
 - All note surfaces and a visible notes board are hidden before
   lock/authentication and while the session is inactive using the same
   session/lock state the shell already observes; surfaces that were visible
@@ -127,7 +127,7 @@ branch (`notes/stage-0-spike`, never merged) and record pass/fail for:
 | Typing and IME candidate placement in a focused note without disturbing other windows | screen recording + compose test with a dead-key IM and a CJK IM | not run — no compositor session available |
 | Click-through over empty desktop to icons and wallpaper | pointer test over a gap between notes | not run |
 | Drag, resize and output hot-unplug restore | geometry before/after + store snapshot | pure clamping covered in `model.zig` tests; UI not run |
-| Stacking against desktop icons, bar, dock, alt-tab and overview | screenshots per state | partially verified in Aqueous scrolling layout: an opened note raised to `top`, appeared above tiled terminal/browser windows, accepted text input, and returned to `bottom` on focus loss; icons, dock, alt-tab and overview not run |
+| Stacking against desktop icons, bar, dock, alt-tab and overview | screenshots per state | partially verified in Aqueous scrolling, floating and fullscreen modes: an opened note raised to `overlay`, appeared above tiled/float/fullscreen windows, accepted text input, and returned to `bottom` on focus loss; icons, dock, alt-tab and overview not run |
 | Hide before lock/authentication and restore after unlock | lock/unlock recording | not run |
 | Behaviour across session restart | restart recording + `notes.json` state | store restart round-trip covered by `store.zig` tests; UI not run |
 | Bar widget smoke check (picker, placement, persistence) | Settings → Bar & dock screenshots | unit-level policy/model coverage only; UI not run |

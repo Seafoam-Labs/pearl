@@ -74,6 +74,7 @@ pub const Editor = struct {
     color_button: *gtk.MenuButton,
     reminder_button: *gtk.MenuButton,
     delete_button: *gtk.Button,
+    close_button: *gtk.Button,
     reminder_chip: *gtk.Label,
     reminder_entry: *gtk.Entry,
     state_label: *gtk.Label,
@@ -199,6 +200,12 @@ pub const Editor = struct {
         common.setTooltip(delete_button.as(gtk.Widget), tr("Delete note"));
         w.name(delete_button.as(gtk.Widget), tr("Delete note"));
         header.append(delete_button.as(gtk.Widget));
+
+        const close_button = gtk.Button.newFromIconName("window-close-symbolic");
+        close_button.as(gtk.Widget).addCssClass("flat");
+        common.setTooltip(close_button.as(gtk.Widget), tr("Close note"));
+        w.name(close_button.as(gtk.Widget), tr("Close note"));
+        header.append(close_button.as(gtk.Widget));
         root.append(header.as(gtk.Widget));
 
         // Format toolbar and image button.
@@ -306,6 +313,7 @@ pub const Editor = struct {
             .color_button = color_button,
             .reminder_button = reminder_button,
             .delete_button = delete_button,
+            .close_button = close_button,
             .reminder_chip = reminder_chip,
             .reminder_entry = reminder_entry,
             .state_label = state_label,
@@ -350,6 +358,7 @@ pub const Editor = struct {
         }
         _ = gtk.ToggleButton.signals.toggled.connect(pin, *Editor, pinToggled, self, .{});
         _ = gtk.Button.signals.clicked.connect(delete_button, *ActionData, actionClicked, &self.action_data[8], .{});
+        _ = gtk.Button.signals.clicked.connect(close_button, *Editor, closeClicked, self, .{});
         _ = gtk.Button.signals.clicked.connect(image_button, *Editor, imageClicked, self, .{});
         _ = gtk.Button.signals.clicked.connect(later.button, *ActionData, actionClicked, &self.action_data[0], .{});
         _ = gtk.Button.signals.clicked.connect(tomorrow.button, *ActionData, actionClicked, &self.action_data[1], .{});
@@ -1032,6 +1041,10 @@ fn swatchToggled(toggle: *gtk.ToggleButton, data: *ColorData) callconv(.c) void 
     self.clearMessage();
     self.updateState();
     if (self.color_button.getPopover()) |pop| pop.popdown();
+}
+
+fn closeClicked(_: *gtk.Button, self: *Editor) callconv(.c) void {
+    self.window.close();
 }
 
 fn actionClicked(_: *gtk.Button, data: *ActionData) callconv(.c) void {

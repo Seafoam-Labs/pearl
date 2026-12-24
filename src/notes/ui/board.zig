@@ -688,7 +688,6 @@ fn createNoteFromBoard(board: *Board) void {
         return;
     };
     defer a.free(id);
-    board.hide();
     if (board.service.present) |present| {
         if (board.service.context) |ctx| present(ctx, id);
     }
@@ -714,12 +713,11 @@ fn undoClicked(_: *gtk.Button, board: *Board) callconv(.c) void {
 fn cardClicked(_: *gtk.Button, data: *CardData) callconv(.c) void {
     const board = data.board;
     if (board.destroyed) return;
+    // Opening a card raises its note above the board; the board stays open so
+    // the app remains reachable from the task switcher and running-apps list.
     if (board.service.present) |present| {
         if (board.service.context) |ctx| present(ctx, data.id);
     }
-    // Opening a card brings its note forward; the board steps out of the way
-    // and stays resident for the next toggle.
-    board.hide();
 }
 
 fn cardActionClicked(_: *gtk.Button, data: *CardActionData) callconv(.c) void {

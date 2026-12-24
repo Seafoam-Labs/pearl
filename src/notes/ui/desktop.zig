@@ -38,6 +38,7 @@ const Win = struct {
     shown: bool = true,
     raised: bool = false,
     was_active: bool = false,
+    remap_source: c_uint = 0,
     notify_signal: c_ulong = 0,
     geometry: model.Geometry,
     start_x: i32 = 0,
@@ -106,6 +107,7 @@ pub const Desktop = struct {
 
     fn destroyWin(self: *Desktop, win: *Win) void {
         _ = self;
+        cancelRemap(win);
         if (win.notify_signal != 0 and gobject.signalHandlerIsConnected(win.window.as(gobject.Object), win.notify_signal) != 0) {
             gobject.signalHandlerDisconnect(win.window.as(gobject.Object), win.notify_signal);
         }
@@ -125,8 +127,7 @@ pub const Desktop = struct {
                 if (self.ensureWin(id)) |win| {
                     win.shown = true;
                     if (self.applyGeometry(win) or !self.geometryMatchesDoc(win)) self.persistGeometry(win);
-                    self.raiseWin(win);
-                    win.window.present();
+                    self.presentWin(win);
                 }
             } else if (self.board_win) |board| {
                 self.lowerRaised(null);
@@ -139,13 +140,27 @@ pub const Desktop = struct {
         if (self.board_win) |board| board.present();
     }
 
-    /// Explicitly opened notes sit above tiled app windows while focused, then
-    /// drop back to the desktop layer on focus loss.
+    /// Explicitly opened notes sit above tiled/fullscreen windows while
+    /// focused, then drop back to the desktop layer on focus loss.
+    fn presentWin(self: *Desktop, win: *Win) void {
+        self.raiseWin(win);
+        // On-demand layer surfaces only gain keyboard focus from the compositor
+        // on map or click. Remap an already-visible inactive surface so explicit
+        // opens (board Open, CLI, notification) focus the existing note.
+        if (win.layered and win.window.isActive() == 0 and win.window.as(gtk.Widget).getVisible() != 0) {
+            win.window.as(gtk.Widget).setVisible(0);
+            if (win.remap_source == 0) win.remap_source = glib.timeoutAdd(16, remapTick, win);
+            return;
+        }
+        win.window.present();
+        _ = win.editor.view.as(gtk.Widget).grabFocus();
+    }
+
     fn raiseWin(self: *Desktop, win: *Win) void {
         self.lowerRaised(win);
         if (!win.layered) return;
         win.raised = true;
-        layer.setLayer(win.window, .top);
+        layer.setLayer(win.window, .overlay);
     }
 
     fn lowerWin(self: *Desktop, win: *Win) void {
@@ -397,6 +412,7 @@ pub const Desktop = struct {
             switch (visibility.action(win.shown, visible, self.service.locked)) {
                 .present => win.window.present(),
                 .hide => {
+                    cancelRemap(win);
                     win.window.as(gtk.Widget).setVisible(0);
                     self.lowerWin(win);
                 },
@@ -474,6 +490,22 @@ fn resizeEnd(gesture: *gtk.GestureDrag, ox: f64, oy: f64, data: *ResizeData) cal
     data.win.desktop.persistGeometry(data.win);
 }
 
+fn cancelRemap(win: *Win) void {
+    if (win.remap_source != 0) {
+        _ = glib.Source.remove(win.remap_source);
+        win.remap_source = 0;
+    }
+}
+
+fn remapTick(data: ?*anyopaque) callconv(.c) c_int {
+    const win: *Win = @ptrCast(@alignCast(data.?));
+    win.remap_source = 0;
+    if (win.desktop.destroyed or !win.shown or win.desktop.service.locked) return 0;
+    win.window.present();
+    _ = win.editor.view.as(gtk.Widget).grabFocus();
+    return 0;
+}
+
 fn activeChanged(_: *gobject.Object, _: *gobject.ParamSpec, win: *Win) callconv(.c) void {
     if (win.window.isActive() != 0) {
         win.was_active = true;
@@ -484,6 +516,7 @@ fn activeChanged(_: *gobject.Object, _: *gobject.ParamSpec, win: *Win) callconv(
 
 fn closeRequest(_: *gtk.Window, win: *Win) callconv(.c) c_int {
     win.shown = false;
+    cancelRemap(win);
     win.desktop.lowerWin(win);
     win.window.as(gtk.Widget).setVisible(0);
     win.desktop.notifyVisibility();

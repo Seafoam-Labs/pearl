@@ -31,6 +31,9 @@ protocol and standalone-helper decisions are in
   per note and clamped to the monitor. A note opened from the board, CLI or a
   notification is raised above app windows while focused, then returns to the
   desktop layer when focus leaves.
+  - The header **Delete** action removes the note; the separate **Close**
+    button hides the note window without deleting it, returning it to the
+    board.
   - Keyboard: `Ctrl+B` / `Ctrl+I` / `Ctrl+U` toggle bold, italic and
     underline for the selected text, `Ctrl+N` creates another note on the same
     output, `Ctrl+V` pastes image data when the clipboard holds an image (plain
@@ -54,9 +57,9 @@ protocol and standalone-helper decisions are in
     this view", each with the matching next action (**Create a note**,
     **Clear search**, **Show all notes**).
   - Keyboard: `Ctrl+F` focuses search, `Esc` clears a non-empty search and
-    otherwise closes the board, `Ctrl+N` creates a note and hides the board
-    first, `Tab` / `Shift+Tab` cycles the controls and cards, and `Enter` /
-    `Space` opens a focused card.
+    otherwise closes the board, `Ctrl+N` creates a note above the board,
+    `Tab` / `Shift+Tab` cycles the controls and cards, and `Enter` / `Space`
+    opens a focused card.
   - A recovered store shows a recovery banner explaining that a backup was
     used.
   - **Export** writes one JSON document (`.pearlnotes.json`); **Import**
