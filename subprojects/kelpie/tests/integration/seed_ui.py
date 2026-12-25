@@ -8,7 +8,7 @@ it running, then point the app at the same bus:
     tests/integration/.venv/bin/python tests/integration/seed_ui.py
     DBUS_SYSTEM_BUS_ADDRESS=<printed address> ./zig-out/bin/kelpie
 
-Never touches the dev stack. The machine id is read from /etc/machine-id
+Never touches the deployed stack. The machine id is read from /etc/machine-id
 because the daemon derives its device identity from it; the fake server is
 keyed to the same id so signed requests verify.
 """

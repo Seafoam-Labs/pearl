@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Opt-in live dev-stack drills for the Kelpie support client.
+"""Opt-in live-stack drills for the Kelpie support client.
 
 Requires KELPIE_DEV_DRILLS=1. Each drill starts a temporary daemon with a
 throwaway machine-id, uses the private system-bus pattern, and cleans up its
-chat/state afterwards. Some drills mutate the deployed dev stack through the
+chat/state afterwards. Some drills mutate the deployed stack through the
 AWS CLI (revocation, local gateway bot restart) and need workstation creds.
 """
 
@@ -33,7 +33,7 @@ DEFAULT_CONFIG_DIR = Path.home() / ".config" / "kelpie"
 DEFAULT_API_URL = "https://yr19kot2yd.execute-api.us-east-1.amazonaws.com"
 DEFAULT_WS_URL = "wss://75n0bdsj96.execute-api.us-east-1.amazonaws.com/prod"
 DEFAULT_FLUXER_API_BASE = "https://fluxer.com/api"
-DEFAULT_GUILD_ID = "1579935642001874944"
+DEFAULT_GUILD_ID = "1491098623729061280"
 DEFAULT_TABLE = "kelpie-support"
 DEFAULT_REGION = "us-east-1"
 CHAT_ID_RE = re.compile(r"^dvr_[a-z2-7]{26}$")
@@ -41,7 +41,7 @@ CHAT_ID_RE = re.compile(r"^dvr_[a-z2-7]{26}$")
 
 def refuse_without_opt_in() -> None:
     if os.environ.get("KELPIE_DEV_DRILLS") != "1":
-        raise SystemExit("KELPIE_DEV_DRILLS=1 is required for live dev drills")
+        raise SystemExit("KELPIE_DEV_DRILLS=1 is required for live drills")
 
 
 def now_line(message: str) -> None:
@@ -222,7 +222,7 @@ class Fluxer:
         )
         if not self.bot_token or not self.session_token:
             raise AssertionError(
-                "missing dev Fluxer bot/session tokens in ~/.config/kelpie"
+                "missing Fluxer bot/session tokens in ~/.config/kelpie"
             )
 
     def find_thread(self, short_code: str, subject: str, timeout: float = 30.0) -> str:
@@ -1524,7 +1524,7 @@ def cmd_bot_restart(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Live dev-stack Kelpie drills.")
+    parser = argparse.ArgumentParser(description="Live-stack Kelpie drills.")
     parser.add_argument("--api-url", default=os.environ.get("KELPIE_DEV_API_URL"))
     parser.add_argument("--ws-url", default=os.environ.get("KELPIE_DEV_WS_URL"))
     parser.add_argument("--bin-dir", type=Path, default=DEFAULT_BIN)

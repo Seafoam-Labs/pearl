@@ -6,7 +6,7 @@
   (wire, signing, identity, config, store, outbox, API, WebSocket framing/URLs,
   controller, D-Bus service XML, attachment rules/cache pruning, the S3
   transfer worker and the notification body/tracker). It stays offline and
-  never touches the dev stack.
+  never touches the deployed stack.
 - `zig build test-integration` runs the opt-in Python harness under
   `tests/integration/` against the fake Kelpie HTTP and raw WebSocket servers.
   It needs PyNaCl: create `tests/integration/.venv` and install
@@ -30,15 +30,16 @@
   `kelpie-activation-driver` against a private bus with a service directory,
   proving the shared client's queued `StartServiceByName` request starts the
   daemon.
-- `KELPIE_DEV_E2E=1 zig build -Dtest-hooks test-e2e` runs the opt-in dev-stack
+- `KELPIE_DEV_E2E=1 zig build -Dtest-hooks test-e2e` runs the opt-in live-stack
   harness under `tests/e2e/`: throwaway machine-id, register, open chat through
   `kelpictl`, upload/send/re-download an attachment through real presigned S3 URLs,
   reject oversize/bad-type/incomplete attachments, verify the Fluxer thread,
-  post a community reply with the dev session token, wait for the live push, and
-  close the chat. It requires the dev stack and the dev Fluxer token files.
+  post a community reply with the Fluxer session token, wait for the live push, and
+  close the chat. It requires the deployed stack and the Fluxer credential files
+  under `~/.config/kelpie`.
 - `KELPIE_DEV_DRILLS=1 python3 tests/e2e/drills.py COMMAND` runs the opt-in
   live drills (`wss-rollover`, `network-kill`, `revocation`, `bot-restart`)
-  with the same throwaway state and dev files. `network-kill` runs the daemon
+  with the same throwaway state and Fluxer credential files. `network-kill` runs the daemon
   inside a `pasta` network namespace and cuts connectivity with `nft`/`ss`
   without touching the host network. `revocation` and `bot-restart` also
   mutate DynamoDB/ECS through the AWS CLI and need workstation credentials.
