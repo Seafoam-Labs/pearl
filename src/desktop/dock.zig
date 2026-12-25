@@ -23,6 +23,7 @@ const fade_ms: f64 = 180;
 const fade_step_ms: c_uint = 16;
 const identity = @import("app_identity.zig");
 const TaskApps = @import("task_apps.zig");
+const TaskIcon = @import("task_icon.zig");
 const Picker = @import("launcher_picker.zig");
 const Action = enum { activate, launch, pin, unpin, minimize, maximize, close, choose_launcher, pinboard_pin, pinboard_unpin };
 const Callback = struct { dock: *Dock, action: Action, id: [:0]const u8, value: bool = false, desktop_action: ?[:0]const u8 = null, resolution_hash: u64 = 0, window_id: ?[:0]const u8 = null, desktop_id: ?[:0]const u8 = null, picker: ?Picker.Request = null };
@@ -85,6 +86,7 @@ pub const Dock = struct {
     effects: native.Surface = undefined,
     arena: std.heap.ArenaAllocator,
     menus: std.ArrayList(*gtk.Popover) = .empty,
+    window_icons: std.ArrayList(TaskIcon) = .empty,
     hash: ?u64 = null,
     config: p.Config = .{},
     background_css: ?*gtk.CssProvider = null,
@@ -259,13 +261,8 @@ pub const Dock = struct {
         }
         self.menus.clearRetainingCapacity();
         while (self.panel.as(gtk.Widget).getFirstChild()) |child| self.panel.remove(child);
+        self.window_icons = .empty;
         _ = self.arena.reset(.free_all);
-    }
-    fn installed(self: *Dock, id: []const u8) ?Apps.Entry {
-        if (self.index.catalog) |catalog| for (catalog.entries.items) |entry| {
-            if (entry.action == null and std.mem.eql(u8, id, entry.id)) return entry;
-        };
-        return null;
     }
     fn match(self: *Dock, win: *const e.Window) ?[]const u8 {
         return self.tasks.match(win.*, self.preferences.prefs().application_launchers, self.preferences.prefs().pinned_apps);
@@ -445,6 +442,7 @@ pub const Dock = struct {
         } else if (self.embedded and self.config.icon_size != previous_icon_size) {
             self.applyIconSize(self.config.icon_size);
         }
+        for (self.window_icons.items) |*icon| icon.refresh(self.client);
         self.position();
         self.visibility();
     }
@@ -739,7 +737,7 @@ pub const Dock = struct {
         }
         self.loadDragCss(false, 0, 0);
         for (groups) |group| {
-            const entry = if (group.desktop) |id| self.installed(id) else null;
+            const entry = if (group.desktop) |id| self.index.lookup(id) else null;
             const title = if (entry) |v| v.name else if (group.desktop) |id| try std.fmt.allocPrintSentinel(alloc, "{s} — launcher unavailable", .{id}, 0) else if (group.windows.items.len > 0) group.windows.items[0].app_id orelse group.windows.items[0].class orelse "Application" else group.key;
             var focused = false;
             var minimized = false;
@@ -774,9 +772,9 @@ pub const Dock = struct {
             // Keep the icon reachable so unavailable pins can still be unpinned.
             if (focused) primary.as(gtk.Widget).addCssClass("focused");
             const content = gtk.Box.new(.vertical, 0);
-            const icon = if (entry != null and entry.?.info.getIcon() != null and gtk.IconTheme.getForDisplay(self.panel.as(gtk.Widget).getDisplay()).hasGicon(entry.?.info.getIcon().?) != 0) gtk.Image.newFromGicon(entry.?.info.getIcon().?) else gtk.Image.newFromIconName("pearl-application-x-executable-symbolic");
-            icon.setPixelSize(self.config.icon_size);
+            const icon = TaskIcon.launcherImage(self.panel.as(gtk.Widget), entry, self.config.icon_size);
             content.append(icon.as(gtk.Widget));
+            if (try TaskIcon.watch(alloc, icon, group.windows.items)) |binding| try self.window_icons.append(alloc, binding);
             const indicator = try p.indicator(alloc, group.windows.items.len, focused, minimized, group.elsewhere, self.config.running_indicators);
             const indicator_label = gtk.Label.new(indicator);
             indicator_label.as(gtk.Widget).addCssClass("pearl-dock-indicator");
@@ -999,7 +997,11 @@ pub const Dock = struct {
         }
         // The ghost mirrors the grabbed icon and follows the pointer while the
         // source slot hides, leaving the landing gap empty.
-        if (binding.icon.getGicon()) |gicon| self.ghost.setFromGicon(gicon) else self.ghost.setFromIconName("pearl-application-x-executable-symbolic");
+        if (binding.icon.getGicon()) |gicon| {
+            self.ghost.setFromGicon(gicon);
+        } else if (binding.icon.getPaintable()) |paintable| {
+            self.ghost.setFromPaintable(paintable);
+        } else self.ghost.setFromIconName(binding.icon.getIconName() orelse TaskIcon.fallback);
         self.ghost.setPixelSize(self.config.icon_size);
         const half = @as(f64, @floatFromInt(self.config.icon_size)) / 2;
         self.fixed.move(self.ghost.as(gtk.Widget), binding.win_x + binding.origin_x + x - half, binding.win_y + binding.origin_y + y - half);
@@ -1209,7 +1211,7 @@ pub const Dock = struct {
         }
     }
     fn launchDesktop(self: *Dock, id: [:0]const u8, action: ?[:0]const u8) !void {
-        _ = self.installed(id) orelse return error.StaleApplication;
+        _ = self.index.lookup(id) orelse return error.StaleApplication;
         const desktop = unix.DesktopAppInfo.new(id) orelse return error.StaleApplication;
         defer desktop.unref();
         if (desktop.as(gio.AppInfo).shouldShow() == 0) return error.StaleApplication;
@@ -1235,7 +1237,7 @@ pub const Dock = struct {
     }
     pub fn pin(self: *Dock, id: []const u8, value: bool) !void {
         if (!p.desktopId(id)) return error.InvalidDesktopId;
-        if (value and self.installed(id) == null) return error.StaleApplication;
+        if (value and self.index.lookup(id) == null) return error.StaleApplication;
         var arena = std.heap.ArenaAllocator.init(a);
         defer arena.deinit();
         const alloc = arena.allocator();
@@ -1256,7 +1258,7 @@ pub const Dock = struct {
     pub fn reorder(self: *Dock, id: []const u8, pos: usize) !bool {
         if (!p.desktopId(id)) return error.InvalidDesktopId;
         if (self.locked or self.client.availability != .ready or self.client.model.get(.session, "session").?.locked) return error.Locked;
-        if (self.installed(id) == null) return error.StaleApplication;
+        if (self.index.lookup(id) == null) return error.StaleApplication;
         var arena = std.heap.ArenaAllocator.init(a);
         defer arena.deinit();
         const alloc = arena.allocator();
