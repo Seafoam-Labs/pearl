@@ -129,8 +129,10 @@ test "ready links cancel the handshake timeout" {
     const identity_b = try cert.generateDeterministic(seed_b, id_b);
     var stage_a: Stage = .{ .expected_peer = id_b };
     var stage_b: Stage = .{ .expected_peer = id_a };
+    // Only A discovers B: bidirectional discovery can open two links at once,
+    // which is intentionally converged later but makes identity counts racy
+    // here. This test targets handshake-timeout cancellation on a ready link.
     const addresses_a = [_][]const u8{"127.0.0.1:19752"};
-    const addresses_b = [_][]const u8{"127.0.0.1:19751"};
     const result_a = try transport_mod.start(.{
         .device_id = id_a,
         .device_name = "Alpha",
@@ -152,7 +154,6 @@ test "ready links cancel the handshake timeout" {
         .incoming_capabilities = &.{"kdeconnect.ping"},
         .outgoing_capabilities = &.{"kdeconnect.ping"},
         .ports = .{ .discovery = 19752, .control = 1718, .broadcast = false, .test_loopback = true },
-        .custom_addresses = &addresses_b,
         .handshake_timeout_ms = 1000,
     }, &identity_b, .{ .context = &stage_b, .identity = stageIdentity, .packet = stagePacket });
     const transport_b = switch (result_b) {

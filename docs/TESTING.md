@@ -50,7 +50,7 @@ For core desktop integrations on Arch-based Linux, install the prerequisites:
 ```sh
 sudo pacman -S --needed \
   base-devel git python python-pip python-pillow python-gobject pkgconf \
-  gtk4 gtk4-layer-shell libpulse pam polkit curl libarchive libpng dbus grim \
+  gtk4 gtk4-layer-shell libpulse pam polkit curl libarchive libpng dbus grim glib-networking \
   wayland wayland-protocols ttf-dejavu matugen meson ninja glslang \
   vulkan-headers vulkan-icd-loader mesa libinput libevdev libxkbcommon pixman \
   libdrm libdisplay-info libliftoff lcms2 seatd xorg-xwayland libxcb \
@@ -85,7 +85,7 @@ PAM/greetd configuration. Test sessions create private HOME/XDG roots and buses.
 For the fast checks on Ubuntu, the smaller setup is:
 
 ```sh
-sudo apt-get install libglib2.0-dev pkg-config python3 tzdata
+sudo apt-get install libglib2.0-dev glib-networking pkg-config python3 tzdata
 python3 scripts/test.py prepare --group fast
 python3 scripts/test.py run --group fast
 ```

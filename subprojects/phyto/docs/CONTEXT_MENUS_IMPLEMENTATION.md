@@ -43,15 +43,23 @@ success, skip, failure and cancellation are reported; successfully moved cut
 entries are removed from the clipboard only if its owner/content has not changed.
 
 Replace is offered for copy, move and restore collisions, never for undo/redo.
-It moves the existing destination to Trash before anything is written, so the
-previous item stays recoverable through Trash and Restore. A folder is replaced
-whole; there is no merge. The worker reports whether the destination can be
-trashed, and the dialog withholds Replace with an explanation when it cannot. A
-chosen Replace that still cannot trash the item keeps the existing item and
-reports the failure instead of deleting permanently. The batch receipt counts
-replaced items and points at Trash; undo removes the new item and does not
-restore the replaced one. Skip keeps the default focus, and a resolution applies
-to one item only, so a later collision asks again.
+For a non-folder destination it moves the existing item to Trash before anything
+is written, so the previous item stays recoverable through Trash and Restore.
+For a folder/folder collision it merges recursively instead: existing destination
+directories are reused, unrelated files are preserved, and matching non-folder
+items are moved to Trash individually before the source item is written. A
+file/symlink versus directory type conflict is reported without trashing that
+destination directory. An empty source folder therefore leaves the destination
+folder's contents intact. The worker
+reports whether the destination can be trashed; for folder merges the operation
+can still proceed without Trash when no matching item needs replacement. A
+chosen replacement that cannot trash an item keeps that item and reports the
+failure instead of deleting permanently. The batch receipt counts replaced items
+and points at Trash. The current whole-folder undo journal does not include
+merged pairs, because undoing them as a new destination would remove pre-existing
+files; matching replaced items remain recoverable through Trash. Skip keeps the
+default focus, and a resolution applies to one item only, so a later collision
+asks again.
 
 Keep both and duplicate paste write the first free numbered sibling, “name (2)”,
 “name (3)”, … instead of a random id. Pasting a clipboard item onto its own path
@@ -105,10 +113,10 @@ as optional dependencies.
 ## Explicit differences and remaining qualification
 
 - File mutations are serialized per window; there is no parallel transfer queue.
-  Folder merge, a side-by-side size/date comparison, “apply to remaining
-  conflicts”, crash resume and cross-window undo remain outside this delivery.
-- Undo covers successful copy/move/rename/create/link operations for this session.
-  Trash uses explicit Restore, and permanent deletion has no undo.
+  A side-by-side size/date comparison, “apply to remaining conflicts”, crash
+  resume and cross-window undo remain outside this delivery.
+- Undo covers successful non-merge copy/move/rename/create/link operations for
+  this session. Trash uses explicit Restore, and permanent deletion has no undo.
 - Properties aggregates selected-file sizes and folder counts; it explicitly
   excludes recursive folder contents. It is a metadata viewer, not a permissions
   editor. Background metadata work is cancelled when its window closes.

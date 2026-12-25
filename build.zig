@@ -659,7 +659,11 @@ pub fn build(b: *std.Build) void {
         b.getInstallStep().dependOn(&resource_install.step);
     }
 
-    const notes_ctl_module = gtkModule(b, bindings, target, optimize, "src/notes_ctl_test.zig", pulse_module);
+    // These loopback tests need only GLib/GIO and GdkPixbuf; avoid linking the
+    // full GTK/Pulse/Polkit/layer-shell stack from gtkModule.
+    const notes_ctl_module = createModule(b, .{ .root_source_file = b.path("src/notes_ctl_test.zig"), .target = target, .optimize = optimize, .link_libc = true });
+    for ([_][]const u8{ "gio2", "giounix2", "glib2", "gobject2", "gdkpixbuf2" }) |name| notes_ctl_module.addImport(name, bindings.module(name));
+    for ([_][]const u8{ "gio-2.0", "gio-unix-2.0", "glib-2.0", "gobject-2.0", "gdk-pixbuf-2.0" }) |name| notes_ctl_module.linkSystemLibrary(name, .{ .use_pkg_config = .yes });
     const notes_ctl_tests = b.addRunArtifact(b.addTest(.{ .root_module = notes_ctl_module }));
     b.step("test-notes-ctl", "Run Sticky Notes control loopback tests").dependOn(&notes_ctl_tests.step);
     test_step.dependOn(&notes_ctl_tests.step);
