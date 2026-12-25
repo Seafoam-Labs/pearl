@@ -681,7 +681,8 @@
     ],
     "capabilities": [
       "zig",
-      "glib"
+      "glib",
+      "gio-tls"
     ],
     "fixture": null,
     "output": "none",
@@ -870,7 +871,8 @@
     ],
     "capabilities": [
       "zig",
-      "glib"
+      "glib",
+      "gio-tls"
     ],
     "fixture": null,
     "output": "none",

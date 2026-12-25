@@ -18,7 +18,7 @@ _build_libraries=('libcups' 'curl' 'libarchive' 'libpng' 'libxml2' 'libsecret' '
                   'wayland>=1.26.0' 'pango>=1:1.58.2' 'gdk-pixbuf2>=2.44.7'
                   'cairo>=1.18.4')
 _shell_depends=("${_build_libraries[@]}" 'libpearl>=0.1.1' 'xdg-desktop-portal' 'xdg-utils' 'glycin' 'matugen>=4.2.0'
-                'hunspell' 'systemd>=261.3' 'aqueous>0.7' 'uwsm>=0.26.7')
+                'glib-networking' 'hunspell' 'systemd>=261.3' 'aqueous>0.7' 'uwsm>=0.26.7')
 _greeter_depends=('greetd>=0.10.3' 'aqueous>0.7' 'uwsm>=0.26.7' 'dbus' 'polkit'
          'gtk4>=1:4.22.5' 'glib2>=2.88.3' 'gtk4-layer-shell>=1.3.0' 'wayland>=1.26.0'
          'glibc>=2.44' 'systemd>=261.3' 'python>=3.14')
@@ -31,7 +31,7 @@ _greeter_depends=('greetd>=0.10.3' 'aqueous>0.7' 'uwsm>=0.26.7' 'dbus' 'polkit'
 # Requiring Aqueous here creates a build-order cycle with its Pearl preset.
 # Compilation uses the vendored protocols; check() uses private fixtures.
 makedepends=('git' 'zig=0.17.1' 'pkgconf' 'gcc' 'qt5-base' 'qt6-base' 'python>=3.14'
-             'rust' 'rust-wasm' 'librsvg' 'libpearl>=0.1.1'
+             'rust' 'rust-wasm' 'librsvg' 'glib-networking' 'libpearl>=0.1.1'
              "${_build_libraries[@]}")
 options=('!strip' '!debug')
 # Keep the runtime and SDK tools in sync with plugins/build-examples.py.

@@ -41,7 +41,7 @@ jobs:
           # Fast tests translate libpearl's C bindings (png/archive/curl) and link
           # its facade against GTK4 even for the no-GTK test targets.
           sudo apt-get install --yes --no-install-recommends \
-            libglib2.0-dev libgtk-4-dev libpng-dev libarchive-dev libcurl4-openssl-dev \
+            libglib2.0-dev glib-networking libgtk-4-dev libpng-dev libarchive-dev libcurl4-openssl-dev \
             libwayland-dev libwayland-bin pkg-config python3 tzdata tzdata-legacy
 
       # Reads minimum_zig_version from build.zig.zon and caches Zig builds.
@@ -96,7 +96,7 @@ jobs:
         run: |
           pacman -Syu --noconfirm --needed \
             base-devel git zig python python-pip python-pillow python-gobject pkgconf \
-            gtk4 gtk4-layer-shell libpulse pam polkit curl libarchive libpng dbus grim \
+            gtk4 gtk4-layer-shell glib-networking libpulse pam polkit curl libarchive libpng dbus grim \
             wayland wayland-protocols ttf-dejavu matugen meson ninja glslang \
             vulkan-headers vulkan-icd-loader vulkan-swrast mesa libinput libevdev \
             libxkbcommon pixman libdrm libdisplay-info libliftoff lcms2 seatd \
