@@ -650,6 +650,68 @@
     "options": []
   },
   {
+    "id": "test-kdeconnect-store",
+    "description": "Verify KDE Connect identity, settings and pinned-device persistence",
+    "groups": [
+      "fast"
+    ],
+    "cwd": ".",
+    "targets": [
+      "test-kdeconnect-store"
+    ],
+    "capabilities": [
+      "zig"
+    ],
+    "fixture": null,
+    "output": "none",
+    "timeout": 900,
+    "sources": [],
+    "args": [],
+    "options": []
+  },
+  {
+    "id": "test-kdeconnect-service",
+    "description": "Verify KDE Connect service leases, conflict state and typed settings",
+    "groups": [
+      "fast"
+    ],
+    "cwd": ".",
+    "targets": [
+      "test-kdeconnect-service"
+    ],
+    "capabilities": [
+      "zig",
+      "glib"
+    ],
+    "fixture": null,
+    "output": "none",
+    "timeout": 900,
+    "sources": [],
+    "args": [],
+    "options": []
+  },
+  {
+    "id": "test-notes-ctl",
+    "description": "Run Sticky Notes control loopback tests",
+    "groups": [
+      "fast"
+    ],
+    "cwd": ".",
+    "targets": [
+      "test-notes-ctl"
+    ],
+    "capabilities": [
+      "zig",
+      "glib"
+    ],
+    "fixture": null,
+    "output": "none",
+    "timeout": 900,
+    "sources": [],
+    "args": [],
+    "options": []
+  },
+  {
     "id": "test-bar-clock",
     "description": "Verify time-zone clocks, DST, formatting and zone discovery",
     "groups": [
@@ -1473,6 +1535,31 @@
     "timeout": 900,
     "sources": [
       "tests/integration/test_notification_filters.py"
+    ],
+    "args": [],
+    "options": []
+  },
+  {
+    "id": "test-sticky-notes",
+    "description": "Verify Sticky Notes manager/session wiring and standalone host forwarding",
+    "groups": [
+      "integration"
+    ],
+    "cwd": ".",
+    "targets": [
+      "test-sticky-notes"
+    ],
+    "capabilities": [
+      "zig",
+      "native",
+      "session",
+      "aqueous"
+    ],
+    "fixture": "production",
+    "output": "directory",
+    "timeout": 900,
+    "sources": [
+      "tests/integration/test_sticky_notes.py"
     ],
     "args": [],
     "options": []
