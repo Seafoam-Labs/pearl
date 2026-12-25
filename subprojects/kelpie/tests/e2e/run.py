@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Opt-in dev-stack end-to-end harness.
+"""Opt-in live-stack end-to-end harness.
 
 Real stack runs must be requested explicitly with ``KELPIE_DEV_E2E=1``. The
 run starts a temporary daemon with a throwaway machine-id against the deployed
-dev stack, opens a chat through ``kelpictl``, verifies the Fluxer thread,
-posts a staff reply with the dev session token, waits for the live push and
+stack, opens a chat through ``kelpictl``, verifies the Fluxer thread,
+posts a staff reply with the Fluxer session token, waits for the live push and
 closes the chat again.
 """
 
@@ -29,7 +29,7 @@ DEFAULT_API_URL = "https://yr19kot2yd.execute-api.us-east-1.amazonaws.com"
 DEFAULT_WS_URL = "wss://75n0bdsj96.execute-api.us-east-1.amazonaws.com/prod"
 DEFAULT_CONFIG_DIR = Path.home() / ".config" / "kelpie"
 DEFAULT_FLUXER_API_BASE = "https://fluxer.com/api"
-DEFAULT_GUILD_ID = "1579935642001874944"
+DEFAULT_GUILD_ID = "1491098623729061280"
 CHAT_ID_RE = re.compile(r"^dvr_[a-z2-7]{26}$")
 
 
@@ -212,7 +212,7 @@ def run_s3_driver(
 def main() -> int:
     if os.environ.get("KELPIE_DEV_E2E") != "1":
         print(
-            "KELPIE_DEV_E2E=1 is required for dev-stack end-to-end runs",
+            "KELPIE_DEV_E2E=1 is required for live-stack end-to-end runs",
             file=sys.stderr,
         )
         return 2
@@ -247,7 +247,7 @@ def main() -> int:
         or health_body.get("ok") is not True
     ):
         print(
-            f"dev stack healthz check failed: {health_status} {health_body}",
+            f"deployed stack healthz check failed: {health_status} {health_body}",
             file=sys.stderr,
         )
         return 1
@@ -365,13 +365,13 @@ def main() -> int:
                 raise AssertionError(f"terminal daemon state: {parsed}")
             return state == "online"
 
-        wait_until(online, 30, "dev daemon online")
+        wait_until(online, 30, "live daemon online")
         if not final_status.get("device_id"):
             raise AssertionError(f"status has no device_id: {final_status}")
         print(f"device {final_status['device_id']} online")
 
-        subject = "[DEV] desktop client bring-up"
-        opening_body = "Hello from the dev bring-up client"
+        subject = "[LIVE] desktop client bring-up"
+        opening_body = "Hello from the live bring-up client"
         opened = ctl_json(
             ctl_path,
             env,
@@ -406,8 +406,8 @@ def main() -> int:
 
         # Attachment lifecycle against the real presigned S3 endpoints: upload,
         # send, re-download, local validation, and never-uploaded rejection.
-        attachment_data = b"desktop client dev e2e attachment probe\n"
-        attachment_name = "dev-e2e-probe.txt"
+        attachment_data = b"desktop client live e2e attachment probe\n"
+        attachment_name = "live-e2e-probe.txt"
         attachment_file = root / attachment_name
         attachment_file.write_bytes(attachment_data)
         created_attachment = require_ok(
@@ -641,7 +641,7 @@ def main() -> int:
         wait_until(find_thread, 20, "Fluxer thread appears")
         print(f"thread {thread_id}")
 
-        staff_body = "Staff reply from kelpictl dev e2e"
+        staff_body = "Staff reply from kelpictl live e2e"
         if session_token:
             status, payload = http_json(
                 "POST",
@@ -657,7 +657,7 @@ def main() -> int:
             print("posted staff reply")
         else:
             print(
-                f"no dev session token; reply manually in the Fluxer thread {marker}",
+                f"no Fluxer session token; reply manually in the Fluxer thread {marker}",
                 file=sys.stderr,
             )
 

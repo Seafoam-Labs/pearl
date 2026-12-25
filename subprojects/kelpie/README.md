@@ -39,10 +39,10 @@ python3 -m venv tests/integration/.venv
 tests/integration/.venv/bin/pip install -r tests/integration/requirements.txt
 zig build test-integration           # offline fake-server/private-bus suite
 zig build test-package               # offline staging install/manifest check
-KELPIE_DEV_E2E=1 zig build -Dtest-hooks test-e2e  # real dev-stack run
+KELPIE_DEV_E2E=1 zig build -Dtest-hooks test-e2e  # real live-stack run
 ```
 
-Live dev drills are opt-in under `tests/e2e/drills.py`:
+Live-stack drills are opt-in under `tests/e2e/drills.py`:
 
 ```sh
 KELPIE_DEV_DRILLS=1 python3 tests/e2e/drills.py --artifact-dir /tmp/kelpie-drills wss-rollover

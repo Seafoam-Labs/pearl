@@ -1,4 +1,7 @@
-# Live dev drill log
+# Live drill log
+
+Includes pre-TOFU dev-stack drills (2026-12-18) and the beta-target
+production-guild cutover and post-TOFU verification (2026-12-25).
 
 Recorded 2026-12-18 against the deployed dev stack
 (`https://yr19kot2yd.execute-api.us-east-1.amazonaws.com`,
@@ -111,3 +114,75 @@ Command: `KELPIE_DEV_DRILLS=1 python3 tests/e2e/drills.py revocation`.
   its bus name before exporting the object, so the activation-queued call
   failed. `Service.start` now exports the object before requesting the name;
   the staging activation test covers the first-call path.
+
+## Production-guild cutover and post-TOFU verification (2026-12-25)
+
+Target: production `Seafoam Labs` guild `1491098623729061280`, forum
+`kelpie-support` `1586093249443926019`, existing AWS stack
+(`https://yr19kot2yd.execute-api.us-east-1.amazonaws.com`,
+`wss://75n0bdsj96.execute-api.us-east-1.amazonaws.com/prod`).
+
+### Cutover and cleanup
+
+- Session-token guild access verified for `Seafoam Labs` with
+  `X-Fluxer-Features: channel_threads` (`MANAGE_GUILD`/admin, `mfa_level: 0`).
+- Installed the existing `kelpie-dev` application (`1579935648918274048`) into
+  the production guild; role mask `326954503184` includes `MANAGE_THREADS`
+  and `MANAGE_WEBHOOKS`.
+- Created `kelpie-support` forum `1586093249443926019` (type 15, no
+  `REQUIRE_TAG`).
+- `scripts/dev/fluxer_dev.py check` and `scripts/dev/dev_preflight.py` pass
+  against the production ids, `/kelpie/guild-id`, `/kelpie/forum-channel-id`
+  and the recreated `kelpie-support` webhook.
+- `wire_github.sh` updated `FLUXER_GUILD_ID`/`FLUXER_FORUM_CHANNEL_ID` and the
+  bot secret; deploy workflow `51831743679` succeeded, `terraform apply`
+  recreated the webhook and rolled ECS `kelpie-bot` to a stable task
+  (`COMPLETED`).
+- Dev-side cleanup: deleted dev `kelpie-support` webhook
+  `1579938743291228160`, deleted the dev forum channel, removed the bot from
+  `Kelpie (dev)`, renamed the guild to `Kelpie (dev) [archived]`, cleared 337
+  dev-era DynamoDB rows (50 chats, 55 thread mappings, 109 messages, 29
+  attachments, 11 devices, quota/outbox/dedupe rows) and 17 S3 test objects.
+  The dev guild delete route requires interactive sudo mode
+  (`403 SUDO_MODE_REQUIRED`), so the empty guild remains owned by the account.
+- Removed the old `~/.config/kelpie/dev-device.json`; the `dev` config files
+  now point at the production guild/forum.
+
+### Post-TOFU checks
+
+- Fresh registration with the four-field body (`machine_id`, `public_key`,
+  `app_version`, `timestamp`; no attestation file or field): `200`,
+  `created: true`, `device_id` derived from `machine_id`.
+- Idempotent re-registration with the same key: `200`, `created: false`, same
+  `device_id` and `registered_at`.
+- Different key for the same `machine_id`: `409 DEVICE_KEY_CONFLICT`.
+- Registration rate limit: paced requests reached the application-layer quota
+  and returned `429 RATE_LIMITED` with `Retry-After: 300` and body
+  `retry_after: 300`. Rapid bursts can hit the API Gateway route throttle
+  first with a bare `429` (no `Retry-After`); the client maps a missing value
+  to its default 300 s backoff.
+- Chat-create rate limit: with a throwaway device's hourly chat counter seeded
+  to `9` (limit `10`), the tenth create was accepted (`201`) and the next
+  returned `429 RATE_LIMITED` with `Retry-After: 300` / `retry_after: 300`;
+  the accepted chat closed cleanly.
+- `scripts/dev/dev_client.py e2e --full --staff-reply --guild-id
+  1491098623729061280` passed: registration, chat open, list, history and
+  `after=`, `client_msg_id` dedupe, presigned attachment upload/send/re-download,
+  incomplete-upload rejection, staff reply live push, close and `chat.closed`.
+- `scripts/dev/dev_client.py probe` passed: healthz, auth negatives, route and
+  malformed-id errors, owned-chat history, unknown attachment/chat, replay
+  observation (same signed request twice accepted inside the ±300 s window),
+  stale timestamp `401 INVALID_TIMESTAMP`, and WSS valid/tampered/unknown
+  device handshakes.
+- Client native e2e (`KELPIE_DEV_E2E=1 python3 scripts/test.py run --suite
+  kelpie:test-e2e`) passed in 26.5 s: daemon online, attachment lifecycle,
+  incomplete rejection, thread verification, staff reply live push, staff
+  reply cached, close push and thread archived/locked.
+- UI drive with a temporary gtk-mcp-instrumented build against the local
+  seeded fake server: activated New chat, filled subject/message, clicked
+  Acknowledge and Open chat (new chat appeared and was selected), opened
+  Support settings, and captured widget PNGs. Instrumentation was reverted;
+  the default build again has no `gtk_mcp` link dependency.
+- Post-verification cleanup removed the 32 verification DynamoDB rows, 2 S3
+  attachment objects and 3 Fluxer test threads; the support table and
+  production forum are left empty.
