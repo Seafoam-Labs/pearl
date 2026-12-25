@@ -25,6 +25,7 @@ PACKAGES = {
                       'libliftoff', 'lcms2', 'vulkan', 'gbm', 'libseat'],
     'qt': ['Qt5Widgets', 'Qt6Widgets >= 6.6'],
     'coral': ['gtksourceview-5', 'enchant-2'],
+    'kelpie': ['sqlite3'],
     'pam-upstream': ['libsystemd', 'pam'],
 }
 TOOLS = {
@@ -129,6 +130,8 @@ class Environment:
             extra += ' lua neovim'
         if 'gvfs' in caps:
             extra += ' gvfs'
+        if 'kelpie' in caps:
+            extra += ' sqlite'
         return 'Arch-based Linux (review package availability): sudo pacman -S --needed ' + ARCH_PACKAGES + extra
 
     def check(self, suite, preparing=False):
@@ -191,6 +194,18 @@ class Environment:
             match = re.search(r'(\d+)\.(\d+)', version)
             if code or not match or tuple(map(int, match.groups())) < (4, 2):
                 issues.append('matugen >= 4.2 is required for this suite.')
+        if 'kelpie-integration' in caps:
+            venv = self.root / 'subprojects/kelpie/tests/integration/.venv/bin/python'
+            candidates = [self.python, str(venv) if venv.is_file() else '']
+            if not any(candidate and not capture([candidate, '-c', 'import nacl'], self.env)[0] for candidate in candidates):
+                issues.append('PyNaCl is required for Kelpie integration; create subprojects/kelpie/tests/integration/.venv and install its requirements.txt.')
+        if 'kelpie-package' in caps and not preparing:
+            configured = Path(self.env.get('LIBPEARL_PREFIX', '/usr/share/zig/libpearl'))
+            if not configured.is_dir() and not (self.root.parent / 'libpearl').is_dir():
+                issues.append(f'libpearl source not found at {configured} or {self.root.parent / "libpearl"}.')
+        if 'kelpie-live' in caps:
+            if self.env.get('KELPIE_DEV_E2E') != '1':
+                issues.append('Set KELPIE_DEV_E2E=1 with the configured Fluxer credentials for the live Kelpie e2e suite.')
         if 'qt' in caps:
             # Validate both plugin installations, rather than merely the Qt headers.
             for tool, subdirectory in (('qmake', 'qt'), ('qmake6', 'qt6')):

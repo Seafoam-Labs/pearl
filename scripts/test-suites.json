@@ -3713,5 +3713,108 @@
     ],
     "args": [],
     "options": []
+  },
+  {
+    "id": "kelpie:test",
+    "description": "Test Kelpie daemon, shared wire/D-Bus, view-model and app auxiliary units",
+    "groups": [
+      "apps"
+    ],
+    "cwd": "subprojects/kelpie",
+    "targets": [
+      "test"
+    ],
+    "capabilities": [
+      "zig",
+      "native",
+      "kelpie"
+    ],
+    "fixture": null,
+    "output": "none",
+    "timeout": 1800,
+    "sources": [],
+    "args": [],
+    "options": []
+  },
+  {
+    "id": "kelpie:test-integration",
+    "description": "Exercise signed API, WebSocket, D-Bus, attachments and notifications against fake servers",
+    "groups": [
+      "apps"
+    ],
+    "cwd": "subprojects/kelpie",
+    "targets": [
+      "test-integration"
+    ],
+    "capabilities": [
+      "zig",
+      "native",
+      "kelpie",
+      "kelpie-integration",
+      "bus"
+    ],
+    "fixture": null,
+    "output": "none",
+    "timeout": 1800,
+    "sources": [
+      "subprojects/kelpie/tests/integration/run.py",
+      "subprojects/kelpie/tests/integration/fake_kelpie.py",
+      "subprojects/kelpie/tests/integration/fake_notifications.py"
+    ],
+    "args": [],
+    "options": []
+  },
+  {
+    "id": "kelpie:test-package",
+    "description": "Stage-install Kelpie from a clean tree and validate manifests, CLI and D-Bus activation",
+    "groups": [
+      "apps"
+    ],
+    "cwd": "subprojects/kelpie",
+    "targets": [
+      "test-package"
+    ],
+    "capabilities": [
+      "zig",
+      "native",
+      "kelpie",
+      "bus",
+      "kelpie-package"
+    ],
+    "fixture": null,
+    "output": "none",
+    "timeout": 1800,
+    "sources": [
+      "subprojects/kelpie/tests/packaging/run.py"
+    ],
+    "args": [],
+    "options": []
+  },
+  {
+    "id": "kelpie:test-e2e",
+    "description": "Opt-in live-stack registration, attachment, push, staff-reply and close flow",
+    "groups": [
+      "extended"
+    ],
+    "cwd": "subprojects/kelpie",
+    "targets": [
+      "test-e2e"
+    ],
+    "capabilities": [
+      "zig",
+      "native",
+      "kelpie",
+      "kelpie-live"
+    ],
+    "fixture": null,
+    "output": "none",
+    "timeout": 1800,
+    "sources": [
+      "subprojects/kelpie/tests/e2e/run.py"
+    ],
+    "args": [],
+    "options": [
+      "-Dtest-hooks=true"
+    ]
   }
 ]

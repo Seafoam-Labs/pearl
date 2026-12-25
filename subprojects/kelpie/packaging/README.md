@@ -31,6 +31,10 @@ libpearl source layout (`LIBPEARL_PREFIX`, default `/usr/share/zig/libpearl`),
 installs into a temporary `DESTDIR`, validates the manifests and exercises the
 installed daemon through D-Bus activation plus the installed CLI.
 
-The PKGBUILD builds `subprojects/kelpie` from the Pearl source archive and
-links the packaged `libpearl-1` core with `-Dsystem-core=true`. It does not
+The Arch recipe (`packaging/PKGBUILD` here) and the Devario recipe
+(`packaging/Devario/kelpie/PKGBUILD` in the Pearl checkout) build
+`subprojects/kelpie` from the Pearl source archive and link the packaged
+`libpearl-1` core with `-Dsystem-core=true`. Both pass `-Dapp-version="$pkgver"`,
+keep `_pearlver` in step with the Pearl release tag, and validate the app
+version and activation path through `zig build test-package`. They do not
 enable services or install configuration at `/etc`.

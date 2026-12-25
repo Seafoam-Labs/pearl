@@ -5,7 +5,7 @@ pub const locale = @import("libpearl-i18n").locale;
 pub const format = @import("libpearl-i18n").format;
 pub const Catalog = @import("libpearl-i18n").catalog.Catalog;
 const a = std.heap.c_allocator;
-pub const domains = [_][]const u8{ "pearl", "pearl-greeter", "pearl-lock", "pearl-files", "pearl-agent", "phyto", "dome", "coral" };
+pub const domains = [_][]const u8{ "pearl", "pearl-greeter", "pearl-lock", "pearl-files", "pearl-agent", "phyto", "dome", "coral", "kelpie" };
 pub const Domain = struct { name: []const u8, contract: u32 = 1, translated: u32 = 0, total: u32 = 0 };
 pub const Manifest = struct {
     version: u32,

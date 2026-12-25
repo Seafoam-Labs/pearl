@@ -125,7 +125,7 @@ const Tool = struct {
         const source = try std.Io.Dir.cwd().readFileAllocOptions(self.io, path, self.a, .limited(4 * 1024 * 1024), .of(u8), 0);
         try self.extractSource(path, source, domain);
     }
-    fn extractSource(self: *Tool, path: []const u8, bytes: [:0]const u8, _: []const u8) !void {
+    fn extractSource(self: *Tool, path: []const u8, bytes: [:0]const u8, default_domain: []const u8) !void {
         var tree = try Ast.parse(self.a, bytes, .{});
         defer tree.deinit(self.a);
         if (tree.errors.len > 0) return error.InvalidZig;
@@ -149,8 +149,8 @@ const Tool = struct {
             };
             if (params.len <= source_index) return error.InvalidTranslationCall;
             const original = try self.literal(tree, params[source_index]) orelse continue;
-            const domain = if (explicit_domain) try self.literal(tree, params[0]) orelse return error.LiteralDomainRequired else "pearl";
-            for ([_][]const u8{ "pearl", "pearl-greeter", "pearl-lock", "pearl-files", "pearl-agent", "phyto", "dome", "coral" }) |known| {
+            const domain = if (explicit_domain) try self.literal(tree, params[0]) orelse return error.LiteralDomainRequired else default_domain;
+            for ([_][]const u8{ "pearl", "pearl-greeter", "pearl-lock", "pearl-files", "pearl-agent", "phyto", "dome", "coral", "kelpie" }) |known| {
                 if (std.mem.eql(u8, domain, known)) break;
             } else return error.UnknownDomain;
             const context = switch (kind) {
@@ -249,7 +249,7 @@ pub fn main(init: std.process.Init) !void {
     try tool.gallery();
     try tool.aqueous();
     try tool.scan("src", "pearl");
-    for ([_][]const u8{ "phyto", "dome", "coral" }) |name| try tool.scan(try std.fmt.allocPrint(a, "subprojects/{s}/src", .{name}), name);
+    for ([_][]const u8{ "phyto", "dome", "coral", "kelpie" }) |name| try tool.scan(try std.fmt.allocPrint(a, "subprojects/{s}/src", .{name}), name);
     std.mem.sort(Message, tool.messages.items, {}, struct {
         fn less(_: void, l: Message, r: Message) bool {
             const order = std.mem.order(u8, l.domain, r.domain);
@@ -258,7 +258,7 @@ pub fn main(init: std.process.Init) !void {
             return if (s != .eq) s == .lt else std.mem.lessThan(u8, l.context orelse "", r.context orelse "");
         }
     }.less);
-    for ([_][]const u8{ "pearl", "pearl-greeter", "pearl-lock", "pearl-files", "pearl-agent", "phyto", "dome", "coral" }) |domain| {
+    for ([_][]const u8{ "pearl", "pearl-greeter", "pearl-lock", "pearl-files", "pearl-agent", "phyto", "dome", "coral", "kelpie" }) |domain| {
         try tool.write(try std.fmt.allocPrint(a, "translations/{s}.pot", .{domain}), try tool.po(domain));
     }
     std.debug.print("{d} catalog messages\n", .{tool.messages.items.len});
@@ -292,6 +292,7 @@ test "extract domains contexts plurals comments escaping multiline strings and f
     try std.testing.expectEqualStrings("{0} at {1} {{ok}}", tool.messages.items[2].source);
     try std.testing.expectEqualStrings("A \"quote\" and ä", tool.messages.items[3].source);
     try std.testing.expectEqualStrings("First line\nSecond line", tool.messages.items[4].source);
+    try std.testing.expectEqualStrings("pearl", tool.messages.items[1].domain);
     const output = try tool.po("pearl-files");
     try std.testing.expect(std.mem.indexOf(u8, output, "#. File count, including zero.") != null);
     try std.testing.expect(std.mem.indexOf(u8, output, "msgid_plural \"{n} files\"") != null);

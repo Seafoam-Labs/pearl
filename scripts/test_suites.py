@@ -62,8 +62,10 @@ def inventory_errors():
     entries = catalog()
     excluded = json.loads((ROOT / 'scripts/test-exclusions.json').read_text())
     covered = {p for s in entries.values() for p in s['sources']}
+    nested = [p for p in ROOT.glob('subprojects/kelpie/tests/**/*.py')
+              if not any(part.startswith('.') or part == '__pycache__' for part in p.relative_to(ROOT).parts)]
     paths = [*ROOT.glob('tests/*.py'), *ROOT.glob('tests/integration/*.py'),
-             *ROOT.glob('subprojects/*/tests/*.py')]
+             *ROOT.glob('subprojects/*/tests/*.py'), *nested]
     actual = {str(p.relative_to(ROOT)) for p in paths}
     errors = [f'Unregistered Python file: {p}' for p in sorted(actual - covered - excluded.keys())]
     errors += [f'Missing registered source: {p}' for p in sorted((covered | excluded.keys()) - actual)]

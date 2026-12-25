@@ -67,6 +67,27 @@ packaging manifests; see `packaging/README.md`.
 | `-Dtest-hooks` | `false` | Enable test-only daemon overrides |
 | `-Di18n-prefix` | `/usr` | Installed locale catalog prefix |
 
+## Beta limitations
+
+These are accepted for the first beta and documented in the
+[beta release notes](docs/beta-release-notes.md):
+
+- **Closed-app notifications are deferred.** `kelpie` notifies only while the
+  app is running and recovers missed messages on launch. `kelpied` does not
+  fan out pushes to the session bus while no client is open.
+- **Revocation is auth-only.** New HTTP requests and WebSocket connections are
+  refused with `403 DEVICE_REVOKED` immediately, but a socket opened before
+  revocation can receive pushes for up to roughly two hours until reconnect.
+- **Replay protection is bounded.** Requests are accepted within the ±300 s
+  timestamp window; `client_msg_id` and chat-create idempotency keys prevent
+  duplicate effects, but there is no dedicated nonce replay table.
+- **Attachment expiry is upload-based.** S3 objects expire 30 days after
+  upload, so an active chat's attachment can return `404` before the chat
+  expires.
+- **No backup or point-in-time recovery.** The DynamoDB table and unversioned
+  attachments bucket have no restore path; losing the table loses devices,
+  chats and cached message rows. API Gateway TLS relies on the system CA store.
+
 ## Layout
 
 | Path | Role |
