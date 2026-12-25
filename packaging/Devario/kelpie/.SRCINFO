@@ -1,0 +1,22 @@
+pkgbase = kelpie
+	pkgdesc = Account-less community support chat for Devario OS
+	pkgver = 0.1.0
+	pkgrel = 1
+	url = https://github.com/Seafoam-Labs/pearl
+	arch = x86_64
+	license = GPL-3.0-only
+	makedepends = zig=0.17.1
+	makedepends = pkgconf
+	makedepends = libpearl>=0.1.2
+	depends = gtk4
+	depends = glib2
+	depends = libpearl>=0.1.2
+	depends = curl
+	depends = sqlite
+	depends = systemd
+	options = !strip
+	options = !debug
+	source = pearl-1.3.0.tar.gz::https://github.com/Seafoam-Labs/pearl/archive/refs/tags/v1.3.0.tar.gz
+	sha256sums = SKIP
+
+pkgname = kelpie

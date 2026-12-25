@@ -27,7 +27,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from fake_kelpie import (  # noqa: E402
+from fake_kelpie import (
     FakeKelpieServer,
     FakeWsServer,
     default_chat,

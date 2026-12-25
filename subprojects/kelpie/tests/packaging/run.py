@@ -25,7 +25,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 PACKAGE_ROOT = Path(__file__).resolve().parents[2]
-PEARL_VERSION = "1.1.6"
+PEARL_VERSION = "1.3.0"
 EXPECTED_FILES = {
     "bin/kelpictl": 0o755,
     "bin/kelpie": 0o755,
@@ -295,18 +295,24 @@ def verify_manifests(stage: Path) -> None:
     ):
         check(f"# {key}=" in example, f"config example documents {key}")
 
-    pkgbuild = (PACKAGE_ROOT / "packaging/PKGBUILD").read_text(encoding="utf-8")
-    for line in (
-        "pkgver=0.1.0",
-        "depends=('gtk4' 'glib2' 'libpearl>=0.1.2' 'curl' 'sqlite' 'systemd')",
-        "makedepends=('zig=0.17.1' 'pkgconf' 'libpearl>=0.1.2')",
-        "zig build install -Dsystem-core=true -Doptimize=safe -Dcpu=baseline",
-        "zig build test -Dsystem-core=true -Doptimize=safe",
-        'ln -sfn "${LIBPEARL_PREFIX:-/usr/share/zig/libpearl}" "$srcdir/libpearl"',
-    ):
-        check(line in pkgbuild, f"PKGBUILD contains {line}")
-    run(["bash", "-n", str(PACKAGE_ROOT / "packaging/PKGBUILD")])
-    check(True, "PKGBUILD parses as bash")
+    recipes = [
+        PACKAGE_ROOT / "packaging/PKGBUILD",
+        PACKAGE_ROOT.parents[1] / "packaging/Devario/kelpie/PKGBUILD",
+    ]
+    for recipe_path in recipes:
+        pkgbuild = recipe_path.read_text(encoding="utf-8")
+        for line in (
+            "pkgver=0.1.0",
+            f"_pearlver={PEARL_VERSION}",
+            "depends=('gtk4' 'glib2' 'libpearl>=0.1.2' 'curl' 'sqlite' 'systemd')",
+            "makedepends=('zig=0.17.1' 'pkgconf' 'libpearl>=0.1.2')",
+            'zig build install -Dsystem-core=true -Doptimize=safe -Dcpu=baseline -Dapp-version="$pkgver"',
+            'zig build test -Dsystem-core=true -Doptimize=safe -Dapp-version="$pkgver"',
+            'ln -sfn "${LIBPEARL_PREFIX:-/usr/share/zig/libpearl}" "$srcdir/libpearl"',
+        ):
+            check(line in pkgbuild, f"{recipe_path.relative_to(PACKAGE_ROOT.parents[1])} contains {line}")
+        run(["bash", "-n", str(recipe_path)])
+        check(True, f"{recipe_path.relative_to(PACKAGE_ROOT.parents[1])} parses as bash")
 
 
 def verify_binaries(stage: Path) -> None:

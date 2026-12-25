@@ -1,6 +1,8 @@
 {
   "subprojects/dome/tests/service_fixture.py": "Shared harness helper; exercised by its importing suites.",
   "subprojects/dome/tests/soak.py": "Manual resource measurement with duration-specific acceptance; use documented Dome soak procedure.",
+  "subprojects/kelpie/tests/e2e/drills.py": "Manual opt-in live drills with workstation AWS/Fluxer credentials; run with KELPIE_DEV_DRILLS=1 as documented.",
+  "subprojects/kelpie/tests/integration/seed_ui.py": "Manual local seeded UI server for visual inspection; not part of the automated suite.",
   "subprojects/phyto/tests/network_protocols.py": "Manual SMB/SFTP qualification; requires an operator-supplied server root, rootlesskit and OpenSSH fixtures via --server-root and --rootlesskit.",
   "subprojects/phyto/tests/previews_helper.py": "Fixture subprocess used by the registered preview-provider tests.",
   "tests/integration/agent_conversation_fixture.py": "Fixture subprocess used by the native agent conversation tests.",

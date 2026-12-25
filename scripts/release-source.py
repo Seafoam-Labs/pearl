@@ -11,7 +11,7 @@ packaging/release.json and pinned by libpearl's own repository recipe.
 import argparse, gzip, hashlib, io, json, os, re, tarfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-EXCLUDE={'__pycache__', '.zig-cache', 'zig-pkg', 'zig-out', '.cache', '.git', 'artifacts', 'target'}
+EXCLUDE={'__pycache__', '.zig-cache', 'zig-pkg', 'zig-out', '.cache', '.git', 'artifacts', 'target', '.ruff_cache', '.venv', '.pytest_cache'}
 def archive(root, output):
     meta=json.loads((root/'packaging/release.json').read_text())
     epoch=int(os.environ.get('SOURCE_DATE_EPOCH',meta['source_date_epoch']))
@@ -23,7 +23,7 @@ def archive(root, output):
             if path.is_file():entries.append((prefix,path,base))
             elif path.is_dir():
                 entries.extend((prefix,p,base) for p in path.rglob('*') if p.is_file() and not EXCLUDE.intersection(p.relative_to(path).parts) and not p.name.endswith('.pyc'))
-    collect(root, f'pearl-{version}', ('build.zig','build.zig.zon','.zigversion','README.md','LICENSE','src','spikes','plugins','bindings','resources','scripts','packaging','tests','docs','themes','community-repository','subprojects/phyto','subprojects/dome','subprojects/coral'))
+    collect(root, f'pearl-{version}', ('build.zig','build.zig.zon','.zigversion','README.md','LICENSE','src','spikes','plugins','bindings','resources','scripts','packaging','tests','docs','themes','community-repository','subprojects/phyto','subprojects/dome','subprojects/coral','subprojects/kelpie'))
     target=output/f'pearl-{version}.tar.gz'
     with target.open('wb') as raw, gzip.GzipFile(filename='',fileobj=raw,mode='wb',mtime=epoch) as compressed, tarfile.open(fileobj=compressed,mode='w|',format=tarfile.PAX_FORMAT) as tar:
         for prefix,p,base in sorted(entries,key=lambda e:f'{e[0]}/{e[1].relative_to(e[2])}'):

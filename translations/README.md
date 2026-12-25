@@ -38,7 +38,7 @@ zig build -Di18n-prefix=/tmp/pearl-languages --prefix /tmp/pearl-app
 LANG=C.UTF-8 LANGUAGE=de /tmp/pearl-app/bin/pearl --demo
 ```
 
-Phyto, Dome, and Coral accept the same `-Di18n-prefix` build option. Changing the
+Phyto, Dome, Coral, and Kelpie accept the same `-Di18n-prefix` build option. Changing the
 application's `--prefix` alone does not change its catalog lookup prefix. There
 is deliberately no environment variable for loading arbitrary catalog paths.
 
@@ -61,14 +61,16 @@ One package owns each language's files, shared by stable and development builds:
 /usr/share/locale/de/LC_MESSAGES/phyto.mo
 /usr/share/locale/de/LC_MESSAGES/dome.mo
 /usr/share/locale/de/LC_MESSAGES/coral.mo
+/usr/share/locale/de/LC_MESSAGES/kelpie.mo
 /usr/share/pearl/language-packs/de.json
 /usr/share/licenses/pearl-lang-de/COPYING
 /usr/share/doc/pearl-lang-de/CREDITS
 ```
 
 The main `pearl` domain includes shell, Settings, portal controls, and shared
-widgets. The file domain includes the chooser and capture picker. Shared widgets
-can use `pearl` even inside a component with its own domain. Packages contain data
+widgets. The file domain includes the chooser and capture picker. The `kelpie`
+domain covers the standalone support client. Shared widgets can use `pearl` even
+inside a component with its own domain. Packages contain data
 only and have no mandatory dependency on the full shell, so a greeter-only
 installation can use the same pack. Catalogs are read into bounded, validated,
 process-owned storage; removal and updates never invalidate live UI pointers.
@@ -151,8 +153,9 @@ locale, authentication-provider prompts, or secret/echo behavior.
    `check-templates` verifies those generated files without rewriting them.
 2. Create `<locale>/language.json` with `native_name`, `direction`, and `revision`.
    Copy each domain template to `<locale>/<domain>.po` with `msginit --no-translator`;
-   set the language and its actual `Plural-Forms` expression. Maintain all eight
-   domains, including empty ones. Update existing catalogs using `msgmerge`.
+   set the language and its actual `Plural-Forms` expression. Maintain all
+   domains shipped by the source archive, including empty ones. Update existing
+   catalogs using `msgmerge`.
 3. Translate complete messages, contexts, every plural form, and accessible text.
    Review fuzzy matches explicitly; `msgfmt` does not install them. Preserve
    technical identifiers and user content. Add attribution to `CREDITS` and PO
