@@ -7,7 +7,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: subprojects/phyto/src/operations.zig:483
+#: subprojects/phyto/src/operations.zig:488
 msgid "A file with this name already exists"
 msgstr ""
 
@@ -248,7 +248,7 @@ msgstr ""
 msgid "File is unreadable or has been removed."
 msgstr ""
 
-#: subprojects/phyto/src/operations.zig:483 subprojects/phyto/src/window.zig:154
+#: subprojects/phyto/src/operations.zig:488 subprojects/phyto/src/window.zig:154
 msgid "File operations"
 msgstr ""
 
@@ -544,15 +544,19 @@ msgstr ""
 msgid "Rename…"
 msgstr ""
 
-#: subprojects/phyto/src/operations.zig:505
+#: subprojects/phyto/src/operations.zig:512
 msgid "Replace is unavailable because the existing item cannot be moved to Trash here."
 msgstr ""
 
-#: subprojects/phyto/src/operations.zig:500
+#: subprojects/phyto/src/operations.zig:505
+msgid "Replace merges the folders and keeps unrelated files. Matching non-folder items are moved to Trash."
+msgstr ""
+
+#: subprojects/phyto/src/operations.zig:507
 msgid "Replace moves the existing folder and everything in it to Trash first."
 msgstr ""
 
-#: subprojects/phyto/src/operations.zig:502
+#: subprojects/phyto/src/operations.zig:509
 msgid "Replace moves the existing item to Trash first, so you can restore it."
 msgstr ""
 
@@ -664,7 +668,7 @@ msgstr ""
 msgid "The destination folder could not be created."
 msgstr ""
 
-#: subprojects/phyto/src/operations.zig:493
+#: subprojects/phyto/src/operations.zig:498
 msgid "The existing item will be kept."
 msgstr ""
 
@@ -728,7 +732,7 @@ msgstr ""
 msgid "When Phyto opens"
 msgstr ""
 
-#: subprojects/phyto/src/operations.zig:513
+#: subprojects/phyto/src/operations.zig:520
 msgid "Working…"
 msgstr ""
 
