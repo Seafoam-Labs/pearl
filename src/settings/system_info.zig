@@ -216,33 +216,6 @@ pub fn probeGraphics(a: std.mem.Allocator) ?Graphics {
     };
 }
 
-/// One-shot version banners (`aqueous -version`); failures stay unavailable.
-pub fn commandVersion(a: std.mem.Allocator, argv: []const [:0]const u8) ?[]const u8 {
-    const gio = @import("gio2");
-    const pointers = a.allocSentinel(?[*:0]const u8, argv.len, null) catch return null;
-    defer a.free(pointers);
-    for (argv, 0..) |arg, i| pointers[i] = arg.ptr;
-    const launcher = gio.SubprocessLauncher.new(.{ .stdout_pipe = true, .stderr_silence = true });
-    defer launcher.unref();
-    const proc = launcher.spawnv(@ptrCast(pointers.ptr), null) orelse return null;
-    defer proc.unref();
-    defer {
-        proc.forceExit();
-        _ = proc.wait(null, null);
-    }
-    var buffer: [4096]u8 = undefined;
-    var used: usize = 0;
-    while (used < buffer.len) {
-        const n = proc.getStdoutPipe().?.read(buffer[used..].ptr, @min(1024, buffer.len - used), null, null);
-        if (n <= 0) break;
-        used += @intCast(n);
-    }
-    if (proc.waitCheck(null, null) == 0) return null;
-    const text = std.mem.trim(u8, buffer[0..used], " \t\r\n");
-    if (text.len == 0) return null;
-    return a.dupe(u8, text) catch null;
-}
-
 test "os-release identity unquotes values and prefers image version" {
     const t = std.testing;
     const text =

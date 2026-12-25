@@ -1189,6 +1189,7 @@ pub const Window = struct {
         self.placeControls();
         self.stack.setVisibleChildName(target.page.id());
         if (target.page == .defaults) if (self.default_apps_view) |view| view.update();
+        if (target.page == .about) if (self.about_view) |view| view.load();
         self.popover.popdown();
         const page = &self.pages[@backingInt(target.page)];
         if (external) {
