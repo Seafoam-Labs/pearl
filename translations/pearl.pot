@@ -15,7 +15,7 @@ msgstr ""
 msgid " Its dock pin will also be updated."
 msgstr ""
 
-#: src/desktop/running_apps.zig:339
+#: src/desktop/running_apps.zig:321
 msgid " · Activation unavailable"
 msgstr ""
 
@@ -31,7 +31,7 @@ msgstr ""
 msgid " · Disabled"
 msgstr ""
 
-#: src/desktop/running_apps.zig:339 src/desktop/running_apps.zig:354
+#: src/desktop/running_apps.zig:321 src/desktop/running_apps.zig:336
 msgid " · Focused"
 msgstr ""
 
@@ -39,7 +39,7 @@ msgstr ""
 msgid " · Logged in"
 msgstr ""
 
-#: src/desktop/running_apps.zig:339 src/desktop/running_apps.zig:354
+#: src/desktop/running_apps.zig:321 src/desktop/running_apps.zig:336
 msgid " · Minimized"
 msgstr ""
 
@@ -87,11 +87,11 @@ msgstr ""
 msgid "+ Add widget"
 msgstr ""
 
-#: src/desktop/running_apps.zig:144
+#: src/desktop/running_apps.zig:135
 msgid ", focused"
 msgstr ""
 
-#: src/desktop/running_apps.zig:144
+#: src/desktop/running_apps.zig:135
 msgid ", minimized"
 msgstr ""
 
@@ -228,7 +228,7 @@ msgstr ""
 msgid "A profile takes at most 32 options."
 msgstr ""
 
-#: src/desktop/dock.zig:880
+#: src/desktop/dock.zig:878
 msgid "A unique application identity is needed. Existing choices can be removed in Settings."
 msgstr ""
 
@@ -331,7 +331,7 @@ msgstr ""
 msgid "Action unavailable or failed. Try again."
 msgstr ""
 
-#: src/desktop/dock.zig:1134 src/desktop/dock.zig:1155
+#: src/desktop/dock.zig:1136 src/desktop/dock.zig:1157
 msgid "Action unavailable; the application or window may have changed."
 msgstr ""
 
@@ -572,7 +572,7 @@ msgstr ""
 msgid "All Aqueous settings saved"
 msgstr ""
 
-#: src/desktop/running_apps.zig:330 src/desktop/running_apps.zig:352
+#: src/desktop/running_apps.zig:312 src/desktop/running_apps.zig:334
 msgid "All applications"
 msgstr ""
 
@@ -608,7 +608,7 @@ msgstr ""
 msgid "All pages, or 1-3,5"
 msgstr ""
 
-#: src/desktop/running_apps.zig:257
+#: src/desktop/running_apps.zig:239
 msgid "All workspaces · All displays"
 msgstr ""
 
@@ -731,7 +731,7 @@ msgstr ""
 msgid "Application"
 msgstr ""
 
-#: src/desktop/running_apps.zig:345
+#: src/desktop/running_apps.zig:327
 msgid "Application closed"
 msgstr ""
 
@@ -739,7 +739,7 @@ msgstr ""
 msgid "Application colors"
 msgstr ""
 
-#: src/desktop/launcher.zig:460
+#: src/desktop/launcher.zig:499
 msgid "Application discovery unavailable"
 msgstr ""
 
@@ -783,7 +783,7 @@ msgstr ""
 msgid "Applications are still loading. Retry shortly."
 msgstr ""
 
-#: src/desktop/dock.zig:182 src/desktop/dock.zig:221
+#: src/desktop/dock.zig:184 src/desktop/dock.zig:223
 msgid "Applications dock"
 msgstr ""
 
@@ -923,7 +923,7 @@ msgstr ""
 msgid "Arrangement"
 msgstr ""
 
-#: src/desktop/launcher.zig:377
+#: src/desktop/launcher.zig:399
 msgid "Ask Pearl"
 msgstr ""
 
@@ -1080,7 +1080,7 @@ msgstr ""
 msgid "Back to control center"
 msgstr ""
 
-#: src/desktop/running_apps.zig:330
+#: src/desktop/running_apps.zig:312
 msgid "Back to the application list"
 msgstr ""
 
@@ -1424,7 +1424,7 @@ msgstr ""
 msgid "CPU threads (0 = runtime automatic)"
 msgstr ""
 
-#: src/desktop/launcher.zig:349
+#: src/desktop/launcher.zig:371
 msgid "Calculation · Enter to copy · = to continue"
 msgstr ""
 
@@ -1472,7 +1472,7 @@ msgstr ""
 msgid "Candidate effects, receipts and display rollback"
 msgstr ""
 
-#: src/desktop/launcher.zig:513
+#: src/desktop/launcher.zig:552
 msgid "Cannot divide by zero"
 msgstr ""
 
@@ -2063,7 +2063,7 @@ msgctxt "aqueous.display.rollback_seconds.description"
 msgid "Compatibility rollback timeout."
 msgstr ""
 
-#: src/desktop/launcher.zig:510 src/desktop/launcher.zig:520
+#: src/desktop/launcher.zig:549 src/desktop/launcher.zig:559
 msgid "Complete the expression"
 msgstr ""
 
@@ -2322,7 +2322,7 @@ msgstr ""
 msgid "Could not apply the wallpaper. Try again."
 msgstr ""
 
-#: src/desktop/launcher.zig:561
+#: src/desktop/launcher.zig:607
 msgid "Could not copy: clipboard unavailable or paused. Try again."
 msgstr ""
 
@@ -2342,7 +2342,7 @@ msgstr ""
 msgid "Could not load PNG. Choose a regular local static PNG up to 2 MiB and 2048 × 2048 pixels."
 msgstr ""
 
-#: src/desktop/launcher.zig:202
+#: src/desktop/launcher.zig:220
 msgid "Could not open Assistant. Your question is preserved; retry or check Settings."
 msgstr ""
 
@@ -2354,7 +2354,7 @@ msgstr ""
 msgid "Could not open Pearl Settings. Qt preferences remain available in Advanced."
 msgstr ""
 
-#: src/desktop/launcher.zig:561
+#: src/desktop/launcher.zig:607
 msgid "Could not open this result. Try again or choose another."
 msgstr ""
 
@@ -2993,7 +2993,7 @@ msgstr ""
 msgid "Display the plugin outside the bar. Choose its placement under Settings and placement."
 msgstr ""
 
-#: src/desktop/running_apps.zig:339
+#: src/desktop/running_apps.zig:321
 msgid "Display unavailable"
 msgstr ""
 
@@ -3447,7 +3447,7 @@ msgstr ""
 msgid "Enter this network’s Wi-Fi password."
 msgstr ""
 
-#: src/desktop/launcher.zig:511
+#: src/desktop/launcher.zig:550
 msgid "Enter to copy"
 msgstr ""
 
@@ -4708,7 +4708,7 @@ msgstr ""
 msgid "Load older messages"
 msgstr ""
 
-#: src/desktop/running_apps.zig:379
+#: src/desktop/running_apps.zig:361
 msgid "Load the next 50 items"
 msgstr ""
 
@@ -4720,7 +4720,7 @@ msgstr ""
 msgid "Loading Pearl preferences…"
 msgstr ""
 
-#: src/desktop/launcher.zig:233 src/desktop/launcher.zig:460
+#: src/desktop/launcher.zig:251 src/desktop/launcher.zig:499
 msgid "Loading applications…"
 msgstr ""
 
@@ -5084,7 +5084,7 @@ msgstr ""
 msgid "Minimize"
 msgstr ""
 
-#: src/desktop/launcher.zig:321
+#: src/desktop/launcher.zig:343
 msgid "Minimized"
 msgstr ""
 
@@ -5133,7 +5133,7 @@ msgstr ""
 msgid "More"
 msgstr ""
 
-#: src/desktop/running_apps.zig:349
+#: src/desktop/running_apps.zig:331
 msgid "More applications"
 msgstr ""
 
@@ -5462,7 +5462,7 @@ msgstr ""
 msgid "No matches"
 msgstr ""
 
-#: src/desktop/launcher.zig:460
+#: src/desktop/launcher.zig:499
 msgid "No matches. Try another name."
 msgstr ""
 
@@ -5506,7 +5506,7 @@ msgstr ""
 msgid "No notes yet. Create one to get started."
 msgstr ""
 
-#: src/desktop/running_apps.zig:358
+#: src/desktop/running_apps.zig:340
 msgid "No open applications"
 msgstr ""
 
@@ -5566,7 +5566,7 @@ msgstr ""
 msgid "No widgets match your search."
 msgstr ""
 
-#: src/desktop/running_apps.zig:346
+#: src/desktop/running_apps.zig:328
 msgid "No windows remain. Choose another application."
 msgstr ""
 
@@ -5905,7 +5905,7 @@ msgstr ""
 msgid "Open your browser to sign in to this network."
 msgstr ""
 
-#: src/desktop/launcher.zig:576
+#: src/desktop/launcher.zig:622
 msgid "Opening Assistant…"
 msgstr ""
 
@@ -5961,7 +5961,7 @@ msgstr ""
 msgid "Other users"
 msgstr ""
 
-#: src/desktop/launcher.zig:321
+#: src/desktop/launcher.zig:343
 msgid "Other workspace"
 msgstr ""
 
@@ -5990,7 +5990,7 @@ msgstr ""
 msgid "Output volume"
 msgstr ""
 
-#: src/desktop/launcher.zig:514
+#: src/desktop/launcher.zig:553
 msgid "Outside the function's real-number domain"
 msgstr ""
 
@@ -6156,7 +6156,7 @@ msgctxt "desktop.agent.name"
 msgid "Pearl Assistant"
 msgstr ""
 
-#: src/desktop/launcher.zig:379
+#: src/desktop/launcher.zig:401
 msgid "Pearl Assistant · This session"
 msgstr ""
 
@@ -6191,11 +6191,11 @@ msgstr ""
 msgid "Pearl could not determine whether the interrupted save reached the configuration."
 msgstr ""
 
-#: src/desktop/dock.zig:171
+#: src/desktop/dock.zig:173
 msgid "Pearl dock"
 msgstr ""
 
-#: src/desktop/dock.zig:171
+#: src/desktop/dock.zig:173
 msgid "Pearl dock reveal"
 msgstr ""
 
@@ -6372,7 +6372,7 @@ msgstr ""
 msgid "Pin note"
 msgstr ""
 
-#: src/desktop/dock.zig:894
+#: src/desktop/dock.zig:892
 msgid "Pin to pinboard"
 msgstr ""
 
@@ -6909,7 +6909,7 @@ msgstr ""
 msgid "Reduces tearing by matching the refresh rate to the content."
 msgstr ""
 
-#: src/desktop/launcher.zig:461
+#: src/desktop/launcher.zig:500
 msgid "Refine your search for more results"
 msgstr ""
 
@@ -7259,7 +7259,7 @@ msgstr ""
 msgid "Resume automatic idle"
 msgstr ""
 
-#: src/desktop/launcher.zig:379
+#: src/desktop/launcher.zig:401
 msgid "Resume conversation"
 msgstr ""
 
@@ -7451,11 +7451,11 @@ msgstr ""
 msgid "Running - {0} - since {1}"
 msgstr ""
 
-#: src/desktop/running_apps.zig:252 src/desktop/running_apps.zig:349
+#: src/desktop/running_apps.zig:234 src/desktop/running_apps.zig:331
 msgid "Running applications"
 msgstr ""
 
-#: src/desktop/running_apps.zig:162
+#: src/desktop/running_apps.zig:153
 msgid "Running applications ({0})"
 msgstr ""
 
@@ -7687,11 +7687,11 @@ msgstr ""
 msgid "Search applications or desktop IDs"
 msgstr ""
 
-#: src/desktop/launcher.zig:117 src/desktop/launcher.zig:214
+#: src/desktop/launcher.zig:121 src/desktop/launcher.zig:232
 msgid "Search applications, windows or calculate"
 msgstr ""
 
-#: src/desktop/launcher.zig:117
+#: src/desktop/launcher.zig:121
 msgid "Search apps, calculate, or ask a question"
 msgstr ""
 
@@ -7711,7 +7711,7 @@ msgstr ""
 msgid "Search for devices"
 msgstr ""
 
-#: src/desktop/launcher.zig:290
+#: src/desktop/launcher.zig:312
 msgid "Search is unavailable"
 msgstr ""
 
@@ -7755,7 +7755,7 @@ msgstr ""
 msgid "Searching for devices on your network."
 msgstr ""
 
-#: src/desktop/launcher.zig:290 src/desktop/launcher.zig:473 src/settings/bar_view.zig:963
+#: src/desktop/launcher.zig:312 src/desktop/launcher.zig:512 src/settings/bar_view.zig:963
 msgid "Searching…"
 msgstr ""
 
@@ -8683,7 +8683,7 @@ msgstr ""
 msgid "Show more"
 msgstr ""
 
-#: src/desktop/running_apps.zig:378
+#: src/desktop/running_apps.zig:360
 msgid "Show more ({0} remaining)"
 msgstr ""
 
@@ -8695,7 +8695,7 @@ msgstr ""
 msgid "Show pinboard"
 msgstr ""
 
-#: src/desktop/running_apps.zig:352
+#: src/desktop/running_apps.zig:334
 msgid "Show the complete list"
 msgstr ""
 
@@ -9382,7 +9382,7 @@ msgstr ""
 msgid "The entry could not be removed."
 msgstr ""
 
-#: src/desktop/launcher.zig:516
+#: src/desktop/launcher.zig:555
 msgid "The expression is too long or complex"
 msgstr ""
 
@@ -9479,7 +9479,7 @@ msgstr ""
 msgid "The resized login screen copy is still larger than 16 MiB. Choose a simpler image."
 msgstr ""
 
-#: src/desktop/launcher.zig:515
+#: src/desktop/launcher.zig:554
 msgid "The result is too large"
 msgstr ""
 
@@ -9897,7 +9897,7 @@ msgstr ""
 msgid "Unknown"
 msgstr ""
 
-#: src/desktop/launcher.zig:517
+#: src/desktop/launcher.zig:556
 msgid "Unknown function or constant"
 msgstr ""
 
@@ -9917,7 +9917,7 @@ msgstr ""
 msgid "Unpair"
 msgstr ""
 
-#: src/desktop/dock.zig:894
+#: src/desktop/dock.zig:892
 msgid "Unpin from pinboard"
 msgstr ""
 
@@ -9945,7 +9945,7 @@ msgstr ""
 msgid "Unsaved layout"
 msgstr ""
 
-#: src/desktop/launcher.zig:519
+#: src/desktop/launcher.zig:558
 msgid "Unsupported expression; check operators and parentheses"
 msgstr ""
 
@@ -10035,7 +10035,7 @@ msgstr ""
 msgid "Use current profile versions on Apply"
 msgstr ""
 
-#: src/desktop/launcher.zig:518
+#: src/desktop/launcher.zig:557
 msgid "Use decimal points, without grouping or currency symbols"
 msgstr ""
 
@@ -10055,7 +10055,7 @@ msgstr ""
 msgid "Use launcher"
 msgstr ""
 
-#: src/desktop/dock.zig:866 src/desktop/dock.zig:867
+#: src/desktop/dock.zig:864 src/desktop/dock.zig:865
 msgid "Use launcher…"
 msgstr ""
 
@@ -10205,7 +10205,7 @@ msgstr ""
 msgid "View saved connections"
 msgstr ""
 
-#: src/desktop/launcher.zig:321
+#: src/desktop/launcher.zig:343
 msgid "Visible window"
 msgstr ""
 
@@ -10319,7 +10319,7 @@ msgstr ""
 msgid "Weather unavailable"
 msgstr ""
 
-#: src/desktop/launcher.zig:377
+#: src/desktop/launcher.zig:399
 msgid "Web answer · Enter to ask"
 msgstr ""
 
@@ -10489,11 +10489,11 @@ msgstr ""
 msgid "Workspace layout"
 msgstr ""
 
-#: src/desktop/running_apps.zig:338
+#: src/desktop/running_apps.zig:320
 msgid "Workspace unavailable"
 msgstr ""
 
-#: src/desktop/running_apps.zig:338
+#: src/desktop/running_apps.zig:320
 msgid "Workspace {0}"
 msgstr ""
 
@@ -10619,11 +10619,11 @@ msgctxt "aqueous.layout.options.scrolling.new_window_position.option"
 msgid "append"
 msgstr ""
 
-#: src/desktop/running_apps.zig:351
+#: src/desktop/running_apps.zig:333
 msgid "application"
 msgstr ""
 
-#: src/desktop/running_apps.zig:351
+#: src/desktop/running_apps.zig:333
 msgid "applications"
 msgstr ""
 
@@ -11439,7 +11439,7 @@ msgctxt "aqueous.resize_floating_up.label"
 msgid "resize_floating_up"
 msgstr ""
 
-#: src/desktop/launcher.zig:460
+#: src/desktop/launcher.zig:499
 msgid "results · ↑ ↓ to choose · Enter to open"
 msgstr ""
 
@@ -12037,7 +12037,7 @@ msgctxt "aqueous.wheel_scroll_up.label"
 msgid "wheel_scroll_up"
 msgstr ""
 
-#: src/desktop/running_apps.zig:13
+#: src/desktop/running_apps.zig:14
 msgid "window"
 msgstr ""
 
@@ -12056,7 +12056,7 @@ msgctxt "aqueous.window_switcher_previous.label"
 msgid "window_switcher_previous"
 msgstr ""
 
-#: src/desktop/running_apps.zig:13
+#: src/desktop/running_apps.zig:14
 msgid "windows"
 msgstr ""
 
@@ -12139,11 +12139,11 @@ msgstr ""
 msgid "{0} min ago"
 msgstr ""
 
-#: src/desktop/running_apps.zig:162
+#: src/desktop/running_apps.zig:153
 msgid "{0} more applications"
 msgstr ""
 
-#: src/desktop/running_apps.zig:162
+#: src/desktop/running_apps.zig:153
 msgid "{0} more windows"
 msgstr ""
 
@@ -12188,11 +12188,11 @@ msgstr ""
 msgid "{0} {1}"
 msgstr ""
 
-#: src/desktop/running_apps.zig:336 src/desktop/running_apps.zig:351
+#: src/desktop/running_apps.zig:318 src/desktop/running_apps.zig:333
 msgid "{0} {1} · All workspaces & displays"
 msgstr ""
 
-#: src/desktop/running_apps.zig:354
+#: src/desktop/running_apps.zig:336
 msgid "{0} {1}{2}{3}"
 msgstr ""
 
@@ -12208,7 +12208,7 @@ msgstr ""
 msgid "{0} · {1}%"
 msgstr ""
 
-#: src/desktop/running_apps.zig:144
+#: src/desktop/running_apps.zig:135
 msgid "{0} — {1} {2}, all workspaces{3}{4}"
 msgstr ""
 
@@ -12249,7 +12249,7 @@ msgstr ""
 msgid "…"
 msgstr ""
 
-#: src/desktop/launcher.zig:462
+#: src/desktop/launcher.zig:501
 msgid "↑ ↓ to choose · Enter to copy calculation · = to continue"
 msgstr ""
 
