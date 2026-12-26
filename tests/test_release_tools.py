@@ -86,10 +86,15 @@ class ReleaseTools(unittest.TestCase):
             write(root,'subprojects/dome/packaging/org.aqueous.Dome.desktop',{'included':True})
             for member in ('build.zig','src/main.zig','packaging/org.aqueous.Coral.desktop','resources/coral-dark.xml','resources/coral-light.xml'):
                 write(root,f'subprojects/coral/{member}',{'included':True})
+            for member in ('build.zig','src/supportd_main.zig','packaging/PKGBUILD','tests/e2e/run.py'):
+                write(root,f'subprojects/kelpie/{member}',{'included':True})
             for directory in ('zig-out', 'zig-pkg', '.zig-cache', '.cache', 'artifacts', '__pycache__'):
                 write(root,f'subprojects/phyto/{directory}/local',{'excluded':True})
                 write(root,f'subprojects/dome/{directory}/local',{'excluded':True})
                 write(root,f'subprojects/coral/{directory}/local',{'excluded':True})
+            for directory in ('zig-out', 'zig-pkg', '.zig-cache', '.cache', '.ruff_cache', '.venv', '.pytest_cache', '__pycache__'):
+                write(root,f'subprojects/kelpie/{directory}/local',{'excluded':True})
+            write(root,'subprojects/kelpie/tests/integration/.venv/local',{'excluded':True})
             write(root,'subprojects/unrelated/src/main.zig',{'excluded':True})
             first=source.archive(root,Path(t)/'one');write(root,'artifacts/private.json',{'ignored':True});second=source.archive(root,Path(t)/'two')
             with tarfile.open(Path(t)/'one'/first['archive']) as archive:
@@ -106,6 +111,10 @@ class ReleaseTools(unittest.TestCase):
                     'pearl-1/subprojects/dome/build.zig',
                     'pearl-1/subprojects/dome/src/main.zig',
                     'pearl-1/subprojects/dome/packaging/org.aqueous.Dome.desktop',
+                    'pearl-1/subprojects/kelpie/build.zig',
+                    'pearl-1/subprojects/kelpie/packaging/PKGBUILD',
+                    'pearl-1/subprojects/kelpie/src/supportd_main.zig',
+                    'pearl-1/subprojects/kelpie/tests/e2e/run.py',
                 })
             self.assertEqual(first,second);self.assertIn(first['sha256'],(Path(t)/'one/PKGBUILD').read_text())
             self.assertFalse((Path(t)/'one/PKGBUILD.portal').exists())

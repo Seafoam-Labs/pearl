@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.devario.Kelpie</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <name>Kelpie - Support</name>
+  <summary>Account-less community support chat for Devario OS</summary>
+  <description>
+    <p>Open a support conversation tied to this machine rather than an account. Chats are handled by community volunteers and the Seafoam Labs team, and stored for 30 days from last activity.</p>
+    <p>The app uses the machine-wide Kelpie daemon over the system bus so conversations stay in sync across local sessions.</p>
+    <p>Replies are coordinated in the Seafoam Labs community on Fluxer.</p>
+  </description>
+  <launchable type="desktop-id">org.devario.Kelpie.desktop</launchable>
+  <provides><binary>kelpie</binary></provides>
+  <url type="homepage">https://github.com/Seafoam-Labs/pearl</url>
+  <url type="bugtracker">https://github.com/Seafoam-Labs/pearl/issues</url>
+  <url type="help">https://fluxer.gg/seafoam-labs</url>
+  <developer id="org.devario"><name>Devario</name></developer>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2026-12-18"/>
+  </releases>
+</component>

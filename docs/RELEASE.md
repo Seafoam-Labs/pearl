@@ -118,6 +118,21 @@ dependencies;
 are supported. The release archive includes Coral's sources while excluding
 caches and generated artifacts. Installation does not launch Coral.
 
+The source archive also carries `subprojects/kelpie` for the separate `kelpie`
+package (daemon, GTK client and CLI). [`subprojects/kelpie/packaging/PKGBUILD`](../subprojects/kelpie/packaging/PKGBUILD)
+is the Arch recipe and [`packaging/Devario/kelpie/PKGBUILD`](../packaging/Devario/kelpie/PKGBUILD)
+is the Devario recipe. Both track the Pearl archive through `_pearlver`, pass
+`-Dapp-version="$pkgver"` so the reported client version matches the recipe, and
+ship `/usr/bin/kelpie`, `/usr/bin/kelpied`, `/usr/bin/kelpictl`, the desktop
+entry, AppStream metadata, icon, systemd/sysusers/tmpfiles manifests and D-Bus
+activation policy. The package does not enable services or create
+`/etc/kelpie.conf`. Kelpie is not part of the Pearl package. Its own `pkgver`
+is independent of Pearl releases; update both recipes, `build.zig.zon`, the
+`-Dapp-version` default, AppStream release metadata and packaging test
+expectations together when the client version changes. On each Pearl release,
+update `_pearlver` in both recipes and `PEARL_VERSION` in
+`subprojects/kelpie/tests/packaging/run.py` to the new release tag.
+
 Separate Intel-compatible generic x86-64 baseline Git packages are available:
 
 - [`pearl-intel-git`](../packaging/arch-intel-git/PKGBUILD)

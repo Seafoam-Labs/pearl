@@ -42,7 +42,8 @@ Change the version in each place below, then review the diff.
 | `build.zig.zon`, `bindings/c/build.zig.zon`, `spikes/wasm-plugins/build.zig.zon`, `translations/build.zig.zon`, `plugins/examples/counter-zig/build.zig.zon` | `.version = "$VERSION"` |
 | [release.json](../packaging/release.json) | `version` and `arch_pkgver` |
 | `packaging/arch/PKGBUILD`, `packaging/arch-git/PKGBUILD`, `packaging/Devario/pearl/PKGBUILD`, `packaging/Devario/pearl-git/PKGBUILD` | `pkgver`. In `arch` and `Devario/pearl`, also the header comment that names the previous tag. |
-| The `.SRCINFO` file beside each PKGBUILD | `pkgver`, the stable source filename and tag, and `provides = pearl=1:$VERSION-1` in the Devario recipes |
+| `subprojects/kelpie/packaging/PKGBUILD`, `packaging/Devario/kelpie/PKGBUILD`, `subprojects/kelpie/tests/packaging/run.py` | `_pearlver` / `PEARL_VERSION` to the new tag containing Kelpie. The separate `kelpie` package has its own `pkgver` (the client version) and passes `-Dapp-version="$pkgver"`; bump the client version in both recipes, `subprojects/kelpie/build.zig.zon`, the build option default, AppStream metadata and packaging tests only when the client changes. |
+| The `.SRCINFO` file beside each PKGBUILD | `pkgver`, the stable source filename and tag, and `provides = pearl=1:$VERSION-1` in the Devario recipes (including `packaging/Devario/kelpie/.SRCINFO` for Kelpie's `pkgver`/source) |
 | `README.md` | The version paragraph |
 | [RELEASE.md](RELEASE.md) | The release summary near the top, which names the version |
 

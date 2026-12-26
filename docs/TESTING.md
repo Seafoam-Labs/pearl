@@ -101,7 +101,7 @@ python3 scripts/test.py run --group fast
 | `qt` | Qt 5/6 consumers and sessions. Install QtEngine and Darkly for both Qt versions, plus Qt development tools. |
 | `plugins` | Wasm component host, discovery, UI, and input activity. Needs Rust with the `wasm32-wasip2` target and `rsvg-convert`; preparation downloads pinned component tools and Wasmtime. |
 | `upstream` | Pinned Aqueous adversarial tests and private upstream pam_fprintd tests; requires systemd/PAM headers and the compositor build tools. |
-| `apps` | Phyto, Dome, and Coral. Coral requires GtkSourceView 5, Enchant and dictionaries; Phyto cases need GVfs, Bubblewrap, Poppler, and FFmpeg. |
+| `apps` | Phyto, Dome, Coral, and Kelpie. Coral requires GtkSourceView 5, Enchant and dictionaries; Phyto cases need GVfs, Bubblewrap, Poppler, and FFmpeg. Kelpie needs SQLite development headers; its offline integration suite needs the `subprojects/kelpie/tests/integration/.venv` PyNaCl environment (`requirements.txt`), and its staging package check uses `/usr/share/zig/libpearl` or the sibling `../libpearl` source with `dbus-daemon`. The opt-in live Kelpie flow is `kelpie:test-e2e` in `extended`; it requires `KELPIE_DEV_E2E=1`, the deployed stack, and the Fluxer credential files under `~/.config/kelpie`. |
 | `extended` | Long-running and aggregate acceptance suites. Aggregate targets intentionally repeat constituent scenarios to produce their own acceptance reports. |
 | `release-regression` | The existing release matrix with safe and release stripping options. It is only part of release acceptance. |
 | `all` | All registered unattended groups, including optional dependencies and release variants. |
