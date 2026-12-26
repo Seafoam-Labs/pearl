@@ -1,6 +1,6 @@
 {
-  "version": "1.2.0",
-  "arch_pkgver": "1.2.0",
+  "version": "1.2.1",
+  "arch_pkgver": "1.2.1",
   "license": "GPL-3.0-only",
   "zig": "0.17.1",
   "libpearl_revision": "d204e7d3dfc3eafebc49023a762c5260d6bdc2d1",
