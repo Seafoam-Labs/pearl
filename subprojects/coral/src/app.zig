@@ -17,6 +17,7 @@ pub var instance: *App = undefined;
 pub const App = struct {
     application: *c.GtkApplication,
     window: W,
+    header: W,
     notebook: W,
     new_button: W,
     search_button: W,
@@ -60,6 +61,7 @@ pub const App = struct {
         const root = u.box(false, 0);
         c.gtk_window_set_child(u.cast(c.GtkWindow, window), root);
         const header = c.gtk_header_bar_new().?;
+        c.gtk_header_bar_set_decoration_layout(u.cast(c.GtkHeaderBar, header), "menu:minimize,maximize,close");
         c.gtk_window_set_titlebar(u.cast(c.GtkWindow, window), header);
         const title = u.label(@import("i18n").dtr("coral", "Coral"));
         c.gtk_header_bar_set_title_widget(u.cast(c.GtkHeaderBar, header), title);
@@ -136,13 +138,14 @@ pub const App = struct {
         u.append(footer, spell_button);
         u.connect(spell_button, "clicked", &onSpelling, self);
         u.append(root, footer);
-        self.* = .{ .application = application, .window = window, .notebook = notebook, .new_button = new, .search_button = search, .searchbox = searchbox, .query = query, .replacement = replacement, .matches = matches, .status = status, .spell_button = spell_button, .notice = notice, .settings = settings, .worker = spell.Worker.start(), .css = c.gtk_css_provider_new().?, .font_css = c.gtk_css_provider_new().? };
+        self.* = .{ .application = application, .window = window, .header = header, .notebook = notebook, .new_button = new, .search_button = search, .searchbox = searchbox, .query = query, .replacement = replacement, .matches = matches, .status = status, .spell_button = spell_button, .notice = notice, .settings = settings, .worker = spell.Worker.start(), .css = c.gtk_css_provider_new().?, .font_css = c.gtk_css_provider_new().? };
         c.gtk_css_provider_load_from_string(self.css, @embedFile("style"));
         c.gtk_style_context_add_provider_for_display(c.gdk_display_get_default(), u.cast(c.GtkStyleProvider, self.css), c.GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
         c.gtk_style_context_add_provider_for_display(c.gdk_display_get_default(), u.cast(c.GtkStyleProvider, self.font_css), c.GTK_STYLE_PROVIDER_PRIORITY_APPLICATION + 1);
         self.appearance = .{ .context = self, .changed = appearanceChanged };
         self.appearance.setMode(@import("appearance.zig").modeFrom(settings.theme));
         c.gtk_widget_add_css_class(window, "coral");
+        u.connect(window, "realize", &onRealize, self);
         u.connect(window, "close-request", &onCloseWindow, self);
         u.connect(notebook, "switch-page", &onSwitch, self);
         u.connect(query, "search-changed", &onQuery, self);
@@ -531,6 +534,23 @@ pub const App = struct {
             return;
         }
         self.remove(d);
+    }
+    // GTK only greys out buttons the compositor refuses, so leave them out.
+    fn applyCapabilities(self: *App, surface: *c.GdkSurface) void {
+        if (c.GDK_IS_TOPLEVEL(@ptrCast(surface)) == 0) return;
+        const toplevel = c.GDK_TOPLEVEL(@ptrCast(surface)) orelse return;
+        const caps = c.gdk_toplevel_get_capabilities(toplevel);
+        const minimize = caps & @as(c.GdkToplevelCapabilities, @intCast(c.GDK_TOPLEVEL_CAPABILITIES_MINIMIZE)) != 0;
+        const maximize = caps & @as(c.GdkToplevelCapabilities, @intCast(c.GDK_TOPLEVEL_CAPABILITIES_MAXIMIZE)) != 0;
+        const layout: [*:0]const u8 = if (minimize and maximize)
+            "menu:minimize,maximize,close"
+        else if (minimize)
+            "menu:minimize,close"
+        else if (maximize)
+            "menu:maximize,close"
+        else
+            "menu:close";
+        c.gtk_header_bar_set_decoration_layout(u.cast(c.GtkHeaderBar, self.header), layout);
     }
     fn remove(self: *App, d: *Document) void {
         self.hidePopover();
@@ -1214,6 +1234,17 @@ fn onMark(_: ?*c.GtkTextBuffer, _: ?*c.GtkTextIter, _: ?*c.GtkTextMark, _: ?*any
 fn onSwitch(_: ?*c.GtkNotebook, _: ?*c.GtkWidget, _: c_uint, _: ?*anyopaque) callconv(.c) void {
     instance.hidePopover();
     instance.update();
+}
+fn onRealize(_: ?*c.GtkWidget, data: ?*anyopaque) callconv(.c) void {
+    const self = u.cast(App, data.?);
+    const surface = c.gtk_native_get_surface(u.cast(c.GtkNative, self.window)) orelse return;
+    u.connect(surface, "notify::capabilities", &onCapabilitiesChanged, self);
+    self.applyCapabilities(surface);
+}
+fn onCapabilitiesChanged(_: ?*c.GObject, _: ?*c.GParamSpec, data: ?*anyopaque) callconv(.c) void {
+    const self = u.cast(App, data.?);
+    const surface = c.gtk_native_get_surface(u.cast(c.GtkNative, self.window)) orelse return;
+    self.applyCapabilities(surface);
 }
 fn onCloseWindow(_: ?*c.GtkWindow, data: ?*anyopaque) callconv(.c) c_int {
     u.cast(App, data.?).quit();
