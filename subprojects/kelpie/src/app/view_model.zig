@@ -8,6 +8,7 @@
 
 const std = @import("std");
 const wire = @import("wire");
+const attachment_rules = @import("attachment_rules.zig");
 const build_options = @import("build_options");
 
 pub const Screen = enum { main, new_chat, settings };
@@ -551,7 +552,7 @@ pub fn errorCopy(call: CallKind, info: wire.ErrorInfo) Copy {
 pub fn attachmentErrorCopy(code: []const u8) Copy {
     if (std.mem.eql(u8, code, "ATTACHMENT_TOO_LARGE")) return .{
         .title = "Attachment could not be added",
-        .detail = "Attachments must be 10 MB or smaller and one of: text, log, CSV, JSON, PDF, zip/gzip/tar, PNG, JPEG, WEBP.",
+        .detail = "Attachments must be 10 MB or smaller and one of: text, log, CSV, JSON, zip/gzip/tar. Images, videos, and PDF are not supported.",
     };
     if (std.mem.eql(u8, code, "UNKNOWN_ATTACHMENT")) return .{
         .title = "Attachment no longer available",
@@ -1427,6 +1428,8 @@ pub const ViewModel = struct {
         if (key.len == 0 or name.len == 0 or !std.unicode.utf8ValidateSlice(name))
             return error.InvalidName;
         if (size_bytes == 0 or size_bytes > max_attachment_bytes) return error.InvalidSize;
+        if (attachment_rules.hasExcludedExtension(name) or attachment_rules.isExcludedContentType(content_type))
+            return error.InvalidContentType;
         if (!wire.validContentType(content_type)) return error.InvalidContentType;
         if (self.state.composer.attachments.len >= max_attachments) return error.TooManyAttachments;
         for (self.state.composer.attachments) |existing| {
@@ -1940,13 +1943,20 @@ test "attachments validate limits, lifecycle and allow empty bodies" {
     try testing.expectError(error.InvalidSize, vm.addAttachment("a", "empty.txt", 0, "text/plain"));
     try testing.expectError(error.InvalidSize, vm.addAttachment("a", "huge.txt", max_attachment_bytes + 1, "text/plain"));
     try testing.expectError(error.InvalidContentType, vm.addAttachment("a", "x.gif", 1, "image/gif"));
+    try testing.expectError(error.InvalidContentType, vm.addAttachment("image", "pic.png", 20, "image/png"));
+    try testing.expectError(error.InvalidContentType, vm.addAttachment("image-mime", "pic.txt", 20, "image/png"));
+    try testing.expectError(error.InvalidContentType, vm.addAttachment("video", "movie.mp4", 20, "text/plain"));
+    try testing.expectError(error.InvalidContentType, vm.addAttachment("video-mime", "movie.txt", 20, "video/mp4"));
+    try testing.expectError(error.InvalidContentType, vm.addAttachment("pdf", "doc.pdf", 40, "application/pdf"));
+    try testing.expectError(error.InvalidContentType, vm.addAttachment("pdf-mime", "report.txt", 40, "application/pdf"));
+    try testing.expectError(error.InvalidContentType, vm.addAttachment("pdf-extension", "report.pdf", 40, "text/plain"));
     try testing.expectError(error.InvalidName, vm.addAttachment("a", "", 1, "text/plain"));
 
     try vm.addAttachment("a", "log.txt", 10, "text/plain");
     try testing.expectError(error.DuplicateAttachment, vm.addAttachment("a", "log.txt", 10, "text/plain"));
-    try vm.addAttachment("b", "pic.png", 20, "image/png");
+    try vm.addAttachment("b", "notes.txt", 20, "text/plain");
     try vm.addAttachment("c", "data.json", 30, "application/json");
-    try vm.addAttachment("d", "doc.pdf", 40, "application/pdf");
+    try vm.addAttachment("d", "archive.zip", 40, "application/zip");
     try testing.expectError(error.TooManyAttachments, vm.addAttachment("e", "x.csv", 50, "text/csv"));
 
     const att_ids = [_][]const u8{
@@ -2035,7 +2045,7 @@ test "composer notice, attachment errors and download copy mapping" {
     try vm.updateDraft("hi");
     try vm.callFailed(.create_attachment, .{ .code = "ATTACHMENT_TOO_LARGE", .message = "too big" });
     try testing.expectEqualStrings(
-        "Attachments must be 10 MB or smaller and one of: text, log, CSV, JSON, PDF, zip/gzip/tar, PNG, JPEG, WEBP.",
+        "Attachments must be 10 MB or smaller and one of: text, log, CSV, JSON, zip/gzip/tar. Images, videos, and PDF are not supported.",
         vm.state.banner.?.detail,
     );
     try vm.callFailed(.create_attachment, .{ .code = "INVALID_BODY", .message = "content_type not allowed" });
