@@ -23,6 +23,21 @@ const login1_if = "org.freedesktop.login1.Manager";
 const max_users = 256;
 const max_name = 256;
 const daemon_unit = "accounts-daemon.service";
+/// Events are coalesced into one reload, and automatic reloads are spaced
+/// out so signal or owner churn cannot spin the main loop.
+const reload_coalesce = 150 * std.time.us_per_ms;
+const reload_cooldown = 250 * std.time.us_per_ms;
+const unit_check_interval = 10 * std.time.us_per_s;
+
+const FileStamp = struct {
+    mtime_us: i64 = 0,
+    size: u64 = 0,
+    exists: bool = false,
+
+    fn eql(self: FileStamp, other: FileStamp) bool {
+        return self.exists == other.exists and (!self.exists or (self.mtime_us == other.mtime_us and self.size == other.size));
+    }
+};
 
 pub const AccountType = enum { standard, administrator };
 
@@ -80,6 +95,16 @@ pub const Service = struct {
     loading: bool = false,
     pending: usize = 0,
     reload_timer: c_uint = 0,
+    /// A reload was asked for while one was under way or cooling down.
+    reload_wanted: bool = false,
+    /// Earliest monotonic time for the next automatic reload.
+    reload_after: i64 = 0,
+    /// Earliest monotonic time to spawn another unit-state check.
+    unit_check_after: i64 = 0,
+    /// Last seen files backing the passwd fallback, to avoid rereading them.
+    passwd_stamp: FileStamp = .{},
+    defs_stamp: FileStamp = .{},
+    passwd_cached: bool = false,
     started: bool = false,
     generation: u64 = 0,
     staging: std.ArrayList(User) = .empty,
@@ -97,6 +122,12 @@ pub const Service = struct {
     pub fn start(self: *Service) void {
         if (self.started) return;
         self.started = true;
+        self.reload_wanted = false;
+        self.reload_after = 0;
+        self.unit_check_after = 0;
+        self.passwd_cached = false;
+        self.passwd_stamp = .{};
+        self.defs_stamp = .{};
         self.peer = .{
             .app = self.app,
             .context = self,
@@ -124,6 +155,12 @@ pub const Service = struct {
         self.started = false;
         if (self.reload_timer != 0) _ = glib.Source.remove(self.reload_timer);
         self.reload_timer = 0;
+        self.reload_wanted = false;
+        self.reload_after = 0;
+        self.unit_check_after = 0;
+        self.passwd_cached = false;
+        self.passwd_stamp = .{};
+        self.defs_stamp = .{};
         if (self.unit_command) |command| {
             command.owner = null;
             command.cancel.cancel();
@@ -170,7 +207,32 @@ pub const Service = struct {
 
     /// Read-only inventory; also the entry point for the Retry action.
     pub fn reload(self: *Service) void {
-        if (!self.started or self.loading) return;
+        if (!self.started) return;
+        // An explicit request skips the coalescing timer and cooldown.
+        self.reload_after = 0;
+        self.unit_check_after = 0;
+        self.reload_wanted = false;
+        if (self.reload_timer != 0) {
+            _ = glib.Source.remove(self.reload_timer);
+            self.reload_timer = 0;
+        }
+        self.startReload();
+    }
+
+    fn startReload(self: *Service) void {
+        if (!self.started) return;
+        if (self.loading) {
+            self.reload_wanted = true;
+            return;
+        }
+        const now = glib.getMonotonicTime();
+        if (now < self.reload_after) {
+            self.reload_wanted = true;
+            self.scheduleReload();
+            return;
+        }
+        self.reload_after = now + reload_cooldown;
+        self.reload_wanted = false;
         if (self.peer.owner.len == 0) {
             self.passwdFallback();
             self.checkUnit();
@@ -186,38 +248,45 @@ pub const Service = struct {
     }
 
     fn scheduleReload(self: *Service) void {
-        if (!self.started or self.reload_timer != 0) return;
-        self.reload_timer = glib.timeoutAdd(150, reloadTick, self);
+        if (!self.started) return;
+        self.reload_wanted = true;
+        if (self.reload_timer != 0) return;
+        const now = glib.getMonotonicTime();
+        self.reload_timer = glib.timeoutAdd(delayMs(@max(reload_coalesce, self.reload_after - now)), reloadTick, self);
     }
 
     fn reloadTick(data: ?*anyopaque) callconv(.c) c_int {
         const self: *Service = @ptrCast(@alignCast(data.?));
         self.reload_timer = 0;
-        self.reload();
+        if (!self.started) return 0;
+        self.reload_wanted = false;
+        self.startReload();
         return 0;
+    }
+
+    fn reloadFinished(self: *Service) void {
+        if (self.reload_wanted) self.scheduleReload();
     }
 
     fn peerChanged(context: *anyopaque, cleared: bool) void {
         const self: *Service = @ptrCast(@alignCast(context));
         if (cleared) {
+            // Owner or subscription reset: invalidate in-flight replies and
+            // coalesce what may be several owner transitions into one reload.
             self.generation += 1;
             self.pending = 0;
             self.loading = false;
-            if (self.source == .accounts) {
-                _ = self.arena.reset(.free_all);
-                self.users = &.{};
-                self.source = .none;
-            }
-            self.changed(self.context);
+            self.unit_check_after = 0;
+            self.reload_wanted = false;
             self.scheduleReload();
             return;
         }
-        if (self.peer.owner.len != 0) self.reload();
+        if (self.peer.owner.len != 0) self.scheduleReload();
     }
 
     fn logindChanged(context: *anyopaque, cleared: bool) void {
         const self: *Service = @ptrCast(@alignCast(context));
-        if (cleared) return;
+        _ = cleared;
         if (self.logind.owner.len != 0 and self.source == .accounts) self.refreshSessions();
     }
 
@@ -229,21 +298,24 @@ pub const Service = struct {
     fn listed(context: *anyopaque, token: u64, result: ?*glib.Variant, err: ?[]const u8) void {
         const self: *Service = @ptrCast(@alignCast(context));
         if (tokenGeneration(token) != self.generation) return;
-        self.loading = false;
         const value = result orelse {
             _ = err;
+            self.loading = false;
             self.passwdFallback();
             return;
         };
         if (!peer.is(value, "(ao)")) {
+            self.loading = false;
             self.passwdFallback();
             return;
         }
         const list = value.getChildValue(0);
         defer list.unref();
         if (list.nChildren() > max_users) {
+            self.loading = false;
             self.err = "Too many accounts to list.";
             self.changed(self.context);
+            self.reloadFinished();
             return;
         }
         self.staging.clearRetainingCapacity();
@@ -310,18 +382,33 @@ pub const Service = struct {
     }
 
     fn commit(self: *Service) void {
-        _ = self.arena.reset(.retain_capacity);
-        const alloc = self.arena.allocator();
-        var users: std.ArrayList(User) = .empty;
+        self.loading = false;
+        const same = self.source == .accounts and self.err == null and self.stagedMatches();
+        if (!same) {
+            _ = self.arena.reset(.retain_capacity);
+            const alloc = self.arena.allocator();
+            var users: std.ArrayList(User) = .empty;
+            for (self.staging.items) |user| {
+                if (user.username.len == 0) continue;
+                users.append(alloc, user) catch continue;
+            }
+            self.users = users.toOwnedSlice(alloc) catch &.{};
+            self.source = .accounts;
+            self.err = null;
+            self.refreshSessions();
+            self.changed(self.context);
+        }
+        self.reloadFinished();
+    }
+
+    fn stagedMatches(self: *const Service) bool {
+        var count: usize = 0;
         for (self.staging.items) |user| {
             if (user.username.len == 0) continue;
-            users.append(alloc, user) catch continue;
+            if (count >= self.users.len or !sameUser(user, self.users[count])) return false;
+            count += 1;
         }
-        self.users = users.toOwnedSlice(alloc) catch &.{};
-        self.source = .accounts;
-        self.err = null;
-        self.refreshSessions();
-        self.changed(self.context);
+        return count == self.users.len;
     }
 
     fn refreshSessions(self: *Service) void {
@@ -337,7 +424,11 @@ pub const Service = struct {
         const list = value.getChildValue(0);
         defer list.unref();
         if (list.nChildren() > max_users) return;
-        for (self.users) |*user| user.logged_in = false;
+        var changed = false;
+        for (self.users) |*user| if (user.logged_in) {
+            user.logged_in = false;
+            changed = true;
+        };
         for (0..list.nChildren()) |i| {
             const session = list.getChildValue(i);
             defer session.unref();
@@ -347,35 +438,43 @@ pub const Service = struct {
             if (!peer.is(name, "s")) continue;
             const username = std.mem.span(name.getString(null));
             for (self.users) |*user| if (std.mem.eql(u8, user.username.slice(), username)) {
-                user.logged_in = true;
+                if (!user.logged_in) {
+                    user.logged_in = true;
+                    changed = true;
+                }
             };
         }
-        self.changed(self.context);
+        if (changed) self.changed(self.context);
     }
 
     fn passwdFallback(self: *Service) void {
-        const alloc = self.arena.allocator();
         const passwd_path = blk: {
             if (@import("build_options").test_hooks) {
                 if (glib.getenv("PEARL_TEST_ACCOUNTS_PASSWD")) |path| break :blk std.mem.span(path);
             }
             break :blk "/etc/passwd";
         };
+        const passwd_stamp = fileStamp(passwd_path);
+        const defs_stamp = fileStamp("/etc/login.defs");
+        if (self.passwd_cached and self.source == .passwd and self.err == null and
+            self.passwd_stamp.eql(passwd_stamp) and self.defs_stamp.eql(defs_stamp))
+        {
+            self.reloadFinished();
+            return;
+        }
+        var next_arena = std.heap.ArenaAllocator.init(a);
+        const alloc = next_arena.allocator();
         var threaded: std.Io.Threaded = .init_single_threaded;
         const io = threaded.io();
         const passwd = std.Io.Dir.cwd().readFileAlloc(io, passwd_path, alloc, .limited(1024 * 1024)) catch {
-            self.source = .none;
-            self.users = &.{};
-            self.err = "Account service unavailable.";
-            self.changed(self.context);
+            next_arena.deinit();
+            self.fallbackUnavailable();
             return;
         };
         const definitions = std.Io.Dir.cwd().readFileAlloc(io, "/etc/login.defs", alloc, .limited(65536)) catch "";
         const accounts = local.parse(alloc, passwd, definitions) catch {
-            self.source = .none;
-            self.users = &.{};
-            self.err = "Account service unavailable.";
-            self.changed(self.context);
+            next_arena.deinit();
+            self.fallbackUnavailable();
             return;
         };
         var users: std.ArrayList(User) = .empty;
@@ -387,10 +486,39 @@ pub const Service = struct {
             user.is_self = std.mem.eql(u8, account.username, me);
             users.append(alloc, user) catch continue;
         }
-        self.users = users.toOwnedSlice(alloc) catch &.{};
-        self.source = .passwd;
-        self.err = null;
-        self.changed(self.context);
+        const next_users: []User = users.toOwnedSlice(alloc) catch &.{};
+        const same = self.source == .passwd and self.err == null and sameUsers(self.users, next_users);
+        if (same) {
+            next_arena.deinit();
+        } else {
+            self.arena.deinit();
+            self.arena = next_arena;
+            self.users = next_users;
+            self.source = .passwd;
+            self.err = null;
+            self.changed(self.context);
+        }
+        self.passwd_stamp = passwd_stamp;
+        self.defs_stamp = defs_stamp;
+        self.passwd_cached = true;
+        self.reloadFinished();
+    }
+
+    fn fallbackUnavailable(self: *Service) void {
+        const message = "Account service unavailable.";
+        const same = self.source == .none and self.users.len == 0 and
+            if (self.err) |err| std.mem.eql(u8, err, message) else false;
+        if (!same) {
+            _ = self.arena.reset(.free_all);
+            self.users = &.{};
+            self.source = .none;
+            self.err = message;
+            self.changed(self.context);
+        }
+        self.passwd_cached = false;
+        self.passwd_stamp = .{};
+        self.defs_stamp = .{};
+        self.reloadFinished();
     }
 
     /// Read the daemon unit's state without privileges. Only an installed,
@@ -398,22 +526,32 @@ pub const Service = struct {
     /// and a running daemon needs no offer.
     fn checkUnit(self: *Service) void {
         if (!self.started or self.unit_command != null) return;
+        const now = glib.getMonotonicTime();
+        if (now < self.unit_check_after) return;
+        self.unit_check_after = now + unit_check_interval;
         if (@import("build_options").test_hooks) {
             if (glib.getenv("PEARL_TEST_ACCOUNTS_UNIT")) |path| {
                 var threaded: std.Io.Threaded = .init_single_threaded;
                 const show = std.Io.Dir.cwd().readFileAlloc(threaded.io(), std.mem.span(path), self.arena.allocator(), .limited(4096)) catch "";
-                self.daemon_off = unitOff(show);
-                self.changed(self.context);
+                const off = unitOff(show);
+                if (off != self.daemon_off) {
+                    self.daemon_off = off;
+                    self.changed(self.context);
+                }
                 return;
             }
         }
-        const command = a.create(Command) catch return;
+        const command = a.create(Command) catch {
+            self.unit_check_after = 0;
+            return;
+        };
         command.* = .{ .owner = self, .app = self.app, .cancel = gio.Cancellable.new() };
         var argv = [_:null]?[*:0]const u8{ "/usr/bin/systemctl", "show", daemon_unit, "--property=LoadState,ActiveState" };
         var err: ?*glib.Error = null;
         const process = gio.Subprocess.newv(@ptrCast(&argv), .{ .stdout_pipe = true, .stderr_silence = true }, &err) orelse {
             if (err) |e| e.free();
             command.destroy();
+            self.unit_check_after = 0;
             return;
         };
         self.unit_command = command;
@@ -756,6 +894,43 @@ fn mapError(remote: []const u8) [:0]const u8 {
     return "The accounts service is unavailable.";
 }
 
+fn delayMs(microseconds: i64) c_uint {
+    const limit = @as(i64, std.math.maxInt(c_uint)) * std.time.us_per_ms;
+    const clamped = @max(@min(microseconds, limit), 0);
+    const ms = @divTrunc(clamped + 999, 1000);
+    return @intCast(@max(ms, 1));
+}
+
+fn fileStamp(path: []const u8) FileStamp {
+    var buffer: [512]u8 = undefined;
+    const name = std.mem.printSentinel(&buffer, "{s}", .{path}, 0) catch return .{};
+    var stat: std.os.linux.Statx = std.mem.zeroes(std.os.linux.Statx);
+    if (std.os.linux.statx(std.os.linux.AT.FDCWD, name, 0, .{ .MTIME = true, .SIZE = true }, &stat) != 0) return .{};
+    return .{
+        .mtime_us = stat.mtime.sec * std.time.us_per_s + @divTrunc(@as(i64, @intCast(stat.mtime.nsec)), std.time.ns_per_us),
+        .size = stat.size,
+        .exists = true,
+    };
+}
+
+fn sameUser(left: User, right: User) bool {
+    return std.mem.eql(u8, left.path.slice(), right.path.slice()) and
+        std.mem.eql(u8, left.username.slice(), right.username.slice()) and
+        std.mem.eql(u8, left.real_name.slice(), right.real_name.slice()) and
+        std.mem.eql(u8, left.icon_file.slice(), right.icon_file.slice()) and
+        left.uid == right.uid and
+        left.account_type == right.account_type and
+        left.password_mode == right.password_mode and
+        left.locked == right.locked and
+        left.is_self == right.is_self;
+}
+
+fn sameUsers(left: []const User, right: []const User) bool {
+    if (left.len != right.len) return false;
+    for (left, right) |first, second| if (!sameUser(first, second)) return false;
+    return true;
+}
+
 test "username validation matches POSIX local account rules" {
     try std.testing.expect(validUsername("zoey"));
     try std.testing.expect(validUsername("_service"));
@@ -800,4 +975,52 @@ test "the enable offer needs a loaded unit that is not running" {
     try std.testing.expect(!unitOff("LoadState=masked\nActiveState=inactive\n"));
     try std.testing.expect(!unitOff("LoadState=loaded\n"));
     try std.testing.expect(!unitOff(""));
+}
+
+test "reload delays round up to whole milliseconds" {
+    try std.testing.expectEqual(@as(c_uint, 1), delayMs(0));
+    try std.testing.expectEqual(@as(c_uint, 150), delayMs(150 * std.time.us_per_ms));
+    try std.testing.expectEqual(@as(c_uint, 151), delayMs(150 * std.time.us_per_ms + 1));
+    try std.testing.expectEqual(std.math.maxInt(c_uint), delayMs(std.math.maxInt(i64)));
+}
+
+test "unchanged inventories keep the existing list including session state" {
+    var first: User = .{ .uid = 1000, .logged_in = true };
+    first.username.set("zoey");
+    first.real_name.set("Zoey");
+    var second: User = .{ .uid = 1000 };
+    second.username.set("zoey");
+    second.real_name.set("Zoey");
+    try std.testing.expect(sameUser(first, second));
+    second.real_name.set("Someone else");
+    try std.testing.expect(!sameUser(first, second));
+    var list_first = [_]User{first};
+    var list_second = [_]User{second};
+    try std.testing.expect(!sameUsers(&list_first, &list_second));
+    list_second[0].real_name.set("Zoey");
+    try std.testing.expect(sameUsers(&list_first, &list_second));
+    var list_copy = [_]User{first};
+    try std.testing.expect(sameUsers(&list_first, &list_copy));
+}
+
+test "peer proxy retry backoff is capped and resets" {
+    var backoff: peer.Backoff = .{};
+    try std.testing.expectEqual(@as(c_uint, 1000), backoff.next());
+    try std.testing.expectEqual(@as(c_uint, 2000), backoff.next());
+    try std.testing.expectEqual(@as(c_uint, 4000), backoff.next());
+    try std.testing.expectEqual(@as(c_uint, 8000), backoff.next());
+    try std.testing.expectEqual(@as(c_uint, 16000), backoff.next());
+    try std.testing.expectEqual(@as(c_uint, 30000), backoff.next());
+    try std.testing.expectEqual(@as(c_uint, 30000), backoff.next());
+    backoff.reset();
+    try std.testing.expectEqual(@as(c_uint, 1000), backoff.next());
+}
+
+test "file stamps compare identity and existence" {
+    try std.testing.expect((FileStamp{}).eql(.{}));
+    const stamp: FileStamp = .{ .exists = true, .mtime_us = 10, .size = 4 };
+    try std.testing.expect(stamp.eql(stamp));
+    try std.testing.expect(!stamp.eql(.{ .exists = true, .mtime_us = 11, .size = 4 }));
+    try std.testing.expect(!stamp.eql(.{ .exists = true, .mtime_us = 10, .size = 5 }));
+    try std.testing.expect(!stamp.eql(.{}));
 }

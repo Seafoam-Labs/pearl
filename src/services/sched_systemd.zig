@@ -21,6 +21,54 @@ const Name = struct {
     }
 };
 
+/// Unit and Service proxy properties that can change what Pearl presents or
+/// which profile runs. Other property changes need neither a refresh nor a
+/// scxcli read.
+pub const relevant_properties = [_][]const u8{
+    "LoadState",
+    "ActiveState",
+    "ActiveEnterTimestamp",
+    "NRestarts",
+    "Result",
+    "ExecMainCode",
+    "ExecMainStatus",
+};
+
+pub fn relevantProperty(name: []const u8) bool {
+    inline for (relevant_properties) |property| {
+        if (std.mem.eql(u8, name, property)) return true;
+    }
+    return false;
+}
+
+/// One coalesced batch of systemd property changes.
+pub const Change = struct {
+    relevant: bool = false,
+    force: bool = false,
+};
+
+pub const Update = struct {
+    pending: bool = false,
+    force: bool = false,
+
+    /// Records a batch; returns whether it should arm a new timer.
+    pub fn request(self: *Update, change: Change) bool {
+        if (!change.relevant) return false;
+        const arm = !self.pending;
+        self.pending = true;
+        self.force = self.force or change.force;
+        return arm;
+    }
+
+    /// Takes the accumulated batch, if any, as whether it is forced.
+    pub fn take(self: *Update) ?bool {
+        if (!self.pending) return null;
+        const force = self.force;
+        self.* = .{};
+        return force;
+    }
+};
+
 pub const Link = struct {
     /// systemd's unique bus name as last seen; empty while it is not on the
     /// bus, or before the bus said.
@@ -163,6 +211,28 @@ fn connectAll(link: *Link, unit: bool, service: bool, subscribe: bool) bool {
     _ = link.subscribeResult(n, subscribe);
     _ = link.serviceResult(n, service);
     return link.unitResult(n, unit);
+}
+
+test "only tracked systemd properties wake the scheduler" {
+    try t.expect(relevantProperty("ActiveState"));
+    try t.expect(relevantProperty("NRestarts"));
+    try t.expect(relevantProperty("ExecMainStatus"));
+    try t.expect(!relevantProperty("Id"));
+    try t.expect(!relevantProperty("Description"));
+}
+
+test "a burst of systemd changes coalesces into one update" {
+    var update: Update = .{};
+    try t.expect(update.take() == null);
+    try t.expect(!update.request(.{ .relevant = false }));
+    try t.expect(update.take() == null);
+    try t.expect(update.request(.{ .relevant = true }));
+    try t.expect(!update.request(.{ .relevant = true, .force = true }));
+    try t.expect(!update.request(.{ .relevant = true }));
+    try t.expectEqual(@as(?bool, true), update.take());
+    try t.expect(update.take() == null);
+    try t.expect(update.request(.{ .relevant = true }));
+    try t.expectEqual(@as(?bool, false), update.take());
 }
 
 test "a failed Service proxy keeps polling and retrying" {

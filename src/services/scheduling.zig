@@ -22,6 +22,42 @@ const switch_window = 15 * std.time.us_per_s;
 /// A scheduler that has not attached this long after its unit became active,
 /// or after it detached while the unit stayed active, is not going to.
 const attach_timeout = 10 * std.time.us_per_s;
+/// Coalesces bursts of systemd property changes into one refresh.
+const systemd_update_delay_ms: c_uint = 50;
+/// Minimum interval between automatic scxcli state reads.
+const current_min_interval = 100 * std.time.us_per_ms;
+
+/// The tracked properties of the unit and its Service interface, compared
+/// across signals so a change already accounted for does not refresh twice.
+const Facts = struct {
+    load_state: [16]u8 = @splat(0),
+    load_len: usize = 0,
+    active_state: [16]u8 = @splat(0),
+    active_len: usize = 0,
+    active_since: u64 = 0,
+    result: [64]u8 = @splat(0),
+    result_len: usize = 0,
+    exec_code: i32 = 0,
+    exec_status: i32 = 0,
+    restarts: u32 = 0,
+    have_unit: bool = false,
+    have_process: bool = false,
+
+    fn eql(self: Facts, other: Facts) bool {
+        return self.load_len == other.load_len and
+            self.active_len == other.active_len and
+            self.result_len == other.result_len and
+            self.active_since == other.active_since and
+            self.exec_code == other.exec_code and
+            self.exec_status == other.exec_status and
+            self.restarts == other.restarts and
+            self.have_unit == other.have_unit and
+            self.have_process == other.have_process and
+            std.mem.eql(u8, self.load_state[0..self.load_len], other.load_state[0..other.load_len]) and
+            std.mem.eql(u8, self.active_state[0..self.active_len], other.active_state[0..other.active_len]) and
+            std.mem.eql(u8, self.result[0..self.result_len], other.result[0..other.result_len]);
+    }
+};
 
 pub const Service = struct {
     app: *gio.Application,
@@ -158,12 +194,25 @@ pub const Service = struct {
     /// Asks scxcli what runs, and tries to connect again, every few seconds
     /// while systemd's signals cannot be relied on.
     systemd_poll_source: c_uint = 0,
+    /// Coalesced systemd property change batch and its single timer.
+    systemd_update: sd.Update = .{},
+    systemd_update_source: c_uint = 0,
+    /// Last observed unit and Service facts, to skip unchanged signals.
+    facts: Facts = .{},
+    /// Rate-limits automatic scxcli state reads after systemd changes.
+    current_defer_source: c_uint = 0,
+    current_not_before: i64 = 0,
 
     pub const Notice = enum { none, stopped };
     const Watch = enum(u2) { admin, shipped, config };
 
     pub fn start(self: *Service) void {
         self.running = true;
+        self.systemd_update = .{};
+        self.systemd_update_source = 0;
+        self.current_defer_source = 0;
+        self.current_not_before = 0;
+        self.facts = .{};
         self.cancel = gio.Cancellable.new();
         if (!self.watchEvents()) {
             log.warn("event=sched-profile-systemd result=uevents-unavailable", .{});
@@ -190,6 +239,12 @@ pub const Service = struct {
         if (self.failure_source != 0) _ = glib.Source.remove(self.failure_source);
         if (self.poll_source != 0) _ = glib.Source.remove(self.poll_source);
         if (self.systemd_poll_source != 0) _ = glib.Source.remove(self.systemd_poll_source);
+        if (self.systemd_update_source != 0) _ = glib.Source.remove(self.systemd_update_source);
+        if (self.current_defer_source != 0) _ = glib.Source.remove(self.current_defer_source);
+        self.systemd_update_source = 0;
+        self.current_defer_source = 0;
+        self.systemd_update = .{};
+        self.facts = .{};
         if (self.current_retry_source != 0) _ = glib.Source.remove(self.current_retry_source);
         self.current_retry_source = 0;
         if (self.listing_retry_source != 0) _ = glib.Source.remove(self.listing_retry_source);
@@ -714,19 +769,36 @@ pub const Service = struct {
     /// does not rebuild that verdict from the events themselves.
     fn reloadCurrent(self: *Service) void {
         if (!self.running or self.listing == null) return;
+        // A scheduled read already covers every event until it runs.
+        if (self.current_defer_source != 0) return;
         // A read in flight may predate the event: read again after it.
         if (self.current_busy or self.listing_busy) {
             self.current_again = true;
             return;
         }
+        const now = glib.getMonotonicTime();
+        if (now < self.current_not_before) {
+            self.current_again = false;
+            const wait_ms: c_uint = @intCast(@max(1, @divTrunc(self.current_not_before - now + 999, 1000)));
+            self.current_defer_source = glib.timeoutAdd(wait_ms, currentDeferred, self);
+            return;
+        }
         var argv = [_:null]?[*:0]const u8{ p.scxcli, "get", "--json" };
+        self.current_again = false;
         if (!self.spawn(&argv, null, currentRead)) {
             // Not asked at all is not an answer either.
             self.currentUnconfirmed();
             return self.refresh();
         }
         self.current_busy = true;
-        self.current_again = false;
+        self.current_not_before = now + current_min_interval;
+    }
+
+    fn currentDeferred(data: ?*anyopaque) callconv(.c) c_int {
+        const self: *Service = @ptrCast(@alignCast(data.?));
+        self.current_defer_source = 0;
+        self.reloadCurrent();
+        return 0;
     }
 
     fn currentRead(source: ?*object.Object, result: *gio.AsyncResult, data: ?*anyopaque) callconv(.c) void {
@@ -1129,6 +1201,7 @@ pub const Service = struct {
 
     /// Drop the proxies of an earlier attempt and cancel its calls.
     fn dropSystemd(self: *Service) void {
+        self.facts = .{};
         if (self.systemd_cancel) |cancel| cancel.cancel();
         if (self.unit) |proxy| {
             object.signalHandlerDisconnect(proxy.as(object.Object), self.unit_signal);
@@ -1274,6 +1347,7 @@ pub const Service = struct {
         }
         self.unit = proxy orelse return self.systemdStep(.unit, false);
         self.unit_signal = gio.DBusProxy.signals.g_properties_changed.connect(self.unit.?, *Service, unitChanged, self, .{});
+        self.facts = self.readFacts();
         self.readUnit();
         self.refresh();
         self.systemdStep(.unit, true);
@@ -1291,14 +1365,88 @@ pub const Service = struct {
         self.process = proxy orelse return self.systemdStep(.service, false);
         // NRestarts and Result arrive on this interface, not on the Unit one.
         self.process_signal = gio.DBusProxy.signals.g_properties_changed.connect(self.process.?, *Service, unitChanged, self, .{});
+        self.facts = self.readFacts();
         self.refresh();
         self.systemdStep(.service, true);
     }
 
-    fn unitChanged(_: *gio.DBusProxy, _: *glib.Variant, _: [*][*:0]u8, self: *Service) callconv(.c) void {
+    const Relevance = enum { irrelevant, relevant, invalidated, unknown };
+
+    /// Whether a PropertiesChanged payload touches a property Pearl presents
+    /// or the scheduler verdict depends on. Anything else is noise from
+    /// systemd's running unit (resource use, PIDs, task counts, and so on).
+    fn propertyRelevance(changed: *glib.Variant, invalidated: [*][*:0]u8) Relevance {
+        if (!std.mem.eql(u8, std.mem.span(changed.getTypeString()), "a{sv}")) return .unknown;
+        const count = changed.nChildren();
+        if (count > 1024) return .unknown;
+        for (0..count) |i| {
+            const entry = changed.getChildValue(i);
+            defer entry.unref();
+            if (entry.nChildren() < 1) return .unknown;
+            const key = entry.getChildValue(0);
+            defer key.unref();
+            if (!std.mem.eql(u8, std.mem.span(key.getTypeString()), "s")) return .unknown;
+            if (sd.relevantProperty(std.mem.span(key.getString(null)))) return .relevant;
+        }
+        const names: [*:null]const ?[*:0]const u8 = @ptrCast(invalidated);
+        var i: usize = 0;
+        while (names[i]) |name| : (i += 1) {
+            if (i >= 64) return .unknown;
+            if (sd.relevantProperty(std.mem.span(name))) return .invalidated;
+        }
+        return .irrelevant;
+    }
+
+    fn unitChanged(_: *gio.DBusProxy, changed: *glib.Variant, invalidated: [*][*:0]u8, self: *Service) callconv(.c) void {
+        if (!self.running) return;
+        const relevance = propertyRelevance(changed, invalidated);
+        switch (relevance) {
+            // Noise from the running unit: nothing Pearl shows changed.
+            .irrelevant => return,
+            .relevant => {
+                // The proxy updates its cached properties before emitting, so
+                // a repeated notification for the same state is skipped.
+                const facts = self.readFacts();
+                if (facts.eql(self.facts)) return;
+                self.facts = facts;
+            },
+            // Invalidated properties are refetched by the proxy, and an
+            // unexpected payload is unknown: both deserve a read.
+            .invalidated, .unknown => self.facts = self.readFacts(),
+        }
+        _ = self.systemd_update.request(.{ .relevant = true, .force = relevance != .relevant });
+        if (self.systemd_update_source == 0) {
+            self.systemd_update_source = glib.timeoutAdd(systemd_update_delay_ms, systemdUpdate, self);
+        }
+    }
+
+    fn systemdUpdate(data: ?*anyopaque) callconv(.c) c_int {
+        const self: *Service = @ptrCast(@alignCast(data.?));
+        self.systemd_update_source = 0;
+        const force = self.systemd_update.take() orelse return 0;
+        if (force) self.current_not_before = 0;
         self.readUnit();
         self.refresh();
         self.reloadCurrent();
+        return 0;
+    }
+
+    fn readFacts(self: *Service) Facts {
+        var facts: Facts = .{};
+        if (self.unit) |proxy| {
+            facts.have_unit = true;
+            facts.load_len = copyProperty(proxy, "LoadState", &facts.load_state) orelse 0;
+            facts.active_len = copyProperty(proxy, "ActiveState", &facts.active_state) orelse 0;
+            facts.active_since = timestamp(proxy, "ActiveEnterTimestamp");
+        }
+        if (self.process) |proxy| {
+            facts.have_process = true;
+            facts.result_len = copyProperty(proxy, "Result", &facts.result) orelse 0;
+            facts.exec_code = intProperty(proxy, "ExecMainCode") orelse 0;
+            facts.exec_status = intProperty(proxy, "ExecMainStatus") orelse 0;
+            facts.restarts = readRestarts(self) orelse 0;
+        }
+        return facts;
     }
 
     fn readUnit(self: *Service) void {
@@ -1420,7 +1568,27 @@ fn readOps(buffer: []u8) []const u8 {
 fn timestamp(proxy: *gio.DBusProxy, name: [*:0]const u8) u64 {
     const value = proxy.getCachedProperty(name) orelse return 0;
     defer value.unref();
+    if (!std.mem.eql(u8, std.mem.span(value.getTypeString()), "t")) return 0;
     return value.getUint64();
+}
+
+/// Copies a cached string property into `buffer`; null when absent or of
+/// another type.
+fn copyProperty(proxy: *gio.DBusProxy, name: [*:0]const u8, buffer: []u8) ?usize {
+    const value = proxy.getCachedProperty(name) orelse return null;
+    defer value.unref();
+    if (!std.mem.eql(u8, std.mem.span(value.getTypeString()), "s")) return null;
+    const text = std.mem.span(value.getString(null));
+    const n = @min(text.len, buffer.len);
+    @memcpy(buffer[0..n], text[0..n]);
+    return n;
+}
+
+fn intProperty(proxy: *gio.DBusProxy, name: [*:0]const u8) ?i32 {
+    const value = proxy.getCachedProperty(name) orelse return null;
+    defer value.unref();
+    if (!std.mem.eql(u8, std.mem.span(value.getTypeString()), "i")) return null;
+    return value.getInt32();
 }
 
 fn tuple(values: []const *glib.Variant) *glib.Variant {

@@ -7,6 +7,24 @@ pub const Text = @import("policy.zig").Text;
 const a = std.heap.c_allocator;
 pub const Done = *const fn (*anyopaque, u64, ?*glib.Variant, ?[]const u8) void;
 const Job = struct { peer: *Peer, epoch: u64, token: u64, done: Done };
+/// Coalesces owner notifications while a name moves between owners.
+const owner_debounce_ms: c_uint = 150;
+const retry_initial_ms: c_uint = 1000;
+const retry_max_ms: c_uint = 30000;
+
+/// Capped exponential delay between attempts to recreate the proxy.
+pub const Backoff = struct {
+    current: c_uint = 0,
+
+    pub fn next(self: *Backoff) c_uint {
+        self.current = if (self.current == 0) retry_initial_ms else @min(self.current * 2, retry_max_ms);
+        return self.current;
+    }
+
+    pub fn reset(self: *Backoff) void {
+        self.current = 0;
+    }
+};
 pub const Peer = struct {
     app: *gio.Application,
     context: *anyopaque,
@@ -25,6 +43,8 @@ pub const Peer = struct {
     signals: [2]c_ulong = .{ 0, 0 },
     subscription: c_uint = 0,
     timer: c_uint = 0,
+    owner_timer: c_uint = 0,
+    retry: Backoff = .{},
     loading: bool = false,
     dirty: bool = false,
     snapshot: ?*glib.Variant = null,
@@ -53,16 +73,22 @@ pub const Peer = struct {
         }
         self.proxy = proxy;
         if (proxy) |p| {
+            self.retry.reset();
             p.getConnection().setExitOnClose(0);
             self.signals[0] = object.Object.signals.notify.connect(p.as(object.Object), *Peer, ownerChanged, self, .{ .detail = "g-name-owner" });
             self.signals[1] = gio.DBusConnection.signals.closed.connect(p.getConnection(), *Peer, closed, self, .{});
             self.ownerUpdate();
-        } else self.arm(3000);
+        } else {
+            const delay = self.retry.next();
+            self.arm(delay);
+        }
     }
     pub fn connection(self: *Peer) ?*gio.DBusConnection {
         return if (self.proxy) |p| p.getConnection() else null;
     }
-    fn clear(self: *Peer) void {
+    /// Drops state tied to the previous owner without notifying; callers
+    /// notify once after the new state is in place.
+    fn reset(self: *Peer) void {
         self.epoch += 1;
         // Cancel obsolete calls now; owner churn must not retain 90-second jobs.
         if (self.running) {
@@ -75,11 +101,18 @@ pub const Peer = struct {
         self.loading = false;
         if (self.snapshot) |v| v.unref();
         self.snapshot = null;
-        if (self.subscription != 0) self.connection().?.signalUnsubscribe(self.subscription);
+        if (self.subscription != 0) {
+            if (self.connection()) |conn| conn.signalUnsubscribe(self.subscription);
+        }
         self.subscription = 0;
+    }
+    fn clear(self: *Peer) void {
+        self.reset();
         self.changed(self.context, true);
     }
     fn close(self: *Peer) void {
+        if (self.owner_timer != 0) _ = glib.Source.remove(self.owner_timer);
+        self.owner_timer = 0;
         self.clear();
         if (self.proxy) |p| {
             object.signalHandlerDisconnect(p.as(object.Object), self.signals[0]);
@@ -92,29 +125,46 @@ pub const Peer = struct {
         self.running = false;
         self.cancel.cancel();
         if (self.timer != 0) _ = glib.Source.remove(self.timer);
+        if (self.owner_timer != 0) _ = glib.Source.remove(self.owner_timer);
         self.timer = 0;
+        self.owner_timer = 0;
+        self.retry.reset();
         self.close();
         self.cancel.unref();
     }
     fn closed(_: *gio.DBusConnection, _: c_int, _: ?*glib.Error, self: *Peer) callconv(.c) void {
         self.close();
-        if (self.running) self.arm(3000);
+        if (self.running) {
+            const delay = self.retry.next();
+            self.arm(delay);
+        }
     }
     fn ownerChanged(_: *object.Object, _: *object.ParamSpec, self: *Peer) callconv(.c) void {
-        self.ownerUpdate();
+        if (!self.running or self.proxy == null or self.owner_timer != 0) return;
+        self.owner_timer = glib.timeoutAdd(owner_debounce_ms, ownerDebounced, self);
+    }
+    fn ownerDebounced(data: ?*anyopaque) callconv(.c) c_int {
+        const self: *Peer = @ptrCast(@alignCast(data.?));
+        self.owner_timer = 0;
+        if (self.running and self.proxy != null) self.ownerUpdate();
+        return 0;
+    }
+    fn subscribeSignals(self: *const Peer) bool {
+        return self.managed or self.signal_received != null or self.invalidated != null;
     }
     fn ownerUpdate(self: *Peer) void {
-        const raw = self.proxy.?.getNameOwner();
+        const proxy = self.proxy orelse return;
+        const raw = proxy.getNameOwner();
         defer if (raw) |s| glib.free(s);
         const name = if (raw) |s| std.mem.span(s) else "";
         if (std.mem.eql(u8, name, self.owner.slice())) return;
-        self.clear();
+        self.reset();
         self.owner.set(name);
         if (name.len != 0) {
-            self.subscription = self.connection().?.signalSubscribe(self.owner.z(), null, null, null, null, .{}, signal, self, null);
+            if (self.subscribeSignals()) self.subscription = self.connection().?.signalSubscribe(self.owner.z(), null, null, null, null, .{}, signal, self, null);
             self.changed(self.context, true);
             if (self.managed) self.refresh();
-        }
+        } else self.changed(self.context, true);
     }
     fn signal(_: *gio.DBusConnection, _: ?[*:0]const u8, object_path: [*:0]const u8, iface: [*:0]const u8, method: [*:0]const u8, params: *glib.Variant, data: ?*anyopaque) callconv(.c) void {
         const self: *Peer = @ptrCast(@alignCast(data.?));
@@ -141,7 +191,8 @@ pub const Peer = struct {
                 self.loading = false;
                 self.err = "Could not read the service state.";
                 self.dirty = true;
-                self.arm(3000);
+                const delay = self.retry.next();
+                self.arm(delay);
             };
         }
         return 0;
@@ -150,6 +201,7 @@ pub const Peer = struct {
         const self: *Peer = @ptrCast(@alignCast(data));
         self.loading = false;
         if (result) |v| {
+            self.retry.reset();
             const items = v.getChildValue(0);
             if (items.getSize() > 2 * 1024 * 1024 or items.nChildren() > 512) {
                 items.unref();
@@ -167,7 +219,8 @@ pub const Peer = struct {
             self.snapshot = null;
             self.err = "Service state unavailable; retrying.";
             self.dirty = true;
-            self.arm(3000);
+            const delay = self.retry.next();
+            self.arm(delay);
         }
         self.changed(self.context, false);
         if (self.dirty) self.arm(100);
