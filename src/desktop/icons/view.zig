@@ -214,10 +214,17 @@ pub const View = struct {
     fn menuButtons(self: *View, alloc: std.mem.Allocator, widget: *gtk.Widget, list: *std.ArrayList(MenuButton)) !void {
         if (object.ext.cast(gtk.Button, widget)) |button| {
             var rect: @import("graphene1").Rect = undefined;
-            if (widget.computeBounds(self.window.as(gtk.Widget), &rect) != 0) try list.append(alloc, .{ .name = std.mem.span(button.getLabel() orelse ""), .x = rect.f_origin.f_x + rect.f_size.f_width / 2, .y = rect.f_origin.f_y + rect.f_size.f_height / 2 });
+            if (widget.computeBounds(self.window.as(gtk.Widget), &rect) != 0) try list.append(alloc, .{ .name = buttonName(button), .x = rect.f_origin.f_x + rect.f_size.f_width / 2, .y = rect.f_origin.f_y + rect.f_size.f_height / 2 });
         }
         var child = widget.getFirstChild();
         while (child) |next_child| : (child = next_child.getNextSibling()) try self.menuButtons(alloc, next_child, list);
+    }
+    fn buttonName(button: *gtk.Button) []const u8 {
+        if (button.getLabel()) |text| return std.mem.span(text);
+        const content = button.getChild() orelse return "";
+        const last = content.getLastChild() orelse return "";
+        const caption = object.ext.cast(gtk.Label, last) orelse return "";
+        return std.mem.span(caption.getText());
     }
     fn message(self: *View, text: [:0]const u8) void {
         self.status.setText(text);
@@ -442,11 +449,17 @@ pub const View = struct {
     }
     const Command = enum { open, folder, rename, trash, mkdir, shortcut, arrange, settings, retry, approve, submit_rename, submit_mkdir, submit_shortcut };
     const Callback = struct { view: *View, command: Command };
-    fn add(self: *View, box: *gtk.Box, title: [:0]const u8, command: Command) void {
+    fn add(self: *View, box: *gtk.Box, symbol: [*:0]const u8, title: [:0]const u8, command: Command) void {
+        self.append(box, w.menuItem(symbol, title).button, command);
+    }
+    fn submit(self: *View, box: *gtk.Box, title: [:0]const u8, command: Command) void {
+        const button = gtk.Button.newWithLabel(title);
+        button.as(gtk.Widget).addCssClass("pearl-primary");
+        self.append(box, button, command);
+    }
+    fn append(self: *View, box: *gtk.Box, button: *gtk.Button, command: Command) void {
         const cb = self.menu_arena.allocator().create(Callback) catch return;
         cb.* = .{ .view = self, .command = command };
-        const button = gtk.Button.newWithLabel(title);
-        button.as(gtk.Widget).setHalign(.fill);
         box.append(button.as(gtk.Widget));
         _ = gtk.Button.signals.clicked.connect(button, *Callback, clicked, cb, .{});
     }
@@ -457,31 +470,34 @@ pub const View = struct {
         self.menu = menu;
         menu.as(gtk.Widget).setParent(self.fixed.as(gtk.Widget));
         menu.setAutohide(1);
+        menu.as(gtk.Widget).addCssClass("pearl-desktop-menu");
         menu.setPointingTo(&.{ .f_x = @intFromFloat(x), .f_y = @intFromFloat(y), .f_width = 1, .f_height = 1 });
-        const box = w.column(6);
+        const box = w.column(2);
+        box.as(gtk.Widget).addCssClass("pearl-menu-panel");
         box.as(gtk.Widget).setSizeRequest(250, -1);
         menu.setChild(box.as(gtk.Widget));
         if (target) |i| {
             self.selection.focus = i;
-            self.add(box, @import("i18n").dtr("pearl", "Open"), .open);
-            self.add(box, @import("i18n").dtr("pearl", "Rename…"), .rename);
-            self.add(box, @import("i18n").dtr("pearl", "Move to Trash"), .trash);
+            self.add(box, "pearl-window-symbolic", @import("i18n").dtr("pearl", "Open"), .open);
+            self.add(box, "pearl-document-edit-symbolic", @import("i18n").dtr("pearl", "Rename…"), .rename);
+            self.add(box, "pearl-user-trash-symbolic", @import("i18n").dtr("pearl", "Move to Trash"), .trash);
             const item = self.store.snapshot.?.items.items[self.indices[i]];
-            if (item.launcher and item.digest != null) self.add(box, @import("i18n").dtr("pearl", "Allow launching…"), .approve);
+            if (item.launcher and item.digest != null) self.add(box, "pearl-emblem-ok-symbolic", @import("i18n").dtr("pearl", "Allow launching…"), .approve);
         } else {
-            self.add(box, @import("i18n").dtr("pearl", "New folder…"), .mkdir);
-            self.add(box, @import("i18n").dtr("pearl", "Add application shortcut…"), .shortcut);
-            self.add(box, @import("i18n").dtr("pearl", "Arrange by name"), .arrange);
-            if (self.store.snapshot) |s| if (s.missing) self.add(box, @import("i18n").dtr("pearl", "Create Desktop folder"), .submit_mkdir);
+            self.add(box, "folder-new-symbolic", @import("i18n").dtr("pearl", "New folder…"), .mkdir);
+            self.add(box, "pearl-application-x-executable-symbolic", @import("i18n").dtr("pearl", "Add application shortcut…"), .shortcut);
+            self.add(box, "pearl-view-grid-symbolic", @import("i18n").dtr("pearl", "Arrange by name"), .arrange);
+            if (self.store.snapshot) |s| if (s.missing) self.add(box, "folder-new-symbolic", @import("i18n").dtr("pearl", "Create Desktop folder"), .submit_mkdir);
         }
-        self.add(box, @import("i18n").dtr("pearl", "Open Desktop folder"), .folder);
-        self.add(box, @import("i18n").dtr("pearl", "Retry"), .retry);
-        self.add(box, @import("i18n").dtr("pearl", "Desktop settings…"), .settings);
+        self.add(box, "folder-open-symbolic", @import("i18n").dtr("pearl", "Open Desktop folder"), .folder);
+        self.add(box, "pearl-view-refresh-symbolic", @import("i18n").dtr("pearl", "Retry"), .retry);
+        self.add(box, "pearl-emblem-system-symbolic", @import("i18n").dtr("pearl", "Desktop settings…"), .settings);
         menu.popup();
     }
     fn form(self: *View, command: Command) void {
         const menu = self.menu orelse return;
         const box = w.column(8);
+        box.as(gtk.Widget).addCssClass("pearl-menu-panel");
         box.as(gtk.Widget).setSizeRequest(300, -1);
         menu.setChild(box.as(gtk.Widget));
         if (command == .approve) {
@@ -514,14 +530,14 @@ pub const View = struct {
             self.menu_choice = gtk.DropDown.new(strings.as(gio.ListModel), null);
             self.menu_choice.?.setEnableSearch(1);
             box.append(self.menu_choice.?.as(gtk.Widget));
-            self.add(box, @import("i18n").dtr("pearl", "Add shortcut"), .submit_shortcut);
+            self.submit(box, @import("i18n").dtr("pearl", "Add shortcut"), .submit_shortcut);
         } else {
             self.menu_entry = gtk.Entry.new();
             self.menu_entry.?.setMaxLength(255);
             w.name(self.menu_entry.?.as(gtk.Widget), @import("i18n").dtr("pearl", "Name"));
             if (command == .rename) self.menu_entry.?.as(gtk.Editable).setText(self.store.snapshot.?.items.items[self.indices[self.selection.focus]].info.getName());
             box.append(self.menu_entry.?.as(gtk.Widget));
-            self.add(box, if (command == .rename) @import("i18n").dtr("pearl", "Rename") else @import("i18n").dtr("pearl", "Create folder"), if (command == .rename) .submit_rename else .submit_mkdir);
+            self.submit(box, if (command == .rename) @import("i18n").dtr("pearl", "Rename") else @import("i18n").dtr("pearl", "Create folder"), if (command == .rename) .submit_rename else .submit_mkdir);
             _ = self.menu_entry.?.as(gtk.Widget).grabFocus();
         }
     }
