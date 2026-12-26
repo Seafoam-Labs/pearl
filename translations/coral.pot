@@ -7,351 +7,351 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: subprojects/coral/src/app.zig:329
+#: subprojects/coral/src/app.zig:332
 msgid " · Large file"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:329
+#: subprojects/coral/src/app.zig:332
 msgid " · Working…"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:84
+#: subprojects/coral/src/app.zig:86
 msgid "About Coral"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:749
+#: subprojects/coral/src/app.zig:769
 msgid "Add to dictionary"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:1101
+#: subprojects/coral/src/app.zig:1121
 msgid "Added to the personal dictionary shared by Enchant applications."
 msgstr ""
 
-#: subprojects/coral/src/app.zig:449 subprojects/coral/src/app.zig:530 subprojects/coral/src/app.zig:686 subprojects/coral/src/app.zig:872 subprojects/coral/src/app.zig:955 subprojects/coral/src/app.zig:1032 subprojects/coral/src/app.zig:1141
+#: subprojects/coral/src/app.zig:452 subprojects/coral/src/app.zig:533 subprojects/coral/src/app.zig:706 subprojects/coral/src/app.zig:892 subprojects/coral/src/app.zig:975 subprojects/coral/src/app.zig:1052 subprojects/coral/src/app.zig:1161
 msgid "Cancel"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:135 subprojects/coral/src/app.zig:331
+#: subprojects/coral/src/app.zig:137 subprojects/coral/src/app.zig:334
 msgid "Checking dictionaries…"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:449
+#: subprojects/coral/src/app.zig:452
 msgid "Choose a line ending"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:477
+#: subprojects/coral/src/app.zig:480
 msgid "Choose a line ending before saving."
 msgstr ""
 
-#: subprojects/coral/src/app.zig:220
+#: subprojects/coral/src/app.zig:223
 msgid "Close document"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:105
+#: subprojects/coral/src/app.zig:107
 msgid "Close search · Escape"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:84
+#: subprojects/coral/src/app.zig:86
 msgid "Close tab"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:756
+#: subprojects/coral/src/app.zig:776
 msgid "Copy"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:58 subprojects/coral/src/app.zig:64
+#: subprojects/coral/src/app.zig:59 subprojects/coral/src/app.zig:66
 msgid "Coral"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:616
+#: subprojects/coral/src/app.zig:636
 msgid "Coral preferences"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:408
+#: subprojects/coral/src/app.zig:411
 msgid "Could not create the file."
 msgstr ""
 
-#: subprojects/coral/src/app.zig:1054
+#: subprojects/coral/src/app.zig:1074
 msgid "Could not save preferences. Check the configuration directory permissions."
 msgstr ""
 
-#: subprojects/coral/src/app.zig:756
+#: subprojects/coral/src/app.zig:776
 msgid "Cut"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:331
+#: subprojects/coral/src/app.zig:334
 msgid "Dictionary unavailable"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:530
+#: subprojects/coral/src/app.zig:533
 msgid "Discard"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:1032
+#: subprojects/coral/src/app.zig:1052
 msgid "Discard and reload"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:1032
+#: subprojects/coral/src/app.zig:1052
 msgid "Discard unsaved edits?"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:74
+#: subprojects/coral/src/app.zig:76
 msgid "Editor menu"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:686
+#: subprojects/coral/src/app.zig:706
 msgid "Enter a line number."
 msgstr ""
 
-#: subprojects/coral/src/app.zig:954
+#: subprojects/coral/src/app.zig:974
 msgid "File changed on disk. Save again to review the conflict; your edits are preserved."
 msgstr ""
 
-#: subprojects/coral/src/app.zig:84
+#: subprojects/coral/src/app.zig:86
 msgid "Find / Replace"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:76
+#: subprojects/coral/src/app.zig:78
 msgid "Find and replace · Ctrl+F"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:626
+#: subprojects/coral/src/app.zig:646
 msgid "Follow Pearl"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:686
+#: subprojects/coral/src/app.zig:706
 msgid "Go"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:84
+#: subprojects/coral/src/app.zig:86
 msgid "Go to Line…"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:686
+#: subprojects/coral/src/app.zig:706
 msgid "Go to line"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:749
+#: subprojects/coral/src/app.zig:769
 msgid "Ignore for this document"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:749
+#: subprojects/coral/src/app.zig:769
 msgid "Language…"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:329
+#: subprojects/coral/src/app.zig:332
 msgid "Ln {0}, Col {1}   ·   UTF-8{2} · {3}{4}"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:622
+#: subprojects/coral/src/app.zig:642
 msgid "Make yourself at home"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:886
+#: subprojects/coral/src/app.zig:906
 msgid "Mixed line endings detected. Choose LF or CRLF when you save."
 msgstr ""
 
-#: subprojects/coral/src/app.zig:626
+#: subprojects/coral/src/app.zig:646
 msgid "Native GTK"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:84
+#: subprojects/coral/src/app.zig:86
 msgid "New document"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:69
+#: subprojects/coral/src/app.zig:71
 msgid "New document · Ctrl+N"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:102
+#: subprojects/coral/src/app.zig:104
 msgid "Next match · F3"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:657
+#: subprojects/coral/src/app.zig:677
 msgid "No dictionaries found. Install an Enchant provider and a language dictionary, then restart Coral."
 msgstr ""
 
-#: subprojects/coral/src/app.zig:748
+#: subprojects/coral/src/app.zig:768
 msgid "No replacements found"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:703
+#: subprojects/coral/src/app.zig:723
 msgid "No spelling suggestions in this document."
 msgstr ""
 
-#: subprojects/coral/src/app.zig:377 subprojects/coral/src/app.zig:977 subprojects/coral/src/app.zig:998
+#: subprojects/coral/src/app.zig:380 subprojects/coral/src/app.zig:997 subprojects/coral/src/app.zig:1018
 msgid "Only local files are supported."
 msgstr ""
 
-#: subprojects/coral/src/app.zig:66
+#: subprojects/coral/src/app.zig:68
 msgid "Open files · Ctrl+O"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:872 subprojects/coral/src/app.zig:1141
+#: subprojects/coral/src/app.zig:892 subprojects/coral/src/app.zig:1161
 msgid "Open in large-file mode?"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:872 subprojects/coral/src/app.zig:1141
+#: subprojects/coral/src/app.zig:892 subprojects/coral/src/app.zig:1161
 msgid "Open large file"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:84
+#: subprojects/coral/src/app.zig:86
 msgid "Open…"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:955
+#: subprojects/coral/src/app.zig:975
 msgid "Overwrite"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:756
+#: subprojects/coral/src/app.zig:776
 msgid "Paste"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:626
+#: subprojects/coral/src/app.zig:646
 msgid "Pearl dark"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:626
+#: subprojects/coral/src/app.zig:646
 msgid "Pearl light"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:657
+#: subprojects/coral/src/app.zig:677
 msgid "Personal dictionary words may be shared with other Enchant applications."
 msgstr ""
 
-#: subprojects/coral/src/app.zig:84
+#: subprojects/coral/src/app.zig:86
 msgid "Preferences…"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:99
+#: subprojects/coral/src/app.zig:101
 msgid "Previous match · Shift+F3"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:84
+#: subprojects/coral/src/app.zig:86
 msgid "Quit"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:955
+#: subprojects/coral/src/app.zig:975
 msgid "Reload"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:1032
+#: subprojects/coral/src/app.zig:1052
 msgid "Reloading replaces your current edits with the version on disk."
 msgstr ""
 
-#: subprojects/coral/src/app.zig:115
+#: subprojects/coral/src/app.zig:117
 msgid "Replace"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:118
+#: subprojects/coral/src/app.zig:120
 msgid "Replace all"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:111
+#: subprojects/coral/src/app.zig:113
 msgid "Replace with"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:84 subprojects/coral/src/app.zig:530
+#: subprojects/coral/src/app.zig:86 subprojects/coral/src/app.zig:533
 msgid "Save"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:84 subprojects/coral/src/app.zig:955
+#: subprojects/coral/src/app.zig:86 subprojects/coral/src/app.zig:975
 msgid "Save As…"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:530
+#: subprojects/coral/src/app.zig:533
 msgid "Save this document before closing it? Discarding loses the unsaved edits."
 msgstr ""
 
-#: subprojects/coral/src/app.zig:530
+#: subprojects/coral/src/app.zig:533
 msgid "Save your changes?"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:79
+#: subprojects/coral/src/app.zig:81
 msgid "Save · Ctrl+S"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:945
+#: subprojects/coral/src/app.zig:965
 msgid "Saved the earlier revision. Newer edits are still unsaved."
 msgstr ""
 
-#: subprojects/coral/src/app.zig:938
+#: subprojects/coral/src/app.zig:958
 msgid "Saved."
 msgstr ""
 
-#: subprojects/coral/src/app.zig:523
+#: subprojects/coral/src/app.zig:526
 msgid "Saving is still in progress. Close this document after it finishes."
 msgstr ""
 
-#: subprojects/coral/src/app.zig:331
+#: subprojects/coral/src/app.zig:334
 msgid "Spelling"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:331
+#: subprojects/coral/src/app.zig:334
 msgid "Spelling off"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:84
+#: subprojects/coral/src/app.zig:86
 msgid "Spelling suggestions"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:859
+#: subprojects/coral/src/app.zig:879
 msgid "Standalone CR line endings are not supported. Convert this file to LF or CRLF."
 msgstr ""
 
-#: subprojects/coral/src/app.zig:466
+#: subprojects/coral/src/app.zig:469
 msgid "That file is already open in another tab. Save to a different name."
 msgstr ""
 
-#: subprojects/coral/src/app.zig:1100
+#: subprojects/coral/src/app.zig:1120
 msgid "The personal dictionary could not be updated."
 msgstr ""
 
-#: subprojects/coral/src/app.zig:1134
+#: subprojects/coral/src/app.zig:1154
 msgid "The spelling provider reported an error. Editing remains available."
 msgstr ""
 
-#: subprojects/coral/src/app.zig:955
+#: subprojects/coral/src/app.zig:975
 msgid "This file changed elsewhere"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:860
+#: subprojects/coral/src/app.zig:880
 msgid "This file contains binary data and cannot be edited as text."
 msgstr ""
 
-#: subprojects/coral/src/app.zig:1141
+#: subprojects/coral/src/app.zig:1161
 msgid "This file exceeds 10 MiB. Automatic spelling and syntax highlighting will be disabled."
 msgstr ""
 
-#: subprojects/coral/src/app.zig:849
+#: subprojects/coral/src/app.zig:869
 msgid "This file exceeds Coral's 128 MiB safety limit."
 msgstr ""
 
-#: subprojects/coral/src/app.zig:872
+#: subprojects/coral/src/app.zig:892
 msgid "This file is larger than 10 MiB. Automatic spelling and syntax highlighting will be disabled."
 msgstr ""
 
-#: subprojects/coral/src/app.zig:858
+#: subprojects/coral/src/app.zig:878
 msgid "This file is not valid UTF-8. Convert its encoding before opening it in Coral."
 msgstr ""
 
-#: subprojects/coral/src/app.zig:449
+#: subprojects/coral/src/app.zig:452
 msgid "This file mixes LF and CRLF line endings. Choose a format before saving; Coral will normalize line endings explicitly."
 msgstr ""
 
-#: subprojects/coral/src/app.zig:215 subprojects/coral/src/app.zig:308 subprojects/coral/src/app.zig:339
+#: subprojects/coral/src/app.zig:218 subprojects/coral/src/app.zig:311 subprojects/coral/src/app.zig:342
 msgid "Untitled"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:449
+#: subprojects/coral/src/app.zig:452
 msgid "Use CRLF"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:449
+#: subprojects/coral/src/app.zig:452
 msgid "Use LF"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:444
+#: subprojects/coral/src/app.zig:447
 msgid "Wait for the current file operation to finish."
 msgstr ""
 
@@ -360,11 +360,11 @@ msgctxt "desktop.description"
 msgid "Write and edit text with local spelling suggestions"
 msgstr ""
 
-#: subprojects/coral/src/app.zig:955
+#: subprojects/coral/src/app.zig:975
 msgid "Your edits are preserved. Save a copy, reload the file, or explicitly overwrite the version on disk."
 msgstr ""
 
-#: subprojects/coral/src/app.zig:337
+#: subprojects/coral/src/app.zig:340
 msgid "{count} match"
 msgid_plural "{count} matches"
 msgstr[0] ""

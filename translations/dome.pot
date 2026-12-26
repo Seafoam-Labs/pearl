@@ -7,127 +7,127 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: subprojects/dome/src/app.zig:670
+#: subprojects/dome/src/app.zig:701
 msgid "A dash means the driver does not expose that metric or permission is unavailable. Visible client usage is never presented as device-wide utilization."
 msgstr ""
 
-#: subprojects/dome/src/app.zig:671
+#: subprojects/dome/src/app.zig:702
 msgid "AMD exposes a single combined VCN activity value; video encode and decode are not separable. The reading may lag slightly."
 msgstr ""
 
-#: subprojects/dome/src/app.zig:581
+#: subprojects/dome/src/app.zig:612
 msgid "Active time"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:590
+#: subprojects/dome/src/app.zig:621
 msgid "Activity describes time with I/O in flight; it is not a measurement of maximum device performance. Partitions are excluded from the device list."
 msgstr ""
 
-#: subprojects/dome/src/app.zig:1362
+#: subprojects/dome/src/app.zig:1393
 msgid "Appearance"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:1357
+#: subprojects/dome/src/app.zig:1388
 msgid "Appearance & monitoring"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:960
+#: subprojects/dome/src/app.zig:991
 msgid "Application scope"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:1326
+#: subprojects/dome/src/app.zig:1357
 msgid "Ask this process to close? Save any work before continuing."
 msgstr ""
 
-#: subprojects/dome/src/app.zig:518
+#: subprojects/dome/src/app.zig:549
 msgid "Available"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:450
+#: subprojects/dome/src/app.zig:481
 msgid "Busiest processes"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:18 subprojects/dome/src/app.zig:413 subprojects/dome/src/app.zig:749
+#: subprojects/dome/src/app.zig:18 subprojects/dome/src/app.zig:444 subprojects/dome/src/app.zig:780
 msgid "CPU"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:495
+#: subprojects/dome/src/app.zig:526
 msgid "CPU 0 speed"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:464
+#: subprojects/dome/src/app.zig:495
 msgid "CPU counters unavailable"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:728
+#: subprojects/dome/src/app.zig:759
 msgid "CPU uses total machine capacity by default. Memory is RSS. Application groups use cgroup scopes; uncertain processes stay separate."
 msgstr ""
 
-#: subprojects/dome/src/app.zig:664
+#: subprojects/dome/src/app.zig:695
 msgid "CUDA compute"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:680
+#: subprojects/dome/src/app.zig:711
 msgid "CUDA driver: {0}"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:521
+#: subprojects/dome/src/app.zig:552
 msgid "Cached"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:1341
+#: subprojects/dome/src/app.zig:1372
 msgid "Change service state?"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:647
+#: subprojects/dome/src/app.zig:678
 msgid "Clock"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:685
+#: subprojects/dome/src/app.zig:716
 msgid "Clock limits: {0}"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:149
+#: subprojects/dome/src/app.zig:151
 msgid "Collecting the first sample…"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:977
+#: subprojects/dome/src/app.zig:1008
 msgid "Command"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:1364
+#: subprojects/dome/src/app.zig:1395
 msgid "Compact process rows"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:204
+#: subprojects/dome/src/app.zig:207
 msgid "Could not start the system collector"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:1358
+#: subprojects/dome/src/app.zig:1389
 msgid "Dark"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:1005
+#: subprojects/dome/src/app.zig:1036
 msgid "Description"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:724 subprojects/dome/src/app.zig:734 subprojects/dome/src/app.zig:1036
+#: subprojects/dome/src/app.zig:755 subprojects/dome/src/app.zig:765 subprojects/dome/src/app.zig:1067
 msgid "Details"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:584
+#: subprojects/dome/src/app.zig:615
 msgid "Device capacity"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:627
+#: subprojects/dome/src/app.zig:658
 msgid "Device memory"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:460
+#: subprojects/dome/src/app.zig:491
 msgid "Disk and network cards show the first listed device. Open each page to choose a device; stacked interfaces are not summed."
 msgstr ""
 
-#: subprojects/dome/src/app.zig:413 subprojects/dome/src/app.zig:749
+#: subprojects/dome/src/app.zig:444 subprojects/dome/src/app.zig:780
 msgid "Disk read"
 msgstr ""
 
@@ -135,123 +135,123 @@ msgstr ""
 msgid "Disks"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:94 subprojects/dome/src/app.zig:103 subprojects/dome/src/app.zig:748
+#: subprojects/dome/src/app.zig:95 subprojects/dome/src/app.zig:105 subprojects/dome/src/app.zig:779
 msgid "Dome"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:676
+#: subprojects/dome/src/app.zig:707
 msgid "Driver-reserved memory: {0}"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:1320
+#: subprojects/dome/src/app.zig:1351
 msgid "End process?"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:979
+#: subprojects/dome/src/app.zig:1010
 msgid "End process…"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:976
+#: subprojects/dome/src/app.zig:1007
 msgid "Executable"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:651
+#: subprojects/dome/src/app.zig:682
 msgid "Fan"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:1358
+#: subprojects/dome/src/app.zig:1389
 msgid "Follow Pearl"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:1320
+#: subprojects/dome/src/app.zig:1351
 msgid "Force stop process?"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:980
+#: subprojects/dome/src/app.zig:1011
 msgid "Force stop…"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:761
+#: subprojects/dome/src/app.zig:792
 msgid "Full monitor"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:22 subprojects/dome/src/app.zig:413 subprojects/dome/src/app.zig:749
+#: subprojects/dome/src/app.zig:22 subprojects/dome/src/app.zig:444 subprojects/dome/src/app.zig:780
 msgid "GPU"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:381
+#: subprojects/dome/src/app.zig:412
 msgid "Getting to know your system"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:722
+#: subprojects/dome/src/app.zig:753
 msgid "Group applications"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:506
+#: subprojects/dome/src/app.zig:537
 msgid "I/O wait"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:517
+#: subprojects/dome/src/app.zig:548
 msgid "In use"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:524
+#: subprojects/dome/src/app.zig:555
 msgid "In use = total − available. Available memory includes reclaimable cache. Process memory is RSS; shared pages can appear in more than one process."
 msgstr ""
 
-#: subprojects/dome/src/app.zig:459
+#: subprojects/dome/src/app.zig:490
 msgid "Inspect processes →"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:687
+#: subprojects/dome/src/app.zig:718
 msgid "Integrated graphics: shared memory is normal GPU memory, not spill."
 msgstr ""
 
-#: subprojects/dome/src/app.zig:1364
+#: subprojects/dome/src/app.zig:1395
 msgid "Keep 10 minutes of graph history"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:1358
+#: subprojects/dome/src/app.zig:1389
 msgid "Light"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:612
+#: subprojects/dome/src/app.zig:643
 msgid "Link speed"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:1008
+#: subprojects/dome/src/app.zig:1039
 msgid "Loaded"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:737
+#: subprojects/dome/src/app.zig:768
 msgid "Loading services…"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:154
+#: subprojects/dome/src/app.zig:156
 msgid "MONITOR"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:650
+#: subprojects/dome/src/app.zig:681
 msgid "Max clock"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:970
+#: subprojects/dome/src/app.zig:1001
 msgid "Member"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:19 subprojects/dome/src/app.zig:413 subprojects/dome/src/app.zig:514 subprojects/dome/src/app.zig:749
+#: subprojects/dome/src/app.zig:19 subprojects/dome/src/app.zig:444 subprojects/dome/src/app.zig:545 subprojects/dome/src/app.zig:780
 msgid "Memory"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:646
+#: subprojects/dome/src/app.zig:677
 msgid "Memory capacity"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:659
+#: subprojects/dome/src/app.zig:690
 msgid "Memory clock"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:630
+#: subprojects/dome/src/app.zig:661
 msgid "Memory utilization"
 msgstr ""
 
@@ -260,23 +260,23 @@ msgctxt "desktop.description"
 msgid "Monitor system resources, processes and services"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:966
+#: subprojects/dome/src/app.zig:997
 msgid "More members"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:585
+#: subprojects/dome/src/app.zig:616
 msgid "Mounted local filesystems (all devices)"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:723
+#: subprojects/dome/src/app.zig:754
 msgid "My processes"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:1358
+#: subprojects/dome/src/app.zig:1389
 msgid "Native GTK"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:122
+#: subprojects/dome/src/app.zig:124
 msgid "Navigation"
 msgstr ""
 
@@ -284,143 +284,143 @@ msgstr ""
 msgid "Network"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:1364
+#: subprojects/dome/src/app.zig:1395
 msgid "Network rates in bits per second"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:413 subprojects/dome/src/app.zig:749
+#: subprojects/dome/src/app.zig:444 subprojects/dome/src/app.zig:780
 msgid "Network receive"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:618
+#: subprojects/dome/src/app.zig:649
 msgid "No GPU metrics available"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:569
+#: subprojects/dome/src/app.zig:600
 msgid "No disk selected"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:595
+#: subprojects/dome/src/app.zig:626
 msgid "No interface selected"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:692
+#: subprojects/dome/src/app.zig:723
 msgid "No sensors available"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:988 subprojects/dome/src/ui/table.zig:263
+#: subprojects/dome/src/app.zig:1019 subprojects/dome/src/ui/table.zig:263
 msgid "Open raw processes to control one group member."
 msgstr ""
 
-#: subprojects/dome/src/app.zig:17 subprojects/dome/src/app.zig:128
+#: subprojects/dome/src/app.zig:17 subprojects/dome/src/app.zig:130
 msgid "Overview"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:657
+#: subprojects/dome/src/app.zig:688
 msgid "PCIe link"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:667
+#: subprojects/dome/src/app.zig:698
 msgid "PCIe receive · rate"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:668
+#: subprojects/dome/src/app.zig:699
 msgid "PCIe send · rate"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:760
+#: subprojects/dome/src/app.zig:791
 msgid "Pause"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:131
+#: subprojects/dome/src/app.zig:133
 msgid "Pause sampling · Ctrl+P"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:663
+#: subprojects/dome/src/app.zig:694
 msgid "Performance state"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:634
+#: subprojects/dome/src/app.zig:665
 msgid "Power"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:635
+#: subprojects/dome/src/app.zig:666
 msgid "Power limit"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:673
+#: subprojects/dome/src/app.zig:704
 msgid "Power reading: {0}"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:138 subprojects/dome/src/app.zig:1355
+#: subprojects/dome/src/app.zig:140 subprojects/dome/src/app.zig:1386
 msgid "Preferences"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:1364
+#: subprojects/dome/src/app.zig:1395
 msgid "Process CPU: one core = 100%"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:24 subprojects/dome/src/app.zig:446 subprojects/dome/src/app.zig:498
+#: subprojects/dome/src/app.zig:24 subprojects/dome/src/app.zig:477 subprojects/dome/src/app.zig:529
 msgid "Processes"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:722
+#: subprojects/dome/src/app.zig:753
 msgid "Raw processes"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:577
+#: subprojects/dome/src/app.zig:608
 msgid "Read /s · Solid"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:603
+#: subprojects/dome/src/app.zig:634
 msgid "Receive · Solid"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:356 subprojects/dome/src/app.zig:733
+#: subprojects/dome/src/app.zig:387 subprojects/dome/src/app.zig:764
 msgid "Refresh"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:582
+#: subprojects/dome/src/app.zig:613
 msgid "Response time"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:1010
+#: subprojects/dome/src/app.zig:1041
 msgid "Restart service…"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:760
+#: subprojects/dome/src/app.zig:791
 msgid "Resume"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:157
+#: subprojects/dome/src/app.zig:159
 msgid "SYSTEM"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:1089
+#: subprojects/dome/src/app.zig:1120
 msgid "Sampling paused"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:1089
+#: subprojects/dome/src/app.zig:1120
 msgid "Sampling resumed; establishing new counter baselines"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:136
+#: subprojects/dome/src/app.zig:138
 msgid "Search · Ctrl+F"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:941
+#: subprojects/dome/src/app.zig:972
 msgid "Select a process"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:996
+#: subprojects/dome/src/app.zig:1027
 msgid "Select a service"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:604
+#: subprojects/dome/src/app.zig:635
 msgid "Send · Dashed"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:413
+#: subprojects/dome/src/app.zig:444
 msgid "Sensor"
 msgstr ""
 
@@ -432,146 +432,146 @@ msgstr ""
 msgid "Services"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:737
+#: subprojects/dome/src/app.zig:768
 msgid "Services aren’t available"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:655
+#: subprojects/dome/src/app.zig:686
 msgid "Shared memory (GTT) capacity"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:654
+#: subprojects/dome/src/app.zig:685
 msgid "Shared memory (GTT) used"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:1364
+#: subprojects/dome/src/app.zig:1395
 msgid "Show PID column"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:723
+#: subprojects/dome/src/app.zig:754
 msgid "Show all users"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:1364
+#: subprojects/dome/src/app.zig:1395
 msgid "Show disk I/O columns"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:468
+#: subprojects/dome/src/app.zig:499
 msgid "Show logical processors"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:1364
+#: subprojects/dome/src/app.zig:1395
 msgid "Show memory column"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:468
+#: subprojects/dome/src/app.zig:499
 msgid "Show overall CPU"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:1009
+#: subprojects/dome/src/app.zig:1040
 msgid "Start service…"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:1006
+#: subprojects/dome/src/app.zig:1037
 msgid "State"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:1011
+#: subprojects/dome/src/app.zig:1042
 msgid "Stop service…"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:1326
+#: subprojects/dome/src/app.zig:1357
 msgid "Stop this process immediately? Unsaved work may be lost."
 msgstr ""
 
-#: subprojects/dome/src/app.zig:1007
+#: subprojects/dome/src/app.zig:1038
 msgid "Substate"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:522
+#: subprojects/dome/src/app.zig:553
 msgid "Swap in use"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:732
+#: subprojects/dome/src/app.zig:763
 msgid "Switch to system services"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:732
+#: subprojects/dome/src/app.zig:763
 msgid "Switch to user services"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:105
+#: subprojects/dome/src/app.zig:107
 msgid "System monitor"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:631
+#: subprojects/dome/src/app.zig:662
 msgid "Temperature"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:690
+#: subprojects/dome/src/app.zig:721
 msgid "Thermals & fans"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:1346
+#: subprojects/dome/src/app.zig:1377
 msgid "This action may interrupt applications using the selected user service."
 msgstr ""
 
-#: subprojects/dome/src/app.zig:988
+#: subprojects/dome/src/app.zig:1019
 msgid "This process cannot be controlled here."
 msgstr ""
 
-#: subprojects/dome/src/app.zig:1346
+#: subprojects/dome/src/app.zig:1377
 msgid "This system action may interrupt dependent applications and require authentication."
 msgstr ""
 
-#: subprojects/dome/src/app.zig:447 subprojects/dome/src/app.zig:499
+#: subprojects/dome/src/app.zig:478 subprojects/dome/src/app.zig:530
 msgid "Threads"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:607
+#: subprojects/dome/src/app.zig:638
 msgid "Total received"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:608
+#: subprojects/dome/src/app.zig:639
 msgid "Total sent"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:613
+#: subprojects/dome/src/app.zig:644
 msgid "Traffic is measured per interface using Linux counters. Virtual, bridge and physical interfaces can contain overlapping traffic. Graph scale uses bytes per second."
 msgstr ""
 
-#: subprojects/dome/src/app.zig:448 subprojects/dome/src/app.zig:500
+#: subprojects/dome/src/app.zig:479 subprojects/dome/src/app.zig:531
 msgid "Uptime"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:494 subprojects/dome/src/app.zig:626
+#: subprojects/dome/src/app.zig:525 subprojects/dome/src/app.zig:657
 msgid "Utilization"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:639
+#: subprojects/dome/src/app.zig:670
 msgid "Video"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:660
+#: subprojects/dome/src/app.zig:691
 msgid "Video clock"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:642
+#: subprojects/dome/src/app.zig:673
 msgid "Video decode"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:641
+#: subprojects/dome/src/app.zig:672
 msgid "Video encode"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:578
+#: subprojects/dome/src/app.zig:609
 msgid "Write /s · Dashed"
 msgstr ""
 
-#: subprojects/dome/src/app.zig:404
+#: subprojects/dome/src/app.zig:435
 msgid "Your system, at a glance."
 msgstr ""
 
-#: subprojects/dome/src/app.zig:312 subprojects/dome/src/app.zig:453 subprojects/dome/src/app.zig:911
+#: subprojects/dome/src/app.zig:343 subprojects/dome/src/app.zig:484 subprojects/dome/src/app.zig:942
 msgid "—"
 msgstr ""
