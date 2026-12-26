@@ -594,12 +594,13 @@ const App = struct {
         const filter = gtk.FileFilter.new();
         filter.setName(i18n.tr("Supported attachments").ptr);
         for (wire.allowed_content_types) |mime| {
+            if (attachment_rules.isExcludedContentType(mime)) continue;
             if (ui.zstr(mime)) |z| {
                 defer ui.allocator.free(z);
                 filter.addMimeType(z.ptr);
             }
         }
-        for ([_][]const u8{ "txt", "log", "csv", "json", "pdf", "zip", "gz", "gzip", "tar", "png", "jpg", "jpeg", "webp" }) |suffix| {
+        for ([_][]const u8{ "txt", "log", "csv", "json", "zip", "gz", "gzip", "tar" }) |suffix| {
             if (ui.zstr(suffix)) |z| {
                 defer ui.allocator.free(z);
                 filter.addSuffix(z.ptr);

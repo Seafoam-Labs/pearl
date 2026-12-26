@@ -23,6 +23,29 @@ pub const PickedError = error{
     InvalidContentType,
 };
 
+/// Outgoing composer attachments exclude media and PDF, while received
+/// messages may still contain them under the shared wire contract.
+pub fn isExcludedContentType(content_type: []const u8) bool {
+    return std.ascii.eqlIgnoreCase(content_type, "application/pdf") or
+        std.ascii.startsWithIgnoreCase(content_type, "image/") or
+        std.ascii.startsWithIgnoreCase(content_type, "video/");
+}
+
+pub fn hasExcludedExtension(filename: []const u8) bool {
+    const dot = std.mem.lastIndexOfScalar(u8, filename, '.') orelse return false;
+    if (dot == filename.len - 1) return false;
+    const ext = filename[dot + 1 ..];
+    const excluded_extensions = [_][]const u8{
+        "pdf", "png",  "jpg",  "jpeg", "webp", "gif", "bmp", "svg", "tif",  "tiff",
+        "ico", "heic", "heif", "avif", "mp4",  "mov", "avi", "mkv", "webm", "m4v",
+        "mpg", "mpeg", "wmv",  "flv",  "3gp",
+    };
+    for (excluded_extensions) |excluded_ext| {
+        if (std.ascii.eqlIgnoreCase(ext, excluded_ext)) return true;
+    }
+    return false;
+}
+
 /// Extension fallback for the server's exact content-type allowlist.
 pub fn extensionContentType(filename: []const u8) ?[]const u8 {
     const dot = std.mem.lastIndexOfScalar(u8, filename, '.') orelse return null;
@@ -83,7 +106,12 @@ pub fn validatePickedFile(
     const name = basename(path) orelse return error.InvalidName;
     if (!validBaseName(name)) return error.InvalidName;
     if (size_bytes == 0 or size_bytes > wire.default_limits.max_attachment_bytes) return error.InvalidSize;
+    if (hasExcludedExtension(name)) return error.InvalidContentType;
+    if (detected_mime) |mime| {
+        if (isExcludedContentType(mime)) return error.InvalidContentType;
+    }
     const content_type = detectContentType(name, detected_mime) orelse return error.InvalidContentType;
+    if (isExcludedContentType(content_type)) return error.InvalidContentType;
     return .{ .name = name, .content_type = content_type };
 }
 
@@ -285,6 +313,21 @@ test "picked file validation enforces basename, size and allowlist" {
     );
     try testing.expectError(error.InvalidContentType, validatePickedFile("/tmp/a.gif", 10, null));
     try testing.expectError(error.InvalidContentType, validatePickedFile("/tmp/a.bin", 10, "application/octet-stream"));
+    try testing.expectError(error.InvalidContentType, validatePickedFile("/tmp/shot.png", 10, "image/png"));
+    try testing.expectError(error.InvalidContentType, validatePickedFile("/tmp/shot.txt", 10, "image/png"));
+    try testing.expectError(error.InvalidContentType, validatePickedFile("/tmp/movie.txt", 10, "video/mp4"));
+    try testing.expectError(error.InvalidContentType, validatePickedFile("/tmp/movie.mp4", 10, "text/plain"));
+    try testing.expectError(error.InvalidContentType, validatePickedFile("/tmp/report.pdf", 10, "application/pdf"));
+    try testing.expectError(error.InvalidContentType, validatePickedFile("/tmp/report.txt", 10, "application/pdf"));
+    try testing.expectError(error.InvalidContentType, validatePickedFile("/tmp/report.pdf", 10, "text/plain"));
+    try testing.expect(isExcludedContentType("application/pdf"));
+    try testing.expect(isExcludedContentType("IMAGE/PNG"));
+    try testing.expect(isExcludedContentType("video/mp4"));
+    try testing.expect(!isExcludedContentType("text/plain"));
+    try testing.expect(hasExcludedExtension("report.PDF"));
+    try testing.expect(hasExcludedExtension("shot.PNG"));
+    try testing.expect(hasExcludedExtension("movie.webm"));
+    try testing.expect(!hasExcludedExtension("notes.txt"));
     try testing.expectError(error.InvalidName, validatePickedFile("/", 10, "text/plain"));
     try testing.expectError(error.InvalidName, validatePickedFile("/tmp/a\x01.txt", 10, "text/plain"));
     const long_name: [256]u8 = @splat('a');
