@@ -18,9 +18,9 @@ pub fn bootEnabled(file_state: []const u8) bool {
     return is(file_state, "enabled") or is(file_state, "enabled-runtime");
 }
 pub fn masked(file_state: []const u8) bool {
-    return is(file_state, "masked");
+    return is(file_state, "masked") or is(file_state, "masked-runtime");
 }
-/// Start is offered only for a loaded, unmasked unit while no job is running.
+/// Start is offered only for an installed, unmasked unit while no job is running.
 pub fn canStart(found: bool, file_state: []const u8, pending: ?Action) bool {
     return found and !masked(file_state) and pending == null;
 }
@@ -42,7 +42,7 @@ pub fn confirmed(action: Action, active_state: []const u8, file_state: []const u
 pub fn errorText(remote: ?[]const u8) []const u8 {
     const name = remote orelse return "The Bluetooth service request failed.";
     if (is(name, "org.freedesktop.DBus.Error.AccessDenied")) return "Not authorized to manage the Bluetooth service.";
-    if (is(name, "org.freedesktop.systemd1.NoSuchUnit")) return "bluetooth.service was not found.";
+    if (is(name, "org.freedesktop.systemd1.NoSuchUnit") or is(name, "org.freedesktop.DBus.Error.FileNotFound")) return "bluetooth.service was not found.";
     if (is(name, "org.freedesktop.systemd1.UnitMasked")) return "bluetooth.service is masked.";
     return "The Bluetooth service request failed.";
 }
@@ -51,6 +51,7 @@ test "bluetooth unit policy gates start, boot and confirmation" {
     const t = std.testing;
     try t.expect(canStart(true, "disabled", null));
     try t.expect(!canStart(true, "masked", null));
+    try t.expect(!canStart(true, "masked-runtime", null));
     try t.expect(!canStart(false, "disabled", null));
     try t.expect(!canStart(true, "disabled", .service_on));
     try t.expect(canBoot(true, "enabled", null));
@@ -82,6 +83,7 @@ test "bluetooth unit errors map denial, missing and masked units" {
     const t = std.testing;
     try t.expectEqualStrings("Not authorized to manage the Bluetooth service.", errorText("org.freedesktop.DBus.Error.AccessDenied"));
     try t.expectEqualStrings("bluetooth.service was not found.", errorText("org.freedesktop.systemd1.NoSuchUnit"));
+    try t.expectEqualStrings("bluetooth.service was not found.", errorText("org.freedesktop.DBus.Error.FileNotFound"));
     try t.expectEqualStrings("bluetooth.service is masked.", errorText("org.freedesktop.systemd1.UnitMasked"));
     try t.expectEqualStrings("The Bluetooth service request failed.", errorText("org.freedesktop.DBus.Error.Timeout"));
     try t.expectEqualStrings("The Bluetooth service request failed.", errorText(null));
