@@ -403,7 +403,7 @@ msgstr ""
 msgid "Add another clock…"
 msgstr ""
 
-#: src/desktop/icons/view.zig:473
+#: src/desktop/icons/view.zig:488
 msgid "Add application shortcut…"
 msgstr ""
 
@@ -476,7 +476,7 @@ msgstr ""
 msgid "Add setting"
 msgstr ""
 
-#: src/desktop/icons/view.zig:517
+#: src/desktop/icons/view.zig:533
 msgid "Add shortcut"
 msgstr ""
 
@@ -628,11 +628,11 @@ msgstr ""
 msgid "Allow keyboard and mouse activity"
 msgstr ""
 
-#: src/desktop/icons/view.zig:497
+#: src/desktop/icons/view.zig:513
 msgid "Allow launching"
 msgstr ""
 
-#: src/desktop/icons/view.zig:470
+#: src/desktop/icons/view.zig:485
 msgid "Allow launching…"
 msgstr ""
 
@@ -649,7 +649,7 @@ msgstr ""
 msgid "Allow the assistant to open applications you ask for. Opening apps is separate from file access."
 msgstr ""
 
-#: src/desktop/icons/view.zig:496
+#: src/desktop/icons/view.zig:512
 msgid "Allow this exact launcher to start applications?"
 msgstr ""
 
@@ -779,7 +779,7 @@ msgstr ""
 msgid "Applications appear here when they play or record audio."
 msgstr ""
 
-#: src/desktop/icons/view.zig:503
+#: src/desktop/icons/view.zig:519
 msgid "Applications are still loading. Retry shortly."
 msgstr ""
 
@@ -899,7 +899,7 @@ msgstr ""
 msgid "Aqueous · Sample desktop"
 msgstr ""
 
-#: src/desktop/icons/view.zig:474
+#: src/desktop/icons/view.zig:489
 msgid "Arrange by name"
 msgstr ""
 
@@ -2394,11 +2394,11 @@ msgstr ""
 msgid "Could not save the launcher choice. Try again."
 msgstr ""
 
-#: src/desktop/icons/view.zig:617
+#: src/desktop/icons/view.zig:633
 msgid "Could not start file operation."
 msgstr ""
 
-#: src/desktop/icons/view.zig:426
+#: src/desktop/icons/view.zig:433
 msgid "Could not store position."
 msgstr ""
 
@@ -2422,7 +2422,7 @@ msgstr ""
 msgid "Create"
 msgstr ""
 
-#: src/desktop/icons/view.zig:475
+#: src/desktop/icons/view.zig:490
 msgid "Create Desktop folder"
 msgstr ""
 
@@ -2446,7 +2446,7 @@ msgstr ""
 msgid "Create account"
 msgstr ""
 
-#: src/desktop/icons/view.zig:524
+#: src/desktop/icons/view.zig:540
 msgid "Create folder"
 msgstr ""
 
@@ -2805,7 +2805,7 @@ msgstr ""
 msgid "Desktop overlay"
 msgstr ""
 
-#: src/desktop/icons/view.zig:479
+#: src/desktop/icons/view.zig:494
 msgid "Desktop settings…"
 msgstr ""
 
@@ -5199,7 +5199,7 @@ msgctxt "aqueous.input.mouse_follows_focus.description"
 msgid "Move the pointer into newly focused windows, including keyboard and wheel bindings. Hover and click focus do not move it. Output navigation still moves the pointer when disabled."
 msgstr ""
 
-#: src/desktop/icons/view.zig:468
+#: src/desktop/icons/view.zig:483
 msgid "Move to Trash"
 msgstr ""
 
@@ -5231,7 +5231,7 @@ msgstr ""
 msgid "Mystify"
 msgstr ""
 
-#: src/desktop/icons/view.zig:521 src/settings/scheduler_view.zig:409
+#: src/desktop/icons/view.zig:537 src/settings/scheduler_view.zig:409
 msgid "Name"
 msgstr ""
 
@@ -5293,7 +5293,7 @@ msgstr ""
 msgid "Never"
 msgstr ""
 
-#: src/desktop/icons/view.zig:472
+#: src/desktop/icons/view.zig:487
 msgid "New folder…"
 msgstr ""
 
@@ -5807,7 +5807,7 @@ msgctxt "aqueous.opacity.unfocused.description"
 msgid "Opacity of unfocused windows."
 msgstr ""
 
-#: src/desktop/icons/view.zig:466 src/notes/ui/board.zig:565 src/portal/notification.zig:456 src/ui/surfaces/manager.zig:3746
+#: src/desktop/icons/view.zig:481 src/notes/ui/board.zig:565 src/portal/notification.zig:456 src/ui/surfaces/manager.zig:3746
 msgid "Open"
 msgstr ""
 
@@ -5823,7 +5823,7 @@ msgstr ""
 msgid "Open CPU scheduler profiles"
 msgstr ""
 
-#: src/desktop/icons/view.zig:477
+#: src/desktop/icons/view.zig:492
 msgid "Open Desktop folder"
 msgstr ""
 
@@ -7069,11 +7069,11 @@ msgstr ""
 msgid "Remove user…"
 msgstr ""
 
-#: src/desktop/icons/view.zig:524
+#: src/desktop/icons/view.zig:540
 msgid "Rename"
 msgstr ""
 
-#: src/desktop/icons/view.zig:467
+#: src/desktop/icons/view.zig:482
 msgid "Rename…"
 msgstr ""
 
@@ -7267,7 +7267,7 @@ msgstr ""
 msgid "Resume saved policy"
 msgstr ""
 
-#: src/desktop/icons/view.zig:478 src/desktop/kdeconnect_view.zig:715 src/settings/bar_view.zig:1216 src/settings/kdeconnect_view.zig:452 src/settings/users_view.zig:316 src/settings/window.zig:236
+#: src/desktop/icons/view.zig:493 src/desktop/kdeconnect_view.zig:715 src/settings/bar_view.zig:1216 src/settings/kdeconnect_view.zig:452 src/settings/users_view.zig:316 src/settings/window.zig:236
 msgid "Retry"
 msgstr ""
 
@@ -8839,7 +8839,7 @@ msgstr ""
 msgid "Some changes have not reached Pearl. Keep this window open to recover them, or close and discard only those untransferred changes. Drafts already retained by Pearl remain in the session."
 msgstr ""
 
-#: src/desktop/icons/view.zig:637
+#: src/desktop/icons/view.zig:653
 msgid "Some desktop actions succeeded; others failed. Check the Desktop folder before retrying."
 msgstr ""
 
@@ -9611,7 +9611,7 @@ msgstr ""
 msgid "This kernel does not support sched_ext schedulers."
 msgstr ""
 
-#: src/desktop/icons/view.zig:576
+#: src/desktop/icons/view.zig:592
 msgid "This launcher is invalid or a symbolic link. Open Desktop folder to inspect it."
 msgstr ""
 
