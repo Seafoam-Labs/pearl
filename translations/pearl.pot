@@ -1076,7 +1076,7 @@ msgstr ""
 msgid "Back"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:3908 src/ui/surfaces/manager.zig:3913
+#: src/ui/surfaces/manager.zig:3911 src/ui/surfaces/manager.zig:3916
 msgid "Back to control center"
 msgstr ""
 
@@ -2266,7 +2266,7 @@ msgctxt "aqueous.blur.contrast.description"
 msgid "Contrast applied to the blurred backdrop; 1 is neutral."
 msgstr ""
 
-#: src/ui/i18n.zig:13 src/ui/surfaces/manager.zig:3908
+#: src/ui/i18n.zig:13 src/ui/surfaces/manager.zig:3911
 msgid "Control center"
 msgstr ""
 
@@ -2920,7 +2920,7 @@ msgstr ""
 msgid "Discovery starts when you choose Find devices."
 msgstr ""
 
-#: src/desktop/notifications.zig:80 src/ui/components/network.zig:116 src/ui/surfaces/manager.zig:3749
+#: src/desktop/notifications.zig:80 src/ui/components/network.zig:116 src/ui/surfaces/manager.zig:3752
 msgid "Dismiss"
 msgstr ""
 
@@ -4521,7 +4521,7 @@ msgstr ""
 msgid "Layout behavior"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:3896
+#: src/ui/surfaces/manager.zig:3899
 msgid "Layout change unavailable"
 msgstr ""
 
@@ -5807,7 +5807,7 @@ msgctxt "aqueous.opacity.unfocused.description"
 msgid "Opacity of unfocused windows."
 msgstr ""
 
-#: src/desktop/icons/view.zig:481 src/notes/ui/board.zig:565 src/portal/notification.zig:456 src/ui/surfaces/manager.zig:3746
+#: src/desktop/icons/view.zig:481 src/notes/ui/board.zig:565 src/portal/notification.zig:456 src/ui/surfaces/manager.zig:3749
 msgid "Open"
 msgstr ""
 
@@ -8799,7 +8799,7 @@ msgstr ""
 msgid "Snap zone"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:3748
+#: src/ui/surfaces/manager.zig:3751
 msgid "Snooze 1 h"
 msgstr ""
 
@@ -8807,7 +8807,7 @@ msgstr ""
 msgid "Snooze 1 hour"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:3747
+#: src/ui/surfaces/manager.zig:3750
 msgid "Snooze 10 min"
 msgstr ""
 
