@@ -231,6 +231,70 @@ def main():
             service_action('service_on',code=4)
             command(systemd,unit_present=True); await_state(s,args.ctl,lambda v:v['bluetooth']['service']['found'] and v['bluetooth']['service']['active_state']=='active')
             checks['bluetooth-service-missing-unit-reported']=True
+            # An inactive, unreferenced unit can be garbage-collected after a
+            # load. Pearl must refresh without turning UnitRemoved into LoadUnit.
+            command(systemd,unit_active=False)
+            command(systemd,unit_file='disabled')
+            command(systemd,unit_gc=True)
+            command(systemd,unit_loaded=False)
+            await_state(s,args.ctl,lambda v:v['bluetooth']['service']['found'] and v['bluetooth']['service']['resolved'] and v['bluetooth']['service']['file_state']=='disabled' and v['bluetooth']['service']['active_state']=='inactive' and v['bluetooth']['service']['sub_state']=='dead')
+            before=sum(x['kind']=='LoadUnit' and x.get('unit')=='bluetooth.service' for x in records(s))
+            gc_before=sum(x['kind']=='unit-gc' for x in records(s))
+            loaded=s.run(['gdbus','call','--system','--dest','org.freedesktop.systemd1','--object-path','/org/freedesktop/systemd1','--method','org.freedesktop.systemd1.Manager.LoadUnit','bluetooth.service'])
+            assert loaded.returncode==0,loaded.stderr
+            wait_for(lambda:sum(x['kind']=='unit-gc' for x in records(s))>gc_before)
+            await_state(s,args.ctl,lambda v:v['bluetooth']['service']['found'] and v['bluetooth']['service']['resolved'] and v['bluetooth']['service']['file_state']=='disabled' and v['bluetooth']['service']['active_state']=='inactive' and v['bluetooth']['service']['sub_state']=='dead')
+            time.sleep(.4)
+            assert sum(x['kind']=='LoadUnit' and x.get('unit')=='bluetooth.service' for x in records(s))==before+1
+            checks['bluetooth-service-gc-does-not-reload-unit']=True
+            service_action('service_on'); await_state(s,args.ctl,lambda v:v['bluetooth']['service']['found'] and v['bluetooth']['service']['resolved'] and v['bluetooth']['service']['active_state']=='active' and v['bluetooth']['service']['file_state']=='disabled' and v['bluetooth']['service']['pending']=='none')
+            checks['bluetooth-service-start-from-unloaded-disabled']=True
+            command(systemd,unit_gc=False)
+            command(systemd,unit_loaded=True)
+            command(systemd,unit_active=True)
+            command(systemd,unit_file='enabled')
+            await_state(s,args.ctl,lambda v:v['bluetooth']['service']['found'] and v['bluetooth']['service']['resolved'] and v['bluetooth']['service']['active_state']=='active' and v['bluetooth']['service']['file_state']=='enabled')
+            # A daemon-reload keeps the running state visible; no stopped flicker.
+            command(systemd,daemon_reload=True)
+            deadline=time.time()+1.0
+            while time.time()<deadline:
+                svc=state(s,args.ctl)['bluetooth']['service']
+                assert svc['active_state']=='active' and svc['resolved'],svc
+                time.sleep(.02)
+            checks['bluetooth-service-reload-keeps-runtime-state']=True
+            # A reload during a slow stop keeps the deactivating state visible.
+            command(systemd,slow_stop=True)
+            service_action('service_off')
+            await_state(s,args.ctl,lambda v:v['bluetooth']['service']['active_state']=='deactivating')
+            command(systemd,daemon_reload=True)
+            deadline=time.time()+.4
+            while time.time()<deadline:
+                svc=state(s,args.ctl)['bluetooth']['service']
+                assert svc['active_state']=='deactivating',svc
+                time.sleep(.02)
+            await_state(s,args.ctl,lambda v:v['bluetooth']['service']['active_state']=='inactive' and v['bluetooth']['service']['pending']=='none')
+            command(systemd,slow_stop=False)
+            service_action('service_on'); await_state(s,args.ctl,lambda v:v['bluetooth']['service']['active_state']=='active' and v['bluetooth']['service']['pending']=='none')
+            checks['bluetooth-service-reload-during-stop-keeps-state']=True
+            # A denied start's error clears once the service is actually running.
+            service_action('service_off'); await_state(s,args.ctl,lambda v:v['bluetooth']['service']['active_state']=='inactive' and v['bluetooth']['service']['pending']=='none')
+            command(systemd,reject=True)
+            service_action('service_on')
+            await_state(s,args.ctl,lambda v:v['bluetooth']['service']['err'] is not None and v['bluetooth']['service']['pending']=='none')
+            command(systemd,reject=False)
+            command(systemd,unit_active=True)
+            await_state(s,args.ctl,lambda v:v['bluetooth']['service']['active_state']=='active' and v['bluetooth']['service']['err'] is None)
+            checks['bluetooth-service-error-clears-on-recovery']=True
+            # A running service whose unit file is removed stays found and stoppable.
+            command(systemd,unit_file_present=False)
+            command(systemd,daemon_reload=True)
+            await_state(s,args.ctl,lambda v:v['bluetooth']['service']['found'] and v['bluetooth']['service']['active_state']=='active' and v['bluetooth']['service']['file_state']=='')
+            service_action('service_off'); await_state(s,args.ctl,lambda v:v['bluetooth']['service']['active_state']=='inactive' and v['bluetooth']['service']['pending']=='none')
+            checks['bluetooth-service-running-without-unit-file']=True
+            command(systemd,unit_file_present=True)
+            command(systemd,unit_active=True)
+            command(systemd,daemon_reload=True)
+            await_state(s,args.ctl,lambda v:v['bluetooth']['service']['found'] and v['bluetooth']['service']['active_state']=='active' and v['bluetooth']['service']['file_state']=='enabled')
             choose_page(s,args.ctl,'network')
             command(network,overflow=520)
             await_state(s,args.ctl,lambda v:not v['network']['available'])

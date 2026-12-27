@@ -114,12 +114,16 @@ undo a pairing that BlueZ already completed; trust remains a separate action.
 
 Adapter power (`org.bluez.Adapter1.Powered`) and the `bluetooth.service` systemd
 unit are separate controls. `src/services/bluetooth_unit.zig` watches
-`org.freedesktop.systemd1` on the system bus and resolves the unit with
-`LoadUnit`, so a disabled-but-installed service still reports its real
-`UnitFileState`. `ActiveState`, `SubState` and `UnitFileState` come from
-`Properties.GetAll` on the unit; `PropertiesChanged`, `JobRemoved`, `UnitNew`,
-`UnitRemoved` and manager `Reloading` schedule coalesced re-reads. Pearl calls
-`Subscribe` because systemd only delivers job and unit signals to subscribers.
+`org.freedesktop.systemd1` on the system bus and reads unit-file state with
+`GetUnitFileState` and the loaded-unit path with `GetUnit`, never using
+`LoadUnit` for passive refreshes. An inactive, unreferenced unit can therefore
+be garbage-collected without Pearl immediately loading it again. `ActiveState`
+and `SubState` come from `Properties.GetAll` while the unit is loaded; an
+installed but unloaded unit is reported inactive/dead while its `UnitFileState`
+remains available. `PropertiesChanged`, `JobRemoved`, `UnitNew`, `UnitRemoved`
+and manager `Reloading` schedule coalesced non-loading refreshes or property
+reads. Pearl calls `Subscribe` because systemd only delivers job and unit
+signals to subscribers.
 
 Runtime control uses `StartUnit`/`StopUnit` with mode `replace`; boot control
 uses `EnableUnitFiles`/`DisableUnitFiles` with `runtime=false, force=false`.
@@ -247,4 +251,4 @@ Physical scan acceptance is recorded separately from read-only enumeration.
 - [Wi-Fi security settings](https://networkmanager.dev/docs/api/latest/settings-802-11-wireless-security.html).
 - [BlueZ Agent1 and AgentManager1](https://bluez.readthedocs.io/en/latest/agent-api/).
 - [BlueZ Adapter1](https://bluez.readthedocs.io/en/latest/adapter-api/) and [Device1](https://bluez.readthedocs.io/en/latest/device-api/).
-- [systemd1 Manager](https://www.freedesktop.org/software/systemd/man/latest/org.freedesktop.systemd1.html) (`LoadUnit`, `StartUnit`, `StopUnit`, `EnableUnitFiles`, `DisableUnitFiles`, `Subscribe`).
+- [systemd1 Manager](https://www.freedesktop.org/software/systemd/man/latest/org.freedesktop.systemd1.html) (`GetUnitFileState`, `GetUnit`, `StartUnit`, `StopUnit`, `EnableUnitFiles`, `DisableUnitFiles`, `Subscribe`).
