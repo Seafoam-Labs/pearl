@@ -2,7 +2,7 @@
  * stays in style.css. Tokens mirror Pearl src/theme/theme.zig. */
 .phyto-root.$scope { font-family: Inter, sans-serif; font-size: 14px; color: var(--pearl-text); background: var(--pearl-surface); }
 .phyto-root.$scope headerbar, .phyto-root.$scope .details, .phyto-root.$scope .segmented, .phyto-root.$scope .tabs { background: var(--pearl-container); color: var(--pearl-text); }
-.phyto-root.$scope .sidebar, .phyto-root.$scope .pane, .phyto-root.$scope gridview, .phyto-root.$scope columnview, .phyto-root.$scope columnview header { background: var(--pearl-low); color: var(--pearl-text); }
+.phyto-root.$scope .sidebar, .phyto-root.$scope .pane, .phyto-root.$scope gridview, .phyto-root.$scope columnview, .phyto-root.$scope columnview > listview, .phyto-root.$scope columnview header { background: var(--pearl-low); color: var(--pearl-text); }
 .phyto-root.$scope .secondary, .phyto-root.$scope .section-label, .phyto-root.$scope .status { color: var(--pearl-secondary); }
 .phyto-root.$scope button { background: transparent; color: var(--pearl-text); border-color: transparent; }
 .phyto-root.$scope button:hover { background: alpha(var(--pearl-text), 0.08); }
