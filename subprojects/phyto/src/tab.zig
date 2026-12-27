@@ -53,6 +53,7 @@ pub const Tab = struct {
         const filter = gtk.CustomFilter.new(matches, self, null);
         filter.ref();
         const diff = @import("directory_model.zig").Model.new(directory);
+        diff.ref();
         const filtered = gtk.FilterListModel.new(diff.as(gio.ListModel), filter.as(gtk.Filter));
         const sorter = gtk.CustomSorter.new(compare, self, null);
         sorter.ref();
