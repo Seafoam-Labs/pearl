@@ -2363,6 +2363,9 @@ pub const Manager = struct {
             break :blk (focus.output orelse return error.Unavailable).id;
         };
         for (self.outputs.items) |o| if (std.mem.eql(u8, target, o.id)) return o;
+        // CLI callers pass a connector name (as reported by `aqueousctl outputs`);
+        // accept it when no opaque shell id matched.
+        for (self.outputs.items) |o| if (std.mem.eql(u8, target, o.connector)) return o;
         return error.OutputUnavailable;
     }
     pub fn showPopup(self: *Manager, output: *Output) !void {
