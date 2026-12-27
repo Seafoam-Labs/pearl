@@ -11,7 +11,7 @@ V=GLib.Variant
 NM='org.freedesktop.NetworkManager'; NR='/org/freedesktop/NetworkManager'; ND=NR+'/Devices/1'; AP=NR+'/AccessPoint/1'; SP=NR+'/Settings/1'; ACTIVE=NR+'/ActiveConnection/1'
 BA='/org/bluez/hci0'; BD=BA+'/dev_00_11_22_33_44_55'
 SD='org.freedesktop.systemd1'; SDP='/org/freedesktop/systemd1'; UNIT=SDP+'/unit/bluetooth_2eservice'
-unit_active=True; unit_file='enabled'; unit_present=True; unit_masked=False; unit_loaded=True; unit_gc=False; job_id=0
+unit_active=True; unit_file='enabled'; unit_present=True; unit_masked=False; unit_loaded=True; unit_gc=False; unit_file_present=True; slow_stop=False; job_id=0
 agent=None; delay=150; reject=False; prompt_kind='confirm'; activation_delay=0; attempt=0; pairing=None; saved_retry=False; fail_device=False
 objects={}; registrations={}; saved={}; available=[SP]; last_profile=None; next_profile=2
 def record(kind,**values):
@@ -106,7 +106,7 @@ def method(connection,sender,path,iface,name,params,invocation):
         if name=='Subscribe': invocation.return_value(V('()',())); return
         if name=='GetUnitFileState':
             # Real systemd reports an absent unit file as FileNotFound, while GetUnit uses NoSuchUnit for unloaded units.
-            if not unit_present: invocation.return_dbus_error('org.freedesktop.DBus.Error.FileNotFound','No such file or directory'); return
+            if not unit_present or not unit_file_present: invocation.return_dbus_error('org.freedesktop.DBus.Error.FileNotFound','No such file or directory'); return
             invocation.return_value(V('(s)',('masked' if unit_masked else unit_file,))); return
         if name=='GetUnit':
             if not unit_present or not unit_loaded: invocation.return_dbus_error(SD+'.NoSuchUnit','No such unit'); return
@@ -130,6 +130,16 @@ def method(connection,sender,path,iface,name,params,invocation):
             invocation.return_value(V('(o)',(job,)))
             def apply():
                 global unit_active
+                if name=='StopUnit' and slow_stop:
+                    # Hold a deactivating state so a reload mid-stop can be tested.
+                    changed(UNIT,SD+'.Unit',{'ActiveState':V('s','deactivating'),'SubState':V('s','deactivating')})
+                    def finish_stop():
+                        global unit_active
+                        unit_active=False
+                        changed(UNIT,SD+'.Unit',{'ActiveState':V('s','inactive'),'SubState':V('s','dead')})
+                        bus.emit_signal(None,SDP,SD+'.Manager','JobRemoved',V('(uoss)',(jid,job,'bluetooth.service','done')))
+                        if unit_gc: later(20,unload_unit)
+                    later(delay*3,finish_stop); return
                 unit_active=name=='StartUnit'
                 changed(UNIT,SD+'.Unit',{'ActiveState':V('s','active' if unit_active else 'inactive'),'SubState':V('s','running' if unit_active else 'dead')})
                 bus.emit_signal(None,SDP,SD+'.Manager','JobRemoved',V('(uoss)',(jid,job,'bluetooth.service','done')))
@@ -227,7 +237,7 @@ if args.service=='systemd':
 name=NM if args.service=='network' else 'org.bluez' if args.service=='bluetooth' else SD
 bus.call_sync('org.freedesktop.DBus','/org/freedesktop/DBus','org.freedesktop.DBus','RequestName',V('(su)',(name,0)),GLib.VariantType.new('(u)'),Gio.DBusCallFlags.NONE,2000,None)
 def command(channel,condition):
-    global delay,reject,prompt_kind,activation_delay,agent,fail_device,unit_active,unit_file,unit_present,unit_masked,unit_loaded,unit_gc
+    global delay,reject,prompt_kind,activation_delay,agent,fail_device,unit_active,unit_file,unit_present,unit_masked,unit_loaded,unit_gc,unit_file_present,slow_stop
     line=sys.stdin.readline()
     if not line: loop.quit(); return False
     data=json.loads(line)
@@ -302,6 +312,20 @@ def command(channel,condition):
         changed(UNIT,SD+'.Unit',{'UnitFileState':V('s','masked' if unit_masked else unit_file)})
     if 'unit_gc' in data:
         unit_gc=data['unit_gc']
+    if 'slow_stop' in data:
+        slow_stop=data['slow_stop']
+    if 'unit_file_present' in data:
+        unit_file_present=data['unit_file_present']
+        changed(UNIT,SD+'.Unit',{'UnitFileState':V('s',unit_file if unit_file_present else '')})
+    if 'daemon_reload' in data:
+        bus.emit_signal(None,SDP,SD+'.Manager','Reloading',V('(b)',(True,)))
+        def finish_reload():
+            global unit_loaded
+            if data.get('reload_unload') and not unit_active:
+                unit_loaded=False
+                unit_signal('UnitRemoved')
+            bus.emit_signal(None,SDP,SD+'.Manager','Reloading',V('(b)',(False,)))
+        later(delay,finish_reload)
     if 'unit_loaded' in data:
         unit_loaded=data['unit_loaded']
         if not unit_loaded:

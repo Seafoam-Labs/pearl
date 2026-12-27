@@ -51,6 +51,8 @@ pub const Unit = struct {
     pending: ?Action = null,
     action_accepted: bool = false,
     request_failed: bool = false,
+    failed_action: ?Action = null,
+    file_present: bool = false,
     sequence: u64 = 10,
     refresh_timer: c_uint = 0,
     deadline: c_uint = 0,
@@ -65,6 +67,8 @@ pub const Unit = struct {
         self.pending = null;
         self.action_accepted = false;
         self.request_failed = false;
+        self.failed_action = null;
+        self.file_present = false;
         self.read_failed = false;
         self.resolve_generation += 1;
         self.read_generation += 1;
@@ -118,6 +122,8 @@ pub const Unit = struct {
             self.reading = false;
             self.read_failed = false;
             self.request_failed = false;
+            self.failed_action = null;
+            self.file_present = false;
             self.dirty = false;
             self.pending = null;
             self.action_accepted = false;
@@ -146,7 +152,6 @@ pub const Unit = struct {
         self.reading = false;
         self.resolving = true;
         self.resolve_again = false;
-        self.resolved = false;
         self.resolve_generation += 1;
         self.peer.call(self.resolve_generation, manager_path, manager_if, "GetUnitFileState", d.tuple(&.{d.str(policy.unit_name)}), "(s)", 5000, fileStateDone) catch {
             self.setReadError("Could not read the Bluetooth service state.");
@@ -175,23 +180,36 @@ pub const Unit = struct {
             if (policy.confirmed(action, self.active_state.slice(), self.file_state.slice())) self.finish(null);
         }
     }
+    /// A failed request's error lingers until a fresh read shows the unit
+    /// actually reached the state that request wanted.
+    fn recoverRequestError(self: *Unit) void {
+        if (!self.request_failed) return;
+        const action = self.failed_action orelse return;
+        if (policy.confirmed(action, self.active_state.slice(), self.file_state.slice())) {
+            self.request_failed = false;
+            self.failed_action = null;
+            self.err = null;
+        }
+    }
     fn fileStateDone(data: *anyopaque, token: u64, value: ?*V, remote: ?[]const u8) void {
         const self: *Unit = @ptrCast(@alignCast(data));
         if (token != self.resolve_generation or !self.resolving) return;
         const v = value orelse {
-            if (missingUnitFile(remote)) {
-                self.found = false;
-                self.loaded = false;
-                self.unit_path = .{};
-                self.active_state = .{};
-                self.sub_state = .{};
-                self.file_state = .{};
-                self.read_generation += 1;
-                self.reading = false;
-                // An absent unit file is a real state, not a request failure.
-                self.clearReadError();
-            } else self.setReadError(policy.errorText(remote));
-            self.finishResolve();
+            if (!missingUnitFile(remote)) {
+                self.setReadError(policy.errorText(remote));
+                self.finishResolve();
+                return;
+            }
+            // An absent unit file is a real state, not a request failure. The
+            // unit may still be loaded (running after its file was removed), so
+            // ask GetUnit before deciding the service is gone.
+            self.file_present = false;
+            self.file_state = .{};
+            self.clearReadError();
+            self.peer.call(token, manager_path, manager_if, "GetUnit", d.tuple(&.{d.str(policy.unit_name)}), "(o)", 5000, unitDone) catch {
+                self.setReadError("Could not read the Bluetooth service state.");
+                self.finishResolve();
+            };
             return;
         };
         if (!d.is(v, "(s)")) {
@@ -208,6 +226,7 @@ pub const Unit = struct {
             return;
         }
         self.file_state.set(raw);
+        self.file_present = true;
         self.found = true;
         self.clearReadError();
         self.peer.call(token, manager_path, manager_if, "GetUnit", d.tuple(&.{d.str(policy.unit_name)}), "(o)", 5000, unitDone) catch {
@@ -243,11 +262,18 @@ pub const Unit = struct {
             self.read_generation += 1;
             self.reading = false;
             if (unitNotLoaded(remote)) {
-                // The file exists but systemd has not loaded it. Do not load it
-                // just to display its runtime state.
-                self.found = true;
-                self.active_state.set("inactive");
-                self.sub_state.set("dead");
+                // Not in systemd's memory: a real inactive state when the file
+                // exists, and truly gone only when the file is missing too.
+                // Never load it just to display its runtime state.
+                self.found = self.file_present;
+                if (self.file_present) {
+                    self.active_state.set("inactive");
+                    self.sub_state.set("dead");
+                } else {
+                    self.unit_path = .{};
+                    self.active_state = .{};
+                    self.sub_state = .{};
+                }
                 self.clearReadError();
             } else {
                 self.active_state = .{};
@@ -255,6 +281,7 @@ pub const Unit = struct {
                 self.setReadError(policy.errorText(remote));
             }
             self.confirmPending();
+            self.recoverRequestError();
             self.finishResolve();
         }
     }
@@ -288,6 +315,7 @@ pub const Unit = struct {
                 // A recovered read clears read errors, never a failed request's error.
                 self.clearReadError();
                 self.confirmPending();
+                self.recoverRequestError();
             }
         } else if (unitNotLoaded(remote)) {
             self.loaded = false;
@@ -295,6 +323,7 @@ pub const Unit = struct {
             self.sub_state.set("dead");
             self.clearReadError();
             self.confirmPending();
+            self.recoverRequestError();
             refresh = true;
         } else {
             self.setReadError("Bluetooth service state unavailable.");
@@ -334,17 +363,12 @@ pub const Unit = struct {
             self.reading = false;
             if (std.mem.eql(u8, method, "UnitRemoved")) {
                 // Garbage collection is not a request to load the unit again.
-                // Keep the last path for property matching, but mark runtime
-                // state inactive until GetUnit confirms a loaded unit.
+                // Keep the last runtime state until a fresh read settles it;
+                // systemd only collects inactive units, so it stays accurate.
                 self.loaded = false;
-                self.active_state.set("inactive");
-                self.sub_state.set("dead");
-                self.confirmPending();
             } else {
                 self.loaded = true;
                 self.unit_path = .{};
-                self.active_state = .{};
-                self.sub_state = .{};
                 self.found = true;
             }
             self.resolve();
@@ -356,8 +380,6 @@ pub const Unit = struct {
                 self.loaded = false;
                 self.read_generation += 1;
                 self.reading = false;
-                self.active_state = .{};
-                self.sub_state = .{};
                 self.resolve();
             }
         }
@@ -388,6 +410,7 @@ pub const Unit = struct {
         self.pending = action;
         self.action_accepted = false;
         self.request_failed = false;
+        self.failed_action = null;
         self.err = null;
         self.read_failed = false;
         self.deadline = glib.timeoutAdd(15000, expired, self);
@@ -416,6 +439,7 @@ pub const Unit = struct {
         self.scheduleRead();
     }
     fn finish(self: *Unit, err: ?[]const u8) void {
+        self.failed_action = if (err != null) self.pending else null;
         self.pending = null;
         self.action_accepted = false;
         if (self.deadline != 0) _ = glib.Source.remove(self.deadline);
