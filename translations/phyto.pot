@@ -48,7 +48,7 @@ msgstr ""
 msgid "Cancel connection"
 msgstr ""
 
-#: subprojects/phyto/src/tab.zig:298
+#: subprojects/phyto/src/tab.zig:299
 msgid "Cannot open this folder"
 msgstr ""
 
@@ -144,7 +144,7 @@ msgstr ""
 msgid "Could not run file"
 msgstr ""
 
-#: subprojects/phyto/src/tab.zig:117 subprojects/phyto/src/tab.zig:308
+#: subprojects/phyto/src/tab.zig:118 subprojects/phyto/src/tab.zig:309
 msgid "Create a folder, or choose another location."
 msgstr ""
 
@@ -328,7 +328,7 @@ msgstr ""
 msgid "Link here"
 msgstr ""
 
-#: subprojects/phyto/src/tab.zig:301 subprojects/phyto/src/window.zig:220
+#: subprojects/phyto/src/tab.zig:302 subprojects/phyto/src/window.zig:220
 msgid "Loading folder…"
 msgstr ""
 
@@ -412,7 +412,7 @@ msgstr ""
 msgid "New tab · Ctrl+T"
 msgstr ""
 
-#: subprojects/phyto/src/tab.zig:304
+#: subprojects/phyto/src/tab.zig:305
 msgid "No matching filenames"
 msgstr ""
 
@@ -524,7 +524,7 @@ msgstr ""
 msgid "Redo"
 msgstr ""
 
-#: subprojects/phyto/src/tab.zig:122
+#: subprojects/phyto/src/tab.zig:123
 msgid "Refresh folder"
 msgstr ""
 
@@ -688,7 +688,7 @@ msgstr ""
 msgid "This file will be run as a program. Only run programs from sources you trust."
 msgstr ""
 
-#: subprojects/phyto/src/tab.zig:115 subprojects/phyto/src/tab.zig:307
+#: subprojects/phyto/src/tab.zig:116 subprojects/phyto/src/tab.zig:308
 msgid "This folder is empty"
 msgstr ""
 
@@ -700,7 +700,7 @@ msgstr ""
 msgid "Trash"
 msgstr ""
 
-#: subprojects/phyto/src/tab.zig:305
+#: subprojects/phyto/src/tab.zig:306
 msgid "Try a shorter name, or clear the search."
 msgstr ""
 
@@ -736,7 +736,7 @@ msgstr ""
 msgid "Working…"
 msgstr ""
 
-#: subprojects/phyto/src/tab.zig:302
+#: subprojects/phyto/src/tab.zig:303
 msgid "You can navigate elsewhere while files load."
 msgstr ""
 
