@@ -252,13 +252,8 @@ pub const Board = struct {
         content.as(gtk.Widget).setMarginBottom(16);
         content.as(gtk.Widget).setMarginStart(16);
         content.as(gtk.Widget).setMarginEnd(16);
-        const flow = gtk.FlowBox.new();
+        const flow = w.flow(3);
         flow.setHomogeneous(0);
-        flow.setMinChildrenPerLine(1);
-        flow.setMaxChildrenPerLine(3);
-        flow.setColumnSpacing(12);
-        flow.setRowSpacing(12);
-        flow.setSelectionMode(.none);
         flow.as(gtk.Widget).addCssClass("notes-flow");
         content.append(flow.as(gtk.Widget));
         const empty_box = gtk.Box.new(.vertical, 10);
