@@ -368,7 +368,7 @@ pub const View = struct {
         for (self.modes, 0..) |mode, i| {
             const active = std.mem.eql(u8, s.profile, ([_][]const u8{ "power-saver", "balanced", "performance" })[i]);
             mode.setActive(@intFromBool(active));
-            mode.as(gtk.Widget).setSensitive(@intFromBool(s.profiles[i] and !s.profile_pending));
+            mode.as(gtk.Widget).setSensitive(@intFromBool(s.profiles[i]));
             if (active) mode.as(gtk.Widget).addCssClass("power-selected") else mode.as(gtk.Widget).removeCssClass("power-selected");
             mode.as(gtk.Widget).setTooltipText(if (s.profiles[i]) null else @import("i18n").dtr("pearl", "This power mode is unavailable"));
         }
