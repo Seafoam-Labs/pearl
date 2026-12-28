@@ -860,6 +860,27 @@
     "options": []
   },
   {
+    "id": "test-speech",
+    "description": "Test Speech Dispatcher runtime with private fixtures and fake runners",
+    "groups": [
+      "fast"
+    ],
+    "cwd": ".",
+    "targets": [
+      "test-speech"
+    ],
+    "capabilities": [
+      "zig",
+      "glib"
+    ],
+    "fixture": null,
+    "output": "none",
+    "timeout": 900,
+    "sources": [],
+    "args": [],
+    "options": []
+  },
+  {
     "id": "test",
     "description": "Run model and Unicode policy tests without GTK or a compositor",
     "groups": [
@@ -1133,6 +1154,32 @@
     "timeout": 900,
     "sources": [
       "tests/integration/test_settings_field_search.py"
+    ],
+    "args": [],
+    "options": []
+  },
+  {
+    "id": "test-settings-accessibility-page",
+    "description": "Verify Accessibility page placement, independent drafts and private Speech Dispatcher defaults",
+    "groups": [
+      "integration"
+    ],
+    "cwd": ".",
+    "targets": [
+      "test-settings-accessibility-page"
+    ],
+    "capabilities": [
+      "zig",
+      "native",
+      "session",
+      "aqueous",
+      "native-input"
+    ],
+    "fixture": "production",
+    "output": "directory",
+    "timeout": 900,
+    "sources": [
+      "tests/integration/test_settings_accessibility_page.py"
     ],
     "args": [],
     "options": []

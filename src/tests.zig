@@ -46,6 +46,7 @@ test {
     _ = @import("kdeconnect/store.zig");
     _ = @import("plugins/protocol.zig");
     _ = @import("config/ini.zig");
+    _ = @import("config/speech_dispatcher.zig");
     _ = @import("config/json_keys.zig");
     _ = @import("pearl-themes").qt;
     _ = @import("settings/distribution.zig");

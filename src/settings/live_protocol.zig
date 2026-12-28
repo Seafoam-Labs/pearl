@@ -1,6 +1,7 @@
 //! Shared presentation values for live-service pages. The backend retains policy.
 const std = @import("std");
 const p = @import("editor_protocol.zig");
+const e = @import("../aqueous/entities.zig");
 pub const Op = @FieldType(@import("protocol.zig").Request, "op");
 pub const Control = struct {
     id: []const u8,
@@ -21,6 +22,184 @@ pub const Control = struct {
     hidden: bool = false,
 };
 pub const Choice = struct { label: []const u8, value: []const u8 };
+
+pub const ScreenReaderManagerState = enum { active, unavailable, disabled, unknown };
+pub const ScreenReaderPolicy = enum { auto, enabled, disabled };
+pub const ScreenReaderOwnerState = enum { disabled, starting, running, backoff, gave_up, unavailable, stopped };
+pub const ScreenReaderUnavailableReason = enum { none, unavailable, older_compositor };
+/// A safe presentation of the shell's accessibility diagnostics. In particular,
+/// this type has no key-event, bus-address, or raw owner-data fields.
+pub const ScreenReaderStatus = struct {
+    available: bool = false,
+    state: ScreenReaderOwnerState = .unavailable,
+    reason: ScreenReaderUnavailableReason = .older_compositor,
+    label: []const u8 = "Screen reader status unavailable with this compositor",
+    manager: ScreenReaderManagerState = .unknown,
+    monitoring_enabled: ?bool = null,
+    grab_active: ?bool = null,
+    watcher_count: ?u64 = null,
+    pointer_requester_count: ?u64 = null,
+    policy: ?ScreenReaderPolicy = null,
+    /// Null means availability has not been established; false is a completed negative probe.
+    orca_available: ?bool = null,
+};
+pub const AccessibilityStatus = ScreenReaderStatus;
+pub const AccessibilityAction = struct {
+    view: []const u8,
+    operation: []const u8,
+    action: enum { orca_preferences },
+};
+
+fn managerState(state: ?e.A11yManagerState) ScreenReaderManagerState {
+    const value = state orelse return .unknown;
+    return switch (value) {
+        .active => .active,
+        .unavailable => .unavailable,
+        .disabled => .disabled,
+    };
+}
+
+fn policyState(state: e.A11yScreenReaderPolicy) ScreenReaderPolicy {
+    return switch (state) {
+        .auto => .auto,
+        .enabled => .enabled,
+        .disabled => .disabled,
+    };
+}
+
+/// Map the optional shell session entity without retaining or exposing its
+/// borrowed storage. Missing owner state is explicitly an older-compositor
+/// state rather than a claim that Orca is running or failed.
+pub fn screenReaderStatus(session: ?*const e.Session) ScreenReaderStatus {
+    const entity = session orelse return .{};
+    var result: ScreenReaderStatus = .{
+        .manager = managerState(entity.a11y_manager),
+        .monitoring_enabled = entity.a11y_monitoring_enabled,
+        .grab_active = entity.a11y_grab_active,
+        .watcher_count = entity.a11y_watcher_count,
+        .pointer_requester_count = entity.a11y_pointer_requester_count,
+    };
+    if (entity.a11y_screen_reader) |policy| result.policy = policyState(policy);
+    const owner = entity.a11y_screen_reader_owner orelse return result;
+    result.available = true;
+    result.state = switch (owner) {
+        .disabled => .disabled,
+        .starting => .starting,
+        .running => .running,
+        .backoff => .backoff,
+        .gave_up => .gave_up,
+        .unavailable => .unavailable,
+        .stopped => .stopped,
+    };
+    result.reason = if (owner == .unavailable) .unavailable else .none;
+    // The shell probe supplies orca_available separately; owner state is not proof.
+    result.label = switch (owner) {
+        .running => "Orca running",
+        .starting => "Starting Orca",
+        .disabled => "Screen reader off / policy disabled",
+        .stopped => "Stopped",
+        .backoff => "Restarting after a failure",
+        .gave_up => "Stopped after repeated failures",
+        .unavailable => "Orca unavailable or not installed",
+    };
+    return result;
+}
+
+pub fn screenReaderStatusEql(a: ScreenReaderStatus, b: ScreenReaderStatus) bool {
+    return a.available == b.available and
+        a.state == b.state and
+        a.reason == b.reason and
+        std.mem.eql(u8, a.label, b.label) and
+        a.manager == b.manager and
+        std.meta.eql(a.monitoring_enabled, b.monitoring_enabled) and
+        std.meta.eql(a.grab_active, b.grab_active) and
+        std.meta.eql(a.watcher_count, b.watcher_count) and
+        std.meta.eql(a.pointer_requester_count, b.pointer_requester_count) and
+        std.meta.eql(a.policy, b.policy) and
+        std.meta.eql(a.orca_available, b.orca_available);
+}
+
+pub const speech_policy = @import("../config/speech_dispatcher.zig");
+pub const SpeechSource = enum { user, system_read_only, missing };
+/// JSON-friendly representation of the policy value. Exactly one member must
+/// be present; `toPolicy` also enforces directive type and numeric bounds.
+pub const SpeechValue = struct {
+    string: ?[]const u8 = null,
+    number: ?i16 = null,
+
+    pub fn fromPolicy(value: speech_policy.Value) SpeechValue {
+        return switch (value) {
+            .string => |text| .{ .string = text },
+            .number => |number| .{ .number = number },
+        };
+    }
+
+    pub fn jsonStringify(self: SpeechValue, writer: *std.json.Stringify) !void {
+        try writer.beginObject();
+        if (self.string) |text| {
+            try writer.objectField("string");
+            try writer.write(text);
+        }
+        if (self.number) |number| {
+            try writer.objectField("number");
+            try writer.write(number);
+        }
+        try writer.endObject();
+    }
+
+    pub fn toPolicy(self: SpeechValue, directive: speech_policy.Directive) !speech_policy.Value {
+        if ((self.string == null) == (self.number == null)) return error.InvalidValue;
+        const value: speech_policy.Value = if (self.string) |text|
+            .{ .string = text }
+        else
+            .{ .number = self.number.? };
+        try speech_policy.validateValue(directive, value);
+        return value;
+    }
+};
+pub const SpeechUpdate = struct {
+    directive: speech_policy.Directive,
+    value: SpeechValue,
+
+    pub fn toPolicy(self: SpeechUpdate) !speech_policy.Update {
+        return .{ .directive = self.directive, .value = try self.value.toPolicy(self.directive) };
+    }
+};
+pub const SpeechTestStatus = enum { idle, pending, succeeded, failed };
+pub const SpeechTest = struct {
+    status: SpeechTestStatus = .idle,
+    error_code: ?[]const u8 = null,
+    message: []const u8 = "",
+};
+/// `revision` is the exact source length and `digest` is its lowercase SHA-256.
+/// The fixed seven-element array is indexed by `speech_policy.Directive.index()`.
+pub const SpeechSnapshot = struct {
+    available: bool = false,
+    install_hint: ?[]const u8 = null,
+    config_path: []const u8 = "",
+    source: SpeechSource = .missing,
+    read_only: bool = false,
+    revision: []const u8 = "0",
+    digest: []const u8 = "",
+    pending: bool = false,
+    conflict: bool = false,
+    reload_required: bool = false,
+    error_code: ?[]const u8 = null,
+    error_message: []const u8 = "",
+    @"test": SpeechTest = .{},
+    values: [speech_policy.directive_count]?SpeechValue = @splat(null),
+};
+pub const Speech = SpeechSnapshot;
+/// Set and test require the displayed revision/digest. Reload deliberately does
+/// not require a match: it is the explicit recovery action after a conflict.
+pub const SpeechAction = struct {
+    view: []const u8,
+    operation: []const u8,
+    revision: []const u8,
+    digest: []const u8,
+    action: enum { set, @"test", reload },
+    updates: []const SpeechUpdate = &.{},
+};
 /// A new section starts a headed card; hidden rows stay protocol-only.
 pub const Row = struct { id: []const u8, title: []const u8, detail: []const u8 = "", controls: []const Control = &.{}, icon: []const u8 = "", section: []const u8 = "", hidden: bool = false };
 /// Complete bounded audio inventory, independent of the generic row pagination.
@@ -144,7 +323,7 @@ pub const KdeConnectSetting = struct {
     notification_filters: ?[]const []const u8 = null,
     command_allowlist: ?[]const []const u8 = null,
 };
-pub const Page = struct { kdeconnect: ?KdeConnectPage = null, discovery_issue: ?[]const u8 = null, power: ?@import("../services/power_presentation.zig").Snapshot = null, sound: ?Sound = null, network: ?@import("../services/network_presentation.zig").Snapshot = null, notification_header: ?Row = null, bar_widgets: ?[]const @import("bar_model.zig").Plugin = null, refresh_available: bool = false, discovery_revision: p.Number = p.num(0), requested: p.Number = p.num(0), completed: p.Number = p.num(0), monitoring: []const u8 = "", plugins: []const PluginInfo = &.{}, summary: []const u8, pending: bool = false, truncated: bool = false, rows: []const Row, offset: p.Number, next_offset: ?p.Number = null, prompt: ?Prompt = null };
+pub const Page = struct { kdeconnect: ?KdeConnectPage = null, accessibility: ?ScreenReaderStatus = null, speech: ?SpeechSnapshot = null, discovery_issue: ?[]const u8 = null, power: ?@import("../services/power_presentation.zig").Snapshot = null, sound: ?Sound = null, network: ?@import("../services/network_presentation.zig").Snapshot = null, notification_header: ?Row = null, bar_widgets: ?[]const @import("bar_model.zig").Plugin = null, refresh_available: bool = false, discovery_revision: p.Number = p.num(0), requested: p.Number = p.num(0), completed: p.Number = p.num(0), monitoring: []const u8 = "", plugins: []const PluginInfo = &.{}, summary: []const u8, pending: bool = false, truncated: bool = false, rows: []const Row, offset: p.Number, next_offset: ?p.Number = null, prompt: ?Prompt = null };
 pub const List = struct { view: []const u8, list: enum { items }, revision: []const u8, offset: []const u8 };
 pub const Audio = struct { view: []const u8, operation: []const u8, generation: []const u8, device: u32, kind: @import("../services/policy.zig").Kind, volume: ?u8 = null, mute: ?bool = null, make_default: ?bool = null, target: ?u32 = null };
 pub const NightLight = struct { view: []const u8, operation: []const u8, generation: []const u8, action: @import("../services/night_light_policy.zig").Action };
@@ -219,3 +398,100 @@ test "plugin page wire snapshot accepts decimal offsets and omitted optional err
 }
 
 pub const LauncherIconRetry = struct { view: []const u8, operation: []const u8, selection: @import("../desktop/launcher_icon_policy.zig").Config };
+
+test "screen reader owner states map to safe labels and older state stays unavailable" {
+    const t = std.testing;
+    const labels = [_][]const u8{
+        "Screen reader off / policy disabled",
+        "Starting Orca",
+        "Orca running",
+        "Restarting after a failure",
+        "Stopped after repeated failures",
+        "Orca unavailable or not installed",
+        "Stopped",
+    };
+    for (std.enums.values(e.A11yScreenReaderOwnerState), labels) |owner, label| {
+        var session: e.Session = .{
+            .id = "session",
+            .locked = false,
+            .default_seat = null,
+            .overview_output = null,
+            .overview_window = null,
+            .a11y_manager = .active,
+            .a11y_monitoring_enabled = true,
+            .a11y_grab_active = false,
+            .a11y_watcher_count = 2,
+            .a11y_pointer_requester_count = 1,
+            .a11y_screen_reader = .enabled,
+            .a11y_screen_reader_owner = owner,
+        };
+        const status = screenReaderStatus(&session);
+        try t.expect(status.available);
+        try t.expectEqual(std.meta.stringToEnum(ScreenReaderOwnerState, @tagName(owner)).?, status.state);
+        try t.expectEqualStrings(label, status.label);
+        try t.expectEqual(ScreenReaderManagerState.active, status.manager);
+        try t.expectEqual(ScreenReaderPolicy.enabled, status.policy.?);
+        try t.expectEqual(@as(?u64, 2), status.watcher_count);
+    }
+    const older = screenReaderStatus(null);
+    try t.expect(!older.available);
+    try t.expectEqual(ScreenReaderOwnerState.unavailable, older.state);
+    try t.expectEqual(ScreenReaderUnavailableReason.older_compositor, older.reason);
+    var missing_owner: e.Session = .{
+        .id = "session",
+        .locked = false,
+        .default_seat = null,
+        .overview_output = null,
+        .overview_window = null,
+    };
+    const missing = screenReaderStatus(&missing_owner);
+    try t.expect(!missing.available);
+    try t.expectEqual(ScreenReaderUnavailableReason.older_compositor, missing.reason);
+}
+
+test "speech values are bounded typed JSON and retain all seven slots" {
+    const t = std.testing;
+    var arena = std.heap.ArenaAllocator.init(t.allocator);
+    defer arena.deinit();
+    const alloc = arena.allocator();
+    const numeric = SpeechValue{ .number = 20 };
+    const converted = try numeric.toPolicy(.DefaultRate);
+    try t.expectEqual(@as(i16, 20), converted.number);
+    try t.expectError(error.InvalidValue, (SpeechValue{}).toPolicy(.DefaultRate));
+    try t.expectError(error.InvalidValue, (SpeechValue{ .string = "20", .number = 20 }).toPolicy(.DefaultRate));
+    try t.expectError(error.InvalidValueType, (SpeechValue{ .string = "20" }).toPolicy(.DefaultRate));
+    try t.expectError(error.NumericOutOfRange, (SpeechValue{ .number = 101 }).toPolicy(.DefaultRate));
+    const encoded = try std.json.Stringify.valueAlloc(alloc, numeric, .{});
+    try t.expectEqualStrings("{\"number\":20}", encoded);
+    var snapshot: SpeechSnapshot = .{};
+    snapshot.values[speech_policy.Directive.DefaultRate.index()] = numeric;
+    snapshot.values[speech_policy.Directive.DefaultModule.index()] = .{ .string = "espeak-ng" };
+    const page_bytes = try std.json.Stringify.valueAlloc(alloc, snapshot, .{});
+    const decoded = try std.json.parseFromSliceLeaky(SpeechSnapshot, alloc, page_bytes, .{});
+    try t.expectEqual(@as(usize, speech_policy.directive_count), decoded.values.len);
+    try t.expectEqual(@as(i16, 20), decoded.values[speech_policy.Directive.DefaultRate.index()].?.number.?);
+    try t.expectEqualStrings("espeak-ng", decoded.values[speech_policy.Directive.DefaultModule.index()].?.string.?);
+}
+
+test "speech action round trips through the strict editor field decoder" {
+    const t = std.testing;
+    var arena = std.heap.ArenaAllocator.init(t.allocator);
+    defer arena.deinit();
+    const alloc = arena.allocator();
+    const updates = [_]SpeechUpdate{.{ .directive = .DefaultRate, .value = .{ .number = 20 } }};
+    const action: SpeechAction = .{
+        .view = "1",
+        .operation = "0123456789abcdef0123456789abcdef",
+        .revision = "42",
+        .digest = "0000000000000000000000000000000000000000000000000000000000000000",
+        .action = .set,
+        .updates = &updates,
+    };
+    const bytes = try std.json.Stringify.valueAlloc(alloc, action, .{});
+    const value = try std.json.parseFromSliceLeaky(std.json.Value, alloc, bytes, .{});
+    const decoded = try p.fields(SpeechAction, alloc, value);
+    try t.expectEqual(@as(usize, 1), decoded.updates.len);
+    try t.expect(decoded.action == .set);
+    const converted = try decoded.updates[0].toPolicy();
+    try t.expectEqual(@as(i16, 20), converted.value.number);
+}

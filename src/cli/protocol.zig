@@ -394,6 +394,7 @@ test "wire compact pages reject malformed, duplicate, app-only and unrelated fie
         "\"op\":\"control_show\",\"page\":\"sound\",\"page\":\"network\"}",
         "\"op\":\"control_show\",\"page\":\"sound\",\"output\":\"\"}",
         "\"op\":\"control_show\",\"page\":\"sound\",\"extra\":true}",
+        "\"op\":\"control_show\",\"page\":\"accessibility\"}",
         "\"op\":\"popup_show\",\"page\":\"overview\"}",
         "\"op\":\"status\",\"page\":null}",
     }) |suffix| {
@@ -419,6 +420,10 @@ test "standalone launch wire rejects null and malformed activation or section fi
     }) |suffix| {
         if (parse(a, try std.mem.concat(a, u8, &.{ prefix, suffix }))) |_| return error.AcceptedInvalidLaunch else |_| {}
     }
+    const accessibility: Request = .{ .op = .settings_show, .session = "0123456789abcdef0123456789abcdef", .display = "/private/wayland-1", .page = .accessibility };
+    const accessibility_decoded = try parse(a, try std.json.Stringify.valueAlloc(a, accessibility, .{ .emit_null_optional_fields = false }));
+    try t.expectEqual(settings_navigation.Route.accessibility, accessibility_decoded.settingsTarget().page);
+
     var token: [4097]u8 = @splat('a');
     var request: Request = .{ .op = .settings_show, .session = "0123456789abcdef0123456789abcdef", .display = "/private/wayland-1", .page = .aqueous, .section = "displays", .activation = token[0..4096] };
     const decoded = try parse(a, try std.json.Stringify.valueAlloc(a, request, .{ .emit_null_optional_fields = false }));

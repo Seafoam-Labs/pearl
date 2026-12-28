@@ -51,6 +51,9 @@ pub fn ViewFor(comptime ClientType: type) type {
         layout: layout.State = .{},
         open_appearance: ?struct { context: *anyopaque, notify: *const fn (*anyopaque) void } = null,
         open_section: ?struct { context: *anyopaque, notify: *const fn (*anyopaque, []const u8) void } = null,
+        /// Optional route-level navigation for external Settings pages. The
+        /// existing open_section callback remains source-compatible for notebooks.
+        open_route: ?struct { context: *anyopaque, notify: *const fn (*anyopaque, @import("settings_navigation.zig").Route) void } = null,
         issue_button: *gtk.Button,
         issue_focus: [256:0]u8 = @splat(0),
         announced_status: [1000:0]u8 = @splat(0),
@@ -59,6 +62,11 @@ pub fn ViewFor(comptime ClientType: type) type {
         /// The normal settings window hosts the former Aqueous Advanced section
         /// on its shared Advanced page; the compact popup keeps its own tab.
         advanced_host: ?*gtk.Box = null,
+        /// Optional dedicated host for the Colorblind filter card and fallback
+        /// accessibility fields. The host owns no draft state; this view owns editors.
+        accessibility_host: ?*gtk.Box = null,
+        /// Optional dedicated host for the Screen reader card.
+        screen_reader_host: ?*gtk.Box = null,
         client: *ClientType,
         arena: std.heap.ArenaAllocator,
         content: *gtk.Box,
@@ -122,6 +130,16 @@ pub fn ViewFor(comptime ClientType: type) type {
             return createIn(host, client, window, host, null);
         }
         pub fn createIn(host: *gtk.Box, client: *ClientType, window: *gtk.Window, footer: *gtk.Box, advanced_host: ?*gtk.Box) !*Self {
+            return createInWithAccessibility(host, client, window, footer, advanced_host, null);
+        }
+        /// Creates a view with the original optional Advanced and Colorblind hosts.
+        /// This wrapper keeps existing callers source-compatible.
+        pub fn createInWithAccessibility(host: *gtk.Box, client: *ClientType, window: *gtk.Window, footer: *gtk.Box, advanced_host: ?*gtk.Box, accessibility_host: ?*gtk.Box) !*Self {
+            return createInWithAccessibilityHosts(host, client, window, footer, advanced_host, accessibility_host, null);
+        }
+        /// Creates a view with optional external Advanced, Colorblind and Screen
+        /// reader hosts. Null hosts retain the visible legacy/fallback layout.
+        pub fn createInWithAccessibilityHosts(host: *gtk.Box, client: *ClientType, window: *gtk.Window, footer: *gtk.Box, advanced_host: ?*gtk.Box, accessibility_host: ?*gtk.Box, screen_reader_host: ?*gtk.Box) !*Self {
             const self = try a.create(Self);
             if (!@hasDecl(ClientType, "standalone")) {
                 host.append(w.label(@import("i18n").dtr("pearl", "Aqueous settings"), "pearl-title").as(gtk.Widget));
@@ -170,7 +188,7 @@ pub fn ViewFor(comptime ClientType: type) type {
             preview_actions.append(reload.as(gtk.Widget));
             preview_actions.append(keep.as(gtk.Widget));
             preview_actions.append(revert.as(gtk.Widget));
-            self.* = .{ .issue_button = issue, .host = host, .advanced_host = advanced_host, .client = client, .arena = .init(a), .content = content, .message = message, .actions = actions, .footer_line = footer_line, .badge = badge, .buttons = .{ refresh, validate, apply }, .draft_buttons = .{ discard, rebase }, .preview_buttons = .{ keep, revert }, .preview_actions = preview_actions, .reload_button = reload, .resolve_button = resolve, .window = window };
+            self.* = .{ .issue_button = issue, .host = host, .advanced_host = advanced_host, .accessibility_host = accessibility_host, .screen_reader_host = screen_reader_host, .client = client, .arena = .init(a), .content = content, .message = message, .actions = actions, .footer_line = footer_line, .badge = badge, .buttons = .{ refresh, validate, apply }, .draft_buttons = .{ discard, rebase }, .preview_buttons = .{ keep, revert }, .preview_actions = preview_actions, .reload_button = reload, .resolve_button = resolve, .window = window };
             self.root_signals.add(refresh.as(object.Object), gtk.Button.signals.clicked.connect(refresh, *Self, refreshed, self, .{}));
             self.root_signals.add(issue.as(object.Object), gtk.Button.signals.clicked.connect(issue, *Self, issueClicked, self, .{}));
             self.root_signals.add(discard.as(object.Object), gtk.Button.signals.clicked.connect(discard, *Self, discarded, self, .{}));
@@ -190,6 +208,14 @@ pub fn ViewFor(comptime ClientType: type) type {
             self.update();
             if (client.job == null) client.begin(.refresh) catch |err| self.fail(err);
             return self;
+        }
+        /// Mount or replace the Screen reader host after construction. The view
+        /// rebuilds its editors so both hosts continue to share one draft.
+        pub fn setScreenReaderHost(self: *Self, host: ?*gtk.Box) void {
+            if (self.screen_reader_host == host) return;
+            if (self.screen_reader_host) |old| while (old.as(gtk.Widget).getFirstChild()) |child| old.remove(child);
+            self.screen_reader_host = host;
+            if (self.client.live != null) self.build() catch |err| self.fail(err);
         }
         pub fn destroy(self: *Self) void {
             self.layout.clear();
@@ -212,6 +238,8 @@ pub fn ViewFor(comptime ClientType: type) type {
             self.filling = true;
             while (self.host.as(gtk.Widget).getFirstChild()) |c| self.host.remove(c);
             if (self.advanced_host) |host| while (host.as(gtk.Widget).getFirstChild()) |c| host.remove(c);
+            if (self.accessibility_host) |host| while (host.as(gtk.Widget).getFirstChild()) |c| host.remove(c);
+            if (self.screen_reader_host) |host| while (host.as(gtk.Widget).getFirstChild()) |c| host.remove(c);
             self.arena.deinit();
             a.destroy(self);
         }
@@ -267,6 +295,8 @@ pub fn ViewFor(comptime ClientType: type) type {
             self.page_widgets = @splat(null);
             while (self.content.as(gtk.Widget).getFirstChild()) |c| self.content.remove(c);
             if (self.advanced_host) |host| while (host.as(gtk.Widget).getFirstChild()) |c| host.remove(c);
+            if (self.accessibility_host) |host| while (host.as(gtk.Widget).getFirstChild()) |c| host.remove(c);
+            if (self.screen_reader_host) |host| while (host.as(gtk.Widget).getFirstChild()) |c| host.remove(c);
             _ = self.arena.reset(.retain_capacity);
             self.editors = .empty;
             self.display_controls = .empty;
@@ -298,6 +328,12 @@ pub fn ViewFor(comptime ClientType: type) type {
             for (categories, titles) |category, title| {
                 const box = self.page(notebook, title);
                 try Layout.render(self, box, snapshot, draft, category);
+            }
+            if (self.accessibility_host) |accessibility| {
+                try Layout.render(self, accessibility, snapshot, draft, "accessibility");
+            }
+            if (self.screen_reader_host) |screen_reader| {
+                try Layout.render(self, screen_reader, snapshot, draft, "screen_reader");
             }
             const advanced = self.advanced_host orelse self.page(notebook, @import("i18n").dtr("pearl", "Advanced"));
             try Layout.status(self, advanced);
@@ -335,13 +371,14 @@ pub fn ViewFor(comptime ClientType: type) type {
             self.form_signals.add(self.request_buffer.?.as(object.Object), gtk.TextBuffer.signals.changed.connect(self.request_buffer.?, *Self, requestEdited, self, .{}));
             // Unknown future categories remain editable in Advanced.
             for (m.list(m.get(snapshot, "fields"))) |field| {
-                const category = m.fieldCategory(field);
+                const category = Layout.renderPage(self, field);
                 var known = false;
                 for (categories) |name| if (std.mem.eql(u8, name, category)) {
                     known = true;
                     break;
                 };
-                if (!known) try self.fieldEditor(request_host, field, draft, .request);
+                const external = Layout.isExternalPage(self, category);
+                if (!known and !external) try self.fieldEditor(request_host, field, draft, .request);
             }
             Layout.filter(self);
             self.selectPage(self.page_index);
@@ -689,6 +726,8 @@ pub fn ViewFor(comptime ClientType: type) type {
                 self.preview_buttons[1].as(gtk.Widget).setSensitive(@intFromBool(c.canChoose()));
             }
             self.content.as(gtk.Widget).setSensitive(@intFromBool(c.previewPhase() == 0 and !self.rule_move_pending));
+            if (self.accessibility_host) |host| host.as(gtk.Widget).setSensitive(@intFromBool(c.previewPhase() == 0 and !self.rule_move_pending));
+            if (self.screen_reader_host) |host| host.as(gtk.Widget).setSensitive(@intFromBool(c.previewPhase() == 0 and !self.rule_move_pending));
             for (self.buttons) |b| b.as(gtk.Widget).setSensitive(@intFromBool(c.job == null));
             self.buttons[2].as(gtk.Widget).setSensitive(@intFromBool(c.job == null and c.draft != null and c.canRevalidate() and !c.unresolved and @import("../config/aqueous_contract.zig").Capabilities.read(c.value()).apply));
             var buffer: [1000]u8 = undefined;
@@ -1176,6 +1215,12 @@ pub fn ViewFor(comptime ClientType: type) type {
         pub fn showPage(self: *Self, name: []const u8) !void {
             if (self.forms_stale and !self.filling) try self.build();
             if (self.issue_focus[0] != 0) self.revealIssue();
+            if (std.mem.eql(u8, name, "accessibility")) {
+                if (self.open_route) |callback| {
+                    callback.notify(callback.context, .accessibility);
+                    return;
+                }
+            }
             const names = @import("settings_navigation.zig").aqueous_sections;
             for (names, 0..) |v, index| if (std.mem.eql(u8, v, name)) {
                 // The shared Advanced page owns the former Advanced section.
@@ -1200,11 +1245,17 @@ pub fn ViewFor(comptime ClientType: type) type {
                 const id = m.str(m.get(editor.field, "id"));
                 if (id.len == 0 or id.len >= self.issue_focus.len or std.mem.indexOf(u8, detail, id) == null) continue;
                 @memcpy(self.issue_focus[0..id.len], id);
-                section = layout.map.spec(editor.group).page;
+                section = Layout.page(self, editor.field);
                 break;
             }
             if (self.issue_focus[0] == 0) @memcpy(self.issue_focus[0..8], "@request");
             self.revealIssue();
+            if (std.mem.eql(u8, section, "accessibility")) {
+                if (self.open_route) |callback| {
+                    callback.notify(callback.context, .accessibility);
+                    return;
+                }
+            }
             if (self.open_section) |callback| callback.notify(callback.context, section) else self.showPage(section) catch {};
         }
         fn revealIssue(self: *Self) void {
@@ -1233,7 +1284,10 @@ pub fn ViewFor(comptime ClientType: type) type {
             if (self.issue_focus[0] == 0) return false;
             defer @memset(&self.issue_focus, 0);
             const id = std.mem.sliceTo(&self.issue_focus, 0);
-            for (self.editors.items) |editor| if (std.mem.eql(u8, id, m.str(m.get(editor.field, "id")))) return editor.widget.grabFocus() != 0;
+            for (self.editors.items) |editor| if (std.mem.eql(u8, id, m.str(m.get(editor.field, "id")))) {
+                if (self.layout.sections[@backingInt(editor.group)]) |section| section.reveal();
+                return editor.widget.grabFocus() != 0;
+            };
             if (self.layout.sections[@backingInt(layout.map.Group.request)]) |section| if (section.button) |button| return button.as(gtk.Widget).grabFocus() != 0;
             return false;
         }

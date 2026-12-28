@@ -115,7 +115,7 @@ def main():
         peer=Peer(s,ipc);other=Peer(s,ipc);ready(s,ipc);aq_ready(s,ipc,peer)
         assert windows(ipc)[0]['backend']=='xdg'
         checks['normal-window-real-schema-221-fields']=True
-        for page in ('network','bluetooth','sound','power','bar','notifications','overview'):
+        for page in ('network','bluetooth','sound','power','bar','notifications','overview','accessibility'):
             navigate(s,ipc,page);ready(s,ipc);capture(s,page,output['name'])
             assert peer.enter(page)['available']
         checks['complete-sidebar-real-data-or-unavailable']=True

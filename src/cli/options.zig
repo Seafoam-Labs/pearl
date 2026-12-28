@@ -216,7 +216,8 @@ pub const usage = @import("i18n").mark(
     \\       pearlctl aqueous record --text FIELD_ID
     \\       pearlctl aqueous draft --text JSON
     \\       pearlctl settings show [--page PAGE] [--section AQUEOUS_SECTION] [--output ID]
-    \\       Settings pages: overview, appearance, network, bluetooth, sound, power,
+    \\       pearlctl settings show --page accessibility
+    \\       Settings pages: overview, accessibility, appearance, network, bluetooth, sound, power,
     \\                       bar, notifications, defaults, session, aqueous, advanced
     \\       Aqueous sections: appearance, layouts, input, keybinds, rules, displays
     \\                       (advanced opens the shared Advanced page)
@@ -316,6 +317,8 @@ test "control-center defaults and explicit compact pages preserve strict CLI val
             } else try t.expectError(error.Usage, parse(&.{ "control-center", verb, "--page", page.id() }));
         }
     }
+    try t.expectError(error.Usage, parse(&.{ "control-center", "show", "--page", "accessibility" }));
+    try t.expectError(error.Usage, parse(&.{ "control-center", "toggle", "--page", "accessibility" }));
     for ([_][]const u8{ "", "Sound", "unknown", "sound\x00" }) |page|
         try t.expectError(error.Usage, parse(&.{ "control-center", "show", "--page", page }));
     try t.expectError(error.Usage, parse(&.{ "control-center", "show", "--page" }));
@@ -476,6 +479,8 @@ test "emoji commands open the picker and reject unrelated flags" {
 test "standalone settings destinations and Aqueous compatibility validate before launch" {
     const t = std.testing;
     try t.expectEqual(protocol.settings_navigation.Route.overview, (try parse(&.{ "settings", "show" })).request.settingsTarget().page);
+    try t.expectEqual(protocol.settings_navigation.Route.accessibility, (try parse(&.{ "settings", "show", "--page", "accessibility" })).request.settingsTarget().page);
+    try t.expect(std.mem.indexOf(u8, usage, "pearlctl settings show --page accessibility") != null);
     for (std.enums.values(protocol.settings_navigation.Route)) |page| {
         const request = (try parse(&.{ "settings", "show", "--page", page.id() })).request;
         try t.expectEqual(page, request.settingsTarget().page);

@@ -20,6 +20,7 @@ pub const Server = struct {
     epoch: [32]u8,
     backend: ?@import("backend.zig").Backend = null,
     last_locked: bool = false,
+    last_accessibility: ?@import("live_protocol.zig").ScreenReaderStatus = null,
     appearance_context: ?*anyopaque = null,
     appearance: ?*const fn (*anyopaque) @import("libpearl").appearance.Snapshot = null,
     pub fn init(runtime: []const u8, session: []const u8, display: []const u8) !Server {
@@ -36,6 +37,7 @@ pub const Server = struct {
             backend.service.observer_context = self;
             backend.service.observer = preferencesChanged;
             self.last_locked = backend.locked();
+            self.last_accessibility = currentAccessibility(backend);
         }
         for (&self.slots) |*slot| {
             slot.* = .{ .owner = self, .wire = undefined };
@@ -91,15 +93,28 @@ pub const Server = struct {
     pub fn sessionChanged(self: *Server) void {
         const backend = if (self.backend) |*b| b else return;
         const locked = backend.locked();
-        if (locked == self.last_locked) return;
+        const accessibility = currentAccessibility(backend);
+        const accessibility_changed = if (accessibility) |status|
+            self.last_accessibility == null or !@import("live_protocol.zig").screenReaderStatusEql(self.last_accessibility.?, status)
+        else
+            self.last_accessibility != null;
+        if (accessibility) |status| {
+            self.last_accessibility = status;
+        } else self.last_accessibility = null;
+        const lock_changed = locked != self.last_locked;
+        // Publish lock transitions and safe accessibility changes, not every
+        // unrelated Aqueous delta. Lock cleanup remains edge-triggered.
+        if (!lock_changed and !accessibility_changed) return;
         self.last_locked = locked;
         backend.changed();
         for (&self.slots) |*slot| if (slot.active and slot.state.ready) {
-            if (locked) {
-                slot.peer.clearTransfer();
-                backend.release(&slot.peer);
+            if (lock_changed) {
+                if (locked) {
+                    slot.peer.clearTransfer();
+                    backend.release(&slot.peer);
+                }
+                slot.lock_dirty = true;
             }
-            slot.lock_dirty = true;
             slot.dirty = true;
             slot.flush() catch slot.close();
         };
@@ -192,6 +207,12 @@ pub const Server = struct {
         return 0;
     }
 };
+
+fn currentAccessibility(backend: *@import("backend.zig").Backend) ?@import("live_protocol.zig").ScreenReaderStatus {
+    if (backend.live) |*live| return live.accessibilityStatus();
+    return null;
+}
+
 const Slot = struct {
     owner: *Server,
     wire: wire.Transport,
@@ -312,7 +333,7 @@ const Slot = struct {
                 .display = self.owner.display,
                 .epoch = self.owner.epoch[0..],
                 .language = @import("i18n").sessionLanguages(),
-                .capabilities = protocol.Capabilities{ .kdeconnect = if (self.owner.backend) |backend| if (backend.live) |live| live.kdeconnect != null else false else false, .power_settings = if (self.owner.backend) |backend| backend.live != null else false, .notification_filters = self.owner.backend != null, .background_provider = self.owner.backend != null, .launcher_icon = if (self.owner.backend) |backend| if (backend.live) |live| live.launcher_icon_retry != null else false else false, .night_light = if (self.owner.backend) |backend| if (backend.live) |live| live.night_light != null else false else false, .user_password = if (self.owner.backend) |backend| if (backend.live) |live| live.password != null else false else false, .bar_widgets = if (self.owner.backend) |backend| backend.live != null else false, .community_themes = self.owner.backend != null, .theme_assets = self.owner.backend != null, .application_profiles = self.owner.backend != null, .application_profiles_version = 2, .committed_appearance = self.owner.appearance != null, .page_snapshots = self.owner.backend != null, .pearl_draft = self.owner.backend != null, .aqueous_draft = if (self.owner.backend) |backend| backend.aqueous != null else false, .display_preview = if (self.owner.backend) |backend| backend.aqueous != null else false, .live_controls = if (self.owner.backend) |backend| backend.live != null else false, .prompts = if (self.owner.backend) |backend| backend.live != null else false, .pearl_version = @import("../version.zig").string },
+                .capabilities = protocol.Capabilities{ .kdeconnect = if (self.owner.backend) |backend| if (backend.live) |live| live.kdeconnect != null else false else false, .power_settings = if (self.owner.backend) |backend| backend.live != null else false, .notification_filters = self.owner.backend != null, .background_provider = self.owner.backend != null, .launcher_icon = if (self.owner.backend) |backend| if (backend.live) |live| live.launcher_icon_retry != null else false else false, .night_light = if (self.owner.backend) |backend| if (backend.live) |live| live.night_light != null else false else false, .user_password = if (self.owner.backend) |backend| if (backend.live) |live| live.password != null else false else false, .bar_widgets = if (self.owner.backend) |backend| backend.live != null else false, .community_themes = self.owner.backend != null, .theme_assets = self.owner.backend != null, .application_profiles = self.owner.backend != null, .application_profiles_version = 2, .committed_appearance = self.owner.appearance != null, .page_snapshots = self.owner.backend != null, .pearl_draft = self.owner.backend != null, .aqueous_draft = if (self.owner.backend) |backend| backend.aqueous != null else false, .display_preview = if (self.owner.backend) |backend| backend.aqueous != null else false, .live_controls = if (self.owner.backend) |backend| backend.live != null else false, .speech = if (self.owner.backend) |backend| if (backend.live) |live| live.speech != null else false else false, .prompts = if (self.owner.backend) |backend| backend.live != null else false, .pearl_version = @import("../version.zig").string },
                 .appearance = if (self.owner.appearance) |get| @as(?@import("libpearl").appearance.Snapshot, get(self.owner.appearance_context.?)) else null,
                 .limits = limits,
             },

@@ -12,7 +12,7 @@ const Editor = @import("editor.zig").Editor;
 const w = @import("libpearl").widgets;
 const a = std.heap.c_allocator;
 const Prompt = struct { service: []const u8, serial: []const u8, kind: []const u8, title: []const u8, challenge: []const u8, secret: bool, editable: bool };
-const Page = struct { kdeconnect: ?ui.KdeConnectPage = null, power: ?@import("../services/power_presentation.zig").Snapshot = null, sound: ?ui.Sound = null, network: ?@import("../services/network_presentation.zig").Snapshot = null, notification_header: ?ui.Row = null, summary: []const u8, pending: bool, truncated: bool, rows: []const ui.Row, offset: []const u8, next_offset: ?[]const u8 = null, prompt: ?Prompt = null };
+const Page = struct { kdeconnect: ?ui.KdeConnectPage = null, accessibility: ?ui.ScreenReaderStatus = null, speech: ?ui.SpeechSnapshot = null, power: ?@import("../services/power_presentation.zig").Snapshot = null, sound: ?ui.Sound = null, network: ?@import("../services/network_presentation.zig").Snapshot = null, notification_header: ?ui.Row = null, summary: []const u8, pending: bool, truncated: bool, rows: []const ui.Row, offset: []const u8, next_offset: ?[]const u8 = null, prompt: ?Prompt = null };
 const Binding = struct { view: *View, spec: ui.Control, widget: *gtk.Widget, id: []const u8, signal: c_ulong };
 pub const View = struct {
     power_view: ?*@import("power_view.zig").View = null,
