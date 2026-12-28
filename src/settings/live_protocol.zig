@@ -188,6 +188,9 @@ pub const SpeechSnapshot = struct {
     error_message: []const u8 = "",
     @"test": SpeechTest = .{},
     values: [speech_policy.directive_count]?SpeechValue = @splat(null),
+    /// Bounded option lists from `spd-say -O`/`-L`; empty means not queried yet.
+    modules: []const []const u8 = &.{},
+    languages: []const []const u8 = &.{},
 };
 pub const Speech = SpeechSnapshot;
 /// Set and test require the displayed revision/digest. Reload deliberately does
@@ -197,7 +200,7 @@ pub const SpeechAction = struct {
     operation: []const u8,
     revision: []const u8,
     digest: []const u8,
-    action: enum { set, @"test", reload },
+    action: enum { set, @"test", reload, query_options },
     updates: []const SpeechUpdate = &.{},
 };
 /// A new section starts a headed card; hidden rows stay protocol-only.
@@ -466,11 +469,16 @@ test "speech values are bounded typed JSON and retain all seven slots" {
     var snapshot: SpeechSnapshot = .{};
     snapshot.values[speech_policy.Directive.DefaultRate.index()] = numeric;
     snapshot.values[speech_policy.Directive.DefaultModule.index()] = .{ .string = "espeak-ng" };
+    snapshot.modules = &.{ "espeak-ng", "piper" };
+    snapshot.languages = &.{ "en-US", "de" };
     const page_bytes = try std.json.Stringify.valueAlloc(alloc, snapshot, .{});
     const decoded = try std.json.parseFromSliceLeaky(SpeechSnapshot, alloc, page_bytes, .{});
     try t.expectEqual(@as(usize, speech_policy.directive_count), decoded.values.len);
     try t.expectEqual(@as(i16, 20), decoded.values[speech_policy.Directive.DefaultRate.index()].?.number.?);
     try t.expectEqualStrings("espeak-ng", decoded.values[speech_policy.Directive.DefaultModule.index()].?.string.?);
+    try t.expectEqual(@as(usize, 2), decoded.modules.len);
+    try t.expectEqualStrings("piper", decoded.modules[1]);
+    try t.expectEqualStrings("de", decoded.languages[1]);
 }
 
 test "speech action round trips through the strict editor field decoder" {

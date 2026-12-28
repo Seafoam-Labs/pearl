@@ -2209,7 +2209,7 @@ pub const Window = struct {
                 try controls.append(alloc, .{ .field = status.id, .focused = false, .visible = status.widget.getMapped() != 0, .text = if (object.ext.cast(gtk.Label, status.widget)) |label| std.mem.span(label.getText()) else null, .bounds = self.bounds(status.widget) });
             }
             for (view.speech_controls) |binding| {
-                try controls.append(alloc, .{ .field = binding.id, .focused = if (focus) |f| f == binding.widget or f.isAncestor(binding.widget) != 0 else false, .enabled = binding.widget.isSensitive() != 0, .visible = binding.widget.getMapped() != 0, .bounds = self.bounds(binding.widget) });
+                try controls.append(alloc, .{ .field = binding.id, .focused = if (focus) |f| f == binding.widget or f.isAncestor(binding.widget) != 0 else false, .enabled = binding.widget.isSensitive() != 0, .visible = binding.widget.getMapped() != 0, .text = if (object.ext.cast(gtk.DropDown, binding.widget)) |dropdown| @import("accessibility_view.zig").speechDropdownValue(dropdown) else null, .bounds = self.bounds(binding.widget) });
             }
             const cards = [_]StatusBinding{
                 .{ .id = "accessibility.section.colorblind", .widget = view.colorblind_card.as(gtk.Widget) },

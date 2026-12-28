@@ -24,6 +24,64 @@ pub const max_number_bytes = 8;
 pub const max_path_bytes = 4096;
 pub const min_number = -100;
 pub const max_number = 100;
+pub const max_option_count = 64;
+pub const max_option_bytes = 64;
+
+/// Standard Speech Dispatcher voice types. Other configured values are kept
+/// visible by the UI instead of being silently discarded.
+pub const voice_types = [_][]const u8{
+    "MALE1",      "MALE2",        "MALE3",
+    "FEMALE1",    "FEMALE2",      "FEMALE3",
+    "CHILD_MALE", "CHILD_FEMALE",
+};
+
+/// Fallback choices shown before `spd-say -O`/`-L` query results arrive (or
+/// when option queries are unavailable). Query results replace these lists.
+pub const fallback_modules = [_][]const u8{
+    "espeak-ng", "espeak", "festival", "flite",         "pico", "piper",
+    "rhvoice",   "voxin",  "ibmtts",   "swift-generic", "ekho", "dummy",
+    "generic",
+};
+pub const fallback_languages = [_][]const u8{
+    "en", "en-US", "en-GB", "de", "es",    "fr",
+    "it", "pt",    "pt-BR", "ru", "zh-CN", "zh-TW",
+    "ja", "ko",    "ar",    "hi", "nl",    "pl",
+    "sv", "tr",    "uk",    "cs", "da",    "fi",
+    "el", "he",    "hu",    "id", "nb",    "ro",
+    "sk", "th",    "vi",
+};
+
+/// Parse one option per line from a bounded `spd-say -O`/`-L` result. All
+/// returned strings are owned by `allocator`; callers normally supply an
+/// arena allocator. Empty, malformed, duplicate and unsafe tokens are ignored.
+pub fn parseOptionLines(allocator: std.mem.Allocator, text: []const u8) ![]const []const u8 {
+    var options: std.ArrayList([]const u8) = .empty;
+    errdefer {
+        for (options.items) |item| allocator.free(item);
+        options.deinit(allocator);
+    }
+    var offset: usize = 0;
+    while (offset < text.len and options.items.len < max_option_count) {
+        const line_end = std.mem.indexOfScalarPos(u8, text, offset, '\n') orelse text.len;
+        const line = std.mem.trim(u8, text[offset..line_end], " \t\r");
+        offset = if (line_end < text.len) line_end + 1 else text.len;
+        if (line.len == 0 or line.len > max_option_bytes or !std.unicode.utf8ValidateSlice(line)) continue;
+        var valid = true;
+        for (line) |ch| if (ch <= 0x20 or ch == 0x7f) {
+            valid = false;
+            break;
+        };
+        if (!valid) continue;
+        var duplicate = false;
+        for (options.items) |existing| if (std.mem.eql(u8, existing, line)) {
+            duplicate = true;
+            break;
+        };
+        if (duplicate) continue;
+        try options.append(allocator, try allocator.dupe(u8, line));
+    }
+    return options.toOwnedSlice(allocator);
+}
 
 pub const Directive = enum {
     DefaultModule,
@@ -796,6 +854,25 @@ test "revision detects exact-source changes and patch rejects conflicts" {
     const same = try document.patchCurrent(alloc, original, &.{.{ .directive = .DefaultRate, .value = .{ .number = 2 } }});
     defer alloc.free(same);
     try std.testing.expectError(error.Conflict, document.patchCurrent(alloc, "DefaultRate 3\n", &.{.{ .directive = .DefaultRate, .value = .{ .number = 4 } }}));
+}
+
+test "speech option lists parse bounded unique tokens" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const parsed = try parseOptionLines(arena.allocator(), " espeak-ng \r\n\npiper\nespeak-ng\nbad token\n\x7f\n");
+    try std.testing.expectEqual(@as(usize, 2), parsed.len);
+    try std.testing.expectEqualStrings("espeak-ng", parsed[0]);
+    try std.testing.expectEqualStrings("piper", parsed[1]);
+
+    var many: std.ArrayList(u8) = .empty;
+    var line_buffer: [32]u8 = undefined;
+    for (0..max_option_count + 10) |i| {
+        const line = try std.fmt.bufPrint(&line_buffer, "option-{d}\n", .{i});
+        try many.appendSlice(arena.allocator(), line);
+    }
+    const truncated = try parseOptionLines(arena.allocator(), many.items);
+    try std.testing.expectEqual(@as(usize, max_option_count), truncated.len);
+    try std.testing.expect(std.unicode.utf8ValidateSlice(voice_types[0]));
 }
 
 test "revision hashes the complete source including comments" {

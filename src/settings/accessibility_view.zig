@@ -2,6 +2,7 @@
 //! of their respective settings; this file only presents and invokes their APIs.
 const std = @import("std");
 const gtk = @import("gtk4");
+const gio = @import("gio2");
 const object = @import("gobject2");
 const ui = @import("live_protocol.zig");
 const e = @import("../aqueous/entities.zig");
@@ -67,9 +68,9 @@ pub const View = struct {
     speech_test_status: *gtk.Label = undefined,
     speech_draft_status: *gtk.Label = undefined,
 
-    speech_module: *gtk.Entry = undefined,
-    speech_voice_type: *gtk.Entry = undefined,
-    speech_language: *gtk.Entry = undefined,
+    speech_module: *gtk.DropDown = undefined,
+    speech_voice_type: *gtk.DropDown = undefined,
+    speech_language: *gtk.DropDown = undefined,
     speech_rate: *gtk.SpinButton = undefined,
     speech_pitch: *gtk.SpinButton = undefined,
     speech_pitch_range: *gtk.SpinButton = undefined,
@@ -91,6 +92,7 @@ pub const View = struct {
     current_speech_raw: ?[]u8 = null,
     last_good_speech_raw: ?[]u8 = null,
     speech_live_valid: bool = false,
+    speech_options_requested: bool = false,
     dirty: [7]bool = @splat(false),
     filling: bool = false,
     destroying: bool = false,
@@ -211,9 +213,9 @@ pub const View = struct {
         self.speech_test_status = self.note(speech.body, i18n.dtr("pearl", "No speech test has run."));
         self.speech_draft_status = self.note(speech.body, "");
 
-        self.speech_module = self.speechEntry(speech.body, 0, i18n.dtr("pearl", "Output module"));
-        self.speech_voice_type = self.speechEntry(speech.body, 1, i18n.dtr("pearl", "Voice type"));
-        self.speech_language = self.speechEntry(speech.body, 2, i18n.dtr("pearl", "Language"));
+        self.speech_module = self.speechDropdown(speech.body, 0, i18n.dtr("pearl", "Output module"), &policy.fallback_modules);
+        self.speech_voice_type = self.speechDropdown(speech.body, 1, i18n.dtr("pearl", "Voice type"), &policy.voice_types);
+        self.speech_language = self.speechDropdown(speech.body, 2, i18n.dtr("pearl", "Language"), &policy.fallback_languages);
         self.speech_rate = self.speechNumber(speech.body, 3, i18n.dtr("pearl", "Rate"));
         self.speech_pitch = self.speechNumber(speech.body, 4, i18n.dtr("pearl", "Pitch"));
         self.speech_pitch_range = self.speechNumber(speech.body, 5, i18n.dtr("pearl", "Pitch range"));
@@ -221,7 +223,7 @@ pub const View = struct {
 
         const actions = w.actionFlow(3);
         speech.body.append(actions.as(gtk.Widget));
-        self.speech_apply = self.speechButton(actions, 0, i18n.dtr("pearl", "Apply defaults"));
+        self.speech_apply = self.speechButton(actions, 0, i18n.dtr("pearl", "Apply"));
         self.speech_apply.as(gtk.Widget).addCssClass("pearl-primary");
         self.speech_test = self.speechButton(actions, 1, i18n.dtr("pearl", "Test speech"));
         self.speech_reload = self.speechButton(actions, 2, i18n.dtr("pearl", "Reload"));
@@ -237,7 +239,7 @@ pub const View = struct {
             .{ .id = "speech.test", .widget = self.speech_test.as(gtk.Widget) },
             .{ .id = "speech.reload", .widget = self.speech_reload.as(gtk.Widget) },
         };
-        _ = self.note(speech.body, i18n.dtr("pearl", "Edits are applied only to the Speech Dispatcher user configuration. Apply defaults is explicit; Pearl preferences and Aqueous TOML are not written."));
+        _ = self.note(speech.body, i18n.dtr("pearl", "Edits are applied only to the Speech Dispatcher user configuration. Apply is explicit; Pearl preferences and Aqueous TOML are not written."));
     }
 
     fn makeCard(self: *View, title: [:0]const u8, summary: [:0]const u8) Card {
@@ -283,17 +285,20 @@ pub const View = struct {
         w.formRow(preview, i18n.dtr("pearl", "Follow the active keyboard layout"), null, follow.as(gtk.Widget));
     }
 
-    fn speechEntry(self: *View, host: *gtk.Box, index: usize, title: [:0]const u8) *gtk.Entry {
-        const entry = gtk.Entry.new();
-        entry.setMaxLength(@intCast(policy.max_string_bytes));
-        entry.as(gtk.Editable).setWidthChars(18);
-        entry.as(gtk.Editable).setMaxWidthChars(28);
-        entry.setPlaceholderText(i18n.dtr("pearl", "Not set"));
-        w.formRow(host, title, null, entry.as(gtk.Widget));
+    fn speechDropdown(self: *View, host: *gtk.Box, index: usize, title: [:0]const u8, options: []const []const u8) *gtk.DropDown {
+        const initial = [_:null]?[*:0]const u8{ speechUnsetLabel().ptr, null };
+        const dropdown = gtk.DropDown.newFromStrings(@ptrCast(&initial));
+        w.formRow(host, title, null, dropdown.as(gtk.Widget));
         self.edit_bindings[index] = .{ .view = self, .index = index };
-        const signal = gtk.Editable.signals.changed.connect(entry.as(gtk.Editable), *EditBinding, speechTextChanged, &self.edit_bindings[index], .{});
-        self.remember(entry.as(object.Object), signal);
-        return entry;
+        const signal = object.Object.signals.notify.connect(dropdown.as(object.Object), *EditBinding, speechDropdownChanged, &self.edit_bindings[index], .{ .detail = "selected" });
+        self.remember(dropdown.as(object.Object), signal);
+        var scratch = std.heap.ArenaAllocator.init(a);
+        defer scratch.deinit();
+        const was_filling = self.filling;
+        self.filling = true;
+        defer self.filling = was_filling;
+        setSpeechDropdownOptions(dropdown, scratch.allocator(), options, null);
+        return dropdown;
     }
 
     fn speechNumber(self: *View, host: *gtk.Box, index: usize, title: [:0]const u8) *gtk.SpinButton {
@@ -575,6 +580,40 @@ pub const View = struct {
         }
         self.showSpeechStatus(snapshot);
         self.updateSpeechSensitivity();
+        self.maybeQuerySpeechOptions(snapshot);
+    }
+
+    fn maybeQuerySpeechOptions(self: *View, snapshot: ui.SpeechSnapshot) void {
+        if (self.destroying or self.speech_options_requested) return;
+        if (!snapshot.available or snapshot.pending or snapshot.conflict or snapshot.reload_required or snapshot.error_code != null) return;
+        if (self.editor.target.page != .accessibility or !self.editor.online or !self.editor.ready or self.editor.suspended or self.editor.state.locked or self.editor.live_command != null) return;
+        if (snapshot.modules.len > 0 and snapshot.languages.len > 0) {
+            self.speech_options_requested = true;
+            return;
+        }
+        self.speech_options_requested = true;
+        var scratch = std.heap.ArenaAllocator.init(a);
+        defer scratch.deinit();
+        const alloc = scratch.allocator();
+        const action = ui.SpeechAction{
+            .view = "",
+            .operation = "",
+            .revision = snapshot.revision,
+            .digest = snapshot.digest,
+            .action = .query_options,
+            .updates = &.{},
+        };
+        const bytes = std.json.Stringify.valueAlloc(alloc, action, .{}) catch {
+            self.speech_options_requested = false;
+            return;
+        };
+        const params = std.json.parseFromSliceLeaky(std.json.Value, alloc, bytes, .{}) catch {
+            self.speech_options_requested = false;
+            return;
+        };
+        self.editor.liveAction(.@"speech.action", params) catch {
+            self.speech_options_requested = false;
+        };
     }
 
     fn speechActionResponseArrived(self: *View, snapshot: ui.SpeechSnapshot, pending: PendingAction, good: bool, matches: bool) bool {
@@ -646,7 +685,7 @@ pub const View = struct {
         self.speech_reload.as(gtk.Widget).setSensitive(@intFromBool(state.reload));
         self.speech_status.as(gtk.Accessible).updateState(.busy, @as(c_int, @intFromBool(state.snapshot != null and state.snapshot.?.pending or self.action_pending != null)), @as(c_int, -1));
         if (self.dirtyAny()) {
-            setLabel(self.speech_draft_status, i18n.dtr("pearl", "Unsaved speech defaults — Apply defaults to save them."), true);
+            setLabel(self.speech_draft_status, i18n.dtr("pearl", "Unsaved speech defaults — use Apply to save them."), true);
             self.speech_draft_status.as(gtk.Widget).setVisible(1);
         } else if (state.snapshot != null and state.snapshot.?.error_code != null and self.last_good_speech_raw != null) {
             setLabel(self.speech_draft_status, i18n.dtr("pearl", "Showing the last good speech defaults; review the error before retrying."), false);
@@ -698,7 +737,7 @@ pub const View = struct {
         self.updateSpeechSensitivity();
     }
 
-    fn speechTextChanged(_: *gtk.Editable, binding: *EditBinding) callconv(.c) void {
+    fn speechDropdownChanged(_: *object.Object, _: *object.ParamSpec, binding: *EditBinding) callconv(.c) void {
         binding.view.markSpeechEdit(binding.index);
     }
 
@@ -818,6 +857,7 @@ pub const View = struct {
             self.updateSpeechSensitivity();
             return;
         }
+        self.speech_options_requested = false;
         const raw = self.current_speech_raw orelse self.last_good_speech_raw orelse return;
         const base = decodeSpeech(raw, alloc) catch return;
         self.sendSpeechAction(.{
@@ -871,12 +911,13 @@ pub const View = struct {
             const number = std.math.cast(i16, spin.getValueAsInt()) orelse return error.NumericOutOfRange;
             return .{ .directive = directive, .value = .{ .number = number } };
         }
-        const entry = self.speechEntryAt(index);
-        const text = std.mem.span(entry.as(gtk.Editable).getText());
+        const dropdown = self.speechDropdownAt(index);
+        const text = speechDropdownValue(dropdown);
+        if (text.len == 0 or std.mem.eql(u8, text, speechUnsetLabel())) return error.InvalidStringValue;
         return .{ .directive = directive, .value = .{ .string = try alloc.dupe(u8, text) } };
     }
 
-    fn speechEntryAt(self: *View, index: usize) *gtk.Entry {
+    fn speechDropdownAt(self: *View, index: usize) *gtk.DropDown {
         return switch (index) {
             0 => self.speech_module,
             1 => self.speech_voice_type,
@@ -910,12 +951,18 @@ pub const View = struct {
     fn fillSpeechControls(self: *View, snapshot: ui.SpeechSnapshot) void {
         self.filling = true;
         defer self.filling = false;
+        var scratch = std.heap.ArenaAllocator.init(a);
+        defer scratch.deinit();
+        const alloc = scratch.allocator();
         for (0..3) |index| {
-            const entry = self.speechEntryAt(index);
-            const text = if (snapshot.values[index]) |value| value.string orelse "" else "";
-            const terminated = a.dupeSentinel(u8, text, 0) catch continue;
-            defer a.free(terminated);
-            if (!std.mem.eql(u8, std.mem.span(entry.as(gtk.Editable).getText()), text)) entry.as(gtk.Editable).setText(terminated);
+            const current = if (snapshot.values[index]) |value| value.string else null;
+            const options: []const []const u8 = switch (index) {
+                0 => if (snapshot.modules.len > 0) snapshot.modules else &policy.fallback_modules,
+                1 => &policy.voice_types,
+                2 => if (snapshot.languages.len > 0) snapshot.languages else &policy.fallback_languages,
+                else => unreachable,
+            };
+            setSpeechDropdownOptions(self.speechDropdownAt(index), alloc, options, current);
         }
         for (3..7) |index| {
             const spin = self.speechNumberAt(index);
@@ -937,6 +984,81 @@ fn decodeSpeech(raw: []const u8, alloc: std.mem.Allocator) !ui.SpeechSnapshot {
 
 fn validSpeechIdentity(snapshot: ui.SpeechSnapshot) bool {
     return snapshot.revision.len > 0 and snapshot.digest.len == 64;
+}
+
+fn speechUnsetLabel() [:0]const u8 {
+    return i18n.dtr("pearl", "Not set");
+}
+
+pub fn speechDropdownValue(dropdown: *gtk.DropDown) []const u8 {
+    const model = dropdown.getModel() orelse return "";
+    const index = dropdown.getSelected();
+    if (index >= model.getNItems()) return "";
+    const strings = object.ext.cast(gtk.StringList, model) orelse return "";
+    const value = strings.getString(index) orelse return "";
+    return std.mem.span(value);
+}
+
+fn setSpeechDropdownOptions(dropdown: *gtk.DropDown, alloc: std.mem.Allocator, options: []const []const u8, current: ?[]const u8) void {
+    const max_options = policy.max_option_count + 2;
+    var values: [policy.max_option_count + 3:null]?[*:0]const u8 = @splat(null);
+    var count: usize = 0;
+    const unset = speechUnsetLabel();
+    const current_text: ?[]const u8 = if (current) |text| if (text.len > 0) text else null else null;
+    if (current_text == null) {
+        values[count] = unset.ptr;
+        count += 1;
+    }
+    for (options) |option| {
+        if (count >= max_options) break;
+        if (option.len == 0 or std.mem.eql(u8, option, unset)) continue;
+        var seen = false;
+        for (values[0..count]) |existing| if (existing) |ptr| if (std.mem.eql(u8, std.mem.span(ptr), option)) {
+            seen = true;
+            break;
+        };
+        if (seen) continue;
+        const terminated = alloc.dupeSentinel(u8, option, 0) catch continue;
+        values[count] = terminated.ptr;
+        count += 1;
+    }
+    if (current_text) |text| {
+        var seen = false;
+        for (values[0..count]) |existing| if (existing) |ptr| if (std.mem.eql(u8, std.mem.span(ptr), text)) {
+            seen = true;
+            break;
+        };
+        if (!seen and count < max_options) {
+            if (alloc.dupeSentinel(u8, text, 0)) |terminated| {
+                values[count] = terminated.ptr;
+                count += 1;
+            } else |_| {}
+        }
+    }
+    var selected: c_uint = 0;
+    if (current_text) |text| for (values[0..count], 0..) |existing, i| if (existing) |ptr| if (std.mem.eql(u8, std.mem.span(ptr), text)) {
+        selected = @intCast(i);
+        break;
+    };
+    const model = object.ext.cast(gtk.StringList, dropdown.getModel() orelse return) orelse return;
+    const old_count = model.as(gio.ListModel).getNItems();
+    var same = old_count == count;
+    if (same) for (values[0..count], 0..) |existing, i| {
+        const old = model.getString(@intCast(i)) orelse {
+            same = false;
+            break;
+        };
+        const ptr = existing orelse {
+            same = false;
+            break;
+        };
+        if (!std.mem.eql(u8, std.mem.span(ptr), std.mem.span(old))) {
+            same = false;
+            break;
+        }
+    };
+    if (!same) model.splice(0, old_count, @ptrCast(&values));
+    dropdown.setSelected(selected);
 }
 
 fn speechValueEql(left: ui.SpeechValue, right: ui.SpeechValue) bool {

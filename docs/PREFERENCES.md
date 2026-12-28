@@ -113,7 +113,8 @@ Advanced** output configuration and are not duplicated here.
 ### Screen reader
 
 The policy uses the same Aqueous draft/Apply flow and accepts `auto` (follow
-the session accessibility preference), `enabled` (on), or `disabled` (off).
+the session accessibility preference), `enabled` (on), or `disabled` (off);
+the default is `disabled`.
 The card shows Aqueous's live Orca owner state and accessibility-manager,
 monitoring and grab status when reported. Aqueous owns the Orca process
 lifecycle and handoff; Pearl Settings does not launch, stop, or kill Orca.
@@ -121,15 +122,18 @@ lifecycle and handoff; Pearl Settings does not launch, stop, or kill Orca.
 ### Speech
 
 Speech controls Speech Dispatcher defaults, not Orca's own preferences.
-**Apply defaults** explicitly writes the edited defaults to the Speech
+Output module and language options are queried from `spd-say -O`/`-L`, voice
+type uses Speech Dispatcher's standard voice types, and numeric rate, pitch,
+pitch range and volume are bounded controls.
+**Apply** explicitly writes the edited defaults to the Speech
 Dispatcher user configuration (`$XDG_CONFIG_HOME/speech-dispatcher/speechd.conf`,
 normally `~/.config/speech-dispatcher/speechd.conf` when XDG is unset).
 `/etc/speech-dispatcher/speechd.conf` is only a read-only system fallback.
 **Test speech** runs a bounded `spd-say` test without saving edits, and
 **Reload** rereads the selected configuration.
 
-The displayed revision/digest is checked by both Apply defaults and Test
-speech. **Apply defaults** will not overwrite a source that changed elsewhere:
+The displayed revision/digest is checked by both Apply and Test
+speech. **Apply** will not overwrite a source that changed elsewhere:
 it reports a conflict and requires **Reload** to reread and review the newer
 configuration. If Speech Dispatcher or `spd-say` is unavailable, the card
 shows “Install speech-dispatcher and spd-say to enable speech settings.”
@@ -137,7 +141,7 @@ shows “Install speech-dispatcher and spd-say to enable speech settings.”
 These are separate save scopes, not one combined transaction: On-screen
 keyboard saves the Pearl `osk` draft with **Apply & save / Discard**;
 Colorblind filter and Screen reader save through the Aqueous draft/Apply flow;
-Speech saves only through **Apply defaults**. Saving one scope does not save or
+Speech saves only through **Apply**. Saving one scope does not save or
 discard another scope's unsaved changes.
 
 ## Onscreen keyboard

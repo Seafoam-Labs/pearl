@@ -167,15 +167,6 @@ pub const Runner = struct {
 
 pub const QueryKind = enum { modules, languages };
 
-pub const QueryResult = struct {
-    kind: QueryKind,
-    result: CommandResult,
-
-    pub fn deinit(self: *QueryResult, allocator: Allocator) void {
-        self.result.deinit(allocator);
-    }
-};
-
 pub const ExecutablePaths = struct {
     /// Empty disables that probe. Nonempty values must be absolute and are
     /// inspected without following a final symlink.
@@ -348,7 +339,7 @@ const Shared = struct {
     on_failure: ?*const fn (?*anyopaque, *const Failure) void,
     current: ?Snapshot = null,
     last_failure: ?Failure = null,
-    last_query: ?QueryResult = null,
+    queries: [2]?CommandResult = .{ null, null },
     last_test: ?CommandResult = null,
     started: bool = false,
     active: ?*Job = null,
@@ -380,11 +371,11 @@ const Shared = struct {
     fn clearState(self: *Shared) void {
         if (self.current) |*snapshot| snapshot.deinit();
         if (self.last_failure) |*failure| failure.deinit();
-        if (self.last_query) |*query| query.deinit(self.allocator);
+        for (&self.queries) |*query| if (query.*) |*result| result.deinit(self.allocator);
         if (self.last_test) |*test_result| test_result.deinit(self.allocator);
         self.current = null;
         self.last_failure = null;
-        self.last_query = null;
+        self.queries = .{ null, null };
         self.last_test = null;
         self.conflict = false;
     }
@@ -507,8 +498,8 @@ pub const Service = struct {
     }
 
     /// Borrowed query result; do not deinit it through the Service accessor.
-    pub fn lastQuery(self: *const Service) ?*const QueryResult {
-        if (self.shared.last_query) |*query_result| return query_result;
+    pub fn queryResult(self: *const Service, kind: QueryKind) ?*const CommandResult {
+        if (self.shared.queries[@backingInt(kind)]) |*result| return result;
         return null;
     }
 
@@ -1541,11 +1532,9 @@ fn applyOutcome(shared: *Shared, job: *Job) void {
     if (job.outcome.command) |*command| {
         switch (job.action) {
             .query_modules, .query_languages => {
-                if (shared.last_query) |*old| old.deinit(shared.allocator);
-                shared.last_query = .{
-                    .kind = if (std.meta.activeTag(job.action) == .query_modules) .modules else .languages,
-                    .result = command.*,
-                };
+                const kind: QueryKind = if (std.meta.activeTag(job.action) == .query_modules) .modules else .languages;
+                if (shared.queries[@backingInt(kind)]) |*old| old.deinit(shared.allocator);
+                shared.queries[@backingInt(kind)] = command.*;
                 job.outcome.command = null;
             },
             .@"test" => {
@@ -2066,10 +2055,11 @@ test "private fixture serializes writes conflicts reloads and bounded speech act
 
     try service.queryModules();
     try pumpUntilIdle(&service);
-    try std.testing.expectEqualStrings("espeak-ng\npiper\n", service.lastQuery().?.result.stdout);
+    try std.testing.expectEqualStrings("espeak-ng\npiper\n", service.queryResult(.modules).?.stdout);
     try service.queryLanguages();
     try pumpUntilIdle(&service);
-    try std.testing.expectEqualStrings("en-US\nde\n", service.lastQuery().?.result.stdout);
+    try std.testing.expectEqualStrings("en-US\nde\n", service.queryResult(.languages).?.stdout);
+    try std.testing.expectEqualStrings("espeak-ng\npiper\n", service.queryResult(.modules).?.stdout);
     try service.testSpeech();
     try pumpUntilIdle(&service);
     try std.testing.expect(fake.saw_test);

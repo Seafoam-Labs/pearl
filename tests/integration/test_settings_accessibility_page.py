@@ -169,10 +169,10 @@ exit 0
             for title in ('Colorblind filter', 'On-screen keyboard', 'Screen reader', 'Speech'):
                 assert (title, 'heading') in pairs, (title, sorted(pairs))
             for name in ('Output module', 'Voice type', 'Language'):
-                assert (name, 'text') in pairs, (name, sorted(pairs))
+                assert (name, 'combo box') in pairs, (name, sorted(pairs))
             for name in ('Rate', 'Pitch', 'Pitch range', 'Volume'):
                 assert (name, 'spin button') in pairs, (name, sorted(pairs))
-            for name in ('Apply defaults', 'Test speech', 'Reload', 'Open Orca preferences…'):
+            for name in ('Apply', 'Test speech', 'Reload', 'Open Orca preferences…'):
                 assert (name, 'button') in pairs, (name, sorted(pairs))
             assert ('Screen reader status unavailable with this compositor', 'label') in pairs, sorted(pairs)
             assert not any(node['name'] == 'Full Pearl preferences JSON' for node in a11y_nodes())
@@ -321,6 +321,16 @@ exit 0
             c = controls()
             assert 'Config:' in c['speech.config']['text'] and str(user_config) in c['speech.config']['text'], c['speech.config']
             assert 'Source: User configuration' in c['speech.source']['text'], c['speech.source']
+            # Module and language options come from the private `spd-say -O/-L`
+            # fixtures; voice type uses the fixed Speech Dispatcher values.
+            wait_for(lambda: any(line == 'spd-say -O' for line in event_lines()) and any(line == 'spd-say -L' for line in event_lines()), 25)
+            wait_for(lambda: controls()['speech.module']['enabled'], 25)
+            wait_for(lambda: controls()['speech.module']['text'] == 'espeak-ng', 25)
+            wait_for(lambda: controls()['speech.language']['text'] == 'en-US', 25)
+            assert controls()['speech.voice_type']['text'] == 'FEMALE1', controls()['speech.voice_type']
+            c = controls()
+            for field in ('speech.module', 'speech.voice_type', 'speech.language'):
+                assert c[field]['enabled'], c[field]
             click(s, ipc, 'speech.rate', fraction_x=.15)
             type_text(s, '25')
             keys(s, 'Tab')
@@ -338,6 +348,20 @@ exit 0
             assert any(line.startswith('systemctl ') and ' is-active ' in f' {line} ' for line in lines), lines
             assert any(line.startswith('systemctl ') and ' reload ' in f' {line} ' for line in lines), lines
             checks['speech-apply-preserves-source-and-reloads-private-user-service'] = True
+
+            # Dropdown selections commit the selected Speech Dispatcher tokens.
+            wait_for(lambda: controls()['speech.module']['text'] == 'espeak-ng', 25)
+            click(s, ipc, 'speech.module'); keys(s, 'End', 'Return')
+            wait_for(lambda: controls()['speech.module']['text'] == 'piper', 10)
+            click(s, ipc, 'speech.language'); keys(s, 'Down', 'Return')
+            wait_for(lambda: controls()['speech.language']['text'] == 'de', 10)
+            click(s, ipc, 'speech.voice_type'); keys(s, 'Home', 'Return')
+            wait_for(lambda: controls()['speech.voice_type']['text'] == 'MALE1', 10)
+            wait_for(lambda: controls()['speech.apply']['enabled'], 10)
+            click(s, ipc, 'speech.apply')
+            wait_for(lambda: 'DefaultModule "piper"' in user_config.read_text() and 'DefaultLanguage de' in user_config.read_text() and 'DefaultVoiceType "MALE1"' in user_config.read_text(), 25)
+            wait_for(lambda: not controls()['speech.apply']['enabled'], 25)
+            checks['speech-dropdowns-use-options-and-commit-selected-values'] = True
 
             click(s, ipc, 'speech.test')
             wait_for(lambda: 'completed successfully' in (controls().get('speech.test_status') or {}).get('text', '').lower(), 25)

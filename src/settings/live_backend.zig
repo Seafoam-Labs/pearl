@@ -159,6 +159,12 @@ pub const Live = struct {
                 if (snapshot.get(directive)) |value| result.values[directive.index()] = ui.SpeechValue.fromPolicy(value);
             }
         }
+        if (service.queryResult(.modules)) |query| {
+            if (query.success()) result.modules = try speech_runtime.policy.parseOptionLines(alloc, query.stdout);
+        }
+        if (service.queryResult(.languages)) |query| {
+            if (query.success()) result.languages = try speech_runtime.policy.parseOptionLines(alloc, query.stdout);
+        }
         if (service.failure()) |diagnostic| {
             if (service.reloadRequired() and diagnostic.code != .reload_required) {
                 result.error_code = "SpeechConfigConflict";
@@ -517,6 +523,15 @@ pub const Live = struct {
                         _ = try p.number(v.revision);
                         if (v.digest.len != 0) _ = try p.hash(v.digest);
                         service.reload() catch |err| return speechError(err);
+                        return .speech;
+                    },
+                    .query_options => {
+                        if (v.updates.len != 0) return error.InvalidRequest;
+                        if (service.reloadRequired()) return error.SpeechReloadRequired;
+                        const current = service.snapshot() orelse return error.SpeechUnavailable;
+                        if (!current.available or !current.spd_say_found) return error.SpeechUnavailable;
+                        service.queryModules() catch |err| return speechError(err);
+                        service.queryLanguages() catch |err| return speechError(err);
                         return .speech;
                     },
                 }
