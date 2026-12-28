@@ -459,7 +459,10 @@ fn cardsSignature(board: *const Board, notes: []const model.Note) u64 {
         shown.geometry = .{};
         shown.created_at = 0;
         shown.updated_at = 0;
-        std.hash.autoHashStrat(&hash, shown, .Deep);
+        std.hash.autoHashStrat(&hash, shown, .DeepRecursive);
+        // The due time is shown in local time, which can change on its own.
+        var due_buf: [64]u8 = undefined;
+        if (note.reminder) |reminder| hash.update(common.formatDue(&due_buf, reminder.due_at));
     }
     return hash.final();
 }
