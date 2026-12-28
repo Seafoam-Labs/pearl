@@ -44,6 +44,8 @@ pub fn ellipsize(widget: W) void {
     c.gtk_label_set_ellipsize(cast(c.GtkLabel, widget), c.PANGO_ELLIPSIZE_END);
 }
 pub fn button(text: []const u8) W {
+    // An empty label would keep naming the button after its child is replaced.
+    if (text.len == 0) return c.gtk_button_new().?;
     const z = a.dupeSentinel(u8, text, 0) catch unreachable;
     defer a.free(z);
     return c.gtk_button_new_with_label(z).?;
