@@ -271,7 +271,7 @@ msgstr ""
 msgid "About this system"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1435
+#: src/ui/surfaces/manager.zig:1447
 msgid "About {0} h {1} min left"
 msgstr ""
 
@@ -739,7 +739,7 @@ msgstr ""
 msgid "Application colors"
 msgstr ""
 
-#: src/desktop/launcher.zig:499
+#: src/desktop/launcher.zig:514
 msgid "Application discovery unavailable"
 msgstr ""
 
@@ -923,7 +923,7 @@ msgstr ""
 msgid "Arrangement"
 msgstr ""
 
-#: src/desktop/launcher.zig:399
+#: src/desktop/launcher.zig:414
 msgid "Ask Pearl"
 msgstr ""
 
@@ -1076,7 +1076,7 @@ msgstr ""
 msgid "Back"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:3911 src/ui/surfaces/manager.zig:3916
+#: src/ui/surfaces/manager.zig:3924 src/ui/surfaces/manager.zig:3929
 msgid "Back to control center"
 msgstr ""
 
@@ -1199,7 +1199,7 @@ msgstr ""
 msgid "Battery service unavailable"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1425
+#: src/ui/surfaces/manager.zig:1437
 msgid "Battery very low"
 msgstr ""
 
@@ -1424,7 +1424,7 @@ msgstr ""
 msgid "CPU threads (0 = runtime automatic)"
 msgstr ""
 
-#: src/desktop/launcher.zig:371
+#: src/desktop/launcher.zig:386
 msgid "Calculation · Enter to copy · = to continue"
 msgstr ""
 
@@ -1472,7 +1472,7 @@ msgstr ""
 msgid "Candidate effects, receipts and display rollback"
 msgstr ""
 
-#: src/desktop/launcher.zig:552
+#: src/desktop/launcher.zig:567
 msgid "Cannot divide by zero"
 msgstr ""
 
@@ -1631,7 +1631,7 @@ msgctxt "aqueous.input.repeat_rate.description"
 msgid "Characters per second; zero disables repeat."
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1442
+#: src/ui/surfaces/manager.zig:1454
 msgid "Charge is running low."
 msgstr ""
 
@@ -2063,7 +2063,7 @@ msgctxt "aqueous.display.rollback_seconds.description"
 msgid "Compatibility rollback timeout."
 msgstr ""
 
-#: src/desktop/launcher.zig:549 src/desktop/launcher.zig:559
+#: src/desktop/launcher.zig:564 src/desktop/launcher.zig:574
 msgid "Complete the expression"
 msgstr ""
 
@@ -2165,7 +2165,7 @@ msgstr ""
 msgid "Connect and manage your wireless devices."
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1438
+#: src/ui/surfaces/manager.zig:1450
 msgid "Connect power now to avoid losing unsaved work."
 msgstr ""
 
@@ -2266,7 +2266,7 @@ msgctxt "aqueous.blur.contrast.description"
 msgid "Contrast applied to the blurred backdrop; 1 is neutral."
 msgstr ""
 
-#: src/ui/i18n.zig:13 src/ui/surfaces/manager.zig:3911
+#: src/ui/i18n.zig:13 src/ui/surfaces/manager.zig:3924
 msgid "Control center"
 msgstr ""
 
@@ -2322,7 +2322,7 @@ msgstr ""
 msgid "Could not apply the wallpaper. Try again."
 msgstr ""
 
-#: src/desktop/launcher.zig:607
+#: src/desktop/launcher.zig:717
 msgid "Could not copy: clipboard unavailable or paused. Try again."
 msgstr ""
 
@@ -2342,7 +2342,7 @@ msgstr ""
 msgid "Could not load PNG. Choose a regular local static PNG up to 2 MiB and 2048 × 2048 pixels."
 msgstr ""
 
-#: src/desktop/launcher.zig:220
+#: src/desktop/launcher.zig:230
 msgid "Could not open Assistant. Your question is preserved; retry or check Settings."
 msgstr ""
 
@@ -2354,7 +2354,7 @@ msgstr ""
 msgid "Could not open Pearl Settings. Qt preferences remain available in Advanced."
 msgstr ""
 
-#: src/desktop/launcher.zig:607
+#: src/desktop/launcher.zig:717
 msgid "Could not open this result. Try again or choose another."
 msgstr ""
 
@@ -2404,6 +2404,10 @@ msgstr ""
 
 #: src/settings/greeter_sync.zig:459
 msgid "Could not sync. Check that Pearl Greeter is installed and authentication completed."
+msgstr ""
+
+#: src/desktop/launcher.zig:682
+msgid "Could not update the dock pin. Try again."
 msgstr ""
 
 #: src/settings/preferences_view.zig:1423
@@ -2458,7 +2462,7 @@ msgstr ""
 msgid "Critical"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1426
+#: src/ui/surfaces/manager.zig:1438
 msgid "Critical battery level"
 msgstr ""
 
@@ -2920,7 +2924,7 @@ msgstr ""
 msgid "Discovery starts when you choose Find devices."
 msgstr ""
 
-#: src/desktop/notifications.zig:80 src/ui/components/network.zig:116 src/ui/surfaces/manager.zig:3752
+#: src/desktop/notifications.zig:80 src/ui/components/network.zig:116 src/ui/surfaces/manager.zig:3765
 msgid "Dismiss"
 msgstr ""
 
@@ -3447,7 +3451,7 @@ msgstr ""
 msgid "Enter this network’s Wi-Fi password."
 msgstr ""
 
-#: src/desktop/launcher.zig:550
+#: src/desktop/launcher.zig:565
 msgid "Enter to copy"
 msgstr ""
 
@@ -4521,7 +4525,7 @@ msgstr ""
 msgid "Layout behavior"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:3899
+#: src/ui/surfaces/manager.zig:3912
 msgid "Layout change unavailable"
 msgstr ""
 
@@ -4720,7 +4724,7 @@ msgstr ""
 msgid "Loading Pearl preferences…"
 msgstr ""
 
-#: src/desktop/launcher.zig:251 src/desktop/launcher.zig:499
+#: src/desktop/launcher.zig:261 src/desktop/launcher.zig:514
 msgid "Loading applications…"
 msgstr ""
 
@@ -4833,7 +4837,7 @@ msgstr ""
 msgid "Low"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1424
+#: src/ui/surfaces/manager.zig:1436
 msgid "Low battery"
 msgstr ""
 
@@ -5084,7 +5088,7 @@ msgstr ""
 msgid "Minimize"
 msgstr ""
 
-#: src/desktop/launcher.zig:343
+#: src/desktop/launcher.zig:358
 msgid "Minimized"
 msgstr ""
 
@@ -5358,7 +5362,7 @@ msgstr ""
 msgid "Next week"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:2249
+#: src/ui/surfaces/manager.zig:2262
 msgid "Next window"
 msgstr ""
 
@@ -5462,7 +5466,7 @@ msgstr ""
 msgid "No matches"
 msgstr ""
 
-#: src/desktop/launcher.zig:499
+#: src/desktop/launcher.zig:514
 msgid "No matches. Try another name."
 msgstr ""
 
@@ -5807,7 +5811,7 @@ msgctxt "aqueous.opacity.unfocused.description"
 msgid "Opacity of unfocused windows."
 msgstr ""
 
-#: src/desktop/icons/view.zig:481 src/notes/ui/board.zig:565 src/portal/notification.zig:456 src/ui/surfaces/manager.zig:3749
+#: src/desktop/icons/view.zig:481 src/notes/ui/board.zig:565 src/portal/notification.zig:456 src/ui/surfaces/manager.zig:3762
 msgid "Open"
 msgstr ""
 
@@ -5905,7 +5909,7 @@ msgstr ""
 msgid "Open your browser to sign in to this network."
 msgstr ""
 
-#: src/desktop/launcher.zig:622
+#: src/desktop/launcher.zig:732
 msgid "Opening Assistant…"
 msgstr ""
 
@@ -5961,7 +5965,7 @@ msgstr ""
 msgid "Other users"
 msgstr ""
 
-#: src/desktop/launcher.zig:343
+#: src/desktop/launcher.zig:358
 msgid "Other workspace"
 msgstr ""
 
@@ -5990,7 +5994,7 @@ msgstr ""
 msgid "Output volume"
 msgstr ""
 
-#: src/desktop/launcher.zig:553
+#: src/desktop/launcher.zig:568
 msgid "Outside the function's real-number domain"
 msgstr ""
 
@@ -6147,7 +6151,7 @@ msgstr ""
 msgid "Peach"
 msgstr ""
 
-#: src/core/application.zig:184 src/desktop/settings.zig:495 src/settings/preferences_view.zig:679 src/ui/surfaces/manager.zig:2002
+#: src/core/application.zig:184 src/desktop/settings.zig:495 src/settings/preferences_view.zig:679 src/ui/surfaces/manager.zig:2014
 msgid "Pearl"
 msgstr ""
 
@@ -6156,7 +6160,7 @@ msgctxt "desktop.agent.name"
 msgid "Pearl Assistant"
 msgstr ""
 
-#: src/desktop/launcher.zig:401
+#: src/desktop/launcher.zig:416
 msgid "Pearl Assistant · This session"
 msgstr ""
 
@@ -6372,6 +6376,10 @@ msgstr ""
 msgid "Pin note"
 msgstr ""
 
+#: src/desktop/launcher.zig:654
+msgid "Pin to dock"
+msgstr ""
+
 #: src/desktop/dock.zig:892
 msgid "Pin to pinboard"
 msgstr ""
@@ -6386,6 +6394,10 @@ msgstr ""
 
 #: src/notes/ui/board.zig:194 src/notes/ui/board.zig:533
 msgid "Pinned"
+msgstr ""
+
+#: src/desktop/launcher.zig:688
+msgid "Pinned to dock"
 msgstr ""
 
 #: src/settings/power_view.zig:229
@@ -6680,7 +6692,7 @@ msgstr ""
 msgid "Previous rules"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:2248
+#: src/ui/surfaces/manager.zig:2261
 msgid "Previous window"
 msgstr ""
 
@@ -6909,7 +6921,7 @@ msgstr ""
 msgid "Reduces tearing by matching the refresh rate to the content."
 msgstr ""
 
-#: src/desktop/launcher.zig:500
+#: src/desktop/launcher.zig:515
 msgid "Refine your search for more results"
 msgstr ""
 
@@ -7111,7 +7123,7 @@ msgstr ""
 msgid "Replacement PNGs in your artwork folder must be"
 msgstr ""
 
-#: src/desktop/kdeconnect_messaging.zig:653 src/desktop/kdeconnect_view.zig:382 src/ui/surfaces/manager.zig:1274
+#: src/desktop/kdeconnect_messaging.zig:653 src/desktop/kdeconnect_view.zig:382 src/ui/surfaces/manager.zig:1286
 msgid "Reply"
 msgstr ""
 
@@ -7259,7 +7271,7 @@ msgstr ""
 msgid "Resume automatic idle"
 msgstr ""
 
-#: src/desktop/launcher.zig:401
+#: src/desktop/launcher.zig:416
 msgid "Resume conversation"
 msgstr ""
 
@@ -7687,11 +7699,11 @@ msgstr ""
 msgid "Search applications or desktop IDs"
 msgstr ""
 
-#: src/desktop/launcher.zig:121 src/desktop/launcher.zig:232
+#: src/desktop/launcher.zig:127 src/desktop/launcher.zig:242
 msgid "Search applications, windows or calculate"
 msgstr ""
 
-#: src/desktop/launcher.zig:121
+#: src/desktop/launcher.zig:127
 msgid "Search apps, calculate, or ask a question"
 msgstr ""
 
@@ -7711,7 +7723,7 @@ msgstr ""
 msgid "Search for devices"
 msgstr ""
 
-#: src/desktop/launcher.zig:312
+#: src/desktop/launcher.zig:327
 msgid "Search is unavailable"
 msgstr ""
 
@@ -7755,7 +7767,7 @@ msgstr ""
 msgid "Searching for devices on your network."
 msgstr ""
 
-#: src/desktop/launcher.zig:312 src/desktop/launcher.zig:512 src/settings/bar_view.zig:963
+#: src/desktop/launcher.zig:327 src/desktop/launcher.zig:527 src/settings/bar_view.zig:963
 msgid "Searching…"
 msgstr ""
 
@@ -8799,7 +8811,7 @@ msgstr ""
 msgid "Snap zone"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:3751
+#: src/ui/surfaces/manager.zig:3764
 msgid "Snooze 1 h"
 msgstr ""
 
@@ -8807,7 +8819,7 @@ msgstr ""
 msgid "Snooze 1 hour"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:3750
+#: src/ui/surfaces/manager.zig:3763
 msgid "Snooze 10 min"
 msgstr ""
 
@@ -9350,16 +9362,20 @@ msgstr ""
 msgid "The default profiles could not be restored."
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1971
+#: src/ui/surfaces/manager.zig:1983
 msgid "The desktop action could not be completed."
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1967
+#: src/ui/surfaces/manager.zig:1979
 msgid "The desktop action could not be confirmed."
 msgstr ""
 
 #: src/ui/components/kdeconnect.zig:110
 msgid "The device list changed. Try again."
+msgstr ""
+
+#: src/desktop/launcher.zig:682
+msgid "The dock is full. Unpin an application to make room."
 msgstr ""
 
 #: src/desktop/aqueous_display_setup.zig:628
@@ -9382,7 +9398,7 @@ msgstr ""
 msgid "The entry could not be removed."
 msgstr ""
 
-#: src/desktop/launcher.zig:555
+#: src/desktop/launcher.zig:570
 msgid "The expression is too long or complex"
 msgstr ""
 
@@ -9479,7 +9495,7 @@ msgstr ""
 msgid "The resized login screen copy is still larger than 16 MiB. Choose a simpler image."
 msgstr ""
 
-#: src/desktop/launcher.zig:554
+#: src/desktop/launcher.zig:569
 msgid "The result is too large"
 msgstr ""
 
@@ -9897,7 +9913,7 @@ msgstr ""
 msgid "Unknown"
 msgstr ""
 
-#: src/desktop/launcher.zig:556
+#: src/desktop/launcher.zig:571
 msgid "Unknown function or constant"
 msgstr ""
 
@@ -9917,8 +9933,16 @@ msgstr ""
 msgid "Unpair"
 msgstr ""
 
+#: src/desktop/launcher.zig:654
+msgid "Unpin from dock"
+msgstr ""
+
 #: src/desktop/dock.zig:892
 msgid "Unpin from pinboard"
+msgstr ""
+
+#: src/desktop/launcher.zig:688
+msgid "Unpinned from dock"
 msgstr ""
 
 #: src/ui/components/kdeconnect.zig:90
@@ -9945,7 +9969,7 @@ msgstr ""
 msgid "Unsaved layout"
 msgstr ""
 
-#: src/desktop/launcher.zig:558
+#: src/desktop/launcher.zig:573
 msgid "Unsupported expression; check operators and parentheses"
 msgstr ""
 
@@ -10035,7 +10059,7 @@ msgstr ""
 msgid "Use current profile versions on Apply"
 msgstr ""
 
-#: src/desktop/launcher.zig:557
+#: src/desktop/launcher.zig:572
 msgid "Use decimal points, without grouping or currency symbols"
 msgstr ""
 
@@ -10205,7 +10229,7 @@ msgstr ""
 msgid "View saved connections"
 msgstr ""
 
-#: src/desktop/launcher.zig:343
+#: src/desktop/launcher.zig:358
 msgid "Visible window"
 msgstr ""
 
@@ -10319,7 +10343,7 @@ msgstr ""
 msgid "Weather unavailable"
 msgstr ""
 
-#: src/desktop/launcher.zig:399
+#: src/desktop/launcher.zig:414
 msgid "Web answer · Enter to ask"
 msgstr ""
 
@@ -10476,7 +10500,7 @@ msgstr ""
 msgid "Working…"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:2337
+#: src/ui/surfaces/manager.zig:2350
 msgid "Workspace"
 msgstr ""
 
@@ -11439,7 +11463,7 @@ msgctxt "aqueous.resize_floating_up.label"
 msgid "resize_floating_up"
 msgstr ""
 
-#: src/desktop/launcher.zig:499
+#: src/desktop/launcher.zig:514
 msgid "results · ↑ ↓ to choose · Enter to open"
 msgstr ""
 
@@ -12184,7 +12208,7 @@ msgstr ""
 msgid "{0} with its own defaults"
 msgstr ""
 
-#: src/notes/ui/board.zig:544 src/notes/ui/board.zig:554 src/ui/surfaces/manager.zig:1441
+#: src/notes/ui/board.zig:544 src/notes/ui/board.zig:554 src/ui/surfaces/manager.zig:1453
 msgid "{0} {1}"
 msgstr ""
 
@@ -12204,7 +12228,7 @@ msgstr ""
 msgid "{0} · {1} notes"
 msgstr ""
 
-#: src/desktop/kdeconnect_view.zig:632 src/settings/kdeconnect_view.zig:391 src/ui/surfaces/manager.zig:1446
+#: src/desktop/kdeconnect_view.zig:632 src/settings/kdeconnect_view.zig:391 src/ui/surfaces/manager.zig:1458
 msgid "{0} · {1}%"
 msgstr ""
 
@@ -12216,11 +12240,11 @@ msgstr ""
 msgid "{0}%"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1433
+#: src/ui/surfaces/manager.zig:1445
 msgid "{0}% charge remaining"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1433
+#: src/ui/surfaces/manager.zig:1445
 msgid "{0}% remaining · about {1} h {2} min left"
 msgstr ""
 
@@ -12249,7 +12273,7 @@ msgstr ""
 msgid "…"
 msgstr ""
 
-#: src/desktop/launcher.zig:501
+#: src/desktop/launcher.zig:516
 msgid "↑ ↓ to choose · Enter to copy calculation · = to continue"
 msgstr ""
 
