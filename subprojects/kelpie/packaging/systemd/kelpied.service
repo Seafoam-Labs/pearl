@@ -1,0 +1,24 @@
+[Unit]
+Description=Kelpie support service
+After=network-online.target dbus.service
+Wants=network-online.target
+
+[Service]
+Type=dbus
+BusName=org.devario.Kelpie1
+User=kelpie
+Group=kelpie
+StateDirectory=kelpie
+StateDirectoryMode=0755
+UMask=0077
+ExecStart=/usr/bin/kelpied
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/kelpie
+
+[Install]
+WantedBy=multi-user.target

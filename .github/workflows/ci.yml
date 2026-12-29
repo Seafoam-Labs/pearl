@@ -42,7 +42,7 @@ jobs:
           # its facade against GTK4 even for the no-GTK test targets.
           sudo apt-get install --yes --no-install-recommends \
             libglib2.0-dev glib-networking libgtk-4-dev libpng-dev libarchive-dev libcurl4-openssl-dev \
-            libwayland-dev libwayland-bin pkg-config python3 tzdata tzdata-legacy
+            libsqlite3-dev libwayland-dev libwayland-bin pkg-config python3 tzdata tzdata-legacy
 
       # Reads minimum_zig_version from build.zig.zon and caches Zig builds.
       - name: Set up Zig
@@ -60,6 +60,16 @@ jobs:
       - name: Build Phyto
         working-directory: subprojects/phyto
         run: zig build -Dsystem-core=true -Doptimize=safe --search-prefix "$GITHUB_WORKSPACE/.ci-prefix"
+
+      - name: Build Kelpie
+        working-directory: subprojects/kelpie
+        run: zig build -Dsystem-core=true -Doptimize=safe --search-prefix "$GITHUB_WORKSPACE/.ci-prefix"
+
+      - name: Kelpie unit tests
+        working-directory: subprojects/kelpie
+        env:
+          LD_LIBRARY_PATH: ${{ github.workspace }}/.ci-prefix/lib
+        run: zig build test -Dsystem-core=true -Doptimize=safe --search-prefix "$GITHUB_WORKSPACE/.ci-prefix"
 
       - name: Check suite inventory
         run: python3 scripts/test.py check-registry

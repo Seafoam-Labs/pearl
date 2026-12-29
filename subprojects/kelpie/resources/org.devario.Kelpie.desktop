@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Kelpie - Support
+Comment=Account-less community support chat
+Exec=kelpie
+Icon=org.devario.Kelpie
+Terminal=false
+Categories=Network;Utility;
+StartupNotify=true
+StartupWMClass=org.devario.Kelpie
+X-GNOME-UsesNotifications=true

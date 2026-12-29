@@ -1,0 +1,2 @@
+# Offline API/fake-server harness (run.py re-execs tests/integration/.venv when present).
+pynacl==1.6.2
