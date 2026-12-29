@@ -933,6 +933,18 @@ pub const Manager = struct {
         };
         try self.clipboard.copyText(text);
     }
+    fn launcherPin(context: *anyopaque, id: []const u8, value: bool) anyerror!void {
+        const self: *Manager = @ptrCast(@alignCast(context));
+        const output = if (self.popup) |popup| popup.output else try self.selected(null);
+        const dock = output.dock orelse return error.Unavailable;
+        if (dock.locked) return error.Locked;
+        try dock.pin(id, value);
+    }
+    fn launcherPinned(context: *anyopaque, id: []const u8) bool {
+        const self: *Manager = @ptrCast(@alignCast(context));
+        for (self.preferences.prefs().pinned_apps) |pinned| if (std.mem.eql(u8, pinned, id)) return true;
+        return false;
+    }
     fn privacyLocked(self: *Manager) bool {
         const gate = self.lifecycle.gate;
         const matched = if (self.effects.display_session) |identity| std.mem.eql(u8, &identity, self.client.model.session) else false;
@@ -2170,6 +2182,7 @@ pub const Manager = struct {
                     .running_apps => s.running_apps = try Running.Chooser.create(panel, &self.tasks.snapshot, &self.index, s, runningAction),
                     .launcher => {
                         s.launcher = try Launcher.create(panel, self.app.as(gio.Application), self.display, &self.index, self.client, self, dismiss, copyCalculator);
+                        s.launcher.?.configureDock(launcherPin, launcherPinned);
                         s.launcher.?.configureAssistant(self.preferences.prefs().assistant.enabled, askAssistant);
                         s.launcher.?.configureSemantic(self.preferences.prefs().assistant.semantic.enabled, semanticQuery);
                     },
@@ -2945,7 +2958,7 @@ pub const Manager = struct {
             self.session_services.notifications.setLocked(self.client.availability != .ready or (if (self.client.model.get(.session, "session")) |session| session.locked else true));
             return self.session_services.status(alloc, request.offset orelse 0);
         }
-        if (@import("build_options").test_hooks and request.op == .aqueous_status and std.mem.startsWith(u8, request.text orelse "", "test-launcher-calculator")) {
+        if (@import("build_options").test_hooks and request.op == .aqueous_status and (std.mem.startsWith(u8, request.text orelse "", "test-launcher-calculator") or std.mem.eql(u8, request.text orelse "", "test-launcher-report"))) {
             const popup = self.popup orelse return error.Unavailable;
             const view = popup.launcher orelse return error.Unavailable;
             if (std.mem.startsWith(u8, request.text.?, "test-launcher-calculator:delay:")) {
