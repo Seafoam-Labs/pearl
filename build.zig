@@ -1107,6 +1107,13 @@ pub fn build(b: *std.Build) void {
     }
     calculator_tests.addPassthruArgs();
     b.step("test-launcher-calculator", "Verify launcher calculation, native copy and stale input handling in private Aqueous").dependOn(&calculator_tests.step);
+    const launcher_pin = b.addSystemCommand(&.{ "python3", "tests/integration/test_launcher_pin.py" });
+    for ([_][]const u8{ "--pearl", "--ctl" }, [_]*std.Build.Step.Compile{ integration_app, ctl }) |flag, binary| {
+        launcher_pin.addArg(flag);
+        launcher_pin.addArtifactArg(binary);
+    }
+    launcher_pin.addPassthruArgs();
+    b.step("test-launcher-pin", "Verify launcher right-click dock pinning without launching in private Aqueous").dependOn(&launcher_pin.step);
     const assistant_launcher = b.addSystemCommand(&.{ "python3", "tests/integration/test_agent_launcher.py" });
     for ([_][]const u8{ "--pearl", "--ctl", "--locker", "--pam-module", "--settings" }, [_]*std.Build.Step.Compile{ integration_app, ctl, test_locker, pam_fixture, settings_test_app }) |flag, binary| {
         assistant_launcher.addArg(flag);

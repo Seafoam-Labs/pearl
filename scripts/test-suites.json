@@ -1867,6 +1867,31 @@
     "options": []
   },
   {
+    "id": "test-launcher-pin",
+    "description": "Verify launcher right-click dock pinning without launching in private Aqueous",
+    "groups": [
+      "integration"
+    ],
+    "cwd": ".",
+    "targets": [
+      "test-launcher-pin"
+    ],
+    "capabilities": [
+      "zig",
+      "native",
+      "session",
+      "aqueous"
+    ],
+    "fixture": "production",
+    "output": "directory",
+    "timeout": 300,
+    "sources": [
+      "tests/integration/test_launcher_pin.py"
+    ],
+    "args": [],
+    "options": []
+  },
+  {
     "id": "test-lock",
     "description": "Verify native lock accessibility, output lifecycle, PAM failures and idle cost",
     "groups": [

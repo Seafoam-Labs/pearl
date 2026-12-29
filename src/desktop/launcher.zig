@@ -8,6 +8,7 @@ const glib = @import("glib2");
 const object = @import("gobject2");
 const apps = @import("apps.zig");
 const policy = @import("policy.zig");
+const dock_policy = @import("dock_policy.zig");
 const calculator = @import("calculator.zig");
 const test_hooks = @import("build_options").test_hooks;
 const tr = @import("text.zig").tr;
@@ -63,6 +64,11 @@ pub const Launcher = struct {
     dismiss: *const fn (*anyopaque) void,
     copy_text: *const fn (*anyopaque, []const u8) anyerror!void,
     ask: ?*const fn (*anyopaque, []const u8) anyerror!void = null,
+    pin: ?*const fn (*anyopaque, []const u8, bool) anyerror!void = null,
+    is_pinned: ?*const fn (*anyopaque, []const u8) bool = null,
+    menu: ?*gtk.Popover = null,
+    menu_id: ?[:0]const u8 = null,
+    menu_pin: bool = false,
     assistant_enabled: bool = false,
     assistant_pending: ?u64 = null,
     semantic: ?*const fn (*anyopaque, std.mem.Allocator, []const u8, *gio.Cancellable) anyerror![]Document = null,
@@ -101,7 +107,7 @@ pub const Launcher = struct {
     scroll_restore_value: f64 = 0,
     clock: ?*gdk.FrameClock = null,
     paint_signal: c_ulong = 0,
-    connections: [11]struct { instance: *object.Object, id: c_ulong } = undefined,
+    connections: [12]struct { instance: *object.Object, id: c_ulong } = undefined,
     connection_count: usize = 0,
     pub fn observeFrame(self: *Launcher, clock: *gdk.FrameClock) void {
         self.clock = clock;
@@ -120,6 +126,10 @@ pub const Launcher = struct {
         self.ask = ask;
         self.search.setPlaceholderText(if (enabled) @import("i18n").dtr("pearl", "Search apps, calculate, or ask a question") else @import("i18n").dtr("pearl", "Search applications, windows or calculate"));
         self.refresh();
+    }
+    pub fn configureDock(self: *Launcher, pin: @FieldType(Launcher, "pin"), is_pinned: @FieldType(Launcher, "is_pinned")) void {
+        self.pin = pin;
+        self.is_pinned = is_pinned;
     }
     pub fn configureSemantic(self: *Launcher, enabled: bool, query: @FieldType(Launcher, "semantic")) void {
         self.semantic_enabled = enabled;
@@ -260,6 +270,10 @@ pub const Launcher = struct {
         click.as(gtk.GestureSingle).setButton(1);
         self.connect(click.as(object.Object), gtk.GestureClick.signals.released.connect(click, *Launcher, rowClicked, self, .{}));
         list.as(gtk.Widget).addController(click.as(gtk.EventController));
+        const context_click = gtk.GestureClick.new();
+        context_click.as(gtk.GestureSingle).setButton(3);
+        self.connect(context_click.as(object.Object), gtk.GestureClick.signals.released.connect(context_click, *Launcher, rowContext, self, .{}));
+        list.as(gtk.Widget).addController(context_click.as(gtk.EventController));
         const keys = gtk.EventControllerKey.new();
         keys.as(gtk.EventController).setPropagationPhase(.capture);
         self.connect(keys.as(object.Object), gtk.EventControllerKey.signals.key_pressed.connect(keys, *Launcher, key, self, .{}));
@@ -276,6 +290,7 @@ pub const Launcher = struct {
     }
     pub fn destroy(self: *Launcher) void {
         self.stopping = true;
+        self.closeMenu();
         if (self.scroll_restore != 0) {
             _ = glib.Source.remove(self.scroll_restore);
             self.scroll_restore = 0;
@@ -585,7 +600,102 @@ pub const Launcher = struct {
             widget = widget.getParent() orelse return;
         }
     }
-    fn key(_: *gtk.EventControllerKey, value: c_uint, _: c_uint, _: gdk.ModifierType, self: *Launcher) callconv(.c) c_int {
+    fn rowContext(_: *gtk.GestureClick, presses: c_int, x: f64, y: f64, self: *Launcher) callconv(.c) void {
+        if (presses != 1) return;
+        var widget = self.list.as(gtk.Widget).pick(x, y, .{}) orelse return;
+        while (widget != self.list.as(gtk.Widget)) {
+            if (widget.hasCssClass("pearl-launcher-row") != 0) break;
+            widget = widget.getParent() orelse return;
+        }
+        if (widget == self.list.as(gtk.Widget)) return;
+        const tagged = widget.as(object.Object).getData("pearl-launcher-pos") orelse return;
+        const position: c_uint = @intCast(@intFromPtr(tagged) - 1);
+        self.openMenu(position, widget);
+    }
+    fn rowWidget(self: *Launcher, position: c_uint) ?*gtk.Widget {
+        var child = self.list.as(gtk.Widget).getFirstChild();
+        while (child) |widget| : (child = widget.getNextSibling()) {
+            // The position tag lives on the row box inside the list item
+            // widget; the rubberband sibling has no child at all.
+            const row = widget.getFirstChild() orelse continue;
+            const tagged = row.as(object.Object).getData("pearl-launcher-pos") orelse continue;
+            if (@intFromPtr(tagged) - 1 == position) return row;
+        }
+        return null;
+    }
+    fn openMenu(self: *Launcher, position: c_uint, widget: *gtk.Widget) void {
+        const is_pinned = self.is_pinned orelse return;
+        if (self.pin == null) return;
+        const job = self.shown orelse return;
+        if (position >= self.count or position >= job.hits.items.len) return;
+        const hit = job.hits.items[position];
+        if (hit.kind != .app) return;
+        const entry = job.catalog.?.entries.items[hit.index];
+        if (!dock_policy.desktopId(entry.id)) return;
+        const id = a.dupeSentinel(u8, entry.id, 0) catch return;
+        const window = object.ext.cast(gtk.Window, self.list.as(gtk.Widget).getRoot() orelse return) orelse return;
+        self.closeMenu();
+        self.menu_id = id;
+        self.menu_pin = !is_pinned(self.context, entry.id);
+        self.selection.setSelected(position);
+        const menu = gtk.Popover.new();
+        self.menu = menu;
+        // Parent to the toplevel, not the list or a recycled row: list children
+        // participate in GtkListView's allocation, and a re-rank may rebind the
+        // row while the menu is open. The copied desktop id stays valid.
+        menu.as(gtk.Widget).setParent(window.as(gtk.Widget));
+        menu.setAutohide(1);
+        menu.as(gtk.Widget).addCssClass("pearl-desktop-menu");
+        var bounds: @import("graphene1").Rect = undefined;
+        if (widget.computeBounds(window.as(gtk.Widget), &bounds) != 0) {
+            menu.setPointingTo(&.{ .f_x = @intFromFloat(bounds.f_origin.f_x), .f_y = @intFromFloat(bounds.f_origin.f_y), .f_width = @intFromFloat(bounds.f_size.f_width), .f_height = @intFromFloat(bounds.f_size.f_height) });
+        }
+        menu.setPosition(.bottom);
+        const item = widgets.menuItem("view-pin-symbolic", if (self.menu_pin) @import("i18n").dtr("pearl", "Pin to dock") else @import("i18n").dtr("pearl", "Unpin from dock"));
+        menu.setChild(item.button.as(gtk.Widget));
+        _ = gtk.Button.signals.clicked.connect(item.button, *Launcher, menuPinClicked, self, .{});
+        _ = gtk.Popover.signals.closed.connect(menu, *Launcher, menuClosed, self, .{});
+        menu.popup();
+        _ = item.button.as(gtk.Widget).grabFocus();
+    }
+    fn menuClosed(_: *gtk.Popover, self: *Launcher) callconv(.c) void {
+        // Destroying the popover on close loses GTK's natural focus restore;
+        // typing must continue in the search entry after pinning or Escape.
+        if (!self.stopping) _ = self.search.as(gtk.Widget).grabFocus();
+    }
+    fn closeMenu(self: *Launcher) void {
+        if (self.menu) |menu| {
+            menu.popdown();
+            menu.as(gtk.Widget).unparent();
+            self.menu = null;
+            if (!self.stopping) _ = self.search.as(gtk.Widget).grabFocus();
+        }
+        if (self.menu_id) |id| a.free(id);
+        self.menu_id = null;
+    }
+    fn menuPinClicked(_: *gtk.Button, self: *Launcher) callconv(.c) void {
+        const id = self.menu_id orelse return;
+        const pin = self.pin orelse return;
+        const value = self.menu_pin;
+        pin(self.context, id, value) catch |err| {
+            log.err("event=launcher-error error={s}", .{@errorName(err)});
+            self.action_message = if (err == error.TooManyPins) @import("i18n").dtr("pearl", "The dock is full. Unpin an application to make room.") else @import("i18n").dtr("pearl", "Could not update the dock pin. Try again.");
+            self.message.setText(self.action_message.?);
+            self.closeMenu();
+            return;
+        };
+        log.info("event=launcher-dock-pin id={s} pinned={}", .{ id, value });
+        self.action_message = if (value) @import("i18n").dtr("pearl", "Pinned to dock") else @import("i18n").dtr("pearl", "Unpinned from dock");
+        self.message.setText(self.action_message.?);
+        self.closeMenu();
+    }
+    fn key(_: *gtk.EventControllerKey, value: c_uint, _: c_uint, modifiers: gdk.ModifierType, self: *Launcher) callconv(.c) c_int {
+        if (value == 0xff67 or (value == 0xffc7 and modifiers.shift_mask)) { // Menu or Shift+F10
+            if (self.count == 0) return 1;
+            const position = @min(self.selection.getSelected(), @as(c_uint, @intCast(self.count - 1)));
+            if (self.rowWidget(position)) |widget| self.openMenu(position, widget);
+            return 1;
+        }
         if (value != 0xff54 and value != 0xff52) return 0;
         if (self.count == 0) return 1;
         const old = @min(self.selection.getSelected(), @as(c_uint, @intCast(self.count - 1)));
@@ -720,6 +830,18 @@ pub const Launcher = struct {
             .caret_epoch = self.caret_epoch,
             .continuation_epoch = self.continuation_epoch,
             .selected = self.selection.getSelected(),
+            .menu = if (self.menu) |menu| blk: {
+                var x: f64 = 0;
+                var y: f64 = 0;
+                var width: i32 = 0;
+                var height: i32 = 0;
+                if (menu.getChild()) |button| {
+                    _ = button.translateCoordinates(root, 0, 0, &x, &y);
+                    width = button.getWidth();
+                    height = button.getHeight();
+                }
+                break :blk @as(?struct { id: []const u8, pin: bool, mapped: bool, x: f64, y: f64, width: i32, height: i32 }, .{ .id = self.menu_id orelse "", .pin = self.menu_pin, .mapped = menu.as(gtk.Widget).getMapped() != 0, .x = x, .y = y, .width = width, .height = height });
+            } else null,
             .searches = self.index.searches,
             .latency_us = if (self.render_started == null) self.latency_us else 0,
         }, .{});
