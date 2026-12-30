@@ -5208,11 +5208,11 @@ msgstr "Alt esquerdo"
 
 #: src/ui/surfaces/osk.zig:554
 msgid "Left Control"
-msgstr ""
+msgstr "Control esquerdo"
 
 #: src/ui/surfaces/osk.zig:556
 msgid "Left Super"
-msgstr ""
+msgstr "Super esquerdo"
 
 #: src/ui/surfaces/osk.zig:572
 msgid "Left arrow"
@@ -5231,7 +5231,7 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.input.touchpad.left_handed.label"
 msgid "Left-handed touchpad"
-msgstr ""
+msgstr "Touchpad para canhotos"
 
 #: src/config/aqueous_presentation.zig:70
 #: src/desktop/aqueous_collections.zig:127
@@ -5241,7 +5241,7 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.state.fullscreen_hides_bar.description"
 msgid "Let fullscreen windows use the bar area."
-msgstr ""
+msgstr "Permitir que janelas em tela cheia usem a área da barra."
 
 #: src/ui/surfaces/osk.zig:261 src/ui/surfaces/osk.zig:335
 msgid "Letters"
@@ -5265,7 +5265,7 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.input.touchpad.accel_speed.description"
 msgid "Libinput speed for touchpads."
-msgstr ""
+msgstr "Velocidade do Libinput para touchpads."
 
 #: src/settings/power_view.zig:229
 msgid "Life"
@@ -5273,24 +5273,25 @@ msgstr ""
 
 #: src/ui/i18n.zig:7 src/settings/palette_editor.zig:37
 msgid "Light"
-msgstr ""
+msgstr "Claro"
 
 #: src/desktop/emoji.zig:26
 msgid "Light skin tone"
-msgstr ""
+msgstr "Tom de pele claro"
 
 #: src/notes/ui/common.zig:74
 msgid "Lilac"
-msgstr ""
+msgstr "Lilás"
 
 #: src/ui/components/network.zig:465
 msgid "Limited connection"
-msgstr ""
+msgstr "Conexão limitada"
 
 #: src/desktop/aqueous_displays.zig:15
 msgid ""
 "Live display observation unavailable. Refresh after reconnecting to Aqueous."
-msgstr ""
+msgstr "Observação de tela ao vivo indisponível. Atualize após reconectar ao"
+"Aqueous."
 
 #: src/desktop/kdeconnect_messaging.zig:963
 #, fuzzy
@@ -5304,83 +5305,85 @@ msgstr "Mensagem de erro de exemplo"
 
 #: src/desktop/running_apps.zig:361
 msgid "Load the next 50 items"
-msgstr ""
+msgstr "Carregar os próximos 50 itens"
 
 #: src/desktop/icons/view.zig:165
 msgid "Loading Desktop…"
-msgstr ""
+msgstr "Carregando Desktop…"
 
 #: src/settings/window.zig:1378
 msgid "Loading Pearl preferences…"
-msgstr ""
+msgstr "Carregando preferências do Pearl…"
 
 #: src/desktop/launcher.zig:261 src/desktop/launcher.zig:514
 msgid "Loading applications…"
-msgstr ""
+msgstr "Carregando aplicativos…"
 
 #: src/settings/window.zig:1388
 msgid "Loading displays…"
-msgstr ""
+msgstr "Carregando telas…"
 
 #: src/desktop/kdeconnect_messaging.zig:323
 msgid "Loading messages"
-msgstr ""
+msgstr "Carregando mensagens"
 
 #: src/desktop/kdeconnect_messaging.zig:573
 msgid "Loading messages…"
-msgstr ""
+msgstr "Carregando mensagens…"
 
 #: src/ui/components/network.zig:460
 msgid "Loading network connections…"
-msgstr ""
+msgstr "Carregando conexões de rede…"
 
 #: src/ui/i18n.zig:47 src/core/application.zig:79
 msgid "Loading preview…"
-msgstr ""
+msgstr "Carregando prévia…"
 
 #: src/settings/live_view.zig:47
 msgid "Loading service state…"
-msgstr ""
+msgstr "Carregando estado do serviço…"
 
 #: src/desktop/aqueous_settings.zig:144
 msgid "Loading settings…"
-msgstr ""
+msgstr "Carregando configurações…"
 
 #: src/settings/preferences_view.zig:1529
 msgid "Loading wallpaper preview…"
-msgstr ""
+msgstr "Carregando prévia do papel de parede…"
 
 #: src/settings/window.zig:1435
 msgid "Local Aqueous draft — recovery"
-msgstr ""
+msgstr "Rascunho local do Aqueous — recuperação"
 
 #: src/settings/window.zig:1376
 msgid "Local changes need review. Merge them or discard only the local copy."
-msgstr ""
+msgstr "Alterações locais precisam de revisão. Mesclar ou descartar apenas a"
+"cópia local."
 
 #: src/notes/ui/board.zig:141
 msgid "Local · saved automatically"
-msgstr ""
+msgstr "Local · salvo automaticamente"
 
 #: src/settings/bar_view.zig:629
 msgid "Location"
-msgstr ""
+msgstr "Local"
 
 #: src/settings/bar_view.zig:1010
 msgid "Location search failed. Check your connection and try again."
-msgstr ""
+msgstr "A busca de localização falhou. Verifique sua conexão e tente"
+"novamente."
 
 #: src/settings/live_view.zig:393
 msgid "Lock"
-msgstr ""
+msgstr "Bloquear"
 
 #: src/settings/power_view.zig:243
 msgid "Lock after"
-msgstr ""
+msgstr "Bloquear após"
 
 #: src/settings/live_view.zig:425
 msgid "Lock and sleep"
-msgstr ""
+msgstr "Bloquear e dormir"
 
 #: src/desktop/settings.zig:75
 msgid "Lock and suspend"
@@ -5389,53 +5392,53 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.actions.lock_screen.label"
 msgid "Lock command"
-msgstr ""
+msgstr "Comando de bloqueio"
 
 #: src/settings/plugins_view.zig:450
 msgid "Lock placement"
-msgstr ""
+msgstr "Posicionamento de bloqueio"
 
 #: src/settings/live_view.zig:364
 msgid "Lock the screen, sleep, or end this session."
-msgstr ""
+msgstr "Bloquear a tela, dormir ou encerrar esta sessão."
 
 #: src/notes/ui/editor.zig:458
 msgid "Locked"
-msgstr ""
+msgstr "Travado"
 
 #: src/settings/preference_pages.zig:100
 msgid "Locked to bar"
-msgstr ""
+msgstr "Travado à barra"
 
 #: src/desktop/lifecycle.zig:40 src/desktop/lifecycle.zig:112
 #: src/settings/live_view.zig:411
 msgid "Log out…"
-msgstr ""
+msgstr "Sair…"
 
 #: src/settings/users_view.zig:346
 msgid "Logged in"
-msgstr ""
+msgstr "Conectado"
 
 #: src/desktop/settings.zig:128 src/settings/preferences_view.zig:476
 msgid "Login screen"
-msgstr ""
+msgstr "Tela de login"
 
 #: src/settings/greeter_sync.zig:98
 msgid "Login screen background"
-msgstr ""
+msgstr "Fundo da tela de login"
 
 #: src/settings/notification_filters_view.zig:100
 #: src/settings/notification_filters_view.zig:391
 msgid "Low"
-msgstr ""
+msgstr "Baixo"
 
 #: src/ui/surfaces/manager.zig:1436
 msgid "Low battery"
-msgstr ""
+msgstr "Bateria baixa"
 
 #: src/settings/preferences_view.zig:431
 msgid "Lower is warmer."
-msgstr ""
+msgstr "Menor é mais quente."
 
 #: src/desktop/calendar.zig:23
 msgid "MO"
@@ -5443,23 +5446,23 @@ msgstr "SEG"
 
 #: src/desktop/weather_policy.zig:140
 msgid "Mainly clear"
-msgstr ""
+msgstr "Principalmente claro"
 
 #: src/settings/window.zig:546
 msgid "Make Pearl feel at home on your desktop."
-msgstr ""
+msgstr "Faça o Pearl sentir-se em casa na sua área de trabalho."
 
 #: src/settings/window.zig:588
 msgid "Make your keyboard and pointer feel right."
-msgstr ""
+msgstr "Ajuste seu teclado e ponteiro."
 
 #: src/settings/window.zig:588
 msgid "Make your screens match your workspace."
-msgstr ""
+msgstr "Adapte suas telas à sua área de trabalho."
 
 #: src/settings/preferences_view.zig:338
 msgid "Manage Qt appearance"
-msgstr ""
+msgstr "Gerenciar aparência do Qt"
 
 #: src/settings/window.zig:558
 msgid "Manage accounts and your profile."
@@ -5468,43 +5471,44 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.desktop.cursor.managed.label"
 msgid "Manage cursor settings"
-msgstr ""
+msgstr "Gerenciar configurações do cursor"
 
 #: src/settings/window.zig:560
 msgid "Manage installed plugins, permissions and placement."
-msgstr ""
+msgstr "Gerenciar plugins instalados, permissões e posicionamento."
 
 #: src/settings/window.zig:554
 msgid "Manage interruptions and notification history."
-msgstr ""
+msgstr "Gerenciar interrupções e histórico de notificações."
 
 #: src/settings/bar_view.zig:438
 msgid "Manage plugins"
-msgstr ""
+msgstr "Gerenciar plugins"
 
 #: src/settings/window.zig:556
 msgid "Manage system performance, CPU scheduling and the onscreen keyboard."
-msgstr ""
+msgstr "Gerenciar desempenho do sistema, agendamento de CPU e o teclado em"
+"tela."
 
 #: src/settings/window.zig:548
 msgid "Manage your connections and nearby networks."
-msgstr ""
+msgstr "Gerenciar suas conexões e redes próximas."
 
 #: src/settings/preferences_view.zig:407 src/settings/preferences_view.zig:432
 msgid "Manual"
-msgstr ""
+msgstr "Manual"
 
 #: src/settings/preferences_view.zig:632
 msgid "Manual arrangement"
-msgstr ""
+msgstr "Arranjo manual"
 
 #: src/settings/semantic_view.zig:85
 msgid "Manual only"
-msgstr ""
+msgstr "Apenas manual"
 
 #: src/desktop/calendar.zig:21
 msgid "March"
-msgstr ""
+msgstr "Março"
 
 #: src/config/aqueous_presentation.zig:67
 msgid "Master area, per-layout options and inheritance"
@@ -5518,35 +5522,35 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.master_ratio.label"
 msgid "Master ratio"
-msgstr ""
+msgstr "Razão master"
 
 #: src/settings/notification_filters_view.zig:233
 msgid "Match all"
-msgstr ""
+msgstr "Corresponder a todas"
 
 #: src/settings/notification_filters_view.zig:362
 msgid "Match all conditions"
-msgstr ""
+msgstr "Corresponder a todas as condições"
 
 #: src/settings/notification_filters_view.zig:233
 msgid "Match any"
-msgstr ""
+msgstr "Corresponder a qualquer"
 
 #: src/settings/notification_filters_view.zig:362
 msgid "Match any condition"
-msgstr ""
+msgstr "Corresponder a qualquer condição"
 
 #: src/settings/notification_filters_view.zig:394
 msgid "Match case"
-msgstr ""
+msgstr "Combinar com maiúsculas/minúsculas"
 
 #: src/settings/preferences_view.zig:49
 msgid "Material"
-msgstr ""
+msgstr "Material"
 
 #: src/settings/preferences_view.zig:293 src/settings/preferences_view.zig:646
 msgid "Material gradient"
-msgstr ""
+msgstr "Gradiente Material"
 
 #: src/settings/power_view.zig:229
 msgid "Matrix"
@@ -5554,11 +5558,11 @@ msgstr ""
 
 #: src/settings/preferences_view.zig:335 src/settings/preferences_view.zig:644
 msgid "Matugen profiles · per-application colors"
-msgstr ""
+msgstr "Perfis Matugen · cores por aplicativo"
 
 #: src/desktop/settings.zig:74 src/settings/preferences_view.zig:207
 msgid "Matugen scheme"
-msgstr ""
+msgstr "Esquema Matugen"
 
 #: src/desktop/window_menu.zig:102
 msgid "Maximize"
@@ -5579,14 +5583,16 @@ msgctxt "aqueous.layout.options.dwindle.single_window_aspect_ratio.description"
 msgid ""
 "Maximum width divided by height for a centered single tile; 1.778 is "
 "approximately 16:9. Must be greater than zero."
-msgstr ""
+msgstr "Largura máxima dividida pela altura para um único tile centralizado;"
+"1,778 é aproximadamente 16:9. Deve ser maior que zero."
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.grid.single_window_aspect_ratio.description"
 msgid ""
 "Maximum width divided by height for a centered single tile; 1.778 is "
 "approximately 16:9. Must be greater than zero."
-msgstr ""
+msgstr "Largura máxima dividida pela altura para um único tile centralizado;"
+"1,778 é aproximadamente 16:9. Deve ser maior que zero."
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt ""
@@ -5594,32 +5600,36 @@ msgctxt ""
 msgid ""
 "Maximum width divided by height for a centered single tile; 1.778 is "
 "approximately 16:9. Must be greater than zero."
-msgstr ""
+msgstr "Largura máxima dividida pela altura para um único tile centralizado;"
+"1,778 é aproximadamente 16:9. Deve ser maior que zero."
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.rows.single_window_aspect_ratio.description"
 msgid ""
 "Maximum width divided by height for a centered single tile; 1.778 is "
 "approximately 16:9. Must be greater than zero."
-msgstr ""
+msgstr "Largura máxima dividida pela altura para um único tile centralizado;"
+"1,778 é aproximadamente 16:9. Deve ser maior que zero."
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.tile.single_window_aspect_ratio.description"
 msgid ""
 "Maximum width divided by height for a centered single tile; 1.778 is "
 "approximately 16:9. Must be greater than zero."
-msgstr ""
+msgstr "Largura máxima dividida pela altura para um único tile centralizado;"
+"1,778 é aproximadamente 16:9. Deve ser maior que zero."
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.single_window_aspect_ratio.description"
 msgid ""
 "Maximum width divided by height for a centered single tile; 1.778 is "
 "approximately 16:9. Must be greater than zero."
-msgstr ""
+msgstr "Largura máxima dividida pela altura para um único tile centralizado;"
+"1,778 é aproximadamente 16:9. Deve ser maior que zero."
 
 #: src/desktop/calendar.zig:21
 msgid "May"
-msgstr ""
+msgstr "Maio"
 
 #: src/settings/power_view.zig:229
 msgid "Maze"
@@ -5631,35 +5641,35 @@ msgstr ""
 
 #: src/desktop/bar.zig:464
 msgid "Media"
-msgstr ""
+msgstr "Mídia"
 
 #: src/desktop/panels.zig:401
 msgid "Media controls"
-msgstr ""
+msgstr "Controles de mídia"
 
 #: src/desktop/emoji.zig:28
 msgid "Medium skin tone"
-msgstr ""
+msgstr "Tom de pele médio"
 
 #: src/desktop/emoji.zig:29
 msgid "Medium-dark skin tone"
-msgstr ""
+msgstr "Tom de pele médio-escuro"
 
 #: src/desktop/emoji.zig:27
 msgid "Medium-light skin tone"
-msgstr ""
+msgstr "Tom de pele médio-claro"
 
 #: src/settings/about_view.zig:93 src/settings/window.zig:1128
 msgid "Memory"
-msgstr ""
+msgstr "Memória"
 
 #: src/settings/window.zig:258
 msgid "Merge changes"
-msgstr ""
+msgstr "Mesclar alterações"
 
 #: src/desktop/settings.zig:179
 msgid "Merge external changes"
-msgstr ""
+msgstr "Mesclar alterações externas"
 
 #: src/desktop/kdeconnect_messaging.zig:525
 #: src/desktop/kdeconnect_messaging.zig:939
@@ -5667,7 +5677,7 @@ msgstr ""
 #: src/desktop/kdeconnect_messaging.zig:1010
 #: src/desktop/kdeconnect_view.zig:389 src/desktop/kdeconnect_view.zig:393
 msgid "Message"
-msgstr ""
+msgstr "Mensagem"
 
 #: src/desktop/kdeconnect_messaging.zig:173
 #: src/desktop/kdeconnect_messaging.zig:882
@@ -5695,35 +5705,36 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.input.raise_on_focus_delay_ms.description"
 msgid "Milliseconds to wait before raising a newly focused freeform window."
-msgstr ""
+msgstr "Milisssegundos de espera antes de elevar uma janela livre"
+"recém-focada."
 
 #: src/desktop/window_menu.zig:101
 msgid "Minimize"
-msgstr ""
+msgstr "Minimizar"
 
 #: src/desktop/launcher.zig:358
 msgid "Minimized"
-msgstr ""
+msgstr "Minimizada"
 
 #: src/desktop/aqueous_settings.zig:645
 msgid "Mirror of (empty for independent)"
-msgstr ""
+msgstr "Espelho de (vazio para independente)"
 
 #: src/desktop/aqueous_settings.zig:647
 msgid "Mirror target connector"
-msgstr ""
+msgstr "Conector alvo do espelho"
 
 #: src/desktop/kdeconnect_messaging.zig:611
 msgid "Mirrored from your phone. RCS messages appear here."
-msgstr ""
+msgstr "Espelhado do seu telefone. Mensagens RCS aparecem aqui."
 
 #: src/notes/ui/board.zig:543 src/notes/ui/editor.zig:494
 msgid "Missed reminder"
-msgstr ""
+msgstr "Lembrança perdida"
 
 #: src/desktop/kdeconnect_view.zig:633 src/settings/kdeconnect_view.zig:392
 msgid "Mobile network"
-msgstr ""
+msgstr "Rede móvel"
 
 #: src/ui/components/kdeconnect.zig:102
 #, fuzzy
@@ -5732,11 +5743,11 @@ msgstr "Bom sinal"
 
 #: src/settings/assistant_view.zig:115
 msgid "Model"
-msgstr ""
+msgstr "Modelo"
 
 #: src/settings/scheduler_view.zig:184
 msgid "Modified"
-msgstr ""
+msgstr "Modificado"
 
 #: src/ui/surfaces/osk.zig:557
 msgid "Modifier"
@@ -5745,27 +5756,27 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.monocle.show_borders.label"
 msgid "Monocle border"
-msgstr ""
+msgstr "Borda monocle"
 
 #: src/settings/power_view.zig:267
 msgid "More"
-msgstr ""
+msgstr "Mais"
 
 #: src/desktop/running_apps.zig:331
 msgid "More applications"
-msgstr ""
+msgstr "Mais aplicativos"
 
 #: src/config/aqueous_presentation.zig:75
 msgid "More input options"
-msgstr ""
+msgstr "Mais opções de entrada"
 
 #: src/settings/themes_view.zig:325
 msgid "More installed themes"
-msgstr ""
+msgstr "Mais temas instalados"
 
 #: src/settings/live_view.zig:327
 msgid "More items"
-msgstr ""
+msgstr "Mais itens"
 
 #: src/desktop/tray.zig:95 src/desktop/tray.zig:119
 msgid "More tray items"
@@ -5789,19 +5800,19 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.input.touchpad.natural_scroll.description"
 msgid "Move content in the same direction as fingers."
-msgstr ""
+msgstr "Mova o conteúdo na mesma direção dos dedos."
 
 #: src/settings/scheduler_view.zig:197
 msgid "Move down"
-msgstr ""
+msgstr "Mover para baixo"
 
 #: src/settings/window_rules_view.zig:207
 msgid "Move earlier"
-msgstr ""
+msgstr "Mover para antes"
 
 #: src/settings/window_rules_view.zig:207
 msgid "Move later"
-msgstr ""
+msgstr "Mover para depois"
 
 #: src/desktop/aqueous_display_editor.zig:229
 msgid "Move members to selected parent"
@@ -5818,37 +5829,39 @@ msgid ""
 "Move the pointer into newly focused windows, including keyboard and wheel "
 "bindings. Hover and click focus do not move it. Output navigation still "
 "moves the pointer when disabled."
-msgstr ""
+msgstr "Mova o ponteiro para janelas recém-focadas, incluindo associações de"
+"teclado e roda. O foco por hover e clique não o move. A navegação de saída"
+"ainda move o ponteiro quando desativado."
 
 #: src/desktop/icons/view.zig:483
 msgid "Move to Trash"
-msgstr ""
+msgstr "Mover para a Lixeira"
 
 #: src/desktop/services.zig:99 src/settings/sound_view.zig:270
 msgid "Move to default"
-msgstr ""
+msgstr "Mover para o padrão"
 
 #: src/desktop/window_menu.zig:126
 msgid "Move to workspace"
-msgstr ""
+msgstr "Mover para área de trabalho"
 
 #: src/settings/scheduler_view.zig:196
 msgid "Move up"
-msgstr ""
+msgstr "Mover para cima"
 
 #: src/desktop/settings.zig:144
 msgid "Moves to the opposite edge if the bar uses it"
-msgstr ""
+msgstr "Move para a borda oposta se a barra a usar"
 
 #: src/desktop/services.zig:104 src/desktop/services.zig:161
 #: src/settings/sound_view.zig:212
 msgid "Mute"
-msgstr ""
+msgstr "Silenciar"
 
 #: src/desktop/bar.zig:765 src/ui/surfaces/osd.zig:19
 #: src/ui/surfaces/osd.zig:81
 msgid "Muted"
-msgstr ""
+msgstr "Silenciado"
 
 #: src/settings/power_view.zig:229
 msgid "Mystify"
@@ -5856,7 +5869,7 @@ msgstr ""
 
 #: src/desktop/icons/view.zig:537 src/settings/scheduler_view.zig:409
 msgid "Name"
-msgstr ""
+msgstr "Nome"
 
 #: src/config/aqueous_presentation.zig:69
 msgid "Named layouts, default selection and ordered zones"
@@ -5865,7 +5878,7 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.display.fallback_profile.description"
 msgid "Named profile used after a rejected output transaction."
-msgstr ""
+msgstr "Perfil nomeado usado após uma transação de saída rejeitada."
 
 #: src/desktop/aqueous_snap_layouts.zig:155
 msgid "Named snap layouts"
@@ -5874,66 +5887,67 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.input.touchpad.natural_scroll.label"
 msgid "Natural touchpad scrolling"
-msgstr ""
+msgstr "Rolagem natural do touchpad"
 
 #: src/ui/components/network.zig:124
 msgid "Nearby networks"
-msgstr ""
+msgstr "Redes próximas"
 
 #: src/settings/plugins_view.zig:157
 msgid "Needs attention"
-msgstr ""
+msgstr "Precisa de atenção"
 
 #: src/settings/users_view.zig:315
 msgid ""
 "Neither the accounts service nor a readable local account database was "
 "found. Accounts cannot be listed or managed right now."
-msgstr ""
+msgstr "Nem o serviço de contas nem um banco de dados local de contas legível"
+"foram encontrados. As contas não podem ser listadas nem gerenciadas agora."
 
 #: src/desktop/settings_navigation.zig:31
 msgid "Network"
-msgstr ""
+msgstr "Rede"
 
 #: src/settings/live_view.zig:742
 msgid "Network authentication"
-msgstr ""
+msgstr "Autenticação de rede"
 
 #: src/desktop/connectivity.zig:80
 msgid "Network editor…"
-msgstr ""
+msgstr "Editor de rede…"
 
 #: src/ui/components/network.zig:461
 msgid "Network service unavailable"
-msgstr ""
+msgstr "Serviço de rede indisponível"
 
 #: src/desktop/panels.zig:175
 msgid "Network settings"
-msgstr ""
+msgstr "Configurações de rede"
 
 #: src/desktop/bar.zig:828
 msgid "Network unavailable"
-msgstr ""
+msgstr "Rede indisponível"
 
 #: src/settings/power_view.zig:246 src/settings/power_view.zig:462
 msgid "Never"
-msgstr ""
+msgstr "Nunca"
 
 #: src/desktop/icons/view.zig:487
 msgid "New folder…"
-msgstr ""
+msgstr "Nova pasta…"
 
 #: src/desktop/kdeconnect_messaging.zig:930
 msgid "New message"
-msgstr ""
+msgstr "Nova mensagem"
 
 #: src/notes/ui/bar_widget.zig:165 src/notes/ui/board.zig:170
 #: src/notes/ui/board.zig:171
 msgid "New note"
-msgstr ""
+msgstr "Nova nota"
 
 #: src/ui/i18n.zig:35
 msgid "New notifications will appear here."
-msgstr ""
+msgstr "Novas notificações aparecerão aqui."
 
 #: src/services/password.zig:133 src/settings/users_view.zig:869
 msgid "New password"
@@ -5942,88 +5956,88 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.scrolling.new_window_position.label"
 msgid "New window position"
-msgstr ""
+msgstr "Nova posição de janela"
 
 #: src/desktop/aqueous_snap_layouts.zig:169
 msgid "New zone"
-msgstr ""
+msgstr "Nova zona"
 
 #: src/desktop/media.zig:71
 msgid "Next"
-msgstr ""
+msgstr "Próximo"
 
 #: src/desktop/weather_view.zig:67
 msgid "Next 24 hours"
-msgstr ""
+msgstr "Próximas 24 horas"
 
 #: src/desktop/calendar.zig:70
 msgid "Next month"
-msgstr ""
+msgstr "Próximo mês"
 
 #: src/desktop/wallpapers.zig:89 src/settings/plugins_view.zig:173
 msgid "Next page"
-msgstr ""
+msgstr "Próxima página"
 
 #: src/notes/ui/bar_widget.zig:69 src/notes/ui/bar_widget.zig:72
 #: src/notes/ui/bar_widget.zig:75
 msgid "Next reminder:"
-msgstr ""
+msgstr "Próxima lembrança:"
 
 #: src/settings/themes_view.zig:296
 msgid "Next repository page"
-msgstr ""
+msgstr "Próxima página do repositório"
 
 #: src/settings/window_rules_view.zig:258
 msgid "Next rules"
-msgstr ""
+msgstr "Próximas regras"
 
 #: src/desktop/aqueous_display_setup.zig:573
 msgid "Next to"
-msgstr ""
+msgstr "Ao lado de"
 
 #: src/notes/ui/editor.zig:163
 msgid "Next week"
-msgstr ""
+msgstr "Próxima semana"
 
 #: src/ui/surfaces/manager.zig:2262
 msgid "Next window"
-msgstr ""
+msgstr "Próxima janela"
 
 #: src/desktop/panels.zig:322 src/settings/preferences_view.zig:425
 msgid "Night Light"
-msgstr ""
+msgstr "Luz noturna"
 
 #: src/desktop/panels.zig:640
 msgid "Night Light is active on some displays."
-msgstr ""
+msgstr "A Luz noturna está ativa em algumas telas."
 
 #: src/desktop/panels.zig:639
 msgid "Night Light is active."
-msgstr ""
+msgstr "A Luz noturna está ativa."
 
 #: src/desktop/panels.zig:645
 msgid "Night Light is off."
-msgstr ""
+msgstr "A Luz noturna está desligada."
 
 #: src/ui/i18n.zig:21
 msgid "Night light"
-msgstr ""
+msgstr "Luz noturna"
 
 #: src/desktop/wallpapers.zig:186
 msgid "No PNG or JPEG images in this folder."
-msgstr ""
+msgstr "Sem imagens PNG ou JPEG nesta pasta."
 
 #: src/desktop/wallpapers.zig:186
 msgid "No PNG, JPEG or video files in this folder."
-msgstr ""
+msgstr "Sem arquivos PNG, JPEG ou vídeo nesta pasta."
 
 #: src/ui/components/network.zig:230
 msgid "No Wi-Fi adapter found"
-msgstr ""
+msgstr "Nenhum adaptador Wi-Fi encontrado"
 
 #: src/desktop/services.zig:145
 msgid "No audio devices"
-msgstr ""
+msgstr "Sem dispositivos de áudio"
 
 #: src/desktop/services.zig:280
 msgid "No battery reported"
