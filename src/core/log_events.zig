@@ -31,6 +31,7 @@ pub const events: []const Event = &.{
     .{ .name = "autostart-picker-failed", .scopes = &.{.settings} },
     .{ .name = "autostart-remove-failed", .scopes = &.{.settings} },
     .{ .name = "autostart-run", .scopes = &.{.services} },
+    .{ .name = "autostart-session-fallback", .scopes = &.{.ui} },
     .{ .name = "autostart-toggle-failed", .scopes = &.{.settings} },
     .{ .name = "autostart-unavailable", .scopes = &.{.ui} },
     .{ .name = "autostart-view-failed", .scopes = &.{.settings} },

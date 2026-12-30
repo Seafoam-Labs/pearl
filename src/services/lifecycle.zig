@@ -100,6 +100,22 @@ pub const Lifecycle = struct {
         return if (self.session_id.len != 0) self.session_path.z() else "";
     }
 
+    pub const LoginSession = union(enum) {
+        resolved: []const u8,
+        pending,
+        unavailable,
+    };
+
+    /// Stable login-session identity for once-per-login work. Unlike the
+    /// compositor session token, it survives a compositor restart within the
+    /// same login and changes only for a new authenticated session.
+    pub fn loginSession(self: *const Lifecycle) LoginSession {
+        if (self.session_id.len != 0) return .{ .resolved = self.session_id.slice() };
+        if (self.session_error.len != 0) return .unavailable;
+        if (self.session_lookup_pending or self.peer.owner.len != 0 or self.peer.creating or !self.peer.running) return .pending;
+        return .unavailable;
+    }
+
     pub fn configure(self: *Lifecycle, config: policy.Config, on_battery: bool, reduced_motion: bool) void {
         if (std.meta.eql(self.config, config) and self.on_battery == on_battery and self.reduced_motion == reduced_motion) return;
         self.config = config;
