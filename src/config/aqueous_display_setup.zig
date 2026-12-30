@@ -71,6 +71,12 @@ pub const Rect = struct {
 pub fn outputs(base: m.Value) []const m.Value {
     return m.list(m.get(m.get(base, "display_observation"), "outputs"));
 }
+pub fn virtualOutputsSupported(base: m.Value) bool {
+    return m.equal(m.get(m.get(base, "display_observation"), @import("aqueous_virtual_output.zig").capability), .{ .bool = true });
+}
+pub fn isVirtual(output: m.Value) bool {
+    return m.equal(m.get(output, "virtual"), .{ .bool = true });
+}
 pub fn connector(output: m.Value) []const u8 {
     return m.str(m.get(output, "connector"));
 }
@@ -137,6 +143,8 @@ pub fn renamedDisplay(base: m.Value) ?RenamedDisplay {
     var found: m.Value = .null;
     var unmatched: usize = 0;
     for (heads) |h| {
+        if (isVirtual(h)) continue;
+        if (m.get(m.get(h, "monitor_identity"), "value") == .null) continue;
         if (target(base, h) != .null) continue;
         if (m.equal(m.get(m.get(h, "monitor_identity"), "ambiguous"), .{ .bool = true })) continue;
         found = h;
@@ -468,7 +476,7 @@ test "a renamed connector reconciles to its orphaned declaration by identity" {
     defer arena.deinit();
     const a = arena.allocator();
     const base = try m.parse(a,
-        \\{"generation":"1111111111111111","capabilities":["display_declaration_mutations_v1"],"display_source_ids":{"outputs":"display-v1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"display_observation":{"active_profile":"","outputs":[{"connector":"DP-1","instance":"3","monitor_identity":{"ambiguous":false},"actual":{},"configured":{}}]},"display_declarations":[{"id":"display-v1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","kind":"output","source":"outputs","entries":[{"key":"name","raw":"'DP-2'"},{"key":"mode","raw":"'1920x1080@60'"}]}]}
+        \\{"generation":"1111111111111111","capabilities":["display_declaration_mutations_v1"],"display_source_ids":{"outputs":"display-v1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"display_observation":{"active_profile":"","outputs":[{"connector":"DP-1","instance":"3","monitor_identity":{"value":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","ambiguous":false},"actual":{},"configured":{}}]},"display_declarations":[{"id":"display-v1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","kind":"output","source":"outputs","entries":[{"key":"name","raw":"'DP-2'"},{"key":"mode","raw":"'1920x1080@60'"}]}]}
     , 4096);
     const pair = renamedDisplay(base) orelse return error.TestUnexpectedResult;
     try std.testing.expectEqualStrings("DP-1", connector(pair.output));
@@ -483,15 +491,36 @@ test "a renamed connector reconciles to its orphaned declaration by identity" {
     try std.testing.expectEqualStrings("DP-1", m.str(m.get(m.get(ops[0], "set"), "name")));
     // Once the declaration names the live connector, there is nothing to reconcile.
     const matched = try m.parse(a,
-        \\{"generation":"1111111111111111","capabilities":["display_declaration_mutations_v1"],"display_source_ids":{"outputs":"display-v1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"display_observation":{"active_profile":"","outputs":[{"connector":"DP-1","instance":"3","monitor_identity":{"ambiguous":false},"actual":{},"configured":{}}]},"display_declarations":[{"id":"display-v1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","kind":"output","source":"outputs","entries":[{"key":"name","raw":"'DP-1'"}]}]}
+        \\{"generation":"1111111111111111","capabilities":["display_declaration_mutations_v1"],"display_source_ids":{"outputs":"display-v1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"display_observation":{"active_profile":"","outputs":[{"connector":"DP-1","instance":"3","monitor_identity":{"value":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","ambiguous":false},"actual":{},"configured":{}}]},"display_declarations":[{"id":"display-v1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","kind":"output","source":"outputs","entries":[{"key":"name","raw":"'DP-1'"}]}]}
     , 4096);
     try std.testing.expect(renamedDisplay(matched) == null);
     try std.testing.expectError(error.NoDisplayToReconcile, stageReconcile(a, matched, try @import("aqueous_draft.zig").empty(a, matched)));
     // An ambiguous monitor identity must not guess a pairing.
     const ambiguous = try m.parse(a,
-        \\{"generation":"1111111111111111","capabilities":["display_declaration_mutations_v1"],"display_source_ids":{"outputs":"display-v1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"display_observation":{"active_profile":"","outputs":[{"connector":"DP-1","instance":"3","monitor_identity":{"ambiguous":true},"actual":{},"configured":{}}]},"display_declarations":[{"id":"display-v1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","kind":"output","source":"outputs","entries":[{"key":"name","raw":"'DP-2'"}]}]}
+        \\{"generation":"1111111111111111","capabilities":["display_declaration_mutations_v1"],"display_source_ids":{"outputs":"display-v1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"display_observation":{"active_profile":"","outputs":[{"connector":"DP-1","instance":"3","monitor_identity":{"value":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","ambiguous":true},"actual":{},"configured":{}}]},"display_declarations":[{"id":"display-v1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","kind":"output","source":"outputs","entries":[{"key":"name","raw":"'DP-2'"}]}]}
     , 4096);
     try std.testing.expect(renamedDisplay(ambiguous) == null);
+    // A virtual/headless head without a physical identity must never inherit an
+    // orphaned physical declaration.
+    const virtual = try m.parse(a,
+        \\{"generation":"1111111111111111","capabilities":["display_declaration_mutations_v1"],"display_source_ids":{"outputs":"display-v1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"display_observation":{"active_profile":"","outputs":[{"connector":"HEADLESS-1","virtual":true,"instance":"4","monitor_identity":{"value":null,"ambiguous":false},"actual":{},"configured":{}}]},"display_declarations":[{"id":"display-v1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","kind":"output","source":"outputs","entries":[{"key":"name","raw":"'DP-2'"}]}]}
+    , 4096);
+    try std.testing.expect(renamedDisplay(virtual) == null);
+}
+
+test "virtual capability and output marker are additive" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const base = try m.parse(a,
+        \\{"display_observation":{"virtual_outputs_v1":true,"outputs":[{"connector":"HEADLESS-1","virtual":true},{"connector":"DP-1"}]}}
+    , 4096);
+    try std.testing.expect(virtualOutputsSupported(base));
+    try std.testing.expect(isVirtual(outputs(base)[0]));
+    try std.testing.expect(!isVirtual(outputs(base)[1]));
+    const legacy = try m.parse(a, "{\"display_observation\":{\"outputs\":[{\"connector\":\"HEADLESS-1\"}]}}", 4096);
+    try std.testing.expect(!virtualOutputsSupported(legacy));
+    try std.testing.expect(!isVirtual(outputs(legacy)[0]));
 }
 
 /// Plain-language disclosure for the other sections in the shared draft.

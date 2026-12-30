@@ -43,6 +43,7 @@ const Receipt = struct {
     completed: i64 = 0,
     failure: ?anyerror = null,
     aqueous_job: ?u64 = null,
+    virtual_job: ?u64 = null,
     aqueous_reload: bool = false,
     live_pending: @import("live_backend.zig").Pending = .none,
     draft_revision: u64 = 0,
@@ -75,6 +76,7 @@ pub const Backend = struct {
             if (entry.state != .pending) continue;
             if (self.aqueous) |client| {
                 if (entry.aqueous_job != null and entry.aqueous_job == client.completed_job) self.complete(entry, client.completed_error);
+                if (entry.virtual_job != null and entry.virtual_job == client.virtual_completed_job) self.complete(entry, client.virtual_completed_error);
                 if (entry.aqueous_reload and client.reload_ticket == null) self.complete(entry, if (client.reload_state == .applied) null else error.ReloadFailed);
             }
             if (entry.job != null and entry.job == self.service.completed_job) self.complete(entry, self.service.completed_error);
@@ -564,7 +566,7 @@ pub const Backend = struct {
             .review_revision = if (c.review_revision) |revision| @as(?p.Number, p.num(revision)) else null,
             .live = c.live != null,
             .draft = c.draft != null,
-            .busy = c.job != null or c.reload_ticket != null,
+            .busy = c.job != null or c.reload_ticket != null or c.virtualBusy(),
             .locked = self.locked(),
             .can_record = c.can_record(c.context),
             .can_reload = c.can_reload(c.context),
@@ -582,6 +584,11 @@ pub const Backend = struct {
             .phase = c.previewPhase(),
             .seconds = c.remaining(),
             .owns_preview = self.preview_owner == peer,
+            .virtual_busy = c.virtualBusy(),
+            .virtual_failure = c.virtualFailure(),
+            .virtual_result_id = p.num(c.virtualResultId()),
+            .virtual_result = c.virtualResultKind(),
+            .virtual_result_name = c.virtualResultName(),
         }, .{});
     }
     fn aqueousDocument(self: *Backend, peer: *Peer, v: p.GetDocument, alloc: std.mem.Allocator) ![]const u8 {
@@ -625,7 +632,7 @@ pub const Backend = struct {
             self.complete(reserved.entry, err);
             return self.receipt(alloc, reserved.entry.*);
         };
-        if (reserved.entry.aqueous_job == null and !reserved.entry.aqueous_reload) self.complete(reserved.entry, null);
+        if (reserved.entry.aqueous_job == null and reserved.entry.virtual_job == null and !reserved.entry.aqueous_reload) self.complete(reserved.entry, null);
         c.changed(c.context);
         return self.receipt(alloc, reserved.entry.*);
     }
@@ -637,6 +644,17 @@ pub const Backend = struct {
         if (v.action == .resolve) {
             try c.resolve();
             entry.aqueous_job = c.jobs;
+            return;
+        }
+        if (v.action == .create_virtual) {
+            try c.createVirtual();
+            entry.virtual_job = c.virtual_jobs;
+            return;
+        }
+        if (v.action == .remove_virtual) {
+            const name = v.name orelse return error.InvalidRequest;
+            try c.removeVirtual(name);
+            entry.virtual_job = c.virtual_jobs;
             return;
         }
         try c.checkDraft(try p.number(v.expected_draft_revision), try p.number(v.version));
@@ -664,7 +682,7 @@ pub const Backend = struct {
                 if (self.preview_owner != peer) return error.NotOwner;
                 try c.choose(true);
             },
-            .revert, .resolve => unreachable,
+            .revert, .resolve, .create_virtual, .remove_virtual => unreachable,
         }
     }
 };

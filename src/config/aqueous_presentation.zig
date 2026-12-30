@@ -396,6 +396,21 @@ test "review includes values and collection deletion without counting empty oper
     try std.testing.expectEqual(@as(i64, 38), draftValue(base, draft, "input.repeat_rate").integer);
 }
 
+test "workspace transition axis maps to effect tuning and preserves options" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const base = try m.parse(a, "{\"fields\":[{\"id\":\"workspace_transition.axis\",\"category\":\"appearance\",\"type\":\"select\",\"options\":[\"horizontal\",\"vertical\"],\"value\":\"horizontal\",\"default\":\"horizontal\"}]}", 1024);
+    const field = m.field(base, "workspace_transition.axis").?;
+    try std.testing.expectEqual(Group.effect_tuning, group(field));
+    try std.testing.expectEqualStrings("appearance", spec(group(field)).page);
+    const options = m.list(m.get(field, "options"));
+    try std.testing.expectEqual(@as(usize, 2), options.len);
+    try std.testing.expectEqualStrings("horizontal", m.str(options[0]));
+    try std.testing.expectEqualStrings("vertical", m.str(options[1]));
+    try std.testing.expectEqualStrings("horizontal", m.str(m.get(field, "default")));
+}
+
 test "rotation fields join the pointer and touchpad group" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();

@@ -103,7 +103,7 @@ pub const entries = [_]Entry{
     .{ .target = .{ .page = .kdeconnect }, .group = .connections, .keywords = "phone connection android phone sms notifications pairing devices" },
     .{ .target = .{ .page = .sound }, .group = .devices, .keywords = "audio volume microphone speakers" },
     .{ .target = .{ .page = .power }, .group = .devices, .keywords = "battery sleep suspend lock session energy" },
-    .{ .target = .{ .page = .aqueous, .section = "displays" }, .group = .devices, .keywords = "monitor screen resolution refresh scale orientation hdr mirror" },
+    .{ .target = .{ .page = .aqueous, .section = "displays" }, .group = .devices, .keywords = "monitor screen virtual headless display resolution refresh scale orientation hdr mirror" },
     .{ .target = .{ .page = .aqueous, .section = "input" }, .group = .devices, .keywords = "keyboard mouse pointer touchpad typing repeat" },
     .{ .target = .{ .page = .aqueous, .section = "keybinds" }, .group = .devices, .keywords = "shortcut keybinding hotkey keys" },
     .{ .target = .{ .page = .appearance }, .group = .desktop, .keywords = "theme wallpaper color font dark light" },

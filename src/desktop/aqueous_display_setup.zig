@@ -64,6 +64,8 @@ pub fn For(comptime View: type) type {
             tabs: []*gtk.ToggleButton,
             align_buttons: [3]*gtk.Button,
             level_reset: *gtk.Button,
+            add_virtual: *gtk.Button,
+            remove_virtual: *gtk.Button,
             modes: []const m.Value = &.{},
             resolutions: []const []const u8 = &.{},
             rates: []const []const u8 = &.{},
@@ -160,8 +162,11 @@ pub fn For(comptime View: type) type {
                 const head = f.heads[f.selected];
                 const make = m.str(m.get(out, "make"));
                 const name = m.str(m.get(out, "model"));
+                const virtual_selected = model.isVirtual(out);
                 f.title.setText(f.format("{d}  {s}{s}{s}", .{ head.number, if (name.len == 0) model.connector(out) else make, if (name.len > 0 and make.len > 0) " " else "", name }));
-                f.subtitle.setText(f.z(model.connector(out)));
+                f.subtitle.setText(if (virtual_selected) f.format("Virtual display · {s}", .{model.connector(out)}) else f.z(model.connector(out)));
+                f.view.display_can_remove_virtual = virtual_selected and f.heads.len > 1;
+                f.view.syncDisplayVirtualControls();
                 f.enabled.setActive(@intFromBool(head.enabled));
                 f.enabled.as(gtk.Widget).setSensitive(@intFromBool(!head.enabled or enabled_count > 1));
                 const hdr = m.equal(f.val("hdr"), .{ .bool = true });
@@ -430,10 +435,25 @@ pub fn For(comptime View: type) type {
             if (object.ext.cast(gtk.SpinButton, input)) |spin| f.view.form_signals.add(spin.as(object.Object), gtk.SpinButton.signals.value_changed.connect(spin, *Binding, spun, b, .{})) else if (object.ext.cast(gtk.Button, input)) |button| f.view.form_signals.add(button.as(object.Object), gtk.Button.signals.clicked.connect(button, *Binding, clicked, b, .{})) else f.view.form_signals.add(input.as(object.Object), object.Object.signals.notify.connect(input.as(object.Object), *Binding, changed, b, .{ .detail = if (object.ext.cast(gtk.Switch, input) != null) "active" else "selected" }));
         }
         pub fn render(view: *View, box: *gtk.Box, base: m.Value) !void {
+            view.display_setup_active = true;
             const a = view.arena.allocator();
             const outputs = model.outputs(base);
             if (outputs.len == 0) {
-                box.append(w.label(@import("i18n").dtr("pearl", "No connected displays. Refresh after reconnecting to Aqueous."), "pearl-secondary").as(gtk.Widget));
+                @memset(&view.display_selected, 0);
+                const supported = model.virtualOutputsSupported(base);
+                const add_virtual = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Add virtual display"));
+                w.name(add_virtual.as(gtk.Widget), @import("i18n").dtr("pearl", "Add virtual display"));
+                view.display_add_virtual = add_virtual;
+                view.display_remove_virtual = null;
+                view.display_can_remove_virtual = false;
+                view.syncDisplayVirtualControls();
+                view.form_signals.add(add_virtual.as(object.Object), gtk.Button.signals.clicked.connect(add_virtual, *View, addVirtualClicked, view, .{}));
+                try view.display_controls.append(a, .{ .id = "display.add_virtual", .widget = add_virtual.as(gtk.Widget) });
+                const arrangement = w.card();
+                arrangement.setSpacing(8);
+                arrangement.as(gtk.Widget).addCssClass("display-arrangement");
+                box.append(arrangement.as(gtk.Widget));
+                arrangement.append(w.section(w.label(@import("i18n").dtr("pearl", "Arrange your displays"), "pearl-title"), w.label(if (supported) @import("i18n").dtr("pearl", "No connected displays. Add a virtual display to get started.") else @import("i18n").dtr("pearl", "No connected displays. Refresh after reconnecting to Aqueous."), "pearl-secondary"), add_virtual.as(gtk.Widget)).as(gtk.Widget));
                 return;
             }
             const f = try a.create(Form);
@@ -459,7 +479,13 @@ pub fn For(comptime View: type) type {
             box.append(arrangement.as(gtk.Widget));
             const identify = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Identify"));
             w.name(identify.as(gtk.Widget), @import("i18n").dtr("pearl", "Identify displays"));
-            arrangement.append(w.section(w.label(@import("i18n").dtr("pearl", "Arrange your displays"), "pearl-title"), w.label(@import("i18n").dtr("pearl", "Drag screens to match how they sit on your desk."), "pearl-secondary"), identify.as(gtk.Widget)).as(gtk.Widget));
+            const add_virtual = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Add virtual display"));
+            w.name(add_virtual.as(gtk.Widget), @import("i18n").dtr("pearl", "Add virtual display"));
+            view.display_add_virtual = add_virtual;
+            const header_actions = w.row(8);
+            header_actions.append(identify.as(gtk.Widget));
+            header_actions.append(add_virtual.as(gtk.Widget));
+            arrangement.append(w.section(w.label(@import("i18n").dtr("pearl", "Arrange your displays"), "pearl-title"), w.label(@import("i18n").dtr("pearl", "Drag screens to match how they sit on your desk."), "pearl-secondary"), header_actions.as(gtk.Widget)).as(gtk.Widget));
             const status = w.label(@import("i18n").dtr("pearl", "Current layout"), "pearl-secondary");
             arrangement.append(status.as(gtk.Widget));
             const canvas = gtk.DrawingArea.new();
@@ -516,6 +542,12 @@ pub fn For(comptime View: type) type {
             w.name(primary.as(gtk.Widget), @import("i18n").dtr("pearl", "Primary display"));
             primary.as(gtk.Widget).setHalign(.start);
             settings.append(primary.as(gtk.Widget));
+            const remove_virtual = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Remove virtual display"));
+            w.name(remove_virtual.as(gtk.Widget), @import("i18n").dtr("pearl", "Remove virtual display"));
+            remove_virtual.as(gtk.Widget).addCssClass("flat");
+            remove_virtual.as(gtk.Widget).setHalign(.start);
+            view.display_remove_virtual = remove_virtual;
+            settings.append(remove_virtual.as(gtk.Widget));
             const first = pair(settings);
             const resolution = dropdown();
             const refresh = dropdown();
@@ -584,13 +616,15 @@ pub fn For(comptime View: type) type {
             const reset = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Use automatic settings"));
             advanced.append(reset.as(gtk.Widget));
             advanced.append(w.label(@import("i18n").dtr("pearl", "Automatic SDR brightness uses inherited/default settings. Other color options and display profiles are below."), "pearl-secondary").as(gtk.Widget));
-            f.* = .{ .view = view, .base = base, .draft = .null, .heads = heads, .canvas = canvas, .title = title, .subtitle = subtitle, .status = status, .warning = warning, .recovery = recovery, .recovery_label = recovery_label, .recovery_button = recovery_button, .hdr_help = hdr_help, .vrr_help = vrr_help, .position_help = position_help, .enabled = enabled, .hdr = hdr, .adaptive_sync = adaptive_sync, .fullscreen_only = fullscreen_only, .primary = primary, .resolution = resolution, .refresh = refresh, .scale = scale, .transform = transform, .x = x, .y = y, .side = side, .relative = relative, .mirror = mirror, .hdr_level = level, .sdr_white = white, .tearing = tearing, .cursor_hz = cursor_hz, .tabs = tabs, .align_buttons = align_buttons, .level_reset = reset };
+            f.* = .{ .view = view, .base = base, .draft = .null, .heads = heads, .canvas = canvas, .title = title, .subtitle = subtitle, .status = status, .warning = warning, .recovery = recovery, .recovery_label = recovery_label, .recovery_button = recovery_button, .hdr_help = hdr_help, .vrr_help = vrr_help, .position_help = position_help, .enabled = enabled, .hdr = hdr, .adaptive_sync = adaptive_sync, .fullscreen_only = fullscreen_only, .primary = primary, .resolution = resolution, .refresh = refresh, .scale = scale, .transform = transform, .x = x, .y = y, .side = side, .relative = relative, .mirror = mirror, .hdr_level = level, .sdr_white = white, .tearing = tearing, .cursor_hz = cursor_hz, .tabs = tabs, .align_buttons = align_buttons, .level_reset = reset, .add_virtual = add_virtual, .remove_virtual = remove_virtual };
             inline for (.{ .{ enabled, .enabled }, .{ hdr, .hdr }, .{ adaptive_sync, .adaptive_sync }, .{ fullscreen_only, .fullscreen_only_adaptive_sync }, .{ primary, .primary }, .{ resolution, .resolution }, .{ refresh, .refresh }, .{ scale, .scale }, .{ transform, .transform }, .{ x, .x }, .{ y, .y }, .{ side, .side }, .{ relative, .relative }, .{ mirror, .mirror }, .{ level, .hdr_level }, .{ white, .sdr_white }, .{ tearing, .tearing }, .{ cursor_hz, .vrr_cursor_hz } }) |entry| try bind(f, entry[0].as(gtk.Widget), entry[1]);
             try register(f, "arrangement", canvas.as(gtk.Widget));
             try register(f, "exact", exact.as(gtk.Widget));
             try register(f, "more", more.as(gtk.Widget));
             try register(f, "automatic", reset.as(gtk.Widget));
             try register(f, "identify", identify.as(gtk.Widget));
+            try register(f, "add_virtual", add_virtual.as(gtk.Widget));
+            try register(f, "remove_virtual", remove_virtual.as(gtk.Widget));
             try register(f, "arrange", side_by_side.as(gtk.Widget));
             for (tabs, 0..) |tab, i| try register(f, try std.fmt.allocPrint(a, "select.{d}", .{i}), tab.as(gtk.Widget));
             for (align_buttons, 0..) |button, i| try register(f, try std.fmt.allocPrint(a, "align.{d}", .{i}), button.as(gtk.Widget));
@@ -606,12 +640,23 @@ pub fn For(comptime View: type) type {
             view.form_signals.add(side_by_side.as(object.Object), gtk.Button.signals.clicked.connect(side_by_side, *Form, arrange, f, .{}));
             view.form_signals.add(reset.as(object.Object), gtk.Button.signals.clicked.connect(reset, *Form, automatic, f, .{}));
             view.form_signals.add(identify.as(object.Object), gtk.Button.signals.clicked.connect(identify, *Form, identifyClicked, f, .{}));
+            view.form_signals.add(add_virtual.as(object.Object), gtk.Button.signals.clicked.connect(add_virtual, *View, addVirtualClicked, view, .{}));
+            view.form_signals.add(remove_virtual.as(object.Object), gtk.Button.signals.clicked.connect(remove_virtual, *Form, removeVirtualClicked, f, .{}));
             view.form_signals.add(recovery_button.as(object.Object), gtk.Button.signals.clicked.connect(recovery_button, *Form, recoveryClicked, f, .{}));
             view.form_signals.add(exact.as(object.Object), object.Object.signals.notify.connect(exact.as(object.Object), *View, exactChanged, view, .{ .detail = "expanded" }));
             view.form_signals.add(more.as(object.Object), object.Object.signals.notify.connect(more.as(object.Object), *View, moreChanged, view, .{ .detail = "expanded" }));
+            var selected_found = false;
             for (heads, 0..) |h, i| if (std.mem.eql(u8, model.connector(h.output), std.mem.sliceTo(&view.display_selected, 0))) {
                 f.selected = i;
+                selected_found = true;
             };
+            if (!selected_found) {
+                f.selected = 0;
+                const selected_name = model.connector(heads[0].output);
+                @memset(&view.display_selected, 0);
+                const copy_len = @min(selected_name.len, view.display_selected.len - 1);
+                @memcpy(view.display_selected[0..copy_len], selected_name[0..copy_len]);
+            }
             if (view.client.review) |review| {
                 const document = m.parse(a, review, m.max_response) catch .null;
                 f.projection = m.get(document, "display");
@@ -662,6 +707,16 @@ pub fn For(comptime View: type) type {
         }
         fn identifyClicked(_: *gtk.Button, f: *Form) callconv(.c) void {
             f.view.client.identify() catch |e| f.view.fail(e);
+        }
+        fn addVirtualClicked(_: *gtk.Button, view: *View) callconv(.c) void {
+            if (!view.virtualEditable()) return;
+            view.client.createVirtual() catch |err| view.fail(err);
+        }
+        fn removeVirtualClicked(_: *gtk.Button, f: *Form) callconv(.c) void {
+            if (f.loading or !f.view.virtualEditable()) return;
+            const out = f.output();
+            if (!model.isVirtual(out)) return;
+            f.view.confirmRemoveVirtual(model.connector(out));
         }
         fn select(_: *gtk.Button, c: *Choice) callconv(.c) void {
             if (!c.form.loading) c.form.choose(c.index);

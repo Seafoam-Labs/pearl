@@ -8,6 +8,8 @@ const contract = @import("aqueous_contract.zig");
 const transactions = @import("aqueous_transactions.zig");
 const operations = @import("aqueous_operations.zig");
 const display_ipc = @import("aqueous_display_ipc.zig");
+const display_setup = @import("aqueous_display_setup.zig");
+const virtual = @import("aqueous_virtual_output.zig");
 const process = @import("helper_process.zig");
 const a = std.heap.c_allocator;
 const Document = struct {
@@ -86,6 +88,23 @@ const Job = struct {
         a.destroy(self);
     }
 };
+const VirtualJob = struct {
+    owner: *Client,
+    arena: std.heap.ArenaAllocator,
+    cancel: *gio.Cancellable,
+    action: enum { create, remove },
+    name: []const u8 = "",
+    result_name: []const u8 = "",
+    expected_session: [32]u8 = undefined,
+    jobs: u64,
+    failure: ?anyerror = null,
+    failure_code: [128:0]u8 = @splat(0),
+    fn destroy(self: *VirtualJob) void {
+        self.cancel.unref();
+        self.arena.deinit();
+        a.destroy(self);
+    }
+};
 pub const Client = struct {
     app: *gio.Application,
     context: *anyopaque,
@@ -125,14 +144,38 @@ pub const Client = struct {
     jobs: u64 = 0,
     completed_job: ?u64 = null,
     completed_error: ?anyerror = null,
+    virtual_job: ?*VirtualJob = null,
+    virtual_jobs: u64 = 0,
+    virtual_completed_job: ?u64 = null,
+    virtual_completed_error: ?anyerror = null,
+    virtual_result_id: u64 = 0,
+    virtual_outcome: virtual.Result = .none,
+    virtual_result_name: [128:0]u8 = @splat(0),
+    virtual_err: ?anyerror = null,
+    virtual_failure_code: [128:0]u8 = @splat(0),
     operation_id: [64:0]u8 = @splat(0),
     recording: bool = false,
     poll: c_uint = 0,
     pub fn canRecord(self: *const Client) bool {
         return self.can_record(self.context);
     }
+    pub fn virtualBusy(self: *const Client) bool {
+        return self.virtual_job != null;
+    }
+    pub fn virtualFailure(self: *const Client) []const u8 {
+        return std.mem.sliceTo(&self.virtual_failure_code, 0);
+    }
+    pub fn virtualResultId(self: *const Client) u64 {
+        return self.virtual_result_id;
+    }
+    pub fn virtualResultKind(self: *const Client) virtual.Result {
+        return self.virtual_outcome;
+    }
+    pub fn virtualResultName(self: *const Client) []const u8 {
+        return std.mem.sliceTo(&self.virtual_result_name, 0);
+    }
     pub fn rebase(self: *Client) !void {
-        if (self.job != null) return error.Busy;
+        if (self.job != null or self.virtual_job != null) return error.Busy;
         if (self.unresolved and self.version <= self.uncertain_version) return error.RefreshRequired;
         var arena = std.heap.ArenaAllocator.init(a);
         defer arena.deinit();
@@ -163,6 +206,152 @@ pub const Client = struct {
         const j = self.job orelse return 0;
         return @intCast(@max(0, @divTrunc(j.expires.load(.acquire) - glib.getMonotonicTime() + 999999, 1000000)));
     }
+    pub fn createVirtual(self: *Client) !void {
+        return self.beginVirtual(.create) catch |err| {
+            self.noteVirtualFailure(err);
+            return err;
+        };
+    }
+    pub fn removeVirtual(self: *Client, name: []const u8) !void {
+        return self.beginVirtual(.{ .remove = name }) catch |err| {
+            self.noteVirtualFailure(err);
+            return err;
+        };
+    }
+    fn noteVirtualFailure(self: *Client, err: anyerror) void {
+        self.virtual_err = err;
+        @memset(&self.virtual_failure_code, 0);
+        const code = @errorName(err);
+        const len = @min(code.len, self.virtual_failure_code.len - 1);
+        @memcpy(self.virtual_failure_code[0..len], code[0..len]);
+        self.changed(self.context);
+    }
+    fn beginVirtual(self: *Client, action: union(enum) { create, remove: []const u8 }) !void {
+        if (!self.running) return error.Unavailable;
+        if (self.job != null or self.virtual_job != null or self.reload_ticket != null) return error.Busy;
+        if (self.unresolved) return error.SaveUncertain;
+        if (self.draft != null) return error.UnsavedChanges;
+        if (self.previewing() or self.previewPhase() != 0) return error.DisplayPreviewBusy;
+        if (self.conflict()) return error.Conflict;
+        if (self.recording) return error.Busy;
+        if (self.live == null) return error.NoSnapshot;
+        const snapshot = self.value();
+        if (!display_setup.virtualOutputsSupported(snapshot)) return error.VirtualOutputCapabilityUnavailable;
+        const observation = model.get(snapshot, "display_observation");
+        const name: []const u8 = switch (action) {
+            .create => "",
+            .remove => |connector_name| connector_name,
+        };
+        if (name.len > 0) {
+            if (name.len > virtual.max_name) return error.InvalidName;
+            var found = false;
+            for (display_setup.outputs(snapshot)) |output| {
+                if (!std.mem.eql(u8, display_setup.connector(output), name)) continue;
+                if (!display_setup.isVirtual(output)) return error.NotVirtualOutput;
+                found = true;
+                break;
+            }
+            if (!found) return error.OutputNotFound;
+        }
+        self.virtual_jobs +|= 1;
+        const j = try a.create(VirtualJob);
+        j.* = .{
+            .owner = self,
+            .arena = .init(a),
+            .cancel = gio.Cancellable.new(),
+            .action = switch (action) {
+                .create => .create,
+                .remove => .remove,
+            },
+            .jobs = self.virtual_jobs,
+        };
+        errdefer j.destroy();
+        const alloc = j.arena.allocator();
+        if (name.len > 0) j.name = try alloc.dupe(u8, name);
+        @memcpy(&j.expected_session, try contract.hex(observation, "session", 32));
+        self.virtual_job = j;
+        self.virtual_err = null;
+        self.virtual_failure_code = @splat(0);
+        self.app.hold();
+        const task = gio.Task.new(null, j.cancel, virtualCompleted, j);
+        task.setCheckCancellable(0);
+        _ = task.setReturnOnCancel(0);
+        task.setTaskData(j, null);
+        task.runInThread(virtualWork);
+        task.unref();
+        self.changed(self.context);
+    }
+    fn virtualRequest(j: *VirtualJob, client: *display_ipc.Client, alloc: std.mem.Allocator) !model.Value {
+        if (j.action == .create) {
+            if (j.name.len > 0) return client.callTimeout(alloc, virtual.create_op, .{ .name = j.name }, 5000);
+            return client.callTimeout(alloc, virtual.create_op, struct {}{}, 5000);
+        }
+        return client.callTimeout(alloc, virtual.remove_op, .{ .name = j.name }, 5000);
+    }
+    fn virtualPerform(j: *VirtualJob) !void {
+        const alloc = j.arena.allocator();
+        var client = try display_ipc.Client.openVirtual(alloc, j.cancel);
+        defer client.close();
+        if (!std.mem.eql(u8, &client.session, &j.expected_session)) return error.DisplaySessionChanged;
+        const result = virtualRequest(j, &client, alloc) catch |err| {
+            if (err == error.NativeRejected) {
+                const code = client.detailText();
+                const len = @min(code.len, j.failure_code.len - 1);
+                @memcpy(j.failure_code[0..len], code[0..len]);
+            }
+            return err;
+        };
+        const name = try contract.text(result, "name", 128);
+        if (name.len == 0) return error.InvalidContract;
+        j.result_name = try alloc.dupe(u8, name);
+    }
+    fn virtualWork(task: *gio.Task, _: ?*object.Object, data: ?*anyopaque, _: ?*gio.Cancellable) callconv(.c) void {
+        const j: *VirtualJob = @ptrCast(@alignCast(data.?));
+        virtualPerform(j) catch |err| {
+            j.failure = err;
+            if (j.failure_code[0] == 0) {
+                const code = @errorName(err);
+                const len = @min(code.len, j.failure_code.len - 1);
+                @memcpy(j.failure_code[0..len], code[0..len]);
+            }
+        };
+        task.returnBoolean(1);
+    }
+    fn virtualCompleted(_: ?*object.Object, _: *gio.AsyncResult, data: ?*anyopaque) callconv(.c) void {
+        const j: *VirtualJob = @ptrCast(@alignCast(data.?));
+        const self = j.owner;
+        defer self.app.release();
+        if (self.virtual_job == j) self.virtual_job = null;
+        self.virtual_completed_job = j.jobs;
+        self.virtual_completed_error = j.failure;
+        self.virtual_result_id +|= 1;
+        if (j.failure == null) {
+            self.virtual_outcome = switch (j.action) {
+                .create => .created,
+                .remove => .removed,
+            };
+            @memset(&self.virtual_result_name, 0);
+            const len = @min(j.result_name.len, self.virtual_result_name.len - 1);
+            @memcpy(self.virtual_result_name[0..len], j.result_name[0..len]);
+            self.virtual_err = null;
+            self.virtual_failure_code = @splat(0);
+        } else {
+            self.virtual_outcome = .none;
+            self.virtual_err = j.failure;
+            @memset(&self.virtual_failure_code, 0);
+            const code = std.mem.sliceTo(&j.failure_code, 0);
+            const len = @min(code.len, self.virtual_failure_code.len - 1);
+            @memcpy(self.virtual_failure_code[0..len], code[0..len]);
+        }
+        const refresh = j.failure == null and self.running and self.draft == null;
+        j.destroy();
+        if (!self.running) {
+            self.free();
+            return;
+        }
+        if (refresh) self.begin(.refresh) catch {};
+        self.changed(self.context);
+    }
     pub fn choose(self: *Client, keep: bool) !void {
         const j = self.job orelse return error.NoPreview;
         if ((keep and (!self.previewing() or self.remaining() == 0 or !self.can_reload(self.context))) or j.phase.load(.acquire) == 0 or j.revision != self.revision) {
@@ -178,7 +367,7 @@ pub const Client = struct {
         self.running = false;
         if (self.poll != 0) _ = glib.Source.remove(self.poll);
         self.poll = 0;
-        if (self.job) |j| j.cancel.cancel() else self.free();
+        if (self.job) |j| j.cancel.cancel() else if (self.virtual_job) |j| j.cancel.cancel() else self.free();
     }
     fn free(self: *Client) void {
         self.discard();
@@ -225,6 +414,7 @@ pub const Client = struct {
         self.changed(self.context);
     }
     pub fn keepDraft(self: *Client, bytes: []const u8) !void {
+        if (self.virtual_job != null) return error.Busy;
         if (self.job) |j| j.choice.store(2, .release);
         if (bytes.len > model.max_request) return error.RequestTooLarge;
         var rule_arena = std.heap.ArenaAllocator.init(a);
@@ -269,7 +459,7 @@ pub const Client = struct {
         return self.beginChecked(.refresh, true);
     }
     fn beginChecked(self: *Client, op: Operation, resolving: bool) !void {
-        if (!self.running or self.job != null or self.reload_ticket != null) return error.Busy;
+        if (!self.running or self.job != null or self.virtual_job != null or self.reload_ticket != null) return error.Busy;
         return self.beginInner(op, resolving) catch |err| {
             if (@import("aqueous_instance.zig").failureDetail(err)) |detail| {
                 self.err = err;
@@ -317,6 +507,8 @@ pub const Client = struct {
         self.job = j;
         self.err = null;
         self.detail = @splat(0);
+        self.virtual_err = null;
+        self.virtual_failure_code = @splat(0);
         self.poll = glib.timeoutAdd(100, pollPreview, self);
         self.app.hold();
         const task = gio.Task.new(null, j.cancel, completed, j);
@@ -732,7 +924,7 @@ pub const Client = struct {
     }
     pub fn requestReload(self: *Client) !void {
         if (self.unresolved) return error.SaveUncertain;
-        if (self.job != null or self.reload_ticket != null) return error.Busy;
+        if (self.job != null or self.virtual_job != null or self.reload_ticket != null) return error.Busy;
         self.reload_ticket = self.reload(self.context) catch |err| {
             self.reload_state = if (err == error.Unsupported or err == error.Unavailable) .unavailable else .failed;
             return err;
@@ -793,6 +985,10 @@ pub const Client = struct {
             .receipt = if (self.receipt) |v_| @tagName(v_) else null,
             .display = @tagName(self.display_state),
             .impact = @tagName(self.impact_route),
+            .virtual_busy = self.virtualBusy(),
+            .virtual_failure = self.virtualFailure(),
+            .virtual_result = @tagName(self.virtual_outcome),
+            .virtual_result_name = self.virtualResultName(),
         }, .{});
     }
 };

@@ -96,8 +96,20 @@ pub fn ViewFor(comptime ClientType: type) type {
         display_more: bool = false,
         display_exact: bool = false,
         display_canvas: ?*gtk.DrawingArea = null,
+        display_setup_active: bool = false,
+        display_add_virtual: ?*gtk.Button = null,
+        display_remove_virtual: ?*gtk.Button = null,
+        display_can_remove_virtual: bool = false,
+        display_virtual_synced: bool = false,
+        display_add_virtual_visible: bool = false,
+        display_add_virtual_sensitive: bool = false,
+        display_remove_virtual_visible: bool = false,
+        display_remove_virtual_sensitive: bool = false,
         display_refresh_source: c_uint = 0,
         display_controls: std.ArrayList(struct { id: []const u8, widget: *gtk.Widget }) = .empty,
+        virtual_seen: u64 = 0,
+        virtual_confirm: ?*gtk.Dialog = null,
+        virtual_remove_name: [128:0]u8 = @splat(0),
         display_changes: usize = 0,
         display_other_changes: usize = 0,
         display_advanced_box: ?*gtk.Box = null,
@@ -201,10 +213,19 @@ pub fn ViewFor(comptime ClientType: type) type {
                 self.preview_dialog = null;
             }
             self.stopRecording();
+            if (self.virtual_confirm) |dialog| {
+                dialog.as(gtk.Window).destroy();
+                self.virtual_confirm = null;
+            }
             if (self.display_refresh_source != 0) _ = glib.Source.remove(self.display_refresh_source);
             self.display_refresh_source = 0;
             if (self.display_canvas) |canvas| canvas.setDrawFunc(null, null, null);
             self.display_canvas = null;
+            self.display_setup_active = false;
+            self.display_add_virtual = null;
+            self.display_remove_virtual = null;
+            self.display_can_remove_virtual = false;
+            self.display_virtual_synced = false;
             self.form_signals.clear();
             self.root_signals.clear();
             self.host.as(gtk.Widget).removeController(self.keys.as(gtk.EventController));
@@ -217,6 +238,32 @@ pub fn ViewFor(comptime ClientType: type) type {
         }
         pub fn z(self: *Self, text: []const u8) [:0]const u8 {
             return self.arena.allocator().dupeSentinel(u8, text, 0) catch "";
+        }
+        pub fn virtualEditable(self: *Self) bool {
+            const c = self.client;
+            return c.job == null and !c.virtualBusy() and c.reload_ticket == null and !c.recording and c.draft == null and !c.conflict() and !c.unresolved and c.previewPhase() == 0;
+        }
+        pub fn syncDisplayVirtualControls(self: *Self) void {
+            if (self.display_add_virtual == null and self.display_remove_virtual == null) return;
+            const supported = @import("../config/aqueous_display_setup.zig").virtualOutputsSupported(self.client.baseValue());
+            const editable = self.virtualEditable();
+            const add_visible = supported;
+            const add_sensitive = supported and editable;
+            const remove_visible = supported and self.display_can_remove_virtual;
+            const remove_sensitive = remove_visible and editable;
+            if (self.display_add_virtual) |button| {
+                if (!self.display_virtual_synced or add_visible != self.display_add_virtual_visible) button.as(gtk.Widget).setVisible(@intFromBool(add_visible));
+                if (!self.display_virtual_synced or add_sensitive != self.display_add_virtual_sensitive) button.as(gtk.Widget).setSensitive(@intFromBool(add_sensitive));
+            }
+            if (self.display_remove_virtual) |button| {
+                if (!self.display_virtual_synced or remove_visible != self.display_remove_virtual_visible) button.as(gtk.Widget).setVisible(@intFromBool(remove_visible));
+                if (!self.display_virtual_synced or remove_sensitive != self.display_remove_virtual_sensitive) button.as(gtk.Widget).setSensitive(@intFromBool(remove_sensitive));
+            }
+            self.display_add_virtual_visible = add_visible;
+            self.display_add_virtual_sensitive = add_sensitive;
+            self.display_remove_virtual_visible = remove_visible;
+            self.display_remove_virtual_sensitive = remove_sensitive;
+            self.display_virtual_synced = true;
         }
         /// Copies `text`, turning schema identifiers into words.
         pub fn readable(self: *Self, text: []const u8) [:0]const u8 {
@@ -256,10 +303,19 @@ pub fn ViewFor(comptime ClientType: type) type {
             self.filling = true;
             self.forms_stale = false;
             defer self.filling = false;
+            if (self.virtual_confirm) |dialog| {
+                dialog.as(gtk.Window).destroy();
+                self.virtual_confirm = null;
+            }
             if (self.display_refresh_source != 0) _ = glib.Source.remove(self.display_refresh_source);
             self.display_refresh_source = 0;
             if (self.display_canvas) |canvas| canvas.setDrawFunc(null, null, null);
             self.display_canvas = null;
+            self.display_setup_active = false;
+            self.display_add_virtual = null;
+            self.display_remove_virtual = null;
+            self.display_can_remove_virtual = false;
+            self.display_virtual_synced = false;
             self.form_signals.clear();
             self.layout.clear();
             self.notebook = null;
@@ -670,15 +726,28 @@ pub fn ViewFor(comptime ClientType: type) type {
             self.message.setText(self.z(@errorName(err)));
         }
         pub fn update(self: *Self) void {
-            if (self.review_version != self.client.review_version or self.revision != self.client.revision or (self.version != self.client.version and (self.client.draft == null or self.request_buffer == null))) self.build() catch |err| self.fail(err);
             const c = self.client;
+            if (c.virtualResultId() != self.virtual_seen) {
+                self.virtual_seen = c.virtualResultId();
+                const name = c.virtualResultName();
+                switch (c.virtualResultKind()) {
+                    .created => if (name.len < self.display_selected.len) {
+                        @memset(&self.display_selected, 0);
+                        @memcpy(self.display_selected[0..name.len], name);
+                    },
+                    .removed => if (std.mem.eql(u8, std.mem.sliceTo(&self.display_selected, 0), name)) @memset(&self.display_selected, 0),
+                    .none => {},
+                }
+            }
+            if (self.review_version != c.review_version or self.revision != c.revision or (self.version != c.version and (c.draft == null or self.request_buffer == null))) self.build() catch |err| self.fail(err);
+            self.syncDisplayVirtualControls();
             Layout.update(self);
             self.issue_button.as(gtk.Widget).setVisible(@intFromBool(c.err != null));
             self.issue_button.as(gtk.Widget).getParent().?.setVisible(@intFromBool(c.err != null));
             if (self.rules_view) |view| view.update();
             self.updatePreviewDialog();
             self.reload_button.as(gtk.Widget).setVisible(@intFromBool(c.reload_state == .failed or c.reload_state == .unknown or c.reload_state == .unavailable));
-            self.reload_button.as(gtk.Widget).setSensitive(@intFromBool(c.job == null and c.reload_ticket == null and !c.unresolved));
+            self.reload_button.as(gtk.Widget).setSensitive(@intFromBool(c.job == null and c.reload_ticket == null and !c.unresolved and !c.virtualBusy()));
             self.resolve_button.as(gtk.Widget).setVisible(@intFromBool(c.unresolved and c.job == null));
             self.resolve_button.as(gtk.Widget).getParent().?.setVisible(@intFromBool(c.unresolved and c.job == null));
             self.preview_buttons[0].as(gtk.Widget).setVisible(@intFromBool(c.previewing()));
@@ -688,9 +757,9 @@ pub fn ViewFor(comptime ClientType: type) type {
                 self.preview_buttons[0].as(gtk.Widget).setSensitive(@intFromBool(c.remaining() > 0 and c.canChoose()));
                 self.preview_buttons[1].as(gtk.Widget).setSensitive(@intFromBool(c.canChoose()));
             }
-            self.content.as(gtk.Widget).setSensitive(@intFromBool(c.previewPhase() == 0 and !self.rule_move_pending));
-            for (self.buttons) |b| b.as(gtk.Widget).setSensitive(@intFromBool(c.job == null));
-            self.buttons[2].as(gtk.Widget).setSensitive(@intFromBool(c.job == null and c.draft != null and c.canRevalidate() and !c.unresolved and @import("../config/aqueous_contract.zig").Capabilities.read(c.value()).apply));
+            self.content.as(gtk.Widget).setSensitive(@intFromBool(c.previewPhase() == 0 and !self.rule_move_pending and !c.virtualBusy()));
+            for (self.buttons) |b| b.as(gtk.Widget).setSensitive(@intFromBool(c.job == null and !c.virtualBusy()));
+            self.buttons[2].as(gtk.Widget).setSensitive(@intFromBool(c.job == null and !c.virtualBusy() and c.draft != null and c.canRevalidate() and !c.unresolved and @import("../config/aqueous_contract.zig").Capabilities.read(c.value()).apply));
             var buffer: [1000]u8 = undefined;
             var countdown: [100]u8 = undefined;
             const outcome = if (c.previewing()) std.fmt.bufPrint(&countdown, "Keep these displays? Reverting in {d}s.", .{c.remaining()}) catch "Display preview" else if (c.job != null) switch (c.previewPhase()) {
@@ -725,7 +794,7 @@ pub fn ViewFor(comptime ClientType: type) type {
             }, 0) catch "Settings status unavailable";
             if (self.layout.status) |status| status.setText(text);
             self.message.setText(if (self.rule_move_pending) @import("i18n").dtr("pearl", "Rule order changed. Review & apply or Discard before making other Aqueous edits.") else if (c.err != null or c.conflict() or c.unresolved) text else if (c.job != null or c.previewPhase() != 0) self.z(outcome) else if (c.draft != null) @import("i18n").dtr("pearl", "Unsaved Aqueous changes · Review includes every section.") else @import("i18n").dtr("pearl", "All Aqueous settings saved"));
-            const simple = self.page_index == 5 and self.display_canvas != null;
+            const simple = self.page_index == 5 and self.display_setup_active;
             if (!simple and c.draft != null and c.err == null and !c.conflict() and !c.unresolved and c.job == null and !self.rule_move_pending) {
                 var arena = std.heap.ArenaAllocator.init(a);
                 defer arena.deinit();
@@ -745,15 +814,20 @@ pub fn ViewFor(comptime ClientType: type) type {
                 button.as(gtk.Widget).getParent().?.setVisible(@intFromBool(recovery_actions));
             }
             self.layoutFooter();
-            self.draft_buttons[0].as(gtk.Widget).setSensitive(@intFromBool(c.job == null and c.draft != null));
+            self.draft_buttons[0].as(gtk.Widget).setSensitive(@intFromBool(c.job == null and !c.virtualBusy() and c.draft != null));
             self.draft_buttons[0].setLabel(@import("i18n").dtr("pearl", "Discard"));
             self.buttons[2].setLabel(if (c.job != null) @import("i18n").dtr("pearl", "Checking settings…") else if (simple) @import("i18n").dtr("pearl", "Apply changes") else @import("i18n").dtr("pearl", "Review & apply"));
             self.preview_buttons[0].setLabel(if (simple) @import("i18n").dtr("pearl", "Keep changes") else @import("i18n").dtr("pearl", "Keep displays"));
             self.preview_buttons[1].setLabel(if (simple) @import("i18n").dtr("pearl", "Revert") else @import("i18n").dtr("pearl", "Revert displays"));
             if (simple and (self.display_blocked or self.display_changes + self.display_other_changes == 0)) self.buttons[2].as(gtk.Widget).setSensitive(0);
-            if (simple and c.previewPhase() == 0 and c.job == null and c.err == null and !c.conflict() and !c.unresolved) {
+            if (simple and c.previewPhase() == 0 and c.job == null and !c.virtualBusy() and c.err == null and !c.conflict() and !c.unresolved) {
                 var message: [256]u8 = undefined;
                 self.message.setText(if (c.draft != null) (std.mem.printSentinel(&message, "{d} unsaved display changes · {d} other Aqueous changes.\nApply to try this setup. Keep it only if everything looks right.", .{ self.display_changes, self.display_other_changes }, 0) catch "Display settings") else @import("i18n").dtr("pearl", "All display settings saved.\nChanges take effect only when you apply them."));
+            }
+            if (c.virtualBusy()) {
+                self.message.setText(@import("i18n").dtr("pearl", "Updating virtual displays…"));
+            } else if (c.virtualFailure().len > 0) {
+                self.message.setText(self.virtualErrorText(c.virtualFailure()));
             }
             if (c.job == null and (c.err != null or c.unresolved or (c.outcome == .saved and c.draft == null))) {
                 const status = std.mem.span(self.message.getText());
@@ -764,7 +838,7 @@ pub fn ViewFor(comptime ClientType: type) type {
             }
         }
         pub fn layoutFooter(self: *Self) void {
-            const simple = self.page_index == 5 and self.display_canvas != null;
+            const simple = self.page_index == 5 and self.display_setup_active;
             var shown: c_uint = 0;
             var child = self.actions.as(gtk.Widget).getFirstChild();
             while (child) |item| : (child = item.getNextSibling()) shown += @intFromBool(item.getVisible() != 0);
@@ -821,6 +895,62 @@ pub fn ViewFor(comptime ClientType: type) type {
             defer glib.strfreev(@ptrCast(classes));
             dialog.as(gtk.Widget).setCssClasses(@ptrCast(classes));
             dialog.as(gtk.Widget).addCssClass("display-confirmation");
+        }
+        fn virtualErrorText(self: *Self, code: []const u8) [:0]const u8 {
+            const i18n = @import("i18n");
+            if (std.mem.eql(u8, code, "display_preview_busy") or std.mem.eql(u8, code, "DisplayPreviewBusy")) return i18n.dtr("pearl", "A display preview is active. Keep or revert it before changing virtual displays.");
+            if (std.mem.eql(u8, code, "unsupported") or std.mem.eql(u8, code, "VirtualOutputCapabilityUnavailable") or std.mem.eql(u8, code, "DisplayCapabilityUnavailable")) return i18n.dtr("pearl", "Update Aqueous to add or remove virtual displays.");
+            if (std.mem.eql(u8, code, "locked")) return i18n.dtr("pearl", "Unlock the session to change virtual displays.");
+            if (std.mem.eql(u8, code, "invalid_name") or std.mem.eql(u8, code, "InvalidName")) return i18n.dtr("pearl", "That virtual display name is not valid.");
+            if (std.mem.eql(u8, code, "output_already_exists") or std.mem.eql(u8, code, "OutputAlreadyExists")) return i18n.dtr("pearl", "A display with that name already exists.");
+            if (std.mem.eql(u8, code, "too_many_outputs") or std.mem.eql(u8, code, "TooManyOutputs")) return i18n.dtr("pearl", "The maximum number of displays is already connected.");
+            if (std.mem.eql(u8, code, "headless_backend_unavailable")) return i18n.dtr("pearl", "Aqueous could not provide a virtual display backend.");
+            if (std.mem.eql(u8, code, "output_creation_failed")) return i18n.dtr("pearl", "Aqueous could not create the virtual display.");
+            if (std.mem.eql(u8, code, "output_not_found") or std.mem.eql(u8, code, "OutputNotFound")) return i18n.dtr("pearl", "That virtual display is no longer connected.");
+            if (std.mem.eql(u8, code, "not_virtual_output") or std.mem.eql(u8, code, "NotVirtualOutput")) return i18n.dtr("pearl", "Only virtual displays can be removed here.");
+            if (std.mem.eql(u8, code, "stale_session") or std.mem.eql(u8, code, "DisplaySessionChanged") or std.mem.eql(u8, code, "DisplaySessionUnavailable")) return i18n.dtr("pearl", "The compositor session changed. Refresh before trying again.");
+            if (std.mem.eql(u8, code, "UnsavedChanges")) return i18n.dtr("pearl", "Apply or discard Aqueous changes before changing virtual displays.");
+            if (std.mem.eql(u8, code, "Busy")) return i18n.dtr("pearl", "Wait for the current operation to finish.");
+            if (std.mem.eql(u8, code, "AqueousUnavailable") or std.mem.eql(u8, code, "NativeTimedOut") or std.mem.eql(u8, code, "PeerCredentials")) return i18n.dtr("pearl", "Aqueous did not respond. Refresh and try again.");
+            if (code.len == 0) return i18n.dtr("pearl", "Virtual display operation failed.");
+            return self.z(code);
+        }
+        pub fn confirmRemoveVirtual(self: *Self, name: []const u8) void {
+            if (self.virtual_confirm) |dialog| {
+                dialog.as(gtk.Window).present();
+                return;
+            }
+            if (name.len == 0 or name.len >= self.virtual_remove_name.len) return;
+            @memset(&self.virtual_remove_name, 0);
+            @memcpy(self.virtual_remove_name[0..name.len], name);
+            const dialog = gtk.Dialog.new();
+            const win = dialog.as(gtk.Window);
+            self.styleDialog(win);
+            win.setTitle(@import("i18n").dtr("pearl", "Remove virtual display?"));
+            win.setTransientFor(self.window);
+            win.setModal(1);
+            win.setDefaultSize(@min(460, @max(300, self.window.as(gtk.Widget).getWidth() - 40)), -1);
+            const content = w.column(12);
+            inline for (.{ gtk.Widget.setMarginStart, gtk.Widget.setMarginEnd, gtk.Widget.setMarginTop, gtk.Widget.setMarginBottom }) |set| set(content.as(gtk.Widget), 20);
+            content.append(w.label(@import("i18n").dtr("pearl", "Remove virtual display?"), "pearl-title").as(gtk.Widget));
+            var buffer: [256]u8 = undefined;
+            const detail = std.mem.printSentinel(&buffer, "Windows and workspaces on {s} move to another display. Saved display settings stay available if you add it again.", .{name}, 0) catch "Windows and workspaces move to another display.";
+            content.append(w.label(self.z(detail), "pearl-secondary").as(gtk.Widget));
+            dialog.getContentArea().append(content.as(gtk.Widget));
+            const cancel = dialog.addButton(@import("i18n").dtr("pearl", "Cancel"), 0);
+            const accept = dialog.addButton(@import("i18n").dtr("pearl", "Remove display"), 1);
+            if (object.ext.cast(gtk.Button, accept)) |button| button.as(gtk.Widget).addCssClass("destructive-action");
+            self.root_signals.add(dialog.as(object.Object), gtk.Dialog.signals.response.connect(dialog, *Self, virtualRemoveResponse, self, .{}));
+            self.virtual_confirm = dialog;
+            win.present();
+            _ = cancel.grabFocus();
+        }
+        fn virtualRemoveResponse(dialog: *gtk.Dialog, response: c_int, self: *Self) callconv(.c) void {
+            dialog.as(gtk.Window).destroy();
+            self.virtual_confirm = null;
+            if (response != 1) return;
+            const name = std.mem.sliceTo(&self.virtual_remove_name, 0);
+            self.client.removeVirtual(name) catch |err| self.fail(err);
         }
         fn updatePreviewDialog(self: *Self) void {
             const c = self.client;
