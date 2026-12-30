@@ -80,9 +80,13 @@ pub const Pair = struct {
     original_index: usize = 0,
     skipped: bool = false,
     /// Replace was chosen for this item: the existing destination goes to Trash
-    /// before anything is written. Consumed by perform(), so a later collision
-    /// on the same item asks again instead of replacing implicitly.
+    /// before anything is written. Folder/folder collisions instead set merge.
+    /// Consumed by perform(), so a later collision asks again instead of
+    /// replacing implicitly.
     replace: bool = false,
+    /// Replace was resolved as a recursive folder merge. Existing destination
+    /// directories are reused and unrelated destination entries are preserved.
+    merge: bool = false,
     /// This job moved an existing destination to Trash, so the receipt can say
     /// where the previous item went.
     replaced: bool = false,
@@ -100,6 +104,9 @@ pub const ConflictInfo = struct {
     /// offered and the transfer reports the real outcome.
     known: bool = false,
     directory: bool = false,
+    /// Both sides are directories, so Replace should merge rather than trash
+    /// the destination folder.
+    merge: bool = false,
     can_trash: bool = false,
 };
 pub const Job = struct {
@@ -268,7 +275,7 @@ pub const Job = struct {
                 var cache = ContentCache.init();
                 defer cache.deinit();
                 var caches: CopyCache = .{ .dst = &cache };
-                try self.copyTree(p.source, p.destination.?, 0, &caches);
+                try self.copyTreeInternal(p.source, p.destination.?, 0, &caches, p.merge, p);
                 p.fingerprint = self.cachedDigest(p.destination.?, &cache, true) catch null;
             },
             .move, .restore => try self.moveTree(p),
@@ -325,14 +332,32 @@ pub const Job = struct {
         if (std.mem.eql(u8, s, d) or (std.mem.startsWith(u8, d, s) and d.len > s.len and d[s.len] == '/')) return error.InvalidTarget;
     }
     pub fn copyTree(self: *Job, src: *gio.File, dst: *gio.File, depth: usize, caches: ?*CopyCache) Failure!void {
+        return self.copyTreeInternal(src, dst, depth, caches, false, null);
+    }
+    fn copyTreeInternal(self: *Job, src: *gio.File, dst: *gio.File, depth: usize, caches: ?*CopyCache, merge: bool, pair: ?*Pair) Failure!void {
         try self.check(depth);
         var err: ?*glib.Error = null;
         const info = src.queryInfo(attrs, .{ .nofollow_symlinks = true }, self.cancel, &err) orelse return self.io(err);
         defer info.unref();
         switch (info.getFileType()) {
             .directory => {
-                if (dst.makeDirectory(self.cancel, &err) == 0) return self.io(err);
-                errdefer self.removeTree(dst, 0, null) catch {};
+                var created = false;
+                var existing_directory = false;
+                if (merge) {
+                    switch (try self.destinationKind(dst)) {
+                        .directory => existing_directory = true,
+                        .other => try self.trashMergeExisting(dst, pair),
+                        .absent => {},
+                    }
+                }
+                if (!existing_directory) {
+                    if (dst.makeDirectory(self.cancel, &err) == 0) return self.io(err);
+                    created = true;
+                }
+                errdefer {
+                    // A merge reuses an existing directory; never clean that up.
+                    if (created) self.removeTree(dst, 0, null) catch {};
+                }
                 const entries = src.enumerateChildren("standard::name", .{ .nofollow_symlinks = true }, self.cancel, &err) orelse return self.io(err);
                 defer entries.unref();
                 while (true) {
@@ -345,18 +370,21 @@ pub const Job = struct {
                     defer from.unref();
                     const to = dst.getChild(child.getName());
                     defer to.unref();
-                    try self.copyTree(from, to, depth + 1, caches);
+                    try self.copyTreeInternal(from, to, depth + 1, caches, merge, pair);
                 }
-                // Copy permissions/timestamps after children so read-only source directories work.
-                try self.copyMetadata(info, dst);
+                // Copy permissions/timestamps after children so read-only source
+                // directories work. A reused merge directory keeps its own metadata.
+                if (created) try self.copyMetadata(info, dst);
             },
             .symbolic_link => {
                 const target = info.getSymlinkTarget() orelse return error.Unsupported;
+                if (merge) try self.trashMergeNonDirectory(dst, pair);
                 if (dst.makeSymbolicLink(target, self.cancel, &err) == 0) return self.io(err);
             },
             .regular => {
                 const input = src.read(self.cancel, &err) orelse return self.io(err);
                 defer input.unref();
+                if (merge) try self.trashMergeNonDirectory(dst, pair);
                 const output = dst.create(.{ .private = true }, self.cancel, &err) orelse return self.io(err);
                 defer output.unref();
                 errdefer {
@@ -385,6 +413,48 @@ pub const Job = struct {
             },
             else => return error.Unsupported,
         }
+    }
+    const DestinationKind = enum { absent, directory, other };
+    fn destinationKind(self: *Job, file: *gio.File) Failure!DestinationKind {
+        var err: ?*glib.Error = null;
+        const info = file.queryInfo("standard::type", .{ .nofollow_symlinks = true }, self.cancel, &err) orelse {
+            if (err) |e| {
+                if (e.matches(gio.ioErrorQuark(), @backingInt(gio.IOErrorEnum.not_found)) != 0) {
+                    e.free();
+                    return .absent;
+                }
+                return self.io(err);
+            }
+            return .absent;
+        };
+        defer info.unref();
+        return if (info.getFileType() == .directory) .directory else .other;
+    }
+    fn trashExisting(self: *Job, file: *gio.File) Failure!bool {
+        var err: ?*glib.Error = null;
+        if (file.trash(self.cancel, &err) != 0) return true;
+        if (err) |e| {
+            defer e.free();
+            if (e.matches(gio.ioErrorQuark(), @backingInt(gio.IOErrorEnum.not_found)) != 0) return false;
+            const msg = std.fmt.allocPrint(a, "The existing item could not be moved to Trash ({s}), so it was kept.", .{std.mem.span(e.f_message orelse "Trash is unavailable")}) catch unreachable;
+            defer a.free(msg);
+            self.setError(msg);
+            return error.Unsupported;
+        }
+        self.setError("The existing item could not be moved to Trash, so it was kept.");
+        return error.Unsupported;
+    }
+    fn trashMergeExisting(self: *Job, file: *gio.File, pair: ?*Pair) Failure!void {
+        if (try self.trashExisting(file)) {
+            if (pair) |p| p.replaced = true;
+        }
+    }
+    fn trashMergeNonDirectory(self: *Job, file: *gio.File, pair: ?*Pair) Failure!void {
+        if ((try self.destinationKind(file)) == .directory) {
+            self.setError("A folder cannot be replaced by a non-folder item during a folder merge; the folder was kept.");
+            return error.Unsupported;
+        }
+        try self.trashMergeExisting(file, pair);
     }
     fn copyMetadata(self: *Job, source: *gio.FileInfo, dest: *gio.File) Failure!void {
         const attributes = gio.FileInfo.new();
@@ -428,12 +498,14 @@ pub const Job = struct {
         const src = p.source;
         const dst = p.destination.?;
         var err: ?*glib.Error = null;
-        if (src.move(dst, .{ .nofollow_symlinks = true, .no_fallback_for_move = true }, self.cancel, null, null, &err) != 0) return;
-        if (err) |e| {
-            const fallback = e.matches(gio.ioErrorQuark(), @backingInt(gio.IOErrorEnum.not_supported)) != 0 or e.matches(gio.ioErrorQuark(), @backingInt(gio.IOErrorEnum.would_recurse)) != 0;
-            if (!fallback) return self.io(err);
-            e.free();
-            err = null;
+        if (!p.merge) {
+            if (src.move(dst, .{ .nofollow_symlinks = true, .no_fallback_for_move = true }, self.cancel, null, null, &err) != 0) return;
+            if (err) |e| {
+                const fallback = e.matches(gio.ioErrorQuark(), @backingInt(gio.IOErrorEnum.not_supported)) != 0 or e.matches(gio.ioErrorQuark(), @backingInt(gio.IOErrorEnum.would_recurse)) != 0;
+                if (!fallback) return self.io(err);
+                e.free();
+                err = null;
+            }
         }
         // A pre-copy content baseline is still read once so a source edited
         // during the transfer is detected with a full content comparison. The
@@ -445,15 +517,68 @@ pub const Job = struct {
         var dst_cache = ContentCache.init();
         defer dst_cache.deinit();
         var caches: CopyCache = .{ .src = &src_cache, .dst = &dst_cache };
-        try self.copyTree(src, dst, 0, &caches);
+        try self.copyTreeInternal(src, dst, 0, &caches, p.merge, p);
         // Source changes and cancellation leave the original intact. Keep the copy visible.
         const after = try self.cachedDigest(src, &src_cache, false);
-        const copied = try self.cachedDigest(dst, &dst_cache, false);
-        if (!std.mem.eql(u8, &before, &after) or !std.mem.eql(u8, &after, &copied)) return error.Changed;
+        if (!std.mem.eql(u8, &before, &after)) return error.Changed;
+        if (p.merge) {
+            // A merged destination can contain unrelated entries, so compare
+            // every source node with its corresponding destination node rather
+            // than hashing the whole destination tree.
+            try self.verifyMerge(src, dst, 0, &caches);
+        } else {
+            const copied = try self.cachedDigest(dst, &dst_cache, false);
+            if (!std.mem.eql(u8, &after, &copied)) return error.Changed;
+        }
         try self.check(0);
         // Commit phase is non-cancellable: destination is complete and verified.
         try self.removeTree(src, 0, null);
         p.fingerprint = self.cachedDigest(dst, &dst_cache, true) catch null;
+    }
+    fn verifyMerge(self: *Job, src: *gio.File, dst: *gio.File, depth: usize, caches: *CopyCache) Failure!void {
+        try self.check(depth);
+        var src_err: ?*glib.Error = null;
+        const source_info = src.queryInfo(attrs, .{ .nofollow_symlinks = true }, self.cancel, &src_err) orelse return self.io(src_err);
+        defer source_info.unref();
+        var dst_err: ?*glib.Error = null;
+        const destination_info = dst.queryInfo(attrs, .{ .nofollow_symlinks = true }, self.cancel, &dst_err) orelse return self.io(dst_err);
+        defer destination_info.unref();
+        if (source_info.getFileType() != destination_info.getFileType()) return error.Changed;
+        switch (source_info.getFileType()) {
+            .directory => {
+                var entries = src.enumerateChildren("standard::name", .{ .nofollow_symlinks = true }, self.cancel, &src_err) orelse return self.io(src_err);
+                defer entries.unref();
+                while (true) {
+                    const child = entries.nextFile(self.cancel, &src_err) orelse {
+                        if (src_err != null) return self.io(src_err);
+                        break;
+                    };
+                    defer child.unref();
+                    const from = src.getChild(child.getName());
+                    defer from.unref();
+                    const to = dst.getChild(child.getName());
+                    defer to.unref();
+                    try self.verifyMerge(from, to, depth + 1, caches);
+                }
+            },
+            .symbolic_link => {
+                const source_target = source_info.getSymlinkTarget() orelse "";
+                const destination_target = destination_info.getSymlinkTarget() orelse "";
+                if (!std.mem.eql(u8, std.mem.span(source_target), std.mem.span(destination_target))) return error.Changed;
+            },
+            .regular => {
+                const source_digest = try self.transferDigest(src, caches.src);
+                const destination_digest = try self.transferDigest(dst, caches.dst);
+                if (!std.mem.eql(u8, &source_digest, &destination_digest)) return error.Changed;
+            },
+            else => return error.Unsupported,
+        }
+    }
+    fn transferDigest(self: *Job, file: *gio.File, cache: ?*const ContentCache) Failure![32]u8 {
+        if (cache) |c| {
+            if (c.get(file)) |cached| return cached;
+        }
+        return self.fileContentDigest(file);
     }
     pub fn digest(self: *Job, file: *gio.File) Failure![32]u8 {
         var hash = std.crypto.hash.sha2.Sha256.init(.{});
@@ -558,30 +683,27 @@ pub const Job = struct {
     pub fn replace(self: *Job) void {
         self.pairs.items[self.index.load(.monotonic)].replace = true;
     }
-    /// Replace is recoverable: the existing destination is moved to Trash before
-    /// the transfer writes anything, so the previous item can be restored. When
-    /// it cannot be trashed the item is kept and the failure is reported, so
-    /// Replace never becomes a silent permanent deletion.
+    /// Replace is recoverable: a non-folder destination is moved to Trash before
+    /// the transfer writes anything. Folder/folder collisions instead reuse the
+    /// destination directory and merge recursively; matching items are trashed
+    /// individually by copyTreeInternal. A failed Trash operation keeps the
+    /// existing item and reports the failure instead of deleting permanently.
     fn replaceTarget(self: *Job, p: *Pair) Failure!void {
         p.replace = false;
+        p.merge = false;
         const dest = p.destination orelse return;
-        var err: ?*glib.Error = null;
-        if (dest.trash(self.cancel, &err) != 0) {
-            p.replaced = true;
+        if (try self.folderMerge(p.source, dest)) {
+            p.merge = true;
             return;
         }
-        if (err) |e| {
-            defer e.free();
-            // A destination that vanished needs no replacement; the transfer
-            // creates it.
-            if (e.matches(gio.ioErrorQuark(), @backingInt(gio.IOErrorEnum.not_found)) != 0) return;
-            const msg = std.fmt.allocPrint(a, "The existing item could not be moved to Trash ({s}), so it was kept.", .{std.mem.span(e.f_message orelse "Trash is unavailable")}) catch unreachable;
-            defer a.free(msg);
-            self.setError(msg);
-            return error.Unsupported;
-        }
-        self.setError("The existing item could not be moved to Trash, so it was kept.");
-        return error.Unsupported;
+        if (try self.trashExisting(dest)) p.replaced = true;
+    }
+    fn folderMerge(self: *Job, src: *gio.File, dst: *gio.File) Failure!bool {
+        var err: ?*glib.Error = null;
+        const info = src.queryInfo("standard::type", .{ .nofollow_symlinks = true }, self.cancel, &err) orelse return self.io(err);
+        defer info.unref();
+        if (info.getFileType() != .directory) return false;
+        return (try self.destinationKind(dst)) == .directory;
     }
     /// Records the collision facts the dialog needs. This runs on the worker, so
     /// a slow or remote destination never blocks the main thread; a failed query
@@ -595,9 +717,16 @@ pub const Job = struct {
             return;
         };
         defer info.unref();
+        var source_err: ?*glib.Error = null;
+        const source_info = p.source.queryInfo("standard::type", .{ .nofollow_symlinks = true }, self.cancel, &source_err) orelse {
+            if (source_err) |e| e.free();
+            return;
+        };
+        defer source_info.unref();
         self.conflict_info = .{
             .known = true,
             .directory = info.getFileType() == .directory,
+            .merge = source_info.getFileType() == .directory and info.getFileType() == .directory,
             .can_trash = info.getAttributeBoolean("access::can-trash") != 0,
         };
     }
@@ -625,6 +754,7 @@ pub const Job = struct {
         const old = p.destination orelse return;
         const renamed = self.numberedSibling(old) catch return;
         p.destination = renamed;
+        p.merge = false;
         old.unref();
     }
 };
@@ -1001,35 +1131,157 @@ test "replace trashes the existing destination before transferring the source" {
     try std.testing.expectEqualSlices(u8, &full, &p.fingerprint.?);
 }
 
-test "replace swaps a whole folder rather than merging into the existing one" {
+test "replace merges folders recursively and preserves unrelated destination files" {
     var f = Fixture.init();
     defer f.deinit();
     const src = f.child("replace-folder-src");
     defer src.unref();
     try std.testing.expect(src.makeDirectory(null, null) != 0);
-    const incoming = src.getChild("incoming.txt");
+    const source_nested = src.getChild("nested");
+    defer source_nested.unref();
+    try std.testing.expect(source_nested.makeDirectory(null, null) != 0);
+    const incoming = source_nested.getChild("incoming.txt");
     defer incoming.unref();
     writeFixture(incoming, "incoming");
+    const source_shared = src.getChild("shared.txt");
+    defer source_shared.unref();
+    writeFixture(source_shared, "new shared");
     const dest = f.child("replace-folder-dest");
     defer dest.unref();
     try std.testing.expect(dest.makeDirectory(null, null) != 0);
     const stale = dest.getChild("stale.txt");
     defer stale.unref();
     writeFixture(stale, "stale");
+    const destination_nested = dest.getChild("nested");
+    defer destination_nested.unref();
+    try std.testing.expect(destination_nested.makeDirectory(null, null) != 0);
+    const nested_stale = destination_nested.getChild("stale.txt");
+    defer nested_stale.unref();
+    writeFixture(nested_stale, "nested stale");
+    const destination_shared = dest.getChild("shared.txt");
+    defer destination_shared.unref();
+    writeFixture(destination_shared, "old shared");
     const j = Job.create(.copy);
     defer j.destroy();
     j.add(src, dest);
     j.run();
     try std.testing.expect(j.conflict);
     try std.testing.expect(j.conflict_info.directory);
+    try std.testing.expect(j.conflict_info.merge);
     j.replace();
     j.run();
     try std.testing.expect(j.pairs.items[0].completed);
+    try std.testing.expect(j.pairs.items[0].merge);
     try std.testing.expect(j.pairs.items[0].replaced);
-    try std.testing.expect(stale.queryExists(null) == 0);
+    try expectContents(stale, "stale");
+    try expectContents(nested_stale, "nested stale");
+    try expectContents(destination_shared, "new shared");
+    const copied = destination_nested.getChild("incoming.txt");
+    defer copied.unref();
+    try expectContents(copied, "incoming");
+}
+
+test "replace an empty source folder leaves the destination folder intact" {
+    var f = Fixture.init();
+    defer f.deinit();
+    const src = f.child("empty-folder-src");
+    defer src.unref();
+    try std.testing.expect(src.makeDirectory(null, null) != 0);
+    const dest = f.child("empty-folder-dest");
+    defer dest.unref();
+    try std.testing.expect(dest.makeDirectory(null, null) != 0);
+    const stale = dest.getChild("keep.txt");
+    defer stale.unref();
+    writeFixture(stale, "keep");
+    const j = Job.create(.copy);
+    defer j.destroy();
+    j.add(src, dest);
+    j.run();
+    try std.testing.expect(j.conflict_info.merge);
+    j.replace();
+    j.run();
+    try std.testing.expect(j.pairs.items[0].completed);
+    try std.testing.expect(!j.pairs.items[0].replaced);
+    try expectContents(stale, "keep");
+}
+
+test "merge keeps a destination folder on a file type conflict" {
+    var f = Fixture.init();
+    defer f.deinit();
+    const src = f.child("type-merge-src");
+    defer src.unref();
+    try std.testing.expect(src.makeDirectory(null, null) != 0);
+    const source_collision = src.getChild("collision");
+    defer source_collision.unref();
+    writeFixture(source_collision, "source");
+    const dest = f.child("type-merge-dest");
+    defer dest.unref();
+    try std.testing.expect(dest.makeDirectory(null, null) != 0);
+    const destination_collision = dest.getChild("collision");
+    defer destination_collision.unref();
+    try std.testing.expect(destination_collision.makeDirectory(null, null) != 0);
+    const keep = destination_collision.getChild("keep.txt");
+    defer keep.unref();
+    writeFixture(keep, "keep");
+    const j = Job.create(.copy);
+    defer j.destroy();
+    j.add(src, dest);
+    j.run();
+    try std.testing.expect(j.conflict_info.merge);
+    j.replace();
+    j.run();
+    try std.testing.expect(!j.pairs.items[0].completed);
+    try std.testing.expectEqual(@as(usize, 1), j.failed);
+    try expectContents(keep, "keep");
+    try expectContents(source_collision, "source");
+}
+
+test "replace merges a moved folder without deleting unrelated destination files" {
+    var f = Fixture.init();
+    defer f.deinit();
+    const src = f.child("merge-move-src");
+    defer src.unref();
+    try std.testing.expect(src.makeDirectory(null, null) != 0);
+    const incoming = src.getChild("incoming.txt");
+    defer incoming.unref();
+    writeFixture(incoming, "incoming");
+    const source_shared = src.getChild("shared.txt");
+    defer source_shared.unref();
+    writeFixture(source_shared, "new shared");
+    const source_link = src.getChild("link");
+    defer source_link.unref();
+    try std.testing.expect(source_link.makeSymbolicLink("incoming.txt", null, null) != 0);
+    const dest = f.child("merge-move-dest");
+    defer dest.unref();
+    try std.testing.expect(dest.makeDirectory(null, null) != 0);
+    const stale = dest.getChild("stale.txt");
+    defer stale.unref();
+    writeFixture(stale, "stale");
+    const destination_shared = dest.getChild("shared.txt");
+    defer destination_shared.unref();
+    writeFixture(destination_shared, "old shared");
+    const j = Job.create(.move);
+    defer j.destroy();
+    j.add(src, dest);
+    j.run();
+    try std.testing.expect(j.conflict);
+    try std.testing.expect(src.queryExists(null) != 0);
+    j.replace();
+    j.run();
+    try std.testing.expect(j.pairs.items[0].completed);
+    try std.testing.expect(src.queryExists(null) == 0);
+    try expectContents(stale, "stale");
+    try expectContents(destination_shared, "new shared");
     const copied = dest.getChild("incoming.txt");
     defer copied.unref();
     try expectContents(copied, "incoming");
+    const copied_link = dest.getChild("link");
+    defer copied_link.unref();
+    const link_info = copied_link.queryInfo("standard::type,standard::symlink-target", .{ .nofollow_symlinks = true }, null, null) orelse return error.TestUnexpectedResult;
+    defer link_info.unref();
+    try std.testing.expect(link_info.getFileType() == .symbolic_link);
+    const target = link_info.getSymlinkTarget() orelse return error.TestUnexpectedResult;
+    try std.testing.expectEqualStrings("incoming.txt", std.mem.span(target));
 }
 
 test "replace lets a cut/paste move overwrite and still removes the source last" {

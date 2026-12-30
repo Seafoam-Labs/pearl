@@ -5,6 +5,11 @@ implemented [Network interface](NETWORK_UI_IMPLEMENTATION_PLAN.md) to Bluetooth.
 This change contains design assets and documentation; the live Bluetooth
 interface is unchanged.
 
+Since this proposal, `bluetooth.service` systemd unit control (runtime
+start/stop with confirmation, boot enable/disable, flyout recovery and CLI unit
+actions) landed separately; see [CONNECTIVITY.md](CONNECTIVITY.md#bluetooth-service-unit).
+Adapter power and the device controls described below remain the live contract.
+
 Make connected devices easy to identify, paired devices easy to reconnect, and
 pairing instructions specific to the step the user must complete. Keep discovery
 explicit and device trust separate from pairing.

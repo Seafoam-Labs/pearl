@@ -1,0 +1,480 @@
+ts=2026-12-22T18:34:41Z pid=236009 info(platform): event=background-effect-owner owner=gtk gtk=4.24.1
+ts=2026-12-22T18:34:41Z pid=236009 info(desktop): event=steam-library-sync games=0 created=0 removed=0
+ts=2026-12-22T18:34:41Z pid=236009 info(platform): event=osk-virtual-keyboard-ready symbols=99
+ts=2026-12-22T18:34:41Z pid=236009 info(platform): event=blur-capability available=false
+ts=2026-12-22T18:34:41Z pid=236009 info(services): event=sched-profile-systemd result=polling
+ts=2026-12-22T18:34:41Z pid=236009 info(pearl): event=aqueous-availability state=connecting
+ts=2026-12-22T18:34:41Z pid=236009 info(pearl): event=ready mode=session
+ts=2026-12-22T18:34:41Z pid=236009 info(platform): event=shell-decorations available=true
+ts=2026-12-22T18:34:41Z pid=236009 info(desktop): event=app-index-ready entries=121 truncated=false
+ts=2026-12-22T18:34:41Z pid=236009 debug(aqueous): event=ipc-request op=hello
+ts=2026-12-22T18:34:41Z pid=236009 debug(aqueous): event=ipc-request op=hello
+ts=2026-12-22T18:34:41Z pid=236009 debug(aqueous): event=ipc-response op=hello
+ts=2026-12-22T18:34:41Z pid=236009 debug(aqueous): event=ipc-response op=hello
+ts=2026-12-22T18:34:41Z pid=236009 info(pearl): event=aqueous-availability state=subscribing
+ts=2026-12-22T18:34:41Z pid=236009 debug(aqueous): event=ipc-request op=subscribe
+ts=2026-12-22T18:34:41Z pid=236009 debug(aqueous): event=ipc-response op=subscribe
+ts=2026-12-22T18:34:41Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:41Z pid=236009 warning(services): event=sched-profile-systemd step=unit result=failed
+ts=2026-12-22T18:34:41Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:41Z pid=236009 info(pearl): event=aqueous-availability state=ready
+ts=2026-12-22T18:34:41Z pid=236009 info(services): event=autostart-run entries=0 launched=0
+ts=2026-12-22T18:34:41Z pid=236009 info(ui): event=output-mapped id=1 connector=HEADLESS-2 scale=1 renderer=GskCairoRenderer gpu_agreement=unverified session_hash=eb7c4c782d4ba73c
+ts=2026-12-22T18:34:41Z pid=236009 info(ui): event=output-mapped id=2 connector=HEADLESS-1 scale=1 renderer=GskCairoRenderer gpu_agreement=unverified session_hash=eb7c4c782d4ba73c
+ts=2026-12-22T18:34:41Z pid=236009 info(pearl): event=settings-backend-ready session_hash=eb7c4c782d4ba73c
+ts=2026-12-22T18:34:41Z pid=236009 info(pearl): event=control-ready session_hash=eb7c4c782d4ba73c
+ts=2026-12-22T18:34:41Z pid=236009 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to get properties: Process org.freedesktop.systemd1 exited with status 1"
+ts=2026-12-22T18:34:41Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:41Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:41Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:41Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:41Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:41Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:41Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:41Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:41Z pid=236009 debug(ui): event=popup-close-reason reason=show-pane
+ts=2026-12-22T18:34:41Z pid=236009 debug(ui): event=popup-opened output=1
+ts=2026-12-22T18:34:41Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:41Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:41Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:41Z pid=236009 info(desktop): event=settings-focus target=heading
+ts=2026-12-22T18:34:41Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:41Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:41Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:41Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:41Z pid=236009 info(desktop): event=app-index-ready entries=121 truncated=false
+ts=2026-12-22T18:34:41Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:41Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:41Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:41Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:41Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:41Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:41Z pid=236009 info(config): event=preferences-applied revision=1 mode=static cache=false
+ts=2026-12-22T18:34:41Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:41Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:41Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:41Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:41Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:41Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:41Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:41Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:41Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:41Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:41Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:41Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:41Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:41Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:41Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:41Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:41Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:41Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:41Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:41Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:41Z pid=236009 info(config): event=wallpaper-applications-applied generation=5 elapsed_us=16811 success=true
+ts=2026-12-22T18:34:41Z pid=236009 info(desktop): event=app-index-ready entries=121 truncated=false
+ts=2026-12-22T18:34:41Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:42Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:42Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:42Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:42Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:42Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:42Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:42Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:42Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:42Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:42Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:42Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:42Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:42Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:42Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:42Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:42Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:42Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:42Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:42Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:42Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:42Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:42Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:42Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:42Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:42Z pid=236009 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to get properties: Process org.freedesktop.systemd1 exited with status 1"
+ts=2026-12-22T18:34:42Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:42Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:42Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:42Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:42Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:42Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:42Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:42Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:42Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:42Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:42Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:42Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:42Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:42Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:42Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:42Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:42Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:42Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:42Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:42Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:43Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:43Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:43Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:43Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:43Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:43Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:43Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:43Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:43Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:43Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:43Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:43Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:43Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:43Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:43Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:43Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:43Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:43Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:43Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:43Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:43Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:43Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:43Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:43Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:43Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:43Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:43Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:43Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:43Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:43Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:43Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:43Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:43Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:43Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:43Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:43Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:43Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:43Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:43Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:43Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:43Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:43Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:43Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:43Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:43Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:44Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:44Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:44Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:44Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:44Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:44Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:44Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:44Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:44Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:44Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:44Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:44Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:44Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:44Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:44Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:44Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:44Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:44Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:44Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:44Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:44Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:44Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:44Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:44Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:44Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:44Z pid=236009 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to get properties: Process org.freedesktop.systemd1 exited with status 1"
+ts=2026-12-22T18:34:44Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:44Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:44Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:44Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:44Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:44Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:44Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:44Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:44Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:44Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:44Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:44Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:44Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:44Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:44Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:44Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:44Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:44Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:44Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:44Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:44Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:45Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:45Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:45Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:45Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:45Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:45Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:45Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:45Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:45Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:45Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:45Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:45Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:45Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:45Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:45Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:45Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:45Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:45Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:45Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:45Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:45Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:45Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:45Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:45Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:45Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:45Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:45Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:45Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:45Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:45Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:45Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:45Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:45Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:45Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:45Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:45Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:45Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:45Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:45Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:45Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:45Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:45Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:45Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:45Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:46Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:46Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:46Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:46Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:46Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:46Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:46Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:46Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:46Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:46Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:46Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:46Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:46Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:46Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:46Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:46Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:46Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:46Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:46Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:46Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:46Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:46Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:46Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:46Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:46Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:46Z pid=236009 warning(services): event=sched-profile-systemd step=unit result=failed
+ts=2026-12-22T18:34:46Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:46Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:46Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:46Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:46Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:46Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:46Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:46Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:46Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:46Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:46Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:46Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:47Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:47Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:47Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:47Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:47Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:47Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:47Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:47Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:47Z pid=236009 debug(aqueous): event=ipc-response op=ack
+
+(pearl-integration:236009): Gdk-WARNING **: 13:34:47.308: gdk_frame_timings_discarded() called on already presented frame.
+ts=2026-12-22T18:34:47Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:47Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:47Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:47Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:47Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:47Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:47Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:47Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:47Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:47Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:48Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:48Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:48Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:48Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:48Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:48Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:48Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:48Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:48Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:48Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:48Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:48Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:48Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:48Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:48Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:48Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:48Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:48Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:48Z pid=236009 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to get properties: Process org.freedesktop.systemd1 exited with status 1"
+ts=2026-12-22T18:34:48Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:48Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:48Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:48Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:48Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:48Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:48Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:48Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:48Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:48Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:48Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:48Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:48Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:49Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:49Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:49Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:49Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:49Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:49Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:49Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:49Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:49Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:49Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:49Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:49Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:49Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:49Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:49Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:49Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:49Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:49Z pid=236009 info(desktop): event=power-intent reboot=false confirmed=false
+ts=2026-12-22T18:34:49Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:49Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:49Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:49Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:49Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:49Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:49Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:49Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:49Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:50Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:50Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:50Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:50Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:50Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:50Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:50Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:50Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:50Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:50Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:50Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:50Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:50Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:50Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:50Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:50Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:50Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:50Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:50Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:50Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:50Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:50Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:50Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:50Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:50Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:50Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:50Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:50Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:50Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:50Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:50Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:51Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:51Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:51Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:51Z pid=236009 info(desktop): event=power-intent reboot=false confirmed=false
+ts=2026-12-22T18:34:51Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:51Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:51Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:51Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:51Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:51Z pid=236009 info(desktop): event=power-intent reboot=false confirmed=true
+ts=2026-12-22T18:34:51Z pid=236009 info(desktop): event=settings-focus target=none
+ts=2026-12-22T18:34:51Z pid=236009 warning(services): event=sched-profile-systemd step=unit result=failed
+ts=2026-12-22T18:34:51Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:51Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:51Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:51Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:51Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:51Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:51Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:52Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:52Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:52Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:52Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:52Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:52Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:52Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:52Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:52Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:52Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:52Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:52Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:52Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:52Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:52Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:52Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:52Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:53Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:53Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:53Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:53Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:53Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:53Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:53Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:53Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:53Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:53Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:53Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:53Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:53Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:53Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:53Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:53Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:53Z pid=236009 info(desktop): event=settings-focus target=body
+ts=2026-12-22T18:34:53Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:53Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:53Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:53Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:53Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:54Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:54Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:54Z pid=236009 info(ui): event=settings-page-probe popup=true control=true pane=control
+ts=2026-12-22T18:34:54Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:54Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:54Z pid=236009 debug(aqueous): event=ipc-request op=ack
+ts=2026-12-22T18:34:54Z pid=236009 debug(aqueous): event=ipc-response op=ack
+ts=2026-12-22T18:34:55Z pid=236009 info(pearl): event=stopping reason=aqueous-logout pending=false
+ts=2026-12-22T18:34:55Z pid=236009 debug(ui): event=popup-closed
+ts=2026-12-22T18:34:55Z pid=236009 info(pearl): event=cleanup pending=false watched_objects=0
+ts=2026-12-22T18:34:55Z pid=236009 debug(aqueous): event=ipc-request op=command
+ts=2026-12-22T18:34:55Z pid=236009 debug(aqueous): event=ipc-response op=command
+ts=2026-12-22T18:34:55Z pid=236009 info(pearl): event=logout-result status=accepted
+ts=2026-12-22T18:34:55Z pid=236009 warning(aqueous): event=ipc-disconnected reason=Eof
+ts=2026-12-22T18:34:55Z pid=236009 info(pearl): event=aqueous-availability state=reconnecting
+ts=2026-12-22T18:34:55Z pid=236009 info(pearl): event=aqueous-availability state=stopped
+ts=2026-12-22T18:34:55Z pid=236009 info(pearl): event=stopped

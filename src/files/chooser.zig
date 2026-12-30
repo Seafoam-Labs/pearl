@@ -1316,7 +1316,7 @@ pub fn setChoices(d: *gtk.Dialog, choices: *glib.Variant, err: ?*?*glib.Error) c
         var stored = false;
         defer if (!stored) choice.deinit();
         if (options.nChildren() == 0) {
-            if (!u.eql(selected, "true") and !u.eql(selected, "false")) return invalid(err, "Invalid application choices");
+            if (selected[0] != 0 and !u.eql(selected, "true") and !u.eql(selected, "false")) return invalid(err, "Invalid application choices");
             choice.widget = gtk.CheckButton.newWithLabel(title).as(gtk.Widget);
             cast(gtk.CheckButton, choice.widget).setActive(@intFromBool(u.eql(selected, "true")));
         } else {

@@ -1,5 +1,8 @@
 const std = @import("std");
 const gtk = @import("gtk4");
+const gdk = @import("gdk4");
+const pixbuf = @import("gdkpixbuf2");
+const cairo = @import("cairo1");
 const glib = @import("glib2");
 const object = @import("gobject2");
 const w = @import("libpearl").widgets;
@@ -16,7 +19,10 @@ const policy = @import("../services/policy.zig");
 const Text = policy.Text;
 
 pub const Control = struct {
-    pub const Task = enum { media, overview, settings, aqueous_settings, full_settings, close };
+    pub const Task = enum { media, overview, settings, aqueous_settings, full_settings, close, osk_toggle };
+    /// Onscreen keyboard availability and visibility, supplied by the manager at
+    /// create and refreshed through setOsk.
+    pub const Osk = struct { enabled: bool = false, visible: bool = false };
     pub const Models = struct {
         night_light: ?*@import("../services/night_light.zig").NightLight = null,
         audio: *@import("../services/audio.zig").Audio,
@@ -25,6 +31,8 @@ pub const Control = struct {
         bluetooth: *@import("../services/bluetooth.zig").Bluetooth,
         lifecycle: *@import("../services/lifecycle.zig").Lifecycle,
         auth: *@import("../services/polkit.zig").Agent,
+        accounts: ?*@import("../services/accounts.zig").Service = null,
+        osk: Osk = .{},
     };
     night_label: ?*gtk.Label = null,
     night_toggle: ?*gtk.ToggleButton = null,
@@ -51,11 +59,18 @@ pub const Control = struct {
     heading_focus: *gtk.Widget,
     session_menu: *gtk.MenuButton,
     session_host: *gtk.Box,
+    accounts: ?*@import("../services/accounts.zig").Service = null,
+    user_chip: *gtk.Box = undefined,
+    user_avatar: *gtk.Widget = undefined,
+    user_icon: [512:0]u8 = @splat(0),
     session_popover: ?*gtk.Popover = null,
     session_closed: c_ulong = 0,
     awake_toggle: ?*gtk.ToggleButton = null,
     awake_label: ?*gtk.Label = null,
     awake_updating: bool = false,
+    osk_toggle: ?*gtk.ToggleButton = null,
+    osk_label: ?*gtk.Label = null,
+    osk_updating: bool = false,
     layouts_more: ?*gtk.Button = null,
     layouts_expanded: bool = false,
     tabs: [pages.len]*gtk.ToggleButton = undefined,
@@ -162,7 +177,8 @@ pub const Control = struct {
         host.append(network_handoff.as(gtk.Widget));
         focus_state.tag(network_settings_button.as(gtk.Widget), "network-settings", .{});
         host.append(network_settings_button.as(gtk.Widget));
-        self.* = .{ .network_close = network_close, .network_handoff = network_handoff, .network_settings_button = network_settings_button, .handoff_message = handoff_message, .settings_button = settings_button, .models = models, .window = window, .navigate = navigate, .page = initial, .stack = stack, .heading = heading, .header = header.as(gtk.Widget), .heading_focus = heading_box.as(gtk.Widget), .session_menu = session_menu, .session_host = session_host, .layout = layout, .context = context, .action = action, .task = task };
+        self.* = .{ .network_close = network_close, .network_handoff = network_handoff, .network_settings_button = network_settings_button, .handoff_message = handoff_message, .settings_button = settings_button, .models = models, .window = window, .navigate = navigate, .page = initial, .stack = stack, .heading = heading, .header = header.as(gtk.Widget), .heading_focus = heading_box.as(gtk.Widget), .session_menu = session_menu, .session_host = session_host, .accounts = models.accounts, .user_chip = chip, .user_avatar = avatar.as(gtk.Widget), .layout = layout, .context = context, .action = action, .task = task };
+        self.refreshUser();
         errdefer self.destroy();
         for (pages, 0..) |page, i| {
             const scroll = gtk.ScrolledWindow.new();
@@ -317,6 +333,13 @@ pub const Control = struct {
         focus_state.tag(awake.button.as(gtk.Widget), "awake-tile", .{});
         _ = gtk.ToggleButton.signals.toggled.connect(awake.button, *Control, awakeToggled, self, .{});
         toggles.insert(awake.button.as(gtk.Widget), -1);
+        self.osk_label = w.label("", "pearl-secondary");
+        const osk = w.tile("pearl-keyboard-symbolic", w.label(i18n.dtr("pearl", "Onscreen keyboard"), null), self.osk_label.?, false);
+        self.osk_toggle = osk.button;
+        w.name(osk.button.as(gtk.Widget), i18n.dtr("pearl", "Onscreen keyboard"));
+        focus_state.tag(osk.button.as(gtk.Widget), "osk-tile", .{});
+        _ = gtk.ToggleButton.signals.toggled.connect(osk.button, *Control, oskToggled, self, .{});
+        toggles.insert(osk.button.as(gtk.Widget), -1);
         body.append(toggles.as(gtk.Widget));
         if (self.models.night_light != null) {
             // Shown only while a manual override replaces the saved schedule.
@@ -400,6 +423,11 @@ pub const Control = struct {
         if (self.awake_updating) return;
         if (self.lifecycle) |view| view.toggleIdle();
     }
+    fn oskToggled(_: *gtk.ToggleButton, self: *Control) callconv(.c) void {
+        if (self.osk_updating) return;
+        // The manager owns visibility; it answers through setOsk.
+        self.task(self.context, .osk_toggle);
+    }
     fn destroyPage(self: *Control) void {
         // Null pointers before service cleanup can synchronously notify the host.
         const sound = self.sound;
@@ -420,6 +448,8 @@ pub const Control = struct {
         self.brightness_view = null;
         self.awake_toggle = null;
         self.awake_label = null;
+        self.osk_toggle = null;
+        self.osk_label = null;
         self.layouts_more = null;
         if (sound) |view| view.destroy();
         if (power) |view| view.destroy();
@@ -545,8 +575,54 @@ pub const Control = struct {
         self.models.night_light.?.act(.@"resume") catch {};
         self.update();
     }
+    /// The chip shows the account's picture when one is set, clipped to a
+    /// circle like the Users summary; the default symbol otherwise.
+    fn refreshUser(self: *Control) void {
+        const service = self.accounts orelse return;
+        const user = service.selfUser() orelse return;
+        const icon = user.icon_file.slice();
+        if (std.mem.eql(u8, icon, std.mem.sliceTo(&self.user_icon, 0))) return;
+        @memset(&self.user_icon, 0);
+        const len = @min(icon.len, self.user_icon.len - 1);
+        @memcpy(self.user_icon[0..len], icon[0..len]);
+        var photo: ?*gtk.Widget = null;
+        if (user.icon_file.len > 0) {
+            if (pixbuf.Pixbuf.newFromFileAtScale(user.icon_file.z(), 32, 32, 1, null)) |loaded| {
+                defer loaded.unref();
+                // Mask in pixels, not CSS: the shell may load an installed
+                // libpearl stylesheet that predates the avatar-photo rule.
+                const surface = cairo.Surface.imageCreate(.argb32, 32, 32);
+                defer cairo.Surface.destroy(surface);
+                const cr = cairo.Context.create(surface);
+                defer cairo.Context.destroy(cr);
+                cairo.Context.arc(cr, 16, 16, 16, 0, 2 * std.math.pi);
+                cairo.Context.clip(cr);
+                gdk.cairoSetSourcePixbuf(cr, loaded, 0, 0);
+                cairo.Context.paint(cr);
+                if (gdk.pixbufGetFromSurface(surface, 0, 0, 32, 32)) |masked| {
+                    defer masked.unref();
+                    const texture = gdk.Texture.newForPixbuf(masked);
+                    defer texture.unref();
+                    const image = gtk.Image.newFromPaintable(texture.as(gdk.Paintable));
+                    image.setPixelSize(32);
+                    image.as(gtk.Widget).addCssClass("pearl-avatar-photo");
+                    photo = image.as(gtk.Widget);
+                }
+            }
+        }
+        const next = photo orelse blk: {
+            const symbol = w.icon("pearl-avatar-default-symbolic");
+            symbol.as(gtk.Widget).addCssClass("pearl-avatar");
+            break :blk symbol.as(gtk.Widget);
+        };
+        self.user_chip.remove(self.user_avatar);
+        self.user_chip.prepend(next);
+        self.user_avatar = next;
+    }
+
     pub fn update(self: *Control) void {
         if (self.changing) return;
+        self.refreshUser();
         self.header.setVisible(@intFromBool(self.page != .network));
         self.network_close.as(gtk.Widget).setVisible(@intFromBool(self.page == .network));
         const blocked = if (self.page == .network) if (self.connection) |view| self.models.network.pending and self.models.network.ownsPrompt(view.owner) else false else false;
@@ -616,6 +692,18 @@ pub const Control = struct {
             }
             self.awake_label.?.setText(if (held) @import("i18n").dtr("pearl", "Idle paused") else @import("i18n").dtr("pearl", "Follows power settings"));
         }
+        if (self.osk_toggle) |toggle| {
+            const osk = self.models.osk;
+            if ((toggle.getActive() != 0) != osk.visible) {
+                self.osk_updating = true;
+                toggle.setActive(@intFromBool(osk.visible));
+                self.osk_updating = false;
+            }
+            toggle.as(gtk.Widget).setSensitive(@intFromBool(osk.enabled));
+            self.osk_label.?.setText(if (osk.visible) @import("i18n").dtr("pearl", "Shown") else @import("i18n").dtr("pearl", "Hidden"));
+            // Hide the flow box child, not the button, so no empty slot remains.
+            if (toggle.as(gtk.Widget).getParent()) |slot| slot.setVisible(@intFromBool(osk.enabled));
+        }
         for (self.tabs, pages) |tab, page| tab.setActive(@intFromBool(page == self.page));
         if (self.lifecycle) |view| view.update();
         if (self.sound) |view| view.update();
@@ -634,6 +722,12 @@ pub const Control = struct {
             // Hide the flow box child, not the button, so no empty slot remains.
             if (button.as(gtk.Widget).getParent()) |slot| slot.setVisible(@intFromBool(self.layouts_expanded or quickLayout(name) or current));
         }
+    }
+    /// Manager-driven onscreen keyboard state; refreshes the quick toggle the
+    /// same way every other stateful tile refreshes, through update().
+    pub fn setOsk(self: *Control, enabled: bool, visible: bool) void {
+        self.models.osk = .{ .enabled = enabled, .visible = visible };
+        self.update();
     }
     pub fn probe(self: *Control, window: *gtk.Window) void {
         if (self.power) |view| view.probe(window);

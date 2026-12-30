@@ -1,7 +1,7 @@
 # Pinned master contracts
 
 Source: Seafoam-Labs/Aqueous, commit
-`e32ab7fc8f6510b393780b811ef92fe1bac6438e`, helper 1.0.18, protocol 1.
+`5833b2b269fa872aed6becaa07e0fa5531dc0955`, helper 1.5.4, protocol 1.
 `provenance.json` records exact production compositor/helper/aqueousctl and patched
 wlroots hashes, build flags and fixture hashes. JSON schemas are copied from that
 commit under GPL-3.0-only; the license is included. Live replies were captured in

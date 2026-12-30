@@ -15,6 +15,7 @@ pub const View = struct {
     caption: *gtk.Box,
     provider: *gtk.CssProvider,
     signature: ?[64]u8 = null,
+    skwd: bool = false,
 
     pub fn create(host: *gtk.Box) !*View {
         const self = try a.create(View);
@@ -62,7 +63,10 @@ pub const View = struct {
     pub fn palette(self: *View, colors: ?theme.Palette, native: bool) void {
         if (native) {
             self.provider.loadFromString("");
-            self.status.setText(@import("i18n").dtr("pearl", "GTK sample · native theme controls the appearance."));
+            self.status.setText(if (self.skwd)
+                @import("i18n").dtr("pearl", "skwd-wall-v2 paints the desktop · Pearl fallback shown here.")
+            else
+                @import("i18n").dtr("pearl", "GTK sample · native theme controls the appearance."));
             return;
         }
         const css = theme.scopedCss(a,
@@ -71,20 +75,23 @@ pub const View = struct {
         , "appearance-desktop-preview", colors orelse theme.dark) catch return;
         defer a.free(css);
         self.provider.loadFromString(css);
-        self.status.setText(if (colors == null)
+        self.status.setText(if (self.skwd)
+            (@import("i18n").dtr("pearl", "skwd-wall-v2 paints the desktop · Pearl fallback shown here."))
+        else if (colors == null)
             (@import("i18n").dtr("pearl", "Sample colors · generated colors apply on save."))
         else
             (@import("i18n").dtr("pearl", "Draft colors · scoped to this preview.")));
     }
     pub fn update(self: *View, p: prefs.Preferences) void {
-        const bytes = std.json.Stringify.valueAlloc(a, .{ p.theme, p.wallpaper, p.bar, p.dock }, .{}) catch return;
+        const bytes = std.json.Stringify.valueAlloc(a, .{ p.theme, p.wallpaper, p.bar, p.dock, p.background.provider }, .{}) catch return;
         defer a.free(bytes);
         const signature = @import("editor_protocol.zig").digest(bytes);
         if (self.signature) |old| if (std.mem.eql(u8, &old, &signature)) return;
         self.signature = signature;
+        self.skwd = p.background.provider == .skwd_wall_v2;
         // Dynamic and community palettes come from the render pipeline; resetting
         // them here would swap the preview back to defaults on every draft edit.
-        if (p.theme.mode == .static) self.palette(if (p.theme.variant == .light) theme.light else theme.dark, false) else if (p.theme.mode == .gtk) self.palette(null, true);
+        if (p.theme.mode == .static) self.palette(if (p.theme.variant == .light) theme.light else theme.dark, false) else if (p.theme.mode == .gtk) self.palette(null, true) else if (self.skwd) self.status.setText(@import("i18n").dtr("pearl", "skwd-wall-v2 paints the desktop · Pearl fallback shown here."));
         clear(self.bar);
         clear(self.dock);
         position(self.bar, p.bar.edge);

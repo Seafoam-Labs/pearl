@@ -21,10 +21,13 @@ const io = @import("pearl-themes").io;
 const crop = @import("../config/crop_policy.zig");
 const artwork = @import("../services/artwork.zig");
 const model = @import("../config/preferences.zig");
+const background = @import("../config/background_policy.zig");
+const still_policy = @import("../config/skwd_wall_still.zig");
+const skwd_manifest = @import("../config/skwd_wall_manifest.zig");
 const published = @import("../config/published_appearance.zig");
 const log = std.log.scoped(.lock);
 const a = std.heap.c_allocator;
-const View = struct { window: *gtk.Window, monitor: *gdk.Monitor, panel: *gtk.Box, picture: *gtk.Picture, clockbox: *gtk.Box, clock: *gtk.Label, date: *gtk.Label, message: *gtk.Label, hint: *gtk.Label, entry: *gtk.Entry, button: *gtk.Button, caps: *gtk.Label, viewport: *gtk.Viewport, avatar: *gtk.Image, cluster: *gtk.Box, sleep_button: *gtk.Button, power_prompt: *gtk.Label, power_menu_box: *gtk.Box, power_confirm_box: *gtk.Box, confirm: *gtk.Button, cancel_power: *gtk.Button, reboot: *gtk.Button, off: *gtk.Button, saver_area: *gtk.DrawingArea, assigned: bool = false, monitor_signal: c_ulong };
+const View = struct { window: *gtk.Window, monitor: *gdk.Monitor, panel: *gtk.Box, picture: *gtk.Picture, clockbox: *gtk.Box, clock: *gtk.Label, date: *gtk.Label, message: *gtk.Label, hint: *gtk.Label, entry: *gtk.Entry, button: *gtk.Button, caps: *gtk.Label, viewport: *gtk.Viewport, avatar: *gtk.Image, cluster: *gtk.Box, sleep_button: *gtk.Button, power_prompt: *gtk.Label, power_menu_box: *gtk.Box, power_confirm_box: *gtk.Box, confirm: *gtk.Button, cancel_power: *gtk.Button, reboot: *gtk.Button, off: *gtk.Button, saver_area: *gtk.DrawingArea, skwd_texture: ?*gdk.Texture = null, skwd_contain: bool = false, assigned: bool = false, monitor_signal: c_ulong };
 /// The lock's spacing rhythm, drop shadows and float geometry, mirroring the
 /// finalized greeter. Box spacing is zero; every gap is an explicit margin so
 /// hidden rows collapse cleanly. Raw CSS only: colors belong to the session's
@@ -73,6 +76,12 @@ const Screen = struct {
     present_source: c_uint = 0,
     boot_texture: ?*gdk.Texture = null,
     boot_palette: theme.Palette = undefined,
+    skwd_provider: bool = false,
+    manifest_monitor: ?*gio.FileMonitor = null,
+    manifest_monitor_path: ?[:0]u8 = null,
+    manifest_monitor_signal: c_ulong = 0,
+    manifest_watch_pearl: bool = false,
+    manifest_refresh_source: c_uint = 0,
     views: [64]?View = @splat(null),
     acquired: bool = false,
     ready_fd: bool,
@@ -173,15 +182,150 @@ const Screen = struct {
         defer if (part) |sub| sub.unref();
         self.boot_texture = gdk.Texture.newForPixbuf(part orelse image);
     }
+    fn decodeStillTexture(bytes: []const u8) ?*gdk.Texture {
+        if (!artwork.dimensions(bytes)) return null;
+        const storage = glib.Bytes.new(bytes.ptr, bytes.len);
+        defer storage.unref();
+        const stream = gio.MemoryInputStream.newFromBytes(storage);
+        defer stream.unref();
+        const image = pixbuf.Pixbuf.newFromStream(stream.as(gio.InputStream), null, null) orelse return null;
+        defer image.unref();
+        return gdk.Texture.newForPixbuf(image);
+    }
+    /// Reads the published skwd manifest only when the saved provider selected
+    /// skwd-wall-v2. Uses the default/first still purely to know whether the
+    /// first frame can be presented without waiting for Pearl's texture job.
+    fn bootSkwdStill(_: *Screen) bool {
+        var arena = std.heap.ArenaAllocator.init(a);
+        defer arena.deinit();
+        const alloc = arena.allocator();
+        const runtime = std.mem.span(glib.getUserRuntimeDir());
+        const manifest = skwd_manifest.read(alloc, runtime) catch return false;
+        if (!manifest.available) return false;
+        const entry = manifest.default orelse if (manifest.outputs.len > 0) manifest.outputs[0] else return false;
+        const bytes = skwd_manifest.readStillImage(alloc, runtime, entry) catch return false;
+        const texture = decodeStillTexture(bytes) orelse return false;
+        texture.unref();
+        return true;
+    }
+    fn refreshSkwdStills(self: *Screen) void {
+        if (!self.skwd_provider) return;
+        var arena = std.heap.ArenaAllocator.init(a);
+        defer arena.deinit();
+        const alloc = arena.allocator();
+        const runtime = std.mem.span(glib.getUserRuntimeDir());
+        const manifest = skwd_manifest.read(alloc, runtime) catch null;
+        var stills: usize = 0;
+        var fallbacks: usize = 0;
+        for (&self.views) |*slot| if (slot.*) |*v| {
+            if (v.monitor.isValid() == 0) continue;
+            var connector: []const u8 = "";
+            if (v.monitor.getConnector()) |name| connector = std.mem.span(name);
+            var next_texture: ?*gdk.Texture = null;
+            var next_contain = false;
+            if (manifest) |parsed| if (parsed.available and connector.len > 0) {
+                if (still_policy.entryForConnector(parsed, connector)) |entry| {
+                    if (skwd_manifest.readStillImage(alloc, runtime, entry)) |bytes| {
+                        next_texture = decodeStillTexture(bytes);
+                        if (next_texture != null) next_contain = switch (background.greeterFit(entry.fill)) {
+                            .contain => true,
+                            .cover => false,
+                        };
+                    } else |_| {}
+                }
+            };
+            if (v.skwd_texture) |old| old.unref();
+            v.skwd_texture = next_texture;
+            v.skwd_contain = next_contain;
+            if (next_texture != null) stills += 1 else fallbacks += 1;
+            if (options.test_hooks) log.info("event=lock-skwd-still connector={s} selected={}", .{ if (connector.len > 0) connector else "unknown", next_texture != null });
+        };
+        if (options.test_hooks) log.info("event=lock-skwd-refresh stills={d} fallback={d}", .{ stills, fallbacks });
+    }
+    fn stopManifestMonitor(self: *Screen) void {
+        if (self.manifest_monitor) |file_monitor| {
+            if (self.manifest_monitor_signal != 0) object.signalHandlerDisconnect(file_monitor.as(object.Object), self.manifest_monitor_signal);
+            _ = file_monitor.cancel();
+            file_monitor.unref();
+            self.manifest_monitor = null;
+            self.manifest_monitor_signal = 0;
+        }
+        if (self.manifest_monitor_path) |path| a.free(path);
+        self.manifest_monitor_path = null;
+        self.manifest_watch_pearl = false;
+    }
+    fn bindManifestMonitor(self: *Screen, path: []const u8, pearl_dir: bool) void {
+        const z = a.dupeSentinel(u8, path, 0) catch return;
+        const file = gio.File.newForPath(z);
+        defer file.unref();
+        var failure: ?*glib.Error = null;
+        defer if (failure) |e| e.free();
+        const file_monitor = file.monitorDirectory(.{ .watch_moves = true }, null, &failure) orelse {
+            a.free(z);
+            return;
+        };
+        file_monitor.setRateLimit(50);
+        self.manifest_monitor_path = z;
+        self.manifest_watch_pearl = pearl_dir;
+        self.manifest_monitor = file_monitor;
+        self.manifest_monitor_signal = gio.FileMonitor.signals.changed.connect(file_monitor, *Screen, manifestChanged, self, .{});
+    }
+    fn setupManifestWatch(self: *Screen) void {
+        self.stopManifestMonitor();
+        if (!self.skwd_provider) return;
+        const runtime = std.mem.span(glib.getUserRuntimeDir());
+        const dir = std.fmt.allocPrintSentinel(a, "{s}/pearl", .{runtime}, 0) catch {
+            self.bindManifestMonitor(runtime, false);
+            return;
+        };
+        defer a.free(dir);
+        if (glib.fileTest(dir, .{ .is_dir = true }) != 0) {
+            self.bindManifestMonitor(dir, true);
+        } else {
+            self.bindManifestMonitor(runtime, false);
+        }
+    }
+    fn manifestChanged(_: *gio.FileMonitor, file: *gio.File, _: ?*gio.File, _: gio.FileMonitorEvent, self: *Screen) callconv(.c) void {
+        if (!self.skwd_provider) return;
+        if (!self.manifest_watch_pearl) {
+            const path = file.getPath() orelse return;
+            defer glib.free(path);
+            const name = std.mem.span(path);
+            if (!std.mem.eql(u8, std.fs.path.basename(name), "pearl") and std.mem.indexOf(u8, name, "/pearl/") == null) return;
+        }
+        if (self.manifest_refresh_source != 0) _ = glib.Source.remove(self.manifest_refresh_source);
+        self.manifest_refresh_source = glib.timeoutAdd(100, manifestRefresh, self);
+    }
+    fn manifestRefresh(data: ?*anyopaque) callconv(.c) c_int {
+        const self: *Screen = @ptrCast(@alignCast(data.?));
+        self.manifest_refresh_source = 0;
+        if (!self.skwd_provider) return 0;
+        if (!self.manifest_watch_pearl) {
+            const runtime = std.mem.span(glib.getUserRuntimeDir());
+            const dir: ?[:0]u8 = std.fmt.allocPrintSentinel(a, "{s}/pearl", .{runtime}, 0) catch null;
+            if (dir) |value| {
+                defer a.free(value);
+                if (glib.fileTest(value, .{ .is_dir = true }) != 0) self.setupManifestWatch();
+            }
+        }
+        self.refreshSkwdStills();
+        self.appearance();
+        return 0;
+    }
     fn appearance(self: *Screen) void {
         self.restyle();
         for (&self.views) |*slot| if (slot.*) |*v| {
             if (v.monitor.isValid() == 0) continue;
             self.preferences.style(v.window.as(gtk.Widget), v.panel.as(gtk.Widget));
             const wallpaper = self.preferences.prefs().wallpaper.mode;
-            const texture = if (self.preferences.live) |job| job.texture else self.boot_texture;
-            v.picture.setPaintable(if (texture != null and (wallpaper == .cover or wallpaper == .contain)) texture.?.as(gdk.Paintable) else null);
-            v.picture.setContentFit(if (wallpaper == .contain) .contain else .cover);
+            if (self.skwd_provider and v.skwd_texture != null) {
+                v.picture.setPaintable(v.skwd_texture.?.as(gdk.Paintable));
+                v.picture.setContentFit(if (v.skwd_contain) .contain else .cover);
+            } else {
+                const texture = if (self.preferences.live) |job| job.texture else self.boot_texture;
+                v.picture.setPaintable(if (texture != null and (wallpaper == .cover or wallpaper == .contain)) texture.?.as(gdk.Paintable) else null);
+                v.picture.setContentFit(if (wallpaper == .contain) .contain else .cover);
+            }
             var geometry: gdk.Rectangle = undefined;
             v.monitor.getGeometry(&geometry);
             const short = geometry.f_height < 400;
@@ -285,6 +429,10 @@ const Screen = struct {
             v.entry.as(gtk.Editable).setText("");
             v.saver_area.setDrawFunc(null, null, null);
             self.saver.detach(v.saver_area);
+            if (v.skwd_texture) |texture| {
+                texture.unref();
+                v.skwd_texture = null;
+            }
             object.signalHandlerDisconnect(v.monitor.as(object.Object), v.monitor_signal);
             v.window.unref();
             v.monitor.unref();
@@ -825,6 +973,7 @@ const Screen = struct {
         const motion = gtk.EventControllerMotion.new();
         _ = gtk.EventControllerMotion.signals.motion.connect(motion, *Screen, moved, self, .{});
         window.as(gtk.Widget).addController(motion.as(gtk.EventController));
+        if (self.skwd_provider) self.refreshSkwdStills();
         // Hold the window back until the session theme and wallpaper have landed
         // once, so the first painted frame is complete; the deadline bounds the
         // wait when the theme job is slow or fails.
@@ -876,6 +1025,7 @@ const Screen = struct {
     fn changed(data: *anyopaque) void {
         const self: *Screen = @ptrCast(@alignCast(data));
         if (!self.theme_ready and self.preferences.live != null) self.releaseViews();
+        if (self.skwd_provider) self.refreshSkwdStills();
         self.appearance();
         self.update();
     }
@@ -932,9 +1082,15 @@ pub fn run(ready_fd: bool) !void {
         gtk.StyleContext.addProviderForDisplay(display, boot_provider.as(gtk.StyleProvider), 599);
     } else |_| {}
     screen.bootWallpaper(boot_prefs);
-    const needs_texture = boot_prefs.wallpaper.mode == .cover or boot_prefs.wallpaper.mode == .contain;
+    screen.skwd_provider = boot_prefs.background.provider == .skwd_wall_v2;
+    var skwd_boot = false;
+    if (screen.skwd_provider) {
+        skwd_boot = screen.bootSkwdStill();
+        screen.setupManifestWatch();
+    }
+    const needs_texture = !skwd_boot and (boot_prefs.wallpaper.mode == .cover or boot_prefs.wallpaper.mode == .contain);
     screen.theme_ready = std.mem.eql(u8, std.mem.span(palette_source), "published") and (!needs_texture or screen.boot_texture != null);
-    if (options.test_hooks) log.info("event=lock-boot palette={s} textured={}", .{ palette_source, screen.boot_texture != null });
+    if (options.test_hooks) log.info("event=lock-boot palette={s} textured={} skwd={}", .{ palette_source, screen.boot_texture != null, skwd_boot });
     const base = gtk.CssProvider.new();
     base.loadFromString(presentation.css);
     // Priorities layer: 599 stock fallback sheet, 600 shared authentication

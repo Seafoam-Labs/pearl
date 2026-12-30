@@ -112,12 +112,26 @@ Negative origins and rotation do not introduce another scale multiplication.
 | Primitive / namespace | Layer | Exclusive zone | Keyboard / input |
 | --- | --- | --- | --- |
 | Wallpaper / `pearl:wallpaper` | background | -1, fills output without reserving space | none / empty |
+| Desktop icons with skwd / `pearl:desktop` | bottom | -1, fills output without reserving space | none / on-demand while icons interactive |
 | Bar / `pearl:bar` | top | measured thickness, default 48 at top | none / rounded panel only |
 | Autohide bar / `pearl:bar` | top; overlay when revealed above fullscreen | -1, no reservation | none / rounded panel or island union while visible |
 | Bar reveal / `pearl:bar-reveal` | overlay; top below fullscreen while hidden | -1, no reservation | none / 2-logical-pixel strip along the configured edge |
 | Popup / `pearl:popup` | overlay | 0 | exclusive while visible / usable-area backdrop |
 | OSD / `pearl:osd` | overlay | 0 | none / empty |
+| Onscreen keyboard / `pearl:osk` | overlay | 0 | none / rounded panel only |
 | Frame / `pearl:frame-exclusion` | top | configured strip thickness | none / empty |
+
+The `pearl:desktop` surface is used only when `background.provider` is
+`skwd_wall_v2` and skwd is the effective renderer. A layer-shell layer cannot
+change after mapping, so switching provider/effective renderer rebuilds the
+affected background surface. It hosts only desktop icons, menus, popup dismissal
+and focus/arrange behavior in a transparent overlay, with no wallpaper
+pictures, override color, texture stack, transitions or crop gesture; a
+high-priority scoped transparent CSS provider (priority 604) and matching
+base rule keep theme gradients/solid backgrounds from showing through. With
+desktop icons disabled in skwd mode, no background or desktop surface is created
+at all. Open crop windows close on the switch. On fallback, Pearl's normal
+wallpaper surface and painting behavior are restored.
 
 One bar per output may occupy any edge. A frame may reserve each other edge;
 bar/frame conflicts return `EdgeOccupied` without changing the reservation.
@@ -125,6 +139,18 @@ Frames default to zero and use a transparent texture to ensure GTK attaches a
 buffer: an empty transparent box alone may never map. No full-screen invisible
 reservation surface intercepts desktop input. Killing Pearl releases all zones
 through normal Wayland client destruction.
+
+The onscreen keyboard tray (`pearl:osk`, `src/ui/surfaces/osk.zig`) is the one
+surface that combines keyboard interactivity `none` with a live panel input
+region: the typed-into application keeps focus and physical typing while taps
+land on keys. It anchors bottom, centers horizontally, adds only the bar
+clearance to its bottom margin (zero exclusive zone, like the OSD) and never
+expires on a timer. Keys inject through `zwp_virtual_keyboard_v1`
+(`src/platform/wayland/virtual_keyboard.zig`); opt-in auto-show observes
+`zwp_input_method_v2` without grabbing or committing
+(`src/platform/wayland/input_method.zig`). Locking, session loss or output
+removal destroys it; the real-compositor gate is `test-surfaces -- --osk-only`.
+See [ONSCREEN_KEYBOARD_IMPLEMENTATION_PLAN.md](ONSCREEN_KEYBOARD_IMPLEMENTATION_PLAN.md).
 
 `bar.mode = "autohide"` unmaps the bar while keeping its content and services.
 Edge entry reveals it immediately; leaving starts a cancellable 450 ms hide

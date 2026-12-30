@@ -1,0 +1,41 @@
+event=ready
+Traceback (most recent call last):
+  File "/home/zoey/Projects/pearl/tests/fixtures/services/connectivity.py", line 87, in method
+    target=objects[path][values[0]]
+           ~~~~~~~~~~~~~^^^^^^^^^^^
+KeyError: 'org.freedesktop.systemd1.Service'
+Traceback (most recent call last):
+  File "/home/zoey/Projects/pearl/tests/fixtures/services/connectivity.py", line 87, in method
+    target=objects[path][values[0]]
+           ~~~~~~~~~~~~~^^^^^^^^^^^
+KeyError: 'org.freedesktop.systemd1.Service'
+Traceback (most recent call last):
+  File "/home/zoey/Projects/pearl/tests/fixtures/services/connectivity.py", line 87, in method
+    target=objects[path][values[0]]
+           ~~~~~~~~~~~~~^^^^^^^^^^^
+KeyError: 'org.freedesktop.systemd1.Service'
+Traceback (most recent call last):
+  File "/home/zoey/Projects/pearl/tests/fixtures/services/connectivity.py", line 87, in method
+    target=objects[path][values[0]]
+           ~~~~~~~~~~~~~^^^^^^^^^^^
+KeyError: 'org.freedesktop.systemd1.Service'
+Traceback (most recent call last):
+  File "/home/zoey/Projects/pearl/tests/fixtures/services/connectivity.py", line 87, in method
+    target=objects[path][values[0]]
+           ~~~~~~~~~~~~~^^^^^^^^^^^
+KeyError: 'org.freedesktop.systemd1.Service'
+Traceback (most recent call last):
+  File "/home/zoey/Projects/pearl/tests/fixtures/services/connectivity.py", line 87, in method
+    target=objects[path][values[0]]
+           ~~~~~~~~~~~~~^^^^^^^^^^^
+KeyError: 'org.freedesktop.systemd1.Service'
+Traceback (most recent call last):
+  File "/home/zoey/Projects/pearl/tests/fixtures/services/connectivity.py", line 87, in method
+    target=objects[path][values[0]]
+           ~~~~~~~~~~~~~^^^^^^^^^^^
+KeyError: 'org.freedesktop.systemd1.Service'
+Traceback (most recent call last):
+  File "/home/zoey/Projects/pearl/tests/fixtures/services/connectivity.py", line 87, in method
+    target=objects[path][values[0]]
+           ~~~~~~~~~~~~~^^^^^^^^^^^
+KeyError: 'org.freedesktop.systemd1.Service'

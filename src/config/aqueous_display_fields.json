@@ -17,6 +17,19 @@
   "fullscreen_only_adaptive_sync": {
     "type": "boolean"
   },
+  "tearing": {
+    "enum": [
+      "never",
+      "always",
+      "fullscreen",
+      "fullscreen_single",
+      "requested"
+    ]
+  },
+  "vrr_cursor_hz": {
+    "type": "number",
+    "exclusiveMinimum": 0
+  },
   "apply_on_start": {
     "type": "boolean"
   },

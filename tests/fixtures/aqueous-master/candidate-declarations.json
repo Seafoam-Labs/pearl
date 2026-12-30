@@ -1,7 +1,7 @@
 {
   "ok": true,
   "protocol": 1,
-  "helper_version": "1.0.18",
+  "helper_version": "1.5.4",
   "capabilities": [
     "schema_fields",
     "validate",
@@ -34,13 +34,14 @@
     "display_preview_feature_policy_v1",
     "protected_collection_apply_v1",
     "collection_preconditions_v2",
-    "display_declaration_mutations_v1"
+    "display_declaration_mutations_v1",
+    "window_rule_move_index_v1"
   ],
-  "generation": "a9a6bfd97b0b9e00",
+  "generation": "0ce878cfa40882b6",
   "candidate_review": {
     "version": 1,
-    "original_generation": "52cca446bb7a1eef",
-    "candidate_digest": "3063ea031ebaea5af3945e214e7f8e12df4948f8e5a40ac90821610517a758df",
+    "original_generation": "4b0ab1e26aa40250",
+    "candidate_digest": "ff1e073d6701998cd0f8b61148b87f5bcefcff5e2c7b668da19591c2cd2c234f",
     "changed_files": [
       "outputs"
     ],
@@ -54,8 +55,8 @@
   },
   "candidate_impact": {
     "version": 1,
-    "original_generation": "52cca446bb7a1eef",
-    "candidate_digest": "3063ea031ebaea5af3945e214e7f8e12df4948f8e5a40ac90821610517a758df",
+    "original_generation": "4b0ab1e26aa40250",
+    "candidate_digest": "ff1e073d6701998cd0f8b61148b87f5bcefcff5e2c7b668da19591c2cd2c234f",
     "changed_files": [
       "outputs"
     ],
@@ -88,15 +89,15 @@
   },
   "display_model": {
     "version": 2,
-    "generation": "a9a6bfd97b0b9e00",
+    "generation": "0ce878cfa40882b6",
     "candidate": true,
     "declarations": [
       {
-        "id": "display-v1:25abafc762de7eadb452a5812414c2d33d0ab1955b100c872831d5ed4c6d0caf",
+        "id": "display-v1:5ba7928a280426d6ea42f7cdebd59dea9a02269d9fcc0fb5b5b72624912756d1",
         "kind": "profile",
         "parent_id": null,
         "source": "outputs",
-        "path": "/tmp/pearl-dev-e1exhnd3/config/aqueous/outputs.toml",
+        "path": "/tmp/pearl-dev-l17eyrsh/config/aqueous/outputs.toml",
         "declaration": 1,
         "section": "display.profile",
         "repeated": true,
@@ -108,11 +109,11 @@
         ]
       },
       {
-        "id": "display-v1:3b0fe52026d55cd16048d6b5f3aeae898ea14a67bff1638070ec22687fac12ff",
+        "id": "display-v1:8714a59dadcd2f743a76e0ba0e40f064a2778d68ba3e8b5ba95fcf9453678391",
         "kind": "member",
-        "parent_id": "display-v1:25abafc762de7eadb452a5812414c2d33d0ab1955b100c872831d5ed4c6d0caf",
+        "parent_id": "display-v1:5ba7928a280426d6ea42f7cdebd59dea9a02269d9fcc0fb5b5b72624912756d1",
         "source": "outputs",
-        "path": "/tmp/pearl-dev-e1exhnd3/config/aqueous/outputs.toml",
+        "path": "/tmp/pearl-dev-l17eyrsh/config/aqueous/outputs.toml",
         "declaration": 2,
         "section": "display.profile.output",
         "repeated": true,
@@ -181,6 +182,8 @@
                   "position": null,
                   "adaptive_sync": null,
                   "fullscreen_only_adaptive_sync": null,
+                  "tearing": null,
+                  "vrr_cursor_hz": null,
                   "hdr": null,
                   "hdr_level": null,
                   "sdr_white_level": null,
@@ -267,8 +270,8 @@
     },
     "live": {
       "version": 1,
-      "config_generation": "38825972baa73237",
-      "session": "150810f6a2bf22029cb9896861121a56",
+      "config_generation": "59f15e4769ef0d82",
+      "session": "d198f9968b7424373ed2eb357367667f",
       "display_revision": "6",
       "observation": "current",
       "active_profile": "",
@@ -339,6 +342,8 @@
             "mirror_of": "",
             "adaptive_sync": false,
             "fullscreen_only_adaptive_sync": false,
+            "tearing": "requested",
+            "vrr_cursor_hz": null,
             "hdr": false,
             "hdr_level": 1000,
             "sdr_white_level": 200,
@@ -347,8 +352,15 @@
           },
           "actual_hdr": false,
           "actual_vrr": false,
+          "live_refresh_mhz": 0,
+          "refresh_age_ms": 842,
+          "refresh_source": "present_delta",
           "effective_adaptive_sync": false,
           "adaptive_sync_error": null,
+          "tearing": "requested",
+          "effective_tearing": false,
+          "tearing_active": false,
+          "modeset_error": null,
           "primary": false,
           "configured": {
             "enabled": {
@@ -401,6 +413,20 @@
               "inherit_runtime": true
             },
             "fullscreen_only_adaptive_sync": {
+              "value": null,
+              "declaration": null,
+              "source": null,
+              "fold_order": null,
+              "inherit_runtime": true
+            },
+            "tearing": {
+              "value": null,
+              "declaration": null,
+              "source": null,
+              "fold_order": null,
+              "inherit_runtime": true
+            },
+            "vrr_cursor_hz": {
               "value": null,
               "declaration": null,
               "source": null,
@@ -551,6 +577,8 @@
             "mirror_of": "",
             "adaptive_sync": false,
             "fullscreen_only_adaptive_sync": false,
+            "tearing": "requested",
+            "vrr_cursor_hz": null,
             "hdr": false,
             "hdr_level": 1000,
             "sdr_white_level": 200,
@@ -559,8 +587,15 @@
           },
           "actual_hdr": false,
           "actual_vrr": false,
+          "live_refresh_mhz": 0,
+          "refresh_age_ms": 842,
+          "refresh_source": "present_delta",
           "effective_adaptive_sync": false,
           "adaptive_sync_error": null,
+          "tearing": "requested",
+          "effective_tearing": false,
+          "tearing_active": false,
+          "modeset_error": null,
           "primary": false,
           "configured": {
             "enabled": {
@@ -613,6 +648,20 @@
               "inherit_runtime": true
             },
             "fullscreen_only_adaptive_sync": {
+              "value": null,
+              "declaration": null,
+              "source": null,
+              "fold_order": null,
+              "inherit_runtime": true
+            },
+            "tearing": {
+              "value": null,
+              "declaration": null,
+              "source": null,
+              "fold_order": null,
+              "inherit_runtime": true
+            },
+            "vrr_cursor_hz": {
               "value": null,
               "declaration": null,
               "source": null,
@@ -739,8 +788,8 @@
   },
   "display_observation": {
     "version": 1,
-    "config_generation": "38825972baa73237",
-    "session": "150810f6a2bf22029cb9896861121a56",
+    "config_generation": "59f15e4769ef0d82",
+    "session": "d198f9968b7424373ed2eb357367667f",
     "display_revision": "6",
     "observation": "current",
     "active_profile": "",
@@ -811,6 +860,8 @@
           "mirror_of": "",
           "adaptive_sync": false,
           "fullscreen_only_adaptive_sync": false,
+          "tearing": "requested",
+          "vrr_cursor_hz": null,
           "hdr": false,
           "hdr_level": 1000,
           "sdr_white_level": 200,
@@ -819,8 +870,15 @@
         },
         "actual_hdr": false,
         "actual_vrr": false,
+        "live_refresh_mhz": 0,
+        "refresh_age_ms": 842,
+        "refresh_source": "present_delta",
         "effective_adaptive_sync": false,
         "adaptive_sync_error": null,
+        "tearing": "requested",
+        "effective_tearing": false,
+        "tearing_active": false,
+        "modeset_error": null,
         "primary": false,
         "configured": {
           "enabled": {
@@ -873,6 +931,20 @@
             "inherit_runtime": true
           },
           "fullscreen_only_adaptive_sync": {
+            "value": null,
+            "declaration": null,
+            "source": null,
+            "fold_order": null,
+            "inherit_runtime": true
+          },
+          "tearing": {
+            "value": null,
+            "declaration": null,
+            "source": null,
+            "fold_order": null,
+            "inherit_runtime": true
+          },
+          "vrr_cursor_hz": {
             "value": null,
             "declaration": null,
             "source": null,
@@ -1023,6 +1095,8 @@
           "mirror_of": "",
           "adaptive_sync": false,
           "fullscreen_only_adaptive_sync": false,
+          "tearing": "requested",
+          "vrr_cursor_hz": null,
           "hdr": false,
           "hdr_level": 1000,
           "sdr_white_level": 200,
@@ -1031,8 +1105,15 @@
         },
         "actual_hdr": false,
         "actual_vrr": false,
+        "live_refresh_mhz": 0,
+        "refresh_age_ms": 842,
+        "refresh_source": "present_delta",
         "effective_adaptive_sync": false,
         "adaptive_sync_error": null,
+        "tearing": "requested",
+        "effective_tearing": false,
+        "tearing_active": false,
+        "modeset_error": null,
         "primary": false,
         "configured": {
           "enabled": {
@@ -1085,6 +1166,20 @@
             "inherit_runtime": true
           },
           "fullscreen_only_adaptive_sync": {
+            "value": null,
+            "declaration": null,
+            "source": null,
+            "fold_order": null,
+            "inherit_runtime": true
+          },
+          "tearing": {
+            "value": null,
+            "declaration": null,
+            "source": null,
+            "fold_order": null,
+            "inherit_runtime": true
+          },
+          "vrr_cursor_hz": {
             "value": null,
             "declaration": null,
             "source": null,
@@ -1261,6 +1356,8 @@
                 "position": null,
                 "adaptive_sync": null,
                 "fullscreen_only_adaptive_sync": null,
+                "tearing": null,
+                "vrr_cursor_hz": null,
                 "hdr": null,
                 "hdr_level": null,
                 "sdr_white_level": null,
@@ -1347,11 +1444,11 @@
   },
   "display_declarations": [
     {
-      "id": "display-v1:25abafc762de7eadb452a5812414c2d33d0ab1955b100c872831d5ed4c6d0caf",
+      "id": "display-v1:5ba7928a280426d6ea42f7cdebd59dea9a02269d9fcc0fb5b5b72624912756d1",
       "kind": "profile",
       "parent_id": null,
       "source": "outputs",
-      "path": "/tmp/pearl-dev-e1exhnd3/config/aqueous/outputs.toml",
+      "path": "/tmp/pearl-dev-l17eyrsh/config/aqueous/outputs.toml",
       "declaration": 1,
       "section": "display.profile",
       "repeated": true,
@@ -1363,11 +1460,11 @@
       ]
     },
     {
-      "id": "display-v1:3b0fe52026d55cd16048d6b5f3aeae898ea14a67bff1638070ec22687fac12ff",
+      "id": "display-v1:8714a59dadcd2f743a76e0ba0e40f064a2778d68ba3e8b5ba95fcf9453678391",
       "kind": "member",
-      "parent_id": "display-v1:25abafc762de7eadb452a5812414c2d33d0ab1955b100c872831d5ed4c6d0caf",
+      "parent_id": "display-v1:5ba7928a280426d6ea42f7cdebd59dea9a02269d9fcc0fb5b5b72624912756d1",
       "source": "outputs",
-      "path": "/tmp/pearl-dev-e1exhnd3/config/aqueous/outputs.toml",
+      "path": "/tmp/pearl-dev-l17eyrsh/config/aqueous/outputs.toml",
       "declaration": 2,
       "section": "display.profile.output",
       "repeated": true,
@@ -1401,40 +1498,40 @@
     "schema": "aqueous-config-additions-v1.schema.json#/$defs/display_declaration_changes"
   },
   "display_source_ids": {
-    "wm": "display-v1:5678fc0b62922feaaa6e31a9ae70edfc4c1614172728d61be08f3f69b06411e8",
-    "outputs": "display-v1:3b69573d660feefb859ab6cfa4bfcbfc6c1e0c99d32128b06d1c0f86735e1152"
+    "wm": "display-v1:346baec3d468c9b408f95762ac0ba08ec1f3824262142a3b692bc42eaf39e1b4",
+    "outputs": "display-v1:d448e81d194d40ff8f517aa065b48d3c6ff6736abb544bf8a3d5f340a42b66f0"
   },
   "collection_identity": {
     "version": 1,
     "scope": "generation",
-    "generation": "a9a6bfd97b0b9e00",
+    "generation": "0ce878cfa40882b6",
     "precondition": "expected_generation",
     "stale_edit": "external_change",
     "raw_and_structured_same_collection": "conflicting_edits",
     "rebase": "unsupported"
   },
   "collection_preconditions": {
-    "wm": "51c9166845d8a1126155ef48ba7ad71e7527733f9e0ccc811a93a36644ea1b43",
-    "rules": "6ab67a238a441016792581459532d05f25277af383e1b83cadb490dddfeddb2a",
-    "layout": "4ccb9190abf3b09c99c9f428680da56a29172940d69ae74517c35c94a1ef430c"
+    "wm": "77b9b0c12bdcf93eaeaba4828874ca4bb03962e5255fb427f851e615cb3520d2",
+    "rules": "335603400f03f5c138fc3d2acaa1daa5b8a016830106eec5963d90dde566be2d",
+    "layout": "7d5ab6604fb387fa9e1cb1a227fdb42ba1e9f4bcd653b688aa2a36908cd910fe"
   },
   "collection_preconditions_v2": {
     "version": 2,
     "sources": {
       "wm": {
-        "path": "/tmp/pearl-dev-e1exhnd3/config/aqueous/wm.toml",
+        "path": "/tmp/pearl-dev-l17eyrsh/config/aqueous/wm.toml",
         "exists": true,
-        "digest": "3e111dad03dbfa06e37de46dc38811c3b002e0d147befa0b6b9cce2b52b0007a"
+        "digest": "8a98778cc2183a951866ac15e4cb29ca21d73be4ce859b61fc879e470ac7c699"
       },
       "rules": {
-        "path": "/tmp/pearl-dev-e1exhnd3/config/aqueous/rules.toml",
+        "path": "/tmp/pearl-dev-l17eyrsh/config/aqueous/rules.toml",
         "exists": true,
-        "digest": "ca044f100eebbb62aee48b10e2b9beca5c122914f8d86264b302eac06fe8179b"
+        "digest": "398c0020d20f9cc4b35c6950985e251b7aa59ca8d50ef719693146b393ad6feb"
       },
       "layout": {
-        "path": "/tmp/pearl-dev-e1exhnd3/config/aqueous/layout.toml",
+        "path": "/tmp/pearl-dev-l17eyrsh/config/aqueous/layout.toml",
         "exists": true,
-        "digest": "167a69e77b3cac3bf0a5fae9d8085e939f38bf30f4192a622754c750c06204b4"
+        "digest": "85263f49c08a319d6e586979d7784f4c5e2805240eeed479cc303735ab4ef989"
       }
     }
   },
@@ -1454,6 +1551,19 @@
         "delete",
         "move"
       ],
+      "move": {
+        "isolation": "sole_change",
+        "direction": [
+          -1,
+          1
+        ],
+        "index": "final_zero_based_position",
+        "same_position": "no_op",
+        "exclusive": [
+          "direction",
+          "index"
+        ]
+      },
       "missing_field": "inherit",
       "matchers": {
         "combination": "all_present",
@@ -1733,6 +1843,18 @@
           "exclusive_minimum": false
         },
         {
+          "key": "decoration",
+          "type": "string",
+          "default": null,
+          "options": [
+            "csd",
+            "ssd"
+          ],
+          "matcher": null,
+          "range": null,
+          "exclusive_minimum": false
+        },
+        {
           "key": "stack_layer",
           "type": "string",
           "default": null,
@@ -1803,6 +1925,33 @@
           "exclusive_minimum": true
         },
         {
+          "key": "scrolling_index",
+          "type": "integer",
+          "default": null,
+          "options": [],
+          "matcher": null,
+          "range": [
+            1,
+            4294967295
+          ],
+          "exclusive_minimum": false
+        },
+        {
+          "key": "scrolling_position",
+          "type": "string",
+          "default": null,
+          "options": [
+            "append",
+            "right",
+            "left",
+            "above",
+            "below"
+          ],
+          "matcher": null,
+          "range": null,
+          "exclusive_minimum": false
+        },
+        {
           "key": "tag",
           "type": "string",
           "default": null,
@@ -1856,6 +2005,15 @@
             "once",
             "startup"
           ],
+          "matcher": null,
+          "range": null,
+          "exclusive_minimum": false
+        },
+        {
+          "key": "keep_render",
+          "type": "boolean",
+          "default": null,
+          "options": [],
           "matcher": null,
           "range": null,
           "exclusive_minimum": false
@@ -1951,37 +2109,37 @@
   "stacking_alias_count": 0,
   "files": {
     "wm": {
-      "path": "/tmp/pearl-dev-e1exhnd3/config/aqueous/wm.toml",
+      "path": "/tmp/pearl-dev-l17eyrsh/config/aqueous/wm.toml",
       "writable": true,
       "exists": true,
       "size": 160
     },
     "layout": {
-      "path": "/tmp/pearl-dev-e1exhnd3/config/aqueous/layout.toml",
+      "path": "/tmp/pearl-dev-l17eyrsh/config/aqueous/layout.toml",
       "writable": true,
       "exists": true,
       "size": 0
     },
     "input": {
-      "path": "/tmp/pearl-dev-e1exhnd3/config/aqueous/input.toml",
+      "path": "/tmp/pearl-dev-l17eyrsh/config/aqueous/input.toml",
       "writable": true,
       "exists": true,
       "size": 0
     },
     "outputs": {
-      "path": "/tmp/pearl-dev-e1exhnd3/config/aqueous/outputs.toml",
+      "path": "/tmp/pearl-dev-l17eyrsh/config/aqueous/outputs.toml",
       "writable": true,
       "exists": true,
       "size": 100
     },
     "rules": {
-      "path": "/tmp/pearl-dev-e1exhnd3/config/aqueous/rules.toml",
+      "path": "/tmp/pearl-dev-l17eyrsh/config/aqueous/rules.toml",
       "writable": true,
       "exists": true,
       "size": 0
     },
     "appearance": {
-      "path": "/tmp/pearl-dev-e1exhnd3/config/aqueous/appearance.toml",
+      "path": "/tmp/pearl-dev-l17eyrsh/config/aqueous/appearance.toml",
       "writable": true,
       "exists": true,
       "size": 0
@@ -2174,9 +2332,9 @@
       "configured": false,
       "inherited": false,
       "advanced": false,
-      "value": 32,
-      "default": 32,
-      "raw": "32",
+      "value": 0,
+      "default": 0,
+      "raw": "0",
       "min": 0,
       "max": 4096
     },
@@ -2299,6 +2457,26 @@
       "raw": "15",
       "min": 0,
       "max": 128
+    },
+    {
+      "id": "decoration.renderer",
+      "category": "appearance",
+      "label": "Server-side decoration renderer",
+      "description": "Who draws server-side window decorations: the compositor's built-in borders, or the Pearl shell's themed titlebars. Pearl must be running for shell rendering; otherwise borders remain.",
+      "file": "wm",
+      "section": "decoration",
+      "key": "renderer",
+      "type": "select",
+      "configured": false,
+      "inherited": false,
+      "advanced": false,
+      "value": "compositor",
+      "default": "compositor",
+      "raw": "compositor",
+      "options": [
+        "compositor",
+        "shell"
+      ]
     },
     {
       "id": "blur.radius",
@@ -2548,6 +2726,46 @@
       "max": 100
     },
     {
+      "id": "accessibility.color_filter",
+      "category": "appearance",
+      "label": "Colorblind filter",
+      "description": "Daltonization filter that remaps confused hues; applied at the display output, not to screenshots.",
+      "file": "wm",
+      "section": "accessibility",
+      "key": "color_filter",
+      "type": "select",
+      "configured": false,
+      "inherited": false,
+      "advanced": false,
+      "value": "off",
+      "default": "off",
+      "raw": "off",
+      "options": [
+        "off",
+        "protanopia",
+        "deuteranopia",
+        "tritanopia"
+      ]
+    },
+    {
+      "id": "accessibility.color_filter_strength",
+      "category": "appearance",
+      "label": "Colorblind filter strength",
+      "description": "0 is no correction, 1 is full correction.",
+      "file": "wm",
+      "section": "accessibility",
+      "key": "color_filter_strength",
+      "type": "double",
+      "configured": false,
+      "inherited": false,
+      "advanced": false,
+      "value": 1,
+      "default": 1,
+      "raw": "1.0",
+      "min": 0,
+      "max": 1
+    },
+    {
       "id": "bell.mode",
       "category": "appearance",
       "label": "System bell",
@@ -2610,14 +2828,15 @@
       "description": "Layout used without a more specific mapping.",
       "file": "layout",
       "section": "layout",
+      "configured_section": "layout",
       "key": "default",
       "type": "select",
-      "configured": false,
-      "inherited": false,
+      "configured": true,
+      "inherited": true,
       "advanced": false,
-      "value": "tile",
+      "value": "stacking",
       "default": "tile",
-      "raw": "tile",
+      "raw": "\"floating\"",
       "options": [
         "tile",
         "monocle",
@@ -2638,14 +2857,15 @@
       "description": "Pixels between placements and the usable output edge.",
       "file": "layout",
       "section": "layout",
+      "configured_section": "layout",
       "key": "gaps_outer",
       "type": "integer",
-      "configured": false,
-      "inherited": false,
+      "configured": true,
+      "inherited": true,
       "advanced": false,
-      "value": 8,
+      "value": 0,
       "default": 8,
-      "raw": "8",
+      "raw": "0",
       "min": 0,
       "max": 512
     },
@@ -2656,14 +2876,15 @@
       "description": "Pixels between tiled placements.",
       "file": "layout",
       "section": "layout",
+      "configured_section": "layout",
       "key": "gaps_inner",
       "type": "integer",
-      "configured": false,
-      "inherited": false,
+      "configured": true,
+      "inherited": true,
       "advanced": false,
-      "value": 4,
+      "value": 0,
       "default": 4,
-      "raw": "4",
+      "raw": "0",
       "min": 0,
       "max": 512
     },
@@ -3582,25 +3803,31 @@
       "configured": false,
       "inherited": false,
       "advanced": false,
-      "value": false,
-      "default": false,
-      "raw": "false"
-    },
-    {
-      "id": "input.focus_crosses_workspaces",
-      "category": "input",
-      "label": "Focus across workspaces",
-      "description": "Moving focus left or right past the last window continues into the previous or next workspace, wrapping between the last workspace and workspace 1.",
-      "file": "input",
-      "section": "input",
-      "key": "focus_crosses_workspaces",
-      "type": "boolean",
-      "configured": false,
-      "inherited": false,
-      "advanced": false,
       "value": true,
       "default": true,
       "raw": "true"
+    },
+    {
+      "id": "input.focus_at_boundary",
+      "category": "input",
+      "label": "Focus at boundary",
+      "description": "What directional focus does past the last window: continue into the previous or next workspace (wrapping between the last workspace and workspace 1), stop, cycle within the workspace in the scrolling layout, or cross into the adjacent output's active workspace.",
+      "file": "input",
+      "section": "input",
+      "key": "focus_at_boundary",
+      "type": "select",
+      "configured": false,
+      "inherited": false,
+      "advanced": false,
+      "value": "workspace",
+      "default": "workspace",
+      "raw": "workspace",
+      "options": [
+        "workspace",
+        "stop",
+        "cycle",
+        "output"
+      ]
     },
     {
       "id": "input.raise_on_focus",
@@ -4254,6 +4481,46 @@
         "Super+W"
       ],
       "raw": "Super+W"
+    },
+    {
+      "id": "toggle_pinboard",
+      "category": "keybinds",
+      "label": "toggle_pinboard",
+      "description": "Shortcut for this built-in action.",
+      "file": "wm",
+      "section": "keybinds",
+      "key": "toggle_pinboard",
+      "type": "string_list",
+      "configured": false,
+      "inherited": false,
+      "advanced": false,
+      "value": [
+        "Super+F1"
+      ],
+      "default": [
+        "Super+F1"
+      ],
+      "raw": "Super+F1"
+    },
+    {
+      "id": "pin_focused_window",
+      "category": "keybinds",
+      "label": "pin_focused_window",
+      "description": "Shortcut for this built-in action.",
+      "file": "wm",
+      "section": "keybinds",
+      "key": "pin_focused_window",
+      "type": "string_list",
+      "configured": false,
+      "inherited": false,
+      "advanced": false,
+      "value": [
+        "Super+Shift+F1"
+      ],
+      "default": [
+        "Super+Shift+F1"
+      ],
+      "raw": "Super+Shift+F1"
     },
     {
       "id": "cycle_focus",
@@ -6327,9 +6594,9 @@
       "configured": false,
       "inherited": false,
       "advanced": false,
-      "value": "grim -g \"$(slurp)\" - | wl-copy",
-      "default": "grim -g \"$(slurp)\" - | wl-copy",
-      "raw": "grim -g \"$(slurp)\" - | wl-copy"
+      "value": "aqueous-shell-action screenshot",
+      "default": "aqueous-shell-action screenshot",
+      "raw": "aqueous-shell-action screenshot"
     },
     {
       "id": "actions.lock_screen",
@@ -6384,12 +6651,22 @@
         "source_output": null
       },
       "fullscreen_only_adaptive_sync": false,
+      "tearing": "requested",
+      "vrr_cursor_hz": null,
       "effective_adaptive_sync": false,
+      "effective_tearing": false,
+      "tearing_active": false,
       "actual_vrr": false,
       "adaptive_sync_error": null,
+      "hdr": false,
+      "hdr_capable": false,
+      "hdr_active": false,
+      "render_format": "XR24",
       "mirror_of": "",
       "mirror_status": "extended",
       "mirror_error": null,
+      "modeset_error": null,
+      "presentation_path": "direct",
       "scale": 1,
       "adaptive_sync": false
     },
@@ -6427,12 +6704,22 @@
         "source_output": null
       },
       "fullscreen_only_adaptive_sync": false,
+      "tearing": "requested",
+      "vrr_cursor_hz": null,
       "effective_adaptive_sync": false,
+      "effective_tearing": false,
+      "tearing_active": false,
       "actual_vrr": false,
       "adaptive_sync_error": null,
+      "hdr": false,
+      "hdr_capable": false,
+      "hdr_active": false,
+      "render_format": "XR24",
       "mirror_of": "",
       "mirror_status": "extended",
       "mirror_error": null,
+      "modeset_error": null,
+      "presentation_path": "direct",
       "scale": 1,
       "adaptive_sync": false
     }

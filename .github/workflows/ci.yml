@@ -22,16 +22,13 @@ concurrency:
 jobs:
   tests:
     name: Unit tests
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     steps:
       - name: Check out source
         uses: actions/checkout@v4
         with:
           persist-credentials: false
-
-      - name: Check out libpearl sibling for path dependencies
-        run: git clone --depth 1 https://github.com/Seafoam-Labs/libpearl.git "$GITHUB_WORKSPACE/../libpearl"
 
       # Tag pushes build the non-git release; zig build reads PEARL_VERSION.
       - name: Use tag version
@@ -42,11 +39,10 @@ jobs:
         run: |
           sudo apt-get update
           # Fast tests translate libpearl's C bindings (png/archive/curl) and link
-          # its facade against GTK4 even for the no-GTK test targets; noble's
-          # GTK 4.14/glib 2.80 cover every symbol libpearl references (<= 4.12/2.72).
+          # its facade against GTK4 even for the no-GTK test targets.
           sudo apt-get install --yes --no-install-recommends \
-            libglib2.0-dev libgtk-4-dev libpng-dev libarchive-dev libcurl4-openssl-dev \
-            pkg-config python3 tzdata
+            libglib2.0-dev glib-networking libgtk-4-dev libpng-dev libarchive-dev libcurl4-openssl-dev \
+            libwayland-dev libwayland-bin pkg-config python3 tzdata tzdata-legacy
 
       # Reads minimum_zig_version from build.zig.zon and caches Zig builds.
       - name: Set up Zig
@@ -54,6 +50,16 @@ jobs:
 
       - name: Verify pinned Zig version
         run: test "$(zig version)" = "$(cat .zigversion)"
+
+      - name: Set up libpearl
+        uses: ./.github/actions/setup-libpearl
+
+      # Neither the root build nor the fast test group compiles Phyto; build
+      # the app itself so a missing module in subprojects/phyto cannot merge
+      # without failing CI.
+      - name: Build Phyto
+        working-directory: subprojects/phyto
+        run: zig build -Dsystem-core=true -Doptimize=safe --search-prefix "$GITHUB_WORKSPACE/.ci-prefix"
 
       - name: Check suite inventory
         run: python3 scripts/test.py check-registry
@@ -63,11 +69,6 @@ jobs:
 
       - name: Run fast tests
         run: python3 scripts/test.py run --group fast --output .cache/ci-results
-
-      - name: Install libpearl core to a private prefix
-        run: |
-          cd "$GITHUB_WORKSPACE/../libpearl"
-          zig build install --prefix "$GITHUB_WORKSPACE/.ci-prefix" -Doptimize=safe
 
       - name: Unit tests against the installed core
         env:
@@ -95,7 +96,7 @@ jobs:
         run: |
           pacman -Syu --noconfirm --needed \
             base-devel git zig python python-pip python-pillow python-gobject pkgconf \
-            gtk4 gtk4-layer-shell libpulse pam polkit curl libarchive libpng dbus grim \
+            gtk4 gtk4-layer-shell glib-networking libpulse pam polkit curl libarchive libpng dbus grim \
             wayland wayland-protocols ttf-dejavu matugen meson ninja glslang \
             vulkan-headers vulkan-icd-loader vulkan-swrast mesa libinput libevdev \
             libxkbcommon pixman libdrm libdisplay-info libliftoff lcms2 seatd \
@@ -107,6 +108,9 @@ jobs:
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+
+      - name: Set up libpearl
+        uses: ./.github/actions/setup-libpearl
 
       # Tag pushes build the non-git release; zig build reads PEARL_VERSION.
       - name: Use tag version

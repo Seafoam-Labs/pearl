@@ -32,6 +32,7 @@ const Binding = struct { widget: u.W, field: Field, index: usize = 0 };
 pub const App = struct {
     application: *c.GtkApplication,
     window: u.W,
+    header: u.W,
     root: u.W,
     sidebar: u.W,
     popup: u.W,
@@ -98,6 +99,7 @@ pub const App = struct {
         const root = u.box(c.GTK_ORIENTATION_VERTICAL, 0, null);
         c.gtk_window_set_child(u.cast(c.GtkWindow, window), root);
         const header = c.gtk_header_bar_new().?;
+        c.gtk_header_bar_set_decoration_layout(u.cast(c.GtkHeaderBar, header), "menu:minimize,maximize,close");
         const brand = u.box(c.GTK_ORIENTATION_HORIZONTAL, 8, null);
         u.append(brand, u.image("utilities-system-monitor-symbolic", 20));
         u.append(brand, u.label(@import("i18n").dtr("dome", "Dome"), "title"));
@@ -149,7 +151,7 @@ pub const App = struct {
         const status = u.label(@import("i18n").dtr("dome", "Collecting the first sample…"), "status");
         u.ellipsize(status);
         u.append(main, status);
-        self.* = .{ .application = application, .window = window, .root = root, .sidebar = sidebar, .popup = popup, .nav_toggle = nav_toggle, .toolbar = toolbar, .title = title, .pause_button = pause, .interval = interval, .status = status, .body = body, .content = content, .search = search, .prefs = prefs, .page = prefs.page, .histories = .init(u.a) };
+        self.* = .{ .application = application, .window = window, .header = header, .root = root, .sidebar = sidebar, .popup = popup, .nav_toggle = nav_toggle, .toolbar = toolbar, .title = title, .pause_button = pause, .interval = interval, .status = status, .body = body, .content = content, .search = search, .prefs = prefs, .page = prefs.page, .histories = .init(u.a) };
         for ([_]u.W{ nav, popup_nav }, 0..) |parent, group| {
             u.append(parent, u.label(@import("i18n").dtr("dome", "MONITOR"), "eyebrow"));
             for (0..symbols.len) |index| {
@@ -179,6 +181,7 @@ pub const App = struct {
         self.bindAction(search_button, 11);
         u.connect(interval, "notify::selected", &intervalChanged, self);
         u.connect(search, "search-changed", &searchChanged, self);
+        u.connect(window, "realize", &realized, self);
         u.connect(window, "close-request", &closeRequested, self);
         const keys = c.gtk_event_controller_key_new().?;
         u.connect(keys, "key-pressed", &keyPressed, self);
@@ -236,6 +239,34 @@ pub const App = struct {
         self.bindings.deinit(u.a);
         self.drawings.deinit(u.a);
         u.a.destroy(self);
+    }
+    fn realized(_: ?*c.GtkWidget, data: ?*anyopaque) callconv(.c) void {
+        const self = u.cast(App, data);
+        const surface = c.gtk_native_get_surface(u.cast(c.GtkNative, self.window)) orelse return;
+        u.connect(surface, "notify::capabilities", &capabilitiesChanged, self);
+        self.applyCapabilities(surface);
+    }
+    fn capabilitiesChanged(_: ?*c.GObject, _: ?*c.GParamSpec, data: ?*anyopaque) callconv(.c) void {
+        const self = u.cast(App, data);
+        const surface = c.gtk_native_get_surface(u.cast(c.GtkNative, self.window)) orelse return;
+        self.applyCapabilities(surface);
+    }
+    // GTK only greys out buttons the compositor refuses, so leave them out.
+    fn applyCapabilities(self: *App, surface: *c.GdkSurface) void {
+        if (c.GDK_IS_TOPLEVEL(@ptrCast(surface)) == 0) return;
+        const toplevel = c.GDK_TOPLEVEL(@ptrCast(surface)) orelse return;
+        const caps = c.gdk_toplevel_get_capabilities(toplevel);
+        const minimize = caps & @as(c.GdkToplevelCapabilities, @intCast(c.GDK_TOPLEVEL_CAPABILITIES_MINIMIZE)) != 0;
+        const maximize = caps & @as(c.GdkToplevelCapabilities, @intCast(c.GDK_TOPLEVEL_CAPABILITIES_MAXIMIZE)) != 0;
+        const layout: [*:0]const u8 = if (minimize and maximize)
+            "menu:minimize,maximize,close"
+        else if (minimize)
+            "menu:minimize,close"
+        else if (maximize)
+            "menu:maximize,close"
+        else
+            "menu:close";
+        c.gtk_header_bar_set_decoration_layout(u.cast(c.GtkHeaderBar, self.header), layout);
     }
     fn applyTheme(self: *App) void {
         self.appearance.setMode(self.prefs.theme);

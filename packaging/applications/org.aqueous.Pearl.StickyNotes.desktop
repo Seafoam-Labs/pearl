@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Sticky Notes
+Comment=Quick notes on your desktop and board
+Exec=pearlctl notes board
+Icon=org.aqueous.Pearl.StickyNotes
+StartupNotify=true
+StartupWMClass=org.aqueous.Pearl.StickyNotes
+Terminal=false
+Categories=Utility;
+OnlyShowIn=Aqueous;Aqueous-Git;Aqueous-Intel-Git;

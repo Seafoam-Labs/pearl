@@ -3,7 +3,7 @@
 # for the next boot, without restarting the running display manager.
 pkgbase=pearl-git
 pkgname=(pearl-git pearl-greeter-git)
-pkgver=1.1.4
+pkgver=1.3.1
 pkgrel=1
 # Preserve upgrade ordering from packages previously numbered 1.0.0rc2.
 epoch=1
@@ -18,7 +18,7 @@ _build_libraries=('libcups' 'curl' 'libarchive' 'libpng' 'libxml2' 'libsecret' '
                   'wayland>=1.26.0' 'pango>=1:1.58.2' 'gdk-pixbuf2>=2.44.7'
                   'cairo>=1.18.4')
 _shell_depends=("${_build_libraries[@]}" 'libpearl>=0.1.1' 'xdg-desktop-portal' 'xdg-utils' 'glycin' 'matugen>=4.2.0'
-                'hunspell' 'systemd>=261.3' 'aqueous>0.7' 'uwsm>=0.26.7')
+                'glib-networking' 'hunspell' 'systemd>=261.3' 'aqueous>0.7' 'uwsm>=0.26.7')
 _greeter_depends=('greetd>=0.10.3' 'aqueous>0.7' 'uwsm>=0.26.7' 'dbus' 'polkit'
          'gtk4>=1:4.22.5' 'glib2>=2.88.3' 'gtk4-layer-shell>=1.3.0' 'wayland>=1.26.0'
          'glibc>=2.44' 'systemd>=261.3' 'python>=3.14')
@@ -31,7 +31,7 @@ _greeter_depends=('greetd>=0.10.3' 'aqueous>0.7' 'uwsm>=0.26.7' 'dbus' 'polkit'
 # Requiring Aqueous here creates a build-order cycle with its Pearl preset.
 # Compilation uses the vendored protocols; check() uses private fixtures.
 makedepends=('git' 'zig=0.17.1' 'pkgconf' 'gcc' 'qt5-base' 'qt6-base' 'python>=3.14'
-             'rust' 'rust-wasm' 'librsvg' 'libpearl>=0.1.1'
+             'rust' 'rust-wasm' 'librsvg' 'glib-networking' 'libpearl>=0.1.1'
              "${_build_libraries[@]}")
 options=('!strip' '!debug')
 # Keep the runtime and SDK tools in sync with plugins/build-examples.py.
@@ -131,6 +131,7 @@ package_pearl-git() {
                 'hunspell-en_us: English spelling dictionary for Coral (other Enchant dictionaries supported)'
                 'nvidia-utils: optional NVIDIA GPU metrics in Dome'
                 'qtengine: shared Qt 5/6 application appearance management'
+                'skwd-wall-v2: optional external desktop background renderer (skwd-walld)'
                 'pearl-darkly-style: Darkly Qt application styles without KWin decorations'
                 'networkmanager>=1.58.1: network controls'
                 'bluez>=5.87: Bluetooth controls'
@@ -173,7 +174,7 @@ package_pearl-git() {
         "$pkgdir/usr/share/applications/org.aqueous.Phyto.Git.desktop"
 
     local binary directory
-    for binary in pearl pearlctl pearl-lock pearl-settings pearl-themes pearl-agent; do
+    for binary in pearl pearlctl pearl-lock pearl-settings pearl-themes pearl-notes pearl-agent; do
         mv "$pkgdir/usr/bin/$binary" "$pkgdir/usr/bin/$binary-git"
     done
     if [[ -f "$pkgdir/usr/bin/pearl-plugin-host" ]]; then
@@ -197,6 +198,13 @@ package_pearl-git() {
            -e 's/org.aqueous.Pearl.Settings/org.aqueous.Pearl.Git.Settings/g' \
            -e 's/org.aqueous.Pearl.Agent/org.aqueous.Pearl.Git.Agent/g' \
            "$pkgdir/usr/share/applications/org.aqueous.Pearl.Git.Agent.desktop"
+    mv "$pkgdir/usr/share/applications/org.aqueous.Pearl.StickyNotes.desktop" \
+       "$pkgdir/usr/share/applications/org.aqueous.Pearl.Git.StickyNotes.desktop"
+    sed -i -e 's/^Name=Sticky Notes$/Name=Sticky Notes Git/' \
+           -e 's/^Exec=pearlctl /Exec=pearlctl-git /' \
+           -e 's/org.aqueous.Pearl.StickyNotes/org.aqueous.Pearl.Git.StickyNotes/g' \
+        "$pkgdir/usr/share/applications/org.aqueous.Pearl.Git.StickyNotes.desktop"
+
     mv "$pkgdir/usr/share/applications/org.aqueous.Pearl.Settings.desktop" \
        "$pkgdir/usr/share/applications/org.aqueous.Pearl.Git.Settings.desktop"
     sed -i -e 's/^Name=Pearl Settings$/Name=Pearl Git Settings/' \
@@ -206,6 +214,8 @@ package_pearl-git() {
 
     mv "$pkgdir/usr/share/icons/hicolor/scalable/apps/org.aqueous.Pearl.Settings.svg" \
        "$pkgdir/usr/share/icons/hicolor/scalable/apps/org.aqueous.Pearl.Git.Settings.svg"
+    mv "$pkgdir/usr/share/icons/hicolor/scalable/apps/org.aqueous.Pearl.StickyNotes.svg" \
+       "$pkgdir/usr/share/icons/hicolor/scalable/apps/org.aqueous.Pearl.Git.StickyNotes.svg"
     mv "$pkgdir/usr/share/metainfo/org.aqueous.Pearl.Settings.metainfo.xml" \
        "$pkgdir/usr/share/metainfo/org.aqueous.Pearl.Git.Settings.metainfo.xml"
     sed -i -e 's/org.aqueous.Pearl.Settings/org.aqueous.Pearl.Git.Settings/g' \

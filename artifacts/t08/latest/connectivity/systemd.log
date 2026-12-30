@@ -1,0 +1,14 @@
+event=ready
+Traceback (most recent call last):
+  File "/home/zoey/Projects/pearl/tests/fixtures/services/connectivity.py", line 87, in method
+    target=objects[path][values[0]]
+           ~~~~~~~~~~~~~^^^^^^^^^^^
+KeyError: 'org.freedesktop.systemd1.Service'
+command={"owner": false}
+command={"owner": true}
+command={"reject": true}
+command={"reject": false}
+command={"unit_masked": true}
+command={"unit_masked": false}
+command={"unit_present": false}
+command={"unit_present": true}

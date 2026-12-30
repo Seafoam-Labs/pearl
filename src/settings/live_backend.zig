@@ -10,11 +10,13 @@ pub const Scope = struct {
     media: bool = false,
     network: ?Owner = null,
     bluetooth: ?Owner = null,
+    kdeconnect: ?Owner = null,
     power: ?Owner = null,
     confirmation: ?u64 = null,
     power_confirmation: ?struct { serial: u64, reboot: bool, deadline: i64 } = null,
+    bluetooth_service_confirmation: ?struct { serial: u64, deadline: i64 } = null,
 };
-pub const Pending = enum { none, audio, network, scan, bluetooth, discovery, brightness, profile, power, media, lifecycle, layout };
+pub const Pending = enum { none, audio, network, scan, bluetooth, kdeconnect, kdeconnect_firewall, discovery, brightness, charge, profile, power, media, lifecycle, layout };
 pub const Live = struct {
     preferences: ?*@import("../config/service.zig").Service = null,
     night_light: ?*@import("../services/night_light.zig").NightLight = null,
@@ -22,6 +24,7 @@ pub const Live = struct {
     audio: *@import("../services/audio.zig").Audio,
     network: *@import("../services/network.zig").Network,
     bluetooth: *@import("../services/bluetooth.zig").Bluetooth,
+    kdeconnect: ?*@import("../services/kdeconnect.zig").KdeConnect = null,
     power: *@import("../services/power.zig").Power,
     session: *@import("../services/session.zig").Session,
     lifecycle: *@import("../services/lifecycle.zig").Lifecycle,
@@ -37,6 +40,7 @@ pub const Live = struct {
         if (previous.media) self.session.media.view(false);
         if (previous.network) |owner| self.network.releaseView(owner);
         if (previous.bluetooth) |owner| self.bluetooth.releaseView(owner);
+        if (previous.kdeconnect) |owner| if (self.kdeconnect) |service| service.releaseView(owner);
         if (previous.power) |owner| self.power.releaseView(owner);
         if (previous.confirmation != null and previous.confirmation == self.lifecycle.confirmation and self.lifecycle.pending != null) self.lifecycle.act("cancel", null) catch {};
     }
@@ -49,6 +53,7 @@ pub const Live = struct {
             },
             .network => next.network = try self.network.acquireView(),
             .bluetooth => next.bluetooth = try self.bluetooth.acquireView(),
+            .kdeconnect => next.kdeconnect = try (self.kdeconnect orelse return error.Unsupported).openView(),
             .power => next.power = try self.power.acquireView(),
             else => {},
         }
@@ -62,9 +67,12 @@ pub const Live = struct {
             .audio => self.audio.active != null or self.audio.queue.len > 0 or self.audio.feedback != null,
             .network => self.network.pending,
             .scan => self.network.scan_pending,
-            .bluetooth => self.bluetooth.pending,
+            .bluetooth => self.bluetooth.pending or self.bluetooth.unit.pending != null,
+            .kdeconnect => if (self.kdeconnect) |service| service.pending else false,
+            .kdeconnect_firewall => if (self.kdeconnect) |service| service.firewall_busy else false,
             .discovery => self.bluetooth.discovery_waiting,
             .brightness => self.power.brightnessBusy(),
+            .charge => self.power.charge_pending or self.power.charge_wanted != null,
             .profile => self.power.profile_pending or self.power.profile_wanted != null,
             .power => self.power.action_pending,
             .lifecycle => self.lifecycle.action_busy,
@@ -79,8 +87,10 @@ pub const Live = struct {
             .layout => if (self.layout) |layout| layout.err else "Unavailable",
             .audio => self.audio.err,
             .network, .scan => self.network.err,
-            .bluetooth, .discovery => self.bluetooth.err,
-            .brightness, .profile, .power => self.power.err,
+            .bluetooth, .discovery => self.bluetooth.err orelse self.bluetooth.unit.err,
+            .kdeconnect => if (self.kdeconnect) |service| service.err else "Unavailable",
+            .kdeconnect_firewall => if (self.kdeconnect) |service| service.firewall_err else "Unavailable",
+            .brightness, .charge, .profile, .power => self.power.err,
             .lifecycle => self.lifecycle.err,
             .media => self.session.media.err,
             .none => null,
@@ -153,6 +163,13 @@ pub const Live = struct {
                 try self.power.setDisplayBrightness(v.target, v.percent orelse return error.InvalidRequest);
                 return .brightness;
             },
+            .@"charge-limit.set" => {
+                if (route != .power or scope.power == null) return error.WrongPage;
+                const v = try p.fields(ui.ChargeLimit, alloc, params);
+                if (try p.number(v.generation) != self.power.chargeGeneration()) return error.Stale;
+                try self.power.setChargeLimit(v.enabled, v.percent orelse self.power.charge_end);
+                return .charge;
+            },
             .@"profile.set" => {
                 if (route != .power or scope.power == null) return error.WrongPage;
                 const v = try p.fields(ui.Profile, alloc, params);
@@ -206,6 +223,28 @@ pub const Live = struct {
                 }
                 return .bluetooth;
             },
+            .@"bluetooth.service" => {
+                if (route != .bluetooth) return error.WrongPage;
+                const owner = scope.bluetooth orelse return error.Unavailable;
+                const v = try p.fields(ui.BluetoothService, alloc, params);
+                const generation = try p.number(v.generation);
+                if (generation != self.bluetooth.unit.peer.epoch) return error.Stale;
+                // Stopping the service disconnects every device; confirm first.
+                if (v.action == .service_off) {
+                    if (v.confirmation) |serial| {
+                        const confirmation = scope.bluetooth_service_confirmation orelse return error.StaleConfirmation;
+                        if (confirmation.serial != try p.number(serial) or confirmation.deadline < glib.getMonotonicTime()) return error.StaleConfirmation;
+                        scope.bluetooth_service_confirmation = null;
+                        if (v.cancel) return .none;
+                    } else {
+                        if (v.cancel) return error.StaleConfirmation;
+                        scope.bluetooth_service_confirmation = .{ .serial = revision, .deadline = glib.getMonotonicTime() + 20000000 };
+                        return .none;
+                    }
+                }
+                try self.bluetooth.unit.request(owner, generation, std.meta.stringToEnum(@import("../services/bluetooth_unit.zig").Action, @tagName(v.action)).?);
+                return .bluetooth;
+            },
             .@"prompt.answer" => {
                 const v = try p.fields(ui.Answer, alloc, params);
                 if (v.text) |text| if (text.len > 1024 or std.mem.indexOfScalar(u8, text, 0) != null) return error.InvalidSecret;
@@ -221,6 +260,46 @@ pub const Live = struct {
                     if (!v.accept and self.bluetooth.prompt_kind == .display) self.bluetooth.cancelOwned(owner) else try self.bluetooth.answer(owner, try p.number(v.prompt), v.accept, v.text orelse "");
                 }
                 return .none; // Answer delivery, not connection/pairing completion.
+            },
+            .@"kdeconnect.action" => {
+                if (route != .kdeconnect) return error.WrongPage;
+                const v = try p.fields(ui.KdeConnectAction, alloc, params);
+                const service = self.kdeconnect orelse return error.Unsupported;
+                const owner = scope.kdeconnect orelse return error.Unavailable;
+                const action = std.meta.stringToEnum(@import("../services/kdeconnect.zig").Action, @tagName(v.action)) orelse return error.InvalidRequest;
+                try service.action(owner, v.generation, v.device_id, action, v.serial);
+                return .kdeconnect;
+            },
+            .@"kdeconnect.setting" => {
+                if (route != .kdeconnect) return error.WrongPage;
+                const v = try p.fields(ui.KdeConnectSetting, alloc, params);
+                const service = self.kdeconnect orelse return error.Unsupported;
+                const owner = scope.kdeconnect orelse return error.Unavailable;
+                var patch: @import("../services/kdeconnect.zig").SettingPatch = .{};
+                patch.device_name = v.device_name;
+                patch.custom_addresses = v.custom_addresses;
+                patch.download_directory = v.download_directory;
+                patch.clipboard_send = v.clipboard_send;
+                patch.clipboard_receive = v.clipboard_receive;
+                patch.indicator_mode = v.indicator_mode;
+                patch.notification_filters = v.notification_filters;
+                patch.command_allowlist = v.command_allowlist;
+                try service.setSetting(owner, v.revision, patch);
+                if (v.plugin_enabled) |enabled| {
+                    const id = v.device_id orelse return error.InvalidDevice;
+                    const plugin_name = v.plugin orelse return error.InvalidPlugin;
+                    const plugin = std.meta.stringToEnum(@import("../kdeconnect/plugins/registry.zig").Plugin, plugin_name) orelse return error.InvalidPlugin;
+                    try service.setPlugin(owner, service.generation, id, plugin, enabled);
+                }
+                return .kdeconnect;
+            },
+            .@"kdeconnect.firewall" => {
+                if (route != .kdeconnect) return error.WrongPage;
+                const v = try p.fields(ui.KdeConnectFirewall, alloc, params);
+                const service = self.kdeconnect orelse return error.Unsupported;
+                const owner = scope.kdeconnect orelse return error.Unavailable;
+                try service.openFirewall(owner, v.generation);
+                return .kdeconnect_firewall;
             },
             .@"notifications.action" => {
                 if (route != .notifications) return error.WrongPage;
@@ -343,8 +422,9 @@ pub const Live = struct {
             },
             .bluetooth => {
                 const b = self.bluetooth;
-                summary = b.err orelse b.peer.err orelse if (b.peer.owner.len == 0) "Bluetooth service unavailable" else "Bluetooth devices";
-                pending = b.pending or b.discovery_waiting;
+                const unit = &b.unit;
+                summary = b.err orelse b.peer.err orelse if (b.peer.owner.len == 0) (if (unit.isStarting()) "Starting Bluetooth service…" else if (unit.isActive()) "Bluetooth service running" else if (unit.canStart()) "Bluetooth service is off" else "Bluetooth service unavailable") else "Bluetooth devices";
+                pending = b.pending or b.discovery_waiting or unit.pending != null;
                 truncated = b.truncated;
                 const searching = scope.bluetooth != null and b.discovery_owner == scope.bluetooth;
                 // Kept for protocol clients; the device row offers Cancel instead.
@@ -352,6 +432,24 @@ pub const Live = struct {
                     try ui.button(alloc, "stop", "Stop searching", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = "", .action = "stop_discovery" }, searching),
                     try ui.button(alloc, "cancel", "Cancel", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = "", .action = "cancel" }, scope.bluetooth != null and b.operation_owner == scope.bluetooth and b.pending),
                 }) });
+                // The systemd unit row recovers a stopped service and exposes boot state.
+                const confirm = if (scope.bluetooth_service_confirmation) |c| if (c.deadline > glib.getMonotonicTime()) @as(?p.Number, p.num(c.serial)) else null else null;
+                const running = unit.isActive();
+                var service_controls: std.ArrayList(ui.Control) = .empty;
+                try service_controls.append(alloc, try ui.button(alloc, "service", if (running) (if (confirm != null) "Confirm stop" else "Stop service…") else "Start service", .@"bluetooth.service", .{ .generation = p.num(unit.peer.epoch), .action = if (running) "service_off" else "service_on", .confirmation = confirm }, if (running) unit.managerPresent() and unit.pending == null else unit.canStart()));
+                if (confirm) |serial| try service_controls.append(alloc, try ui.button(alloc, "service-cancel", "Cancel service stop", .@"bluetooth.service", .{ .generation = p.num(unit.peer.epoch), .action = "service_off", .confirmation = serial, .cancel = true }, true));
+                var boot = try ui.button(alloc, "boot", "Start at boot", .@"bluetooth.service", .{ .generation = p.num(unit.peer.epoch), .action = if (unit.bootEnabled()) "boot_off" else "boot_on" }, unit.canBoot());
+                boot.kind = .toggle;
+                boot.value = if (unit.bootEnabled()) 1 else 0;
+                try service_controls.append(alloc, boot);
+                const service_detail = unit.err orelse blk: {
+                    if (!unit.managerPresent()) break :blk "Service manager unavailable";
+                    if (!unit.resolved) break :blk "Reading service state…";
+                    if (!unit.found) break :blk "bluetooth.service was not found";
+                    const boot_text = if (unit.bootEnabled()) "enabled at boot" else if (std.mem.eql(u8, unit.file_state.slice(), "masked")) "masked" else if (std.mem.eql(u8, unit.file_state.slice(), "static")) "static unit" else "disabled at boot";
+                    break :blk try std.fmt.allocPrint(alloc, "{s} · {s}", .{ if (running) "Running" else if (unit.isStarting()) "Starting" else if (std.mem.eql(u8, unit.active_state.slice(), "failed")) "Failed" else "Stopped", boot_text });
+                };
+                try rows.append(alloc, .{ .id = "bluetooth-service", .icon = "pearl-bluetooth-active-symbolic", .title = "Bluetooth service", .detail = service_detail, .controls = service_controls.items });
                 for (b.adapters[0..b.adapter_count]) |*adapter| {
                     var power = try ui.button(alloc, "power", if (adapter.powered) "Turn off" else "Turn on", .@"bluetooth.action", .{ .generation = p.num(b.peer.epoch), .path = adapter.path.slice(), .action = if (adapter.powered) "power_off" else "power_on" }, !b.pending);
                     power.kind = .toggle;
@@ -468,6 +566,11 @@ pub const Live = struct {
                     .health = if (power.battery_present) power.health else null,
                     .history = if (power.battery_present) try alloc.dupe(@import("../services/power_presentation.zig").Point, power.history.points[0..power.history.len]) else &.{},
                     .on_battery = power.on_battery,
+                    .charge_limit_supported = power.battery_present and power.charge_supported and power.charge_end_supported,
+                    .charge_limit_enabled = power.charge_enabled,
+                    .charge_limit = power.charge_end,
+                    .charge_limit_pending = self.busy(.charge),
+                    .charge_limit_generation = try std.fmt.allocPrint(alloc, "{d}", .{power.chargeGeneration()}),
                     .profile = power.profile.slice(),
                     .profiles = power.profiles,
                     .profile_generation = try std.fmt.allocPrint(alloc, "{d}", .{power.profileGeneration()}),
@@ -486,8 +589,24 @@ pub const Live = struct {
                     .saving = if (self.preferences) |prefs| prefs.job != null or prefs.pending_reload else false,
                     .error_message = power.err orelse "",
                 };
-                pending = self.busy(.brightness) or self.busy(.profile) or self.busy(.power);
-                if (power.battery_present) try rows.append(alloc, .{ .id = "battery", .title = if (power.on_battery) "On battery" else "AC power", .detail = if (power.percentage_valid) try std.fmt.allocPrint(alloc, "{d:.0}%", .{power.percentage}) else "Charge unavailable" });
+                pending = self.busy(.brightness) or self.busy(.charge) or self.busy(.profile) or self.busy(.power);
+                if (power.battery_present) {
+                    var battery_controls: std.ArrayList(ui.Control) = .empty;
+                    if (power.charge_supported and power.charge_end_supported) {
+                        var limit = try ui.button(alloc, "charge-limit", "Enable battery charge limit", .@"charge-limit.set", .{ .generation = p.num(power.chargeGeneration()), .enabled = !power.charge_enabled }, !self.busy(.charge));
+                        limit.kind = .toggle;
+                        limit.field = "enabled";
+                        limit.value = @floatFromInt(@intFromBool(power.charge_enabled));
+                        try battery_controls.append(alloc, limit);
+                        var cap = try ui.button(alloc, "charge-limit-value", "Battery charge limit", .@"charge-limit.set", .{ .generation = p.num(power.chargeGeneration()), .enabled = true }, power.charge_enabled and !self.busy(.charge));
+                        cap.kind = .number;
+                        cap.field = "percent";
+                        cap.min = 50;
+                        cap.value = @floatFromInt(power.charge_end);
+                        try battery_controls.append(alloc, cap);
+                    }
+                    try rows.append(alloc, .{ .id = "battery", .title = if (power.on_battery) "On battery" else "AC power", .detail = if (power.percentage_valid) try std.fmt.allocPrint(alloc, "{d:.0}%", .{power.percentage}) else "Charge unavailable", .controls = battery_controls.items });
+                }
                 var controls: std.ArrayList(ui.Control) = .empty;
                 var brightness = try ui.button(alloc, "brightness", "Brightness", .@"brightness.set", .{ .generation = p.num(power.brightnessGeneration()) }, power.brightnessAvailable());
                 brightness.kind = .number;
@@ -564,11 +683,24 @@ pub const Live = struct {
         }
         const first = @min(offset, rows.items.len);
         const end = @min(first + 16, rows.items.len);
+        var kdeconnect: ?ui.KdeConnectPage = null;
+        if (route == .kdeconnect) {
+            if (self.kdeconnect) |service| {
+                const bytes = try service.statusPageJson(alloc, @intCast(@min(offset, std.math.maxInt(u16))));
+                defer alloc.free(bytes);
+                kdeconnect = try ui.decodeKdeConnectPage(alloc, bytes);
+                if (service.firewall_busy) pending = true;
+            } else kdeconnect = .{ .available = false, .state = "stopped", .settings = .{ .device_name = "Pearl" } };
+        }
         var network: ?@import("../services/network_presentation.zig").Snapshot = null;
         if (route == .network) {
             network = try @import("../services/network_presentation.zig").build(alloc, self.network, scope.network, glib.getMonotonicTime());
         }
-        return .{ .power = power_snapshot, .sound = sound_snapshot, .network = network, .notification_header = if (route == .notifications and rows.items.len > 0) rows.items[0] else null, .summary = summary, .pending = pending, .truncated = truncated, .rows = rows.items[first..end], .offset = p.num(first), .next_offset = if (end < rows.items.len) p.num(end) else null, .prompt = prompt };
+        const page_offset = if (kdeconnect) |value| value.offset else first;
+        const page_next: ?p.Number = if (kdeconnect) |value|
+            if (value.next_offset) |next| p.num(@intCast(next)) else null
+        else if (end < rows.items.len) p.num(end) else null;
+        return .{ .kdeconnect = kdeconnect, .power = power_snapshot, .sound = sound_snapshot, .network = network, .notification_header = if (route == .notifications and rows.items.len > 0) rows.items[0] else null, .summary = summary, .pending = pending, .truncated = truncated, .rows = rows.items[first..end], .offset = p.num(page_offset), .next_offset = page_next, .prompt = prompt };
     }
 };
 fn json(alloc: std.mem.Allocator, value: anytype) !std.json.Value {

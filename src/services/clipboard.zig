@@ -49,7 +49,7 @@ const Transfer = struct {
         const self: *Transfer = @ptrCast(@alignCast(data.?));
         if (self.write) {
             const n = std.c.write(self.fd, self.bytes.items[self.offset..].ptr, @min(65536, self.bytes.items.len - self.offset));
-            if (n < 0 and std.c._errno().* == @intFromEnum(std.posix.E.AGAIN)) return 1;
+            if (n < 0 and std.c._errno().* == @backingInt(std.posix.E.AGAIN)) return 1;
             if (n > 0) self.offset += @intCast(n);
             if (n <= 0 or self.offset == self.bytes.items.len) {
                 self.watch = 0;
@@ -60,7 +60,7 @@ const Transfer = struct {
             var buffer: [65536]u8 = undefined;
             defer std.crypto.secureZero(u8, &buffer);
             const n = std.c.read(self.fd, &buffer, buffer.len);
-            if (n < 0 and std.c._errno().* == @intFromEnum(std.posix.E.AGAIN)) return 1;
+            if (n < 0 and std.c._errno().* == @backingInt(std.posix.E.AGAIN)) return 1;
             if (n <= 0) {
                 self.watch = 0;
                 self.finish(n == 0);
@@ -110,6 +110,11 @@ pub const Clipboard = struct {
     locked: bool = true,
     ambiguous: bool = false,
     message: [:0]const u8 = "Clipboard history paused",
+    /// Opt-in export of newly retained local clipboard values (for example to
+    /// KDE Connect). The callback receives borrowed bytes that are cleared
+    /// when the history entry is removed; it must copy anything it retains.
+    export_context: ?*anyopaque = null,
+    export_value: ?*const fn (?*anyopaque, policy.Kind, []const u8) void = null,
     pub fn start(self: *Clipboard) !void {
         var action: std.c.Sigaction = .{ .handler = .{ .handler = std.c.SIG.IGN }, .mask = std.mem.zeroes(std.c.sigset_t), .flags = 0 };
         std.posix.sigaction(.PIPE, &action, null);
@@ -195,6 +200,13 @@ pub const Clipboard = struct {
         const id = try self.retainEntry(.text, input);
         try self.select(id);
     }
+    /// Publish a PNG image independently of the producing popup's lifetime.
+    pub fn copyImage(self: *Clipboard, input: []const u8) !void {
+        if (self.locked) return error.Locked;
+        if (self.device == null) return error.Unavailable;
+        const id = try self.retainEntry(.png, input);
+        try self.select(id);
+    }
     fn retainEntry(self: *Clipboard, kind: policy.Kind, input: []const u8) !u64 {
         if (self.locked) return error.Locked;
         if (!policy.valid(kind, input)) return error.InvalidPayload;
@@ -202,6 +214,7 @@ pub const Clipboard = struct {
         errdefer wipe(bytes);
         if (bytes.len > policy.image_limit) return error.InvalidPayload;
         for (self.entries.items, 0..) |e, i| if (e.kind == kind and std.mem.eql(u8, e.bytes, bytes)) {
+            if (!self.locked) if (self.export_value) |callback| callback(self.export_context, kind, bytes);
             wipe(bytes);
             if (i != 0) {
                 self.bumpToFront(i);
@@ -220,6 +233,7 @@ pub const Clipboard = struct {
         try self.entries.insert(a, 0, .{ .id = self.next_id, .kind = kind, .bytes = bytes });
         self.next_id += 1;
         self.message = "Clipboard history updated";
+        if (!self.locked) if (self.export_value) |callback| callback(self.export_context, kind, bytes);
         self.changed(self.context);
         return self.next_id - 1;
     }

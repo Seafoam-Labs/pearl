@@ -43,6 +43,7 @@ const Receipt = struct {
     completed: i64 = 0,
     failure: ?anyerror = null,
     aqueous_job: ?u64 = null,
+    virtual_job: ?u64 = null,
     aqueous_reload: bool = false,
     live_pending: @import("live_backend.zig").Pending = .none,
     draft_revision: u64 = 0,
@@ -75,6 +76,7 @@ pub const Backend = struct {
             if (entry.state != .pending) continue;
             if (self.aqueous) |client| {
                 if (entry.aqueous_job != null and entry.aqueous_job == client.completed_job) self.complete(entry, client.completed_error);
+                if (entry.virtual_job != null and entry.virtual_job == client.virtual_completed_job) self.complete(entry, client.virtual_completed_error);
                 if (entry.aqueous_reload and client.reload_ticket == null) self.complete(entry, if (client.reload_state == .applied) null else error.ReloadFailed);
             }
             if (entry.job != null and entry.job == self.service.completed_job) self.complete(entry, self.service.completed_error);
@@ -137,13 +139,15 @@ pub const Backend = struct {
             .applications = s.application_status,
             .qt_review_text = s.qt_review_text.slice(),
             .qt_review_digest = if (s.qt_review_digest) |*hash| @as(?[]const u8, hash) else null,
+            .background = s.backgroundStatus(alloc) catch null,
             .export_error = if (s.export_error) |err| @errorName(err) else null,
             .locked = self.locked(),
         }, .{});
     }
     fn envelope(self: *Backend, peer: *Peer, alloc: std.mem.Allocator) ![]const u8 {
         const target = peer.target orelse return error.NoView;
-        const available = target.page != .aqueous or self.aqueous != null;
+        const kde_available = if (self.live) |live| live.kdeconnect != null else false;
+        const available = (target.page != .aqueous or self.aqueous != null) and (target.page != .kdeconnect or kde_available);
         const state = try self.snapshot(alloc);
         const metadata = try std.json.Stringify.valueAlloc(alloc, .{ .page = target.page, .view = p.num(peer.view), .revision = p.num(self.revision), .available = available and !self.locked(), .reason = @as(?[]const u8, if (self.locked()) "Locked" else if (!available) "Unavailable" else null) }, .{});
         const data = if (self.live) |*live| if (!self.locked()) try std.json.Stringify.valueAlloc(alloc, try live.page(alloc, &peer.scope, target.page, self.revision, 0), .{}) else "null" else "null";
@@ -289,6 +293,12 @@ pub const Backend = struct {
                 try self.service.retryQt(try p.number(v.revision), request.op == .@"qt.review", digest);
                 return "{}";
             },
+            .@"background.retry" => {
+                _ = try p.fields(struct {}, alloc, params);
+                try self.allowed(self.context);
+                self.service.retryBackground();
+                return "{}";
+            },
             .@"aqueous.get" => {
                 _ = try p.fields(struct {}, alloc, params);
                 peer.subscribed = true;
@@ -304,6 +314,7 @@ pub const Backend = struct {
                         const needs_lease = switch (target.page) {
                             .network => peer.scope.network == null,
                             .bluetooth => peer.scope.bluetooth == null,
+                            .kdeconnect => peer.scope.kdeconnect == null,
                             .power => peer.scope.power == null,
                             .overview => !peer.scope.media,
                             else => false,
@@ -349,7 +360,7 @@ pub const Backend = struct {
                 if (std.mem.eql(u8, v.action, "cancel")) service.cancel();
                 return std.json.Stringify.valueAlloc(alloc, service.statusSnapshot(), .{});
             },
-            .@"launcher-icon.retry", .@"night-light.action", .@"plugin.refresh", .@"plugin.action", .@"audio.set", .@"brightness.set", .@"profile.set", .@"network.action", .@"network.editor", .@"bluetooth.action", .@"prompt.answer", .@"notifications.action", .@"lifecycle.action", .@"power.action", .@"media.action", .@"layout.get", .@"layout.set" => return self.liveMutate(peer, request, alloc),
+            .@"launcher-icon.retry", .@"night-light.action", .@"plugin.refresh", .@"plugin.action", .@"audio.set", .@"brightness.set", .@"charge-limit.set", .@"profile.set", .@"network.action", .@"network.editor", .@"bluetooth.action", .@"bluetooth.service", .@"kdeconnect.action", .@"kdeconnect.setting", .@"kdeconnect.firewall", .@"prompt.answer", .@"notifications.action", .@"lifecycle.action", .@"power.action", .@"media.action", .@"layout.get", .@"layout.set" => return self.liveMutate(peer, request, alloc),
             .@"document.get" => {
                 const v = try p.fields(p.GetDocument, alloc, params);
                 if (peer.transfer != null) return error.TransferBusy;
@@ -447,7 +458,7 @@ pub const Backend = struct {
         try self.allowed(self.context);
         if (try p.number(view) != peer.view or peer.target == null) return error.StaleView;
         const canonical = switch (request.op) {
-            inline .@"launcher-icon.retry", .@"night-light.action", .@"plugin.refresh", .@"plugin.action", .@"audio.set", .@"brightness.set", .@"profile.set", .@"network.action", .@"network.editor", .@"bluetooth.action", .@"prompt.answer", .@"notifications.action", .@"lifecycle.action", .@"power.action", .@"media.action", .@"layout.get", .@"layout.set" => |op| blk: {
+            inline .@"launcher-icon.retry", .@"night-light.action", .@"plugin.refresh", .@"plugin.action", .@"audio.set", .@"brightness.set", .@"charge-limit.set", .@"profile.set", .@"network.action", .@"network.editor", .@"bluetooth.action", .@"bluetooth.service", .@"kdeconnect.action", .@"kdeconnect.setting", .@"kdeconnect.firewall", .@"prompt.answer", .@"notifications.action", .@"lifecycle.action", .@"power.action", .@"media.action", .@"layout.get", .@"layout.set" => |op| blk: {
                 const T = switch (op) {
                     .@"launcher-icon.retry" => ui.LauncherIconRetry,
                     .@"night-light.action" => ui.NightLight,
@@ -455,10 +466,15 @@ pub const Backend = struct {
                     .@"plugin.action" => ui.Plugin,
                     .@"audio.set" => ui.Audio,
                     .@"brightness.set" => ui.Brightness,
+                    .@"charge-limit.set" => ui.ChargeLimit,
                     .@"profile.set" => ui.Profile,
                     .@"network.action" => ui.Network,
                     .@"network.editor" => ui.NetworkEditor,
                     .@"bluetooth.action" => ui.Bluetooth,
+                    .@"bluetooth.service" => ui.BluetoothService,
+                    .@"kdeconnect.action" => ui.KdeConnectAction,
+                    .@"kdeconnect.setting" => ui.KdeConnectSetting,
+                    .@"kdeconnect.firewall" => ui.KdeConnectFirewall,
                     .@"prompt.answer" => ui.Answer,
                     .@"notifications.action" => ui.Notifications,
                     .@"lifecycle.action" => ui.Lifecycle,
@@ -550,7 +566,7 @@ pub const Backend = struct {
             .review_revision = if (c.review_revision) |revision| @as(?p.Number, p.num(revision)) else null,
             .live = c.live != null,
             .draft = c.draft != null,
-            .busy = c.job != null or c.reload_ticket != null,
+            .busy = c.job != null or c.reload_ticket != null or c.virtualBusy(),
             .locked = self.locked(),
             .can_record = c.can_record(c.context),
             .can_reload = c.can_reload(c.context),
@@ -568,6 +584,11 @@ pub const Backend = struct {
             .phase = c.previewPhase(),
             .seconds = c.remaining(),
             .owns_preview = self.preview_owner == peer,
+            .virtual_busy = c.virtualBusy(),
+            .virtual_failure = c.virtualFailure(),
+            .virtual_result_id = p.num(c.virtualResultId()),
+            .virtual_result = c.virtualResultKind(),
+            .virtual_result_name = c.virtualResultName(),
         }, .{});
     }
     fn aqueousDocument(self: *Backend, peer: *Peer, v: p.GetDocument, alloc: std.mem.Allocator) ![]const u8 {
@@ -611,7 +632,7 @@ pub const Backend = struct {
             self.complete(reserved.entry, err);
             return self.receipt(alloc, reserved.entry.*);
         };
-        if (reserved.entry.aqueous_job == null and !reserved.entry.aqueous_reload) self.complete(reserved.entry, null);
+        if (reserved.entry.aqueous_job == null and reserved.entry.virtual_job == null and !reserved.entry.aqueous_reload) self.complete(reserved.entry, null);
         c.changed(c.context);
         return self.receipt(alloc, reserved.entry.*);
     }
@@ -623,6 +644,17 @@ pub const Backend = struct {
         if (v.action == .resolve) {
             try c.resolve();
             entry.aqueous_job = c.jobs;
+            return;
+        }
+        if (v.action == .create_virtual) {
+            try c.createVirtual();
+            entry.virtual_job = c.virtual_jobs;
+            return;
+        }
+        if (v.action == .remove_virtual) {
+            const name = v.name orelse return error.InvalidRequest;
+            try c.removeVirtual(name);
+            entry.virtual_job = c.virtual_jobs;
             return;
         }
         try c.checkDraft(try p.number(v.expected_draft_revision), try p.number(v.version));
@@ -650,7 +682,7 @@ pub const Backend = struct {
                 if (self.preview_owner != peer) return error.NotOwner;
                 try c.choose(true);
             },
-            .revert, .resolve => unreachable,
+            .revert, .resolve, .create_virtual, .remove_virtual => unreachable,
         }
     }
 };

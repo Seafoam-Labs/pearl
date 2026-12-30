@@ -368,10 +368,12 @@ pub const Operations = struct {
         var successful: usize = 0;
         var skipped: usize = 0;
         var replaced: usize = 0;
+        var undoable = false;
         for (j.pairs.items) |p| {
             if (p.completed) successful += 1;
             if (p.skipped) skipped += 1;
             if (p.replaced) replaced += 1;
+            if (p.completed and !p.merge) undoable = true;
         }
         // One batch-level line at the operation boundary. The payload carries
         // only the kind, the category and aggregate counts, so a large copy
@@ -412,13 +414,13 @@ pub const Operations = struct {
             self.owner.message("Some items did not complete", msg);
         }
         if (self.journal_origin) |origin| {
-            for (j.pairs.items) |p| if (p.completed) {
+            for (j.pairs.items) |p| if (p.completed and !p.merge) {
                 const old = &origin.pairs.items[p.original_index];
                 old.undone = j.undo;
                 if (j.redo or j.kind == .move) old.fingerprint = p.fingerprint;
             };
             var all = true;
-            for (origin.pairs.items) |p| if (p.completed and p.fingerprint != null and p.undone != j.undo) {
+            for (origin.pairs.items) |p| if (p.completed and !p.merge and p.fingerprint != null and p.undone != j.undo) {
                 all = false;
             };
             if (all) {
@@ -437,8 +439,11 @@ pub const Operations = struct {
                 for (self.redo_stack.items) |old| old.destroy();
                 self.redo_stack.clearRetainingCapacity();
             }
+            // The current undo journal deletes a destination as a whole. A
+            // merged destination also contains pre-existing files, so only
+            // non-merge pairs may participate in that journal.
             const reversible = switch (j.kind) {
-                .copy, .move, .mkdir, .document, .link => successful > 0,
+                .copy, .move, .mkdir, .document, .link => successful > 0 and undoable,
                 else => false,
             };
             if (reversible) {
@@ -461,7 +466,7 @@ pub const Operations = struct {
         while (n > 0) {
             n -= 1;
             const p = origin.pairs.items[n];
-            if (!p.completed or p.fingerprint == null or p.undone != redo) continue;
+            if (!p.completed or p.merge or p.fingerprint == null or p.undone != redo) continue;
             if (redo) job.add(p.source, p.destination) else job.add(p.destination.?, if (origin.kind == .move) p.source else null);
             const added = &job.pairs.items[job.pairs.items.len - 1];
             added.original_index = n;
@@ -491,12 +496,14 @@ pub const Operations = struct {
             label.setMaxWidthChars(50);
             d.getContentArea().append(label.as(gtk.Widget));
             d.getContentArea().append(u.label(@import("i18n").dtr("phyto", "The existing item will be kept."), "secondary").as(gtk.Widget));
-            // Replace is a transfer decision, never an undo/redo repair, and it
-            // needs a Trash the existing item can actually go to.
+            // Replace is a transfer decision, never an undo/redo repair. Folder
+            // merges reuse the destination; other replacements need a Trash.
             const transfer_kind = !j.undo and !j.redo and (j.kind == .copy or j.kind == .move or j.kind == .restore);
-            const replaceable = transfer_kind and (!j.conflict_info.known or j.conflict_info.can_trash);
+            const replaceable = transfer_kind and (j.conflict_info.merge or !j.conflict_info.known or j.conflict_info.can_trash);
             if (replaceable) {
-                const note = if (j.conflict_info.directory)
+                const note = if (j.conflict_info.merge)
+                    @import("i18n").dtr("phyto", "Replace merges the folders and keeps unrelated files. Matching non-folder items are moved to Trash.")
+                else if (j.conflict_info.directory)
                     @import("i18n").dtr("phyto", "Replace moves the existing folder and everything in it to Trash first.")
                 else
                     @import("i18n").dtr("phyto", "Replace moves the existing item to Trash first, so you can restore it.");

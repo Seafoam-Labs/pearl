@@ -1,5 +1,6 @@
 //! Saved slideshow policy and image ordering; no GTK, filesystem or clock dependencies.
 const std = @import("std");
+const background = @import("background_policy.zig");
 
 pub const Order = enum { sequential, random };
 /// Concrete animations the wallpaper stack can play.
@@ -50,6 +51,15 @@ pub fn eligible(name: []const u8) bool {
     return false;
 }
 
+/// Picker eligibility for skwd-wall-v2 also includes local video files; Pearl
+/// keeps PNG/JPEG-only eligibility so its wallpaper path never receives video.
+pub fn eligibleFor(name: []const u8, provider: background.Provider) bool {
+    if (eligible(name)) return true;
+    if (provider != .skwd_wall_v2) return false;
+    if (name.len == 0 or name[0] == '.') return false;
+    return background.isVideoPath(name);
+}
+
 /// Index of the image following `current`. `names` holds sorted, eligible
 /// basenames; an unknown `current` restarts from the first entry.
 pub fn next(names: []const []const u8, current: []const u8, order: Order, seed: u64) usize {
@@ -88,6 +98,18 @@ test "eligible accepts only the decodable image extensions" {
     for ([_][]const u8{ "a.webp", "a.gif", "a.svg", "a.txt", ".hidden.png", ".png", "", "png" }) |name| {
         try std.testing.expect(!eligible(name));
     }
+}
+
+test "skwd wallpaper picker eligibility adds local videos only for skwd" {
+    const t = std.testing;
+    try t.expect(eligibleFor("a.png", .pearl));
+    try t.expect(!eligibleFor("a.mp4", .pearl));
+    try t.expect(!eligibleFor("a.webm", .pearl));
+    try t.expect(eligibleFor("a.mp4", .skwd_wall_v2));
+    try t.expect(eligibleFor("a.WEBM", .skwd_wall_v2));
+    try t.expect(eligibleFor("a.jpg", .skwd_wall_v2));
+    try t.expect(!eligibleFor("a.txt", .skwd_wall_v2));
+    try t.expect(!eligibleFor(".hidden.mp4", .skwd_wall_v2));
 }
 
 test "transitions resolve to one animation and random covers them all" {

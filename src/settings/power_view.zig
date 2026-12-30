@@ -32,6 +32,14 @@ pub const View = struct {
     charge: *gtk.Label,
     estimate: *gtk.Label,
     battery_icon: *gtk.LevelBar,
+    charge_row: *gtk.FlowBox = undefined,
+    charge_value_row: *gtk.FlowBox = undefined,
+    charge_switch: *gtk.Switch = undefined,
+    charge_scale: *gtk.Scale = undefined,
+    charge_percent: *gtk.Label = undefined,
+    charge_wanted: ?u8 = null,
+    charge_timer: c_uint = 0,
+    charge_deadline: i64 = 0,
     health: *gtk.Label,
     history_label: *gtk.Label,
     chart: *gtk.DrawingArea,
@@ -149,6 +157,30 @@ pub const View = struct {
         battery_layout.insert(history.as(gtk.Widget), -1);
         battery.append(battery_layout.as(gtk.Widget));
         chart.setDrawFunc(draw, self, null);
+        const charge_switch = gtk.Switch.new();
+        self.charge_switch = charge_switch;
+        self.charge_row = row(battery, @import("i18n").dtr("pearl", "Enable battery charge limit"), charge_switch.as(gtk.Widget));
+        const charge_slider = w.row(12);
+        const charge_scale = gtk.Scale.newWithRange(.horizontal, 50, 100, 1);
+        charge_scale.setDrawValue(0);
+        charge_scale.as(gtk.Widget).setHexpand(1);
+        self.charge_scale = charge_scale;
+        self.charge_percent = w.label("", null);
+        self.charge_percent.setWrap(0);
+        self.charge_percent.as(gtk.Widget).setHexpand(0);
+        charge_slider.append(charge_scale.as(gtk.Widget));
+        charge_slider.append(self.charge_percent.as(gtk.Widget));
+        self.charge_value_row = row(battery, @import("i18n").dtr("pearl", "Battery charge limit"), charge_slider.as(gtk.Widget));
+        // formLine end-aligns controls at natural width; the cap slider needs
+        // the remaining row width like the brightness slider gets.
+        charge_slider.as(gtk.Widget).setHalign(.fill);
+        charge_slider.as(gtk.Widget).setHexpand(1);
+        w.name(charge_switch.as(gtk.Widget), @import("i18n").dtr("pearl", "Enable battery charge limit"));
+        w.name(charge_scale.as(gtk.Widget), @import("i18n").dtr("pearl", "Battery charge limit"));
+        try self.control("power/charge-limit", charge_switch.as(gtk.Widget));
+        try self.control("power/charge-limit-value", charge_scale.as(gtk.Widget));
+        try self.remember(charge_switch, object.Object.signals.notify.connect(charge_switch.as(object.Object), *View, chargeToggled, self, .{ .detail = "active" }));
+        try self.remember(charge_scale, gtk.Range.signals.value_changed.connect(charge_scale.as(gtk.Range), *View, chargeChanged, self, .{}));
         const modes = self.section(@import("i18n").dtr("pearl", "Power mode"));
         const mode_flow = w.row(12);
         mode_flow.setHomogeneous(1);
@@ -261,6 +293,12 @@ pub const View = struct {
         self.timer = 0;
         self.wanted = null;
         self.brightness_target = null;
+        self.cancelCharge();
+    }
+    fn cancelCharge(self: *View) void {
+        if (self.charge_timer != 0) _ = glib.Source.remove(self.charge_timer);
+        self.charge_timer = 0;
+        self.charge_wanted = null;
     }
     pub fn destroy(self: *View) void {
         self.cancel();
@@ -300,6 +338,17 @@ pub const View = struct {
         self.visibility(self.battery.as(gtk.Widget), s.battery_present);
         self.visibility(self.source_row.as(gtk.Widget), s.battery_present);
         self.visibility(self.saver_row.as(gtk.Widget), s.battery_present);
+        const charge_visible = s.battery_present and s.charge_limit_supported;
+        self.visibility(self.charge_row.as(gtk.Widget), charge_visible);
+        self.visibility(self.charge_value_row.as(gtk.Widget), charge_visible);
+        self.charge_switch.setActive(@intFromBool(s.charge_limit_enabled));
+        self.charge_switch.as(gtk.Widget).setSensitive(@intFromBool(!s.charge_limit_pending));
+        if (self.charge_wanted == null and !s.charge_limit_pending) self.charge_scale.as(gtk.Range).setValue(@floatFromInt(s.charge_limit));
+        // Stay sensitive while a write is pending: insensitivity would drop
+        // keyboard focus mid-drag, like the brightness slider avoids.
+        self.charge_scale.as(gtk.Widget).setSensitive(@intFromBool(s.charge_limit_enabled));
+        var charge_buf: [16]u8 = undefined;
+        self.charge_percent.setText(std.mem.printSentinel(&charge_buf, "{d:.0}%", .{self.charge_scale.as(gtk.Range).getValue()}, 0) catch "");
         var buf: [512]u8 = undefined;
         self.percentage.setText(if (s.percentage) |n| std.mem.printSentinel(&buf, "{d:.0}%", .{n}, 0) catch "" else @import("i18n").dtr("pearl", "Charge unavailable"));
         self.battery_icon.setValue(s.percentage orelse 0);
@@ -463,6 +512,47 @@ pub const View = struct {
     }
     fn dimChanged(_: *object.Object, _: *object.ParamSpec, self: *View) callconv(.c) void {
         self.save(.dim, @intFromBool(self.dim.getActive() != 0));
+    }
+    fn chargeToggled(_: *object.Object, _: *object.ParamSpec, self: *View) callconv(.c) void {
+        if (self.filling) return;
+        self.cancelCharge();
+        _ = self.send(.@"charge-limit.set", .{ .generation = self.snapshot.charge_limit_generation, .enabled = self.charge_switch.getActive() != 0, .percent = @as(u8, @intFromFloat(self.charge_scale.as(gtk.Range).getValue())) });
+    }
+    fn chargeChanged(range: *gtk.Range, self: *View) callconv(.c) void {
+        if (self.filling) return;
+        self.charge_wanted = @intFromFloat(range.getValue());
+        self.charge_deadline = glib.getMonotonicTime() + 5_000_000;
+        var buffer: [16]u8 = undefined;
+        self.charge_percent.setText(std.mem.printSentinel(&buffer, "{d}%", .{self.charge_wanted.?}, 0) catch "");
+        if (self.charge_timer == 0) self.charge_timer = glib.timeoutAdd(80, dispatchCharge, self);
+    }
+    fn dispatchCharge(data: ?*anyopaque) callconv(.c) c_int {
+        const self: *View = @ptrCast(@alignCast(data.?));
+        if (!self.editor.online or self.editor.suspended or self.editor.state.locked or self.editor.view != self.lease or self.editor.target.page != .power or glib.getMonotonicTime() > self.charge_deadline) {
+            self.charge_timer = 0;
+            self.charge_wanted = null;
+            return 0;
+        }
+        if (self.editor.live_command != null or self.snapshot.charge_limit_pending) return 1;
+        // Rejections arrive as operation receipts, not as send failures, so
+        // keep polling until the snapshot confirms the wanted cap.
+        const err = self.editor.error_code.slice();
+        if (err.len > 0 and !std.mem.eql(u8, err, "Busy")) {
+            self.charge_timer = 0;
+            self.charge_wanted = null;
+            return 0;
+        }
+        if (self.charge_wanted) |value| {
+            if (self.snapshot.charge_limit == value) {
+                self.charge_wanted = null;
+                self.charge_timer = 0;
+                return 0;
+            }
+            _ = self.send(.@"charge-limit.set", .{ .generation = self.snapshot.charge_limit_generation, .enabled = true, .percent = value });
+            return 1;
+        }
+        self.charge_timer = 0;
+        return 0;
     }
     fn saverChanged(_: *object.Object, _: *object.ParamSpec, self: *View) callconv(.c) void {
         self.save(.automatic_saver, self.saver.getSelected() * 10);

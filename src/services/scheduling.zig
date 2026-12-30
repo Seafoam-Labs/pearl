@@ -613,7 +613,7 @@ pub const Service = struct {
     /// `scxcli catalog save`.
     fn watch(self: *Service, which: Watch, path: []const u8) void {
         self.unwatch(which);
-        const slot = &self.watches[@intFromEnum(which)];
+        const slot = &self.watches[@backingInt(which)];
         slot.* = .{ .context = self, .changed = switch (which) {
             .admin, .shipped => catalogChanged,
             .config => configChanged,
@@ -622,7 +622,7 @@ pub const Service = struct {
     }
 
     fn unwatch(self: *Service, which: Watch) void {
-        const slot = &self.watches[@intFromEnum(which)];
+        const slot = &self.watches[@backingInt(which)];
         if (slot.*) |*value| value.stop();
         slot.* = null;
     }
@@ -685,7 +685,7 @@ pub const Service = struct {
                     // Overtaken by a change while it was asked for: shown,
                     // not judged; the next answer is.
                     self.tracker.answered(self.listing_again or self.current_again);
-                    const watched = if (self.watches[@intFromEnum(Watch.config)]) |*value| value.target() else "";
+                    const watched = if (self.watches[@backingInt(Watch.config)]) |*value| value.target() else "";
                     if (!std.mem.eql(u8, listing.configPath(), watched)) self.watch(.config, listing.configPath());
                 } else |err| {
                     arena.deinit();
@@ -1212,6 +1212,9 @@ pub const Service = struct {
     fn systemdVanished(_: *gio.DBusConnection, _: [*:0]const u8, data: ?*anyopaque) callconv(.c) void {
         const self: *Service = @ptrCast(@alignCast(data.?));
         if (!self.running) return;
+        // Stale proxies would keep a closed bus connection alive in GDBus's
+        // shared cache, poisoning reconnects of every other system-bus peer.
+        self.dropSystemd();
         self.link.vanished();
         self.linkChanged();
     }

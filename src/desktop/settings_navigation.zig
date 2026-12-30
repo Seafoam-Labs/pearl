@@ -5,6 +5,7 @@ pub const Route = enum {
     overview,
     network,
     bluetooth,
+    kdeconnect,
     sound,
     power,
     appearance,
@@ -29,6 +30,7 @@ pub const Route = enum {
             .overview => @import("i18n").mark("Overview"),
             .network => @import("i18n").mark("Network"),
             .bluetooth => @import("i18n").mark("Bluetooth"),
+            .kdeconnect => @import("i18n").mark("Phone Connection"),
             .sound => @import("i18n").mark("Sound"),
             .power => @import("i18n").mark("Power & session"),
             .appearance => @import("i18n").mark("Appearance"),
@@ -49,7 +51,7 @@ pub const Route = enum {
     pub fn isCompact(self: Route) bool {
         return switch (self) {
             .overview, .network, .bluetooth, .sound, .power => true,
-            .appearance, .assistant, .bar, .notifications, .defaults, .system, .startup, .users, .aqueous, .advanced, .plugins, .about => false,
+            .kdeconnect, .appearance, .assistant, .bar, .notifications, .defaults, .system, .startup, .users, .aqueous, .advanced, .plugins, .about => false,
         };
     }
 };
@@ -98,19 +100,20 @@ pub const entries = [_]Entry{
     .{ .target = .{ .page = .overview }, .group = .general, .keywords = "home start" },
     .{ .target = .{ .page = .network }, .group = .connections, .keywords = "wifi wireless ethernet internet connection" },
     .{ .target = .{ .page = .bluetooth }, .group = .connections, .keywords = "pair wireless devices" },
+    .{ .target = .{ .page = .kdeconnect }, .group = .connections, .keywords = "phone connection android phone sms notifications pairing devices" },
     .{ .target = .{ .page = .sound }, .group = .devices, .keywords = "audio volume microphone speakers" },
     .{ .target = .{ .page = .power }, .group = .devices, .keywords = "battery sleep suspend lock session energy" },
-    .{ .target = .{ .page = .aqueous, .section = "displays" }, .group = .devices, .keywords = "monitor screen resolution refresh scale orientation hdr mirror" },
+    .{ .target = .{ .page = .aqueous, .section = "displays" }, .group = .devices, .keywords = "monitor screen virtual headless display resolution refresh scale orientation hdr mirror" },
     .{ .target = .{ .page = .aqueous, .section = "input" }, .group = .devices, .keywords = "keyboard mouse pointer touchpad typing repeat" },
     .{ .target = .{ .page = .aqueous, .section = "keybinds" }, .group = .devices, .keywords = "shortcut keybinding hotkey keys" },
     .{ .target = .{ .page = .appearance }, .group = .desktop, .keywords = "theme wallpaper color font dark light" },
-    .{ .target = .{ .page = .aqueous, .section = "appearance" }, .group = .desktop, .keywords = "border effects blur shadow decoration colorblind accessibility daltonize protanopia deuteranopia tritanopia" },
+    .{ .target = .{ .page = .aqueous, .section = "appearance" }, .group = .desktop, .keywords = "border effects blur shadow decoration colorblind accessibility daltonize protanopia deuteranopia tritanopia monochrome greyscale grayscale" },
     .{ .target = .{ .page = .aqueous, .section = "layouts" }, .group = .desktop, .keywords = "workspace tiling snap gaps arrangement" },
     .{ .target = .{ .page = .aqueous, .section = "rules" }, .group = .desktop, .keywords = "window rules floating matcher behavior" },
     .{ .target = .{ .page = .assistant }, .group = .desktop, .keywords = "ai search engine answers" },
     .{ .target = .{ .page = .bar }, .group = .desktop, .keywords = "dock panel widgets" },
     .{ .target = .{ .page = .notifications }, .group = .desktop, .keywords = "dnd disturb alerts history" },
-    .{ .target = .{ .page = .system }, .group = .system, .keywords = "scheduler cpu performance" },
+    .{ .target = .{ .page = .system }, .group = .system, .keywords = "scheduler cpu performance keyboard onscreen osk touch typing" },
     .{ .target = .{ .page = .defaults }, .group = .system, .keywords = "default applications browser web files manager terminal mail editor music video" },
     .{ .target = .{ .page = .startup }, .group = .system, .keywords = "autostart login applications" },
     .{ .target = .{ .page = .users }, .group = .system, .keywords = "users accounts password avatar profile administrator login person" },

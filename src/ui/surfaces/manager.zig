@@ -17,6 +17,10 @@ const BarOpacity = @import("../../desktop/bar_opacity.zig");
 const BarVisibility = @import("../../desktop/bar_visibility.zig");
 const BarAutohide = @import("../../desktop/bar_autohide.zig").Controller;
 const Osd = @import("osd.zig");
+const Osk = @import("osk.zig");
+const osk_policy = @import("osk_policy.zig");
+const VirtualKeyboard = @import("../../platform/wayland/virtual_keyboard.zig").VirtualKeyboard;
+const InputMethodObserver = @import("../../platform/wayland/input_method.zig").Observer;
 const Apps = @import("../../desktop/apps.zig");
 const DesktopDirectory = @import("../../desktop/icons/directory.zig");
 const DesktopIcons = @import("../../desktop/icons/view.zig");
@@ -31,6 +35,7 @@ const Groups = @import("../../desktop/policy.zig").Groups;
 const slideshow_policy = @import("../../config/slideshow_policy.zig");
 const crop_policy = @import("../../config/crop_policy.zig");
 const prefs_model = @import("../../config/preferences.zig");
+const background_policy = @import("../../config/background_policy.zig");
 const Crop = @import("../../desktop/wallpaper_crop.zig");
 const pixbuf = @import("gdkpixbuf2");
 const tr = @import("../../desktop/text.zig").tr;
@@ -41,7 +46,7 @@ const Rect = policy.Rect;
 const Edge = policy.Edge;
 
 const Switcher = @import("../../desktop/window_switcher.zig");
-const Kind = enum { switcher, wallpaper, bar, popup, osd, frame, notification };
+const Kind = enum { switcher, wallpaper, desktop, bar, popup, osd, osk, frame, notification };
 const Surface = struct {
     manager: *Manager,
     output: *Output,
@@ -74,9 +79,11 @@ const Surface = struct {
     notifications: ?*@import("../../desktop/notifications.zig").View = null,
     media: ?*@import("../../desktop/media.zig").View = null,
     tray: ?*@import("../../desktop/tray.zig").View = null,
+    kdeconnect: ?*@import("../../desktop/kdeconnect_view.zig").View = null,
     aqueous_settings: ?*@import("../../desktop/aqueous_settings.zig").View = null,
     clipboard_capture: ?*@import("../../desktop/clipboard_capture.zig").View = null,
     emoji: ?*@import("../../desktop/emoji.zig").View = null,
+    osk: ?*Osk.View = null,
     settings: ?*@import("../../desktop/settings.zig").View = null,
     wallpaper_stack: ?*gtk.Stack = null,
     wallpaper_overlay: ?*gtk.Overlay = null,
@@ -92,6 +99,8 @@ const Surface = struct {
     override_key: ?[:0]u8 = null,
     override_css: ?*gtk.CssProvider = null,
     override_color: ?[:0]u8 = null,
+    /// High-priority transparent sheet for the external skwd desktop surface.
+    transparent_css: ?*gtk.CssProvider = null,
     appearance_revision: u64 = std.math.maxInt(u64),
     measure_signal: c_ulong = 0,
     measure_clock: ?*gdk.FrameClock = null,
@@ -105,12 +114,14 @@ const Surface = struct {
         if (self.notifications) |view| view.destroy();
         if (self.media) |view| view.destroy();
         if (self.tray) |view| view.destroy();
+        if (self.kdeconnect) |view| view.destroy();
         if (self.bar) |bar| bar.destroy();
         if (self.launcher) |launcher| launcher.destroy();
         if (self.launcher_picker) |view| view.destroy();
         if (self.running_apps) |view| view.destroy();
         if (self.clipboard_capture) |view| view.destroy();
         if (self.emoji) |view| view.destroy();
+        if (self.osk) |view| view.destroy();
         if (self.control) |control| control.destroy();
         if (self.calendar) |view| view.destroy();
         if (self.wallpapers) |view| view.destroy();
@@ -130,6 +141,10 @@ const Surface = struct {
             provider.unref();
         }
         if (self.override_color) |color| a.free(color);
+        if (self.transparent_css) |provider| {
+            self.window.as(gtk.Widget).getStyleContext().removeProvider(provider.as(gtk.StyleProvider));
+            provider.unref();
+        }
         self.window.destroy();
         self.window.unref();
         self.panel.unref();
@@ -146,6 +161,7 @@ const Output = struct {
     scale: f64,
     reservations: policy.Reservation = .{},
     wallpaper: ?*Surface = null,
+    background_plan: background_policy.SurfacePlan = .wallpaper,
     bar: ?*Surface = null,
     plugin_overlays: std.ArrayList(*@import("../../plugins/overlay.zig").Overlay) = .empty,
     dock: ?*@import("../../desktop/dock.zig").Dock = null,
@@ -191,11 +207,16 @@ pub const Manager = struct {
     password: @import("../../services/password.zig").Service = undefined,
     night_light: @import("../../services/night_light.zig").NightLight = undefined,
     weather: @import("../../services/weather.zig").Service = .{},
+    notes: @import("../../notes/service.zig").Service = .{},
+    notes_desktop: ?*@import("../../notes/ui/desktop.zig").Desktop = null,
     scheduling: @import("../../services/scheduling.zig").Service = undefined,
     power: @import("../../services/power.zig").Power = undefined,
+    accounts: @import("../../services/accounts.zig").Service = undefined,
     network: @import("../../services/network.zig").Network = undefined,
     bluetooth: @import("../../services/bluetooth.zig").Bluetooth = undefined,
     session_services: @import("../../services/session.zig").Session = undefined,
+    kdeconnect: @import("../../services/kdeconnect.zig").KdeConnect = undefined,
+    kdeconnect_started: bool = false,
     autostart: @import("../../services/autostart.zig").Service = undefined,
     autostart_launched: bool = false,
     clipboard: @import("../../services/clipboard.zig").Clipboard = undefined,
@@ -244,6 +265,11 @@ pub const Manager = struct {
     switcher_serial: u64 = 0,
     switcher_announcement: c_uint = 0,
     osd: ?*Surface = null,
+    osk: ?*Surface = null,
+    osk_pinned: bool = false,
+    osk_grace: c_uint = 0,
+    vk: ?*VirtualKeyboard = null,
+    im: ?*InputMethodObserver = null,
     notification: ?*Surface = null,
     osd_source: c_uint = 0,
     sync_source: c_uint = 0,
@@ -254,8 +280,10 @@ pub const Manager = struct {
     context: ?*anyopaque = null,
     changed: ?*const fn (*anyopaque) void = null,
     logout: ?*const fn (*anyopaque) void = null,
-    pub fn init(app: *gtk.Application, display: *gdk.Display, client: *adapter.Client) Manager {
-        return .{ .app = app, .display = display, .client = client };
+    pub fn init(app: *gtk.Application, display: *gdk.Display, client: *adapter.Client) !*Manager {
+        const self = try a.create(Manager);
+        self.* = .{ .app = app, .display = display, .client = client };
+        return self;
     }
     pub fn start(self: *Manager) !void {
         if (layer.isSupported() == 0) return error.LayerShellUnavailable;
@@ -274,6 +302,14 @@ pub const Manager = struct {
         if (self.pinboard) |broker| {
             broker.context = self;
             broker.changed = pinboardChanged;
+        }
+        self.vk = VirtualKeyboard.create(self.display) catch |err| blk: {
+            log.warn("event=osk-virtual-keyboard-unavailable error={s}", .{@errorName(err)});
+            break :blk null;
+        };
+        if (self.vk) |broker| {
+            broker.context = self;
+            broker.changed = oskNativeChanged;
         }
         self.effects.context = self;
         self.effects.changed = nativeChanged;
@@ -300,13 +336,16 @@ pub const Manager = struct {
         self.night_light = .{ .display = self.display, .context = self, .changed = nightLightChanged };
         self.scheduling = .{ .app = self.app.as(gio.Application), .context = self, .changed = schedulingChanged };
         self.power = .{ .app = self.app.as(gio.Application), .context = self, .changed = powerChanged };
+        self.accounts = .{ .app = self.app.as(gio.Application), .context = self, .changed = accountsChanged };
         if (@import("build_options").test_hooks) if (glib.getenv("PEARL_TEST_BACKLIGHT")) |root| self.power.backlight_root.set(std.mem.span(root));
         if (@import("build_options").test_hooks) if (glib.getenv("PEARL_TEST_DRM")) |root| self.power.drm_root.set(std.mem.span(root));
         self.network = .{ .app = self.app.as(gio.Application), .context = self, .changed = connectivityChanged };
         self.bluetooth = .{ .app = self.app.as(gio.Application), .context = self, .changed = connectivityChanged };
-        self.clipboard = .{ .display = self.display, .context = self, .changed = nativeChanged };
+        self.clipboard = .{ .display = self.display, .context = self, .changed = nativeChanged, .export_context = self, .export_value = kdeconnectClipboardExported };
         self.capture = .{ .app = self.app.as(gio.Application), .display = self.display, .context = self, .changed = captureChanged };
         self.session_services = .{ .app = self.app.as(gio.Application), .context = self, .changed = sessionChanged };
+        self.kdeconnect = .init(a, self, kdeconnectChanged);
+        self.kdeconnect.hooks = .{ .context = self, .notify = kdeconnectNotify, .clipboard_text = kdeconnectClipboardText, .clipboard_image = kdeconnectClipboardImage, .notification = kdeconnectNotification, .notification_close = kdeconnectNotificationDismiss, .pair_request = kdeconnectPairRequest, .pair_request_close = kdeconnectPairRequestClose };
         self.preferences = .{ .app = self.app.as(gio.Application), .display = self.display, .context = self, .changed = preferencesChanged, .validate = validatePreferences, .shell_appearance = true };
         try self.preferences.start();
         self.slideshow = .{ .service = &self.preferences };
@@ -326,11 +365,34 @@ pub const Manager = struct {
         self.password = .{ .app = self.app.as(gio.Application), .context = self, .changed = passwordChanged, .activity_broker = self.activity };
         try self.lifecycle.start();
         self.power.start();
+        self.accounts.start();
         self.scheduling.start();
         self.power.useSession(self.lifecycle.sessionObjectPath());
         self.network.start();
         self.bluetooth.start();
+        gtk.IconTheme.getForDisplay(self.display).addResourcePath("/org/libpearl/icons");
+        // Notes start before the session services: when the notification bus
+        // name is acquired, the readiness hook must already be listening or
+        // catch-up reminders could fire before delivery is usable.
+        self.notes.context = self;
+        self.notes.changed = notesChanged;
+        self.notes.document_changed = notesDocumentChanged;
+        self.notes.notify = notesNotify;
+        self.notes.present = notesPresent;
+        self.notes.setLocked(self.privacyLocked());
+        self.notes.start();
         try self.session_services.start(if (self.preferences.live != null) self.preferences.prefs().notifications else null);
+        self.session_services.notifications.remote = .{ .context = self, .action = kdeconnectNotificationAction, .close = kdeconnectNotificationClosed };
+        self.session_services.notifications.forward = .{ .context = self, .notify = kdeconnectForwardNotification, .close = kdeconnectForwardClose };
+        var kdeconnect_io: std.Io.Threaded = .init_single_threaded;
+        defer kdeconnect_io.deinit();
+        self.kdeconnect.start(kdeconnect_io.io()) catch |err| {
+            self.kdeconnect.state = .conflict;
+            self.kdeconnect.conflict_reason = "store_unavailable";
+            self.kdeconnect.err = "Phone Connection storage is unavailable.";
+            log.warn("event=kdeconnect-start-failed error={s}", .{@errorName(err)});
+        };
+        self.kdeconnect_started = true;
         self.autostart = .{ .app = self.app.as(gio.Application), .context = self, .changed = autostartChanged };
         self.autostart.start() catch |err| log.warn("event=autostart-unavailable error={s}", .{@errorName(err)});
         try self.clipboard.start();
@@ -341,7 +403,6 @@ pub const Manager = struct {
         self.plugins.?.configure(self.preferences.prefs().plugins, self.preferences.prefs().reduced_motion);
         self.syncClipboardPrivacy();
         self.armClock();
-        gtk.IconTheme.getForDisplay(self.display).addResourcePath("/org/libpearl/icons");
         self.monitor_signal = gio.ListModel.signals.items_changed.connect(self.display.getMonitors(), *Manager, monitorsChanged, self, .{});
         self.gtk_settings_signal = object.Object.signals.notify.connect(gtk.Settings.getForDisplay(self.display).as(object.Object), *Manager, gtkSettingsChanged, self, .{});
         self.watchMonitors();
@@ -354,6 +415,7 @@ pub const Manager = struct {
         self.lifecycle.configureMaintenance(if (self.preferences.prefs().assistant.semantic.enabled) @import("../../search/schedule.zig").maintenance_idle_seconds else 0);
         self.semantic.start();
         self.semantic.configure(self.preferences.prefs().assistant);
+        self.configureOsk();
         self.schedule();
     }
     pub fn deinit(self: *Manager) void {
@@ -379,6 +441,13 @@ pub const Manager = struct {
         if (self.gtk_settings_signal != 0) object.signalHandlerDisconnect(gtk.Settings.getForDisplay(self.display).as(object.Object), self.gtk_settings_signal);
         self.unwatchMonitors();
         self.monitor_watches.deinit(a);
+        if (self.notes_desktop) |desk| desk.destroy();
+        self.notes_desktop = null;
+        self.notes.changed = null;
+        self.notes.document_changed = null;
+        self.notes.notify = null;
+        self.notes.present = null;
+        self.notes.stop();
         self.clear();
         if (self.desktop_directory) |store| store.destroy();
         self.desktop_directory = null;
@@ -397,10 +466,15 @@ pub const Manager = struct {
             self.weather.stop();
             self.scheduling.stop();
             self.power.stop();
+            self.accounts.stop();
             self.network.stop();
             self.bluetooth.stop();
             self.clipboard.stop();
             self.capture.stop();
+            if (self.kdeconnect_started) {
+                self.kdeconnect.deinit();
+                self.kdeconnect_started = false;
+            }
             self.session_services.stop();
             self.autostart.stop();
             self.services_started = false;
@@ -414,11 +488,19 @@ pub const Manager = struct {
         self.activity = null;
         if (self.pinboard) |broker| broker.destroy();
         self.pinboard = null;
+        if (self.vk) |broker| broker.destroy();
+        self.vk = null;
+        if (self.im) |observer| observer.destroy();
+        self.im = null;
         if (self.decorations) |*decorations| decorations.deinit();
         self.decorations = null;
         self.effects.deinit();
         if (self.layout) |*layout| layout.deinit();
         self.layout = null;
+    }
+    pub fn destroy(self: *Manager) void {
+        self.deinit();
+        a.destroy(self);
     }
     pub fn schedule(self: *Manager) void {
         if (self.running and self.sync_source == 0) self.sync_source = glib.idleAdd(syncIdle, self);
@@ -433,10 +515,32 @@ pub const Manager = struct {
     /// it is already unreachable.
     pub fn openCrop(self: *Manager, parent: *gtk.Window, output: *Output, path: []const u8, save_connector: ?[]const u8) void {
         if (self.crop != null) return;
+        // skwd owns placement; Pearl's crop editor is only for its own renderer.
+        if (self.preferences.prefs().background.provider == .skwd_wall_v2) return;
         self.crop = Crop.Window.open(parent, &self.preferences, &self.effects, path, save_connector, output.bounds.width, output.bounds.height, .{ .context = self, .closed = cropClosed }) catch |err| {
             log.warn("event=wallpaper-crop-open-failed path={s} error={s}", .{ path, @errorName(err) });
             return;
         };
+    }
+    fn currentBackgroundPlan(self: *const Manager) background_policy.SurfacePlan {
+        const prefs = self.preferences.prefs();
+        return background_policy.surfacePlan(prefs.background.provider, self.preferences.backgroundMode(), prefs.desktop_icons.enabled);
+    }
+    fn replaceBackgroundSurface(self: *Manager, output: *Output, plan: background_policy.SurfacePlan) !void {
+        const replacement: ?*Surface = if (plan == .none) null else try self.create(output, if (plan == .desktop) .desktop else .wallpaper);
+        if (output.wallpaper) |old| {
+            self.closeCropFor(old.window);
+            old.destroy();
+        }
+        output.wallpaper = replacement;
+        output.background_plan = plan;
+        if (plan != .wallpaper and self.crop != null) self.closeCrop();
+    }
+    fn syncBackgroundPlan(self: *Manager) !void {
+        const plan = self.currentBackgroundPlan();
+        const skwd_selected = self.preferences.prefs().background.provider == .skwd_wall_v2;
+        if ((plan != .wallpaper or skwd_selected) and self.crop != null) self.closeCrop();
+        for (self.outputs.items) |o| if (o.background_plan != plan) try self.replaceBackgroundSurface(o, plan);
     }
     pub fn closeCrop(self: *Manager) void {
         if (self.crop) |window| window.destroy();
@@ -479,6 +583,7 @@ pub const Manager = struct {
         self.hideIdentifiers();
         self.hidePopup();
         self.hideOsd();
+        self.hideOsk();
         self.hideNotifications();
         if (self.decorations) |*decorations| decorations.clear();
         if (self.window_menu) |menu| {
@@ -828,19 +933,39 @@ pub const Manager = struct {
         };
         try self.clipboard.copyText(text);
     }
-    pub fn syncClipboardPrivacy(self: *Manager) void {
+    fn launcherPin(context: *anyopaque, id: []const u8, value: bool) anyerror!void {
+        const self: *Manager = @ptrCast(@alignCast(context));
+        const output = if (self.popup) |popup| popup.output else try self.selected(null);
+        const dock = output.dock orelse return error.Unavailable;
+        if (dock.locked) return error.Locked;
+        try dock.pin(id, value);
+    }
+    fn launcherPinned(context: *anyopaque, id: []const u8) bool {
+        const self: *Manager = @ptrCast(@alignCast(context));
+        for (self.preferences.prefs().pinned_apps) |pinned| if (std.mem.eql(u8, pinned, id)) return true;
+        return false;
+    }
+    fn privacyLocked(self: *Manager) bool {
         const gate = self.lifecycle.gate;
         const matched = if (self.effects.display_session) |identity| std.mem.eql(u8, &identity, self.client.model.session) else false;
-        const locked = (if (self.activity) |broker| broker.inhibited() else false) or !matched or self.client.availability != .ready or !gate.available or !gate.active or gate.locked or gate.requesting or gate.preparing or self.auth.request != null or self.password.state == .running or (if (self.client.model.get(.session, "session")) |session| session.locked else true);
+        return (if (self.activity) |broker| broker.inhibited() else false) or !matched or self.client.availability != .ready or !gate.available or !gate.active or gate.locked or gate.requesting or gate.preparing or self.auth.request != null or self.password.state == .running or (if (self.client.model.get(.session, "session")) |session| session.locked else true);
+    }
+    pub fn syncClipboardPrivacy(self: *Manager) void {
+        const locked = self.privacyLocked();
         for (self.outputs.items) |output| if (output.bar) |surface| if (surface.autohide) |controller| controller.inhibit(self.barInhibited(), self.lifecycle.saver_on);
         // A lock request may originate inside a flyout button callback. Revoke
         // reveal immediately, but destroy that callback's view from syncIdle.
         if (self.barInhibited() and self.popup != null) self.schedule();
         self.night_light.interactive = !locked;
         self.clipboard.setLocked(locked);
+        if (self.kdeconnect_started) self.kdeconnect.setLocked(locked);
         self.agent.setLocked(locked);
         self.semantic.setLocked(locked);
         self.capture.setLocked(locked);
+        // Lock immediately so note surfaces disappear with the session; unlock
+        // waits for the update pass below, after notifications are unlocked,
+        // so catch-up reminders can toast.
+        if (locked and self.notes.started) self.notes.setLocked(true);
         if (self.plugins) |plugins| plugins.setLocked(locked);
         if (locked) for (self.outputs.items) |output| {
             for (output.plugin_overlays.items) |overlay| overlay.window.as(gtk.Widget).setVisible(0);
@@ -852,6 +977,7 @@ pub const Manager = struct {
         if (!self.running) return;
         self.syncClipboardPrivacy();
         if (!self.osdAllowed()) self.hideOsd();
+        if (!self.osdAllowed()) self.hideOsk();
         if (self.lifecycle.gate.locked or self.lifecycle.gate.requesting or self.lifecycle.gate.preparing or (self.lifecycle.session_id.slice().len != 0 and !self.lifecycle.gate.active)) self.hideIdentifiers();
         if (self.settings_observer) |notify| notify(self.settings_observer_context.?);
         self.auth.setSession(self.lifecycle.session_id.slice(), self.lifecycle.gate.available and self.lifecycle.gate.active and !self.lifecycle.gate.locked and !self.lifecycle.gate.requesting and !self.lifecycle.gate.preparing);
@@ -909,6 +1035,8 @@ pub const Manager = struct {
     fn preferencesChanged(context: *anyopaque) void {
         const self: *Manager = @ptrCast(@alignCast(context));
         if (!self.running) return;
+        self.syncBackgroundPlan() catch |err| log.debug("event=background-surface-error error={s}", .{@errorName(err)});
+        self.syncDesktop() catch |err| log.debug("event=desktop-surface-error error={s}", .{@errorName(err)});
         self.agent.palette = if (self.preferences.live) |live| live.palette else @import("libpearl").theme.dark;
         self.agent.configure(self.preferences.prefs().assistant);
         self.semantic.configure(self.preferences.prefs().assistant);
@@ -927,7 +1055,8 @@ pub const Manager = struct {
             if (o.wallpaper) |surface| self.styleSurface(surface);
             if (o.bar) |surface| self.styleSurface(surface);
         }
-        for ([_]?*Surface{ self.popup, self.osd, self.notification, self.switcher }) |maybe| if (maybe) |surface| self.styleSurface(surface);
+        for ([_]?*Surface{ self.popup, self.osd, self.osk, self.notification, self.switcher }) |maybe| if (maybe) |surface| self.styleSurface(surface);
+        if (self.notes_desktop) |desk| styleNotesDesktop(self, desk);
         if (self.popup) |surface| if (surface.settings) |view| view.update();
         if (self.popup) |surface| if (surface.wallpapers) |view| view.update();
         if (self.popup) |surface| if (surface.resources) |view| view.update(self.preferences.prefs().forOutput(surface.output.connector).resource_series);
@@ -936,6 +1065,7 @@ pub const Manager = struct {
         self.slideshow.configure();
         if (self.plugins) |plugins| plugins.configure(self.preferences.prefs().plugins, self.preferences.prefs().reduced_motion);
         self.authChangedSelf();
+        self.configureOsk();
         self.positionPopup();
         self.schedule();
     }
@@ -951,6 +1081,7 @@ pub const Manager = struct {
     }
     fn desktopCrop(context: *anyopaque) void {
         const surface: *Surface = @ptrCast(@alignCast(context));
+        if (surface.manager.preferences.prefs().background.provider == .skwd_wall_v2) return;
         const path = surface.manager.preferences.prefs().wallpaperForOutput(surface.output.connector).path;
         if (path.len != 0) surface.manager.openCrop(surface.window, surface.output, path, surface.output.connector);
     }
@@ -1036,8 +1167,12 @@ pub const Manager = struct {
         surface.appearance_revision = self.preferences.appearance;
         self.preferences.style(surface.window.as(gtk.Widget), surface.panel);
         if (surface.autohide) |controller| self.styleReveal(controller);
-        if (surface.kind == .wallpaper or surface.kind == .frame) surface.panel.removeCssClass("background");
+        if (surface.kind == .wallpaper or surface.kind == .desktop or surface.kind == .frame) surface.panel.removeCssClass("background");
         if (surface.bar) |bar| bar.styleIslands();
+        if (surface.kind == .desktop) {
+            releaseOverride(surface);
+            styleWallpaperBackground(surface, .{}, false);
+        }
         if (surface.wallpaper_stack) |stack| {
             const prefs = self.preferences.prefs();
             const connector = surface.output.connector;
@@ -1087,6 +1222,10 @@ pub const Manager = struct {
         const self: *Manager = @ptrCast(@alignCast(context));
         self.servicesChanged();
     }
+    fn accountsChanged(context: *anyopaque) void {
+        const self: *Manager = @ptrCast(@alignCast(context));
+        self.servicesChanged();
+    }
     fn autostartChanged(_: *anyopaque) void {
         // The shell only launches entries once per session; Settings keeps
         // its own service instance and does not observe this copy.
@@ -1096,6 +1235,113 @@ pub const Manager = struct {
         if (self.settings_observer) |notify| notify(self.settings_observer_context.?);
         // Reconcile UI only in an idle callback, outside service signal stacks.
         self.schedule();
+    }
+    fn kdeconnectChanged(context: ?*anyopaque) void {
+        const self: *Manager = @ptrCast(@alignCast(context.?));
+        self.servicesChanged();
+    }
+    fn kdeconnectNotify(context: ?*anyopaque, title: []const u8, body: []const u8, urgent: bool) void {
+        const self: *Manager = @ptrCast(@alignCast(context.?));
+        if (!self.session_services.notifications.available) return;
+        _ = self.session_services.notifications.warn(title, body, "pearl-phone-symbolic", urgent, 0);
+    }
+    fn kdeconnectClipboardText(context: ?*anyopaque, text: []const u8) void {
+        const self: *Manager = @ptrCast(@alignCast(context.?));
+        if (self.clipboard.locked) return;
+        self.clipboard.copyText(text) catch {};
+    }
+    fn kdeconnectClipboardImage(context: ?*anyopaque, png: []const u8) void {
+        const self: *Manager = @ptrCast(@alignCast(context.?));
+        if (self.clipboard.locked) return;
+        self.clipboard.copyImage(png) catch {};
+    }
+    fn kdeconnectClipboardExported(context: ?*anyopaque, kind: @import("../../services/clipboard.zig").policy.Kind, bytes: []const u8) void {
+        const self: *Manager = @ptrCast(@alignCast(context.?));
+        if (!self.kdeconnect_started) return;
+        const plugin_kind: @import("../../kdeconnect/plugins/clipboard.zig").Kind = switch (kind) {
+            .text => .text,
+            .png => .image,
+        };
+        self.kdeconnect.forwardClipboard(plugin_kind, bytes);
+    }
+    fn kdeconnectNotification(context: ?*anyopaque, note: @import("../../services/kdeconnect.zig").HookNotification) ?u32 {
+        const self: *Manager = @ptrCast(@alignCast(context.?));
+        const notifications = &self.session_services.notifications;
+        if (!notifications.available) return null;
+        var record: @import("../../services/notification_policy.zig").Record = .{};
+        record.app.set(if (note.app_name.len != 0) note.app_name else "Phone");
+        record.summary.set(note.title);
+        record.body.set(note.body);
+        record.icon.set("pearl-phone-symbolic");
+        record.urgency = if (note.urgent) 2 else 1;
+        var action_count: usize = 0;
+        for (note.actions) |action| {
+            if (action_count >= record.actions.len) break;
+            record.actions[action_count].key.set(action.key);
+            record.actions[action_count].label.set(action.label);
+            action_count += 1;
+        }
+        if (note.replyable and note.reply_id != null and action_count < record.actions.len) {
+            record.actions[action_count].key.set("reply");
+            record.actions[action_count].label.set(@import("i18n").dtr("pearl", "Reply"));
+            action_count += 1;
+        }
+        record.action_count = action_count;
+        if (note.default_action != null) record.default_key.set("default");
+        return notifications.postRemote(record, note.replace_id orelse 0);
+    }
+    fn kdeconnectNotificationAction(context: ?*anyopaque, id: u32, key: []const u8) bool {
+        const self: *Manager = @ptrCast(@alignCast(context.?));
+        if (std.mem.eql(u8, key, "reply")) {
+            const view = self.kdeconnectView() orelse return false;
+            view.showReply(id);
+            self.positionPopup();
+            return true;
+        }
+        return self.kdeconnect.notificationAction(id, key);
+    }
+    fn kdeconnectPairRequest(context: ?*anyopaque, device_id: []const u8, device_name: []const u8, verification_key: []const u8, serial: u64) void {
+        const self: *Manager = @ptrCast(@alignCast(context.?));
+        const view = self.kdeconnectView() orelse return;
+        view.showPairRequest(device_id, device_name, verification_key, serial);
+        self.positionPopup();
+    }
+    fn kdeconnectPairRequestClose(context: ?*anyopaque, device_id: []const u8) void {
+        const self: *Manager = @ptrCast(@alignCast(context.?));
+        if (self.popup) |popup| if (popup.kdeconnect) |view| {
+            view.closePairRequest(device_id);
+            self.positionPopup();
+        };
+    }
+    fn kdeconnectView(self: *Manager) ?*@import("../../desktop/kdeconnect_view.zig").View {
+        if (!self.running) return null;
+        if (self.popup) |popup| if (self.pane == .kdeconnect) if (popup.kdeconnect) |view| return view;
+        const output = blk: {
+            if (self.popup) |popup| break :blk popup.output;
+            if (self.selected(null)) |current| break :blk current else |_| {}
+            if (self.outputs.items.len != 0) break :blk self.outputs.items[0];
+            return null;
+        };
+        self.showPane(output, .kdeconnect) catch return null;
+        const popup = self.popup orelse return null;
+        return popup.kdeconnect;
+    }
+    fn kdeconnectNotificationDismiss(context: ?*anyopaque, id: u32) void {
+        const self: *Manager = @ptrCast(@alignCast(context.?));
+        _ = self.session_services.notifications.dismissRemote(id, 2);
+    }
+    fn kdeconnectNotificationClosed(context: ?*anyopaque, id: u32, _: u32) void {
+        const self: *Manager = @ptrCast(@alignCast(context.?));
+        self.kdeconnect.notificationDismissed(id);
+    }
+    fn kdeconnectForwardNotification(context: ?*anyopaque, record: *const @import("../../services/notification_policy.zig").Record) void {
+        const self: *Manager = @ptrCast(@alignCast(context.?));
+        if (self.session_services.notifications.model.dnd) return;
+        self.kdeconnect.forwardNotification(record.id, record.app.slice(), record.summary.slice(), record.body.slice(), record.urgency == 0 or record.history_only);
+    }
+    fn kdeconnectForwardClose(context: ?*anyopaque, id: u32, _: u32) void {
+        const self: *Manager = @ptrCast(@alignCast(context.?));
+        self.kdeconnect.dismissForwardedNotification(id);
     }
     fn connectivityChanged(context: *anyopaque, _: @import("../../services/audio.zig").Event) void {
         const self: *Manager = @ptrCast(@alignCast(context));
@@ -1415,10 +1661,12 @@ pub const Manager = struct {
         }
     }
     fn monitorChanged(_: *object.Object, _: *object.ParamSpec, self: *Manager) callconv(.c) void {
+        if (self.notes_desktop) |desk| desk.reapplyGeometry();
         self.schedule();
     }
     fn monitorsChanged(_: *gio.ListModel, _: c_uint, _: c_uint, _: c_uint, self: *Manager) callconv(.c) void {
         self.watchMonitors();
+        if (self.notes_desktop) |desk| desk.reapplyGeometry();
         self.schedule();
     }
     fn syncIdle(data: ?*anyopaque) callconv(.c) c_int {
@@ -1429,7 +1677,7 @@ pub const Manager = struct {
     }
     fn sync(self: *Manager) !void {
         if (self.popup) |popup| {
-            const picker_open = if (popup.settings) |view| view.wallpaper_picker != null or view.greeter_sync.picker != null else false;
+            const picker_open = (if (popup.settings) |view| view.wallpaper_picker != null or view.greeter_sync.picker != null else false) or (if (popup.kdeconnect) |view| view.hasPicker() else false);
             // The crop editor is a layer-shell window of its own, so while it is
             // open it holds the activation the popup would otherwise keep; that
             // is the editor working, not the popup being dismissed.
@@ -1463,6 +1711,7 @@ pub const Manager = struct {
             self.hidePopup();
         }
         if (!self.osdAllowed()) self.hideOsd();
+        if (!self.osdAllowed()) self.hideOsk();
         if (self.lifecycle.gate.locked or self.lifecycle.gate.requesting or self.lifecycle.gate.preparing or (self.lifecycle.session_id.slice().len != 0 and !self.lifecycle.gate.active)) self.hideIdentifiers();
         if (self.settings_observer) |notify| notify(self.settings_observer_context.?);
         self.auth.setSession(self.lifecycle.session_id.slice(), self.lifecycle.gate.available and self.lifecycle.gate.active and !self.lifecycle.gate.locked and !self.lifecycle.gate.requesting and !self.lifecycle.gate.preparing);
@@ -1470,15 +1719,21 @@ pub const Manager = struct {
         self.syncBorderTheme();
         self.syncPluginDisplay();
         if (self.client.availability != .ready) {
+            self.notes.clearSpoolScope();
             self.session_services.notifications.setLocked(true);
             self.clear();
             return;
         }
-        const identity = self.effects.display_session orelse return;
+        const identity = self.effects.display_session orelse {
+            self.notes.clearSpoolScope();
+            return;
+        };
         if (!std.mem.eql(u8, &identity, self.client.model.session)) {
+            self.notes.clearSpoolScope();
             self.clear();
             return error.SessionDisplayMismatch;
         }
+        syncNotesSpoolScope(self);
         self.syncAqueousOutputs();
         if (self.decorations) |*decorations| {
             const live_palette = if (self.preferences.live) |live| live.palette else @import("libpearl").theme.dark;
@@ -1509,6 +1764,7 @@ pub const Manager = struct {
         }
         try self.tasks.update(&self.client.model, &self.index, self.preferences.prefs().application_launchers, self.preferences.prefs().pinned_apps);
         for (self.outputs.items) |o| o.seen = false;
+        const background_plan = self.currentBackgroundPlan();
         const monitors = self.display.getMonitors();
         var values = self.client.model.entities.valueIterator();
         while (values.next()) |entity| {
@@ -1545,8 +1801,11 @@ pub const Manager = struct {
                 _ = found.?.ref();
                 o.* = .{ .manager = self, .id = id, .connector = connector, .monitor = found.?, .bounds = bounds, .usable = usable, .scale = record.scale };
                 errdefer o.monitor.unref();
-                o.wallpaper = try self.create(o, .wallpaper);
-                errdefer o.wallpaper.?.destroy();
+                o.background_plan = background_plan;
+                if (background_plan != .none) {
+                    o.wallpaper = try self.create(o, if (background_plan == .desktop) .desktop else .wallpaper);
+                    errdefer o.wallpaper.?.destroy();
+                }
                 const bar_pref = self.preferences.prefs().forOutput(o.connector);
                 try o.reservations.bar(bar_pref.edge, bar_pref.size);
                 o.bar = try self.create(o, .bar);
@@ -1563,6 +1822,7 @@ pub const Manager = struct {
             }
             const o = output.?;
             o.seen = true;
+            if (o.background_plan != background_plan) try self.replaceBackgroundSurface(o, background_plan);
             if (o.preferences_revision != self.preferences.appearance) {
                 if (self.popup != null and self.pane == .running_apps) {
                     log.info("event=popup-close-reason reason=running-apps-appearance", .{});
@@ -1573,7 +1833,6 @@ pub const Manager = struct {
                 o.bar.?.edge = pref.edge;
                 sizeEdge(o.bar.?, pref.edge, pref.size);
                 if (pref.attached) o.bar.?.panel.addCssClass("pearl-bar-attached") else o.bar.?.panel.removeCssClass("pearl-bar-attached");
-                panelMargins(o.bar.?.panel, pref.edge, pref.attached);
                 try o.bar.?.bar.?.launcher_icon.want(pref.launcher_icon, false);
                 o.bar.?.bar.?.setWorkspaceMode(pref.workspace_mode);
                 o.bar.?.bar.?.running_apps_per_window = pref.running_apps_per_window;
@@ -1605,7 +1864,7 @@ pub const Manager = struct {
             o.scale = record.scale;
             if (o.bar) |s| if (s.bar) |bar| {
                 const vertical = s.edge == .left or s.edge == .right;
-                bar.geometry(vertical, if (vertical) bounds.height else bounds.width);
+                bar.geometry(vertical, (if (vertical) bounds.height else bounds.width) - 2 * barEnds(s));
                 try bar.setBackgroundOpacity(self.preferences.prefs().forOutput(o.connector).background_opacity, self.preferences.barBackgroundColor(s.panel));
                 bar.setThemeVariant(self.preferences.prefs().theme.variant == .dark);
                 bar.update();
@@ -1661,6 +1920,7 @@ pub const Manager = struct {
             }
             try self.syncPluginOverlays(o, dock_locked);
             if (self.osd) |surface| if (surface.output == o) positionOsd(surface);
+            if (self.osk) |surface| if (surface.output == o) positionOsk(surface);
             if (changed and self.popup != null and self.popup.?.output == o) self.positionPopup();
         }
         var i: usize = 0;
@@ -1674,6 +1934,7 @@ pub const Manager = struct {
                 }
                 self.hideIdentifiers();
                 if ((self.osd != null and self.osd.?.output == o) or self.osd_pending_output == o) self.hideOsd();
+                if (self.osk != null and self.osk.?.output == o) self.hideOsk();
                 if (self.notification != null and self.notification.?.output == o) self.hideNotifications();
                 if (self.switcher != null and self.switcher.?.output == o) self.hideSwitcher();
                 if (o.wallpaper) |surface| self.closeCropFor(surface.window);
@@ -1682,6 +1943,7 @@ pub const Manager = struct {
             } else i += 1;
         }
         try self.syncDesktop();
+        self.syncOsk();
         self.syncPopupDismissRegions();
         try self.syncSwitcher();
         if (self.popup) |popup| if (popup.launcher_picker) |view| {
@@ -1698,6 +1960,7 @@ pub const Manager = struct {
             if (popup.control) |panel| panel.update();
             if (popup.notifications) |view| view.update();
             if (popup.media) |view| view.update();
+            if (popup.kdeconnect) |view| view.update() catch {};
             if (popup.tray) |view| {
                 const bar = if (popup.output.bar) |surface| surface.bar else null;
                 view.setBar(if (bar) |b| b.tray else null);
@@ -1720,6 +1983,11 @@ pub const Manager = struct {
             _ = self.control(.{ .op = .osd_show, .text = @import("i18n").dtr("pearl", "The desktop action could not be completed."), .duration_ms = 3000 }, arena.allocator()) catch "";
         }
         self.session_services.notifications.setLocked(self.client.model.get(.session, "session").?.locked);
+        if (self.notes.started) {
+            self.notes.setLocked(self.privacyLocked());
+            self.notes.setNotificationsUsable(self.session_services.started and self.session_services.notifications.available);
+            if (!self.notes.locked) if (ensureNotesDesktop(self)) |desk| desk.sync();
+        }
         try self.syncNotifications();
         if (self.client.model.get(.session, "session").?.locked) {
             self.syncSettingsAccess();
@@ -1749,17 +2017,20 @@ pub const Manager = struct {
         layer.setMonitor(window, output.monitor);
         layer.setNamespace(window, switch (kind) {
             .wallpaper => "pearl:wallpaper",
+            .desktop => "pearl:desktop",
             .bar => "pearl:bar",
             .popup => "pearl:popup",
             .switcher => "pearl:window-switcher",
             .osd => "pearl:osd",
+            .osk => "pearl:osk",
             .notification => "pearl:notification",
             .frame => "pearl:frame-exclusion",
         });
         layer.setLayer(window, switch (kind) {
             .wallpaper => .background,
+            .desktop => .bottom,
             .bar, .frame => .top,
-            .switcher, .popup, .osd, .notification => .overlay,
+            .switcher, .popup, .osd, .osk, .notification => .overlay,
         });
         layer.setExclusiveZone(window, 0);
         // Flyouts must yield to application activation and monitor/workspace bindings.
@@ -1768,7 +2039,7 @@ pub const Manager = struct {
         const panel_widget = panel.as(gtk.Widget);
         _ = panel_widget.ref();
         errdefer panel_widget.unref();
-        if (kind != .wallpaper and kind != .frame) panel_widget.addCssClass("pearl-surface-panel");
+        if (kind != .wallpaper and kind != .desktop and kind != .frame) panel_widget.addCssClass("pearl-surface-panel");
         s.* = .{ .manager = self, .output = output, .kind = kind, .window = window, .panel = panel_widget };
         errdefer {
             if (s.bar) |bar| bar.destroy();
@@ -1777,6 +2048,7 @@ pub const Manager = struct {
             if (s.running_apps) |view| view.destroy();
             if (s.clipboard_capture) |view| view.destroy();
             if (s.emoji) |view| view.destroy();
+            if (s.osk) |view| view.destroy();
             if (s.control) |panel_control| panel_control.destroy();
             if (s.calendar) |view| view.destroy();
             if (s.wallpapers) |view| view.destroy();
@@ -1786,10 +2058,11 @@ pub const Manager = struct {
             if (s.notifications) |view| view.destroy();
             if (s.media) |view| view.destroy();
             if (s.tray) |view| view.destroy();
+            if (s.kdeconnect) |view| view.destroy();
             if (s.aqueous_settings) |view| view.destroy();
             if (s.settings) |view| view.destroy();
         }
-        if (kind == .wallpaper or kind == .bar) {
+        if (kind == .wallpaper or kind == .bar or kind == .desktop) {
             const click = gtk.GestureClick.new();
             click.as(gtk.GestureSingle).setButton(0);
             click.as(gtk.EventController).setPropagationPhase(.capture);
@@ -1827,12 +2100,38 @@ pub const Manager = struct {
                 _ = gtk.GestureClick.signals.pressed.connect(crop_click, *Surface, wallpaperPressed, s, .{});
                 window.as(gtk.Widget).addController(crop_click.as(gtk.EventController));
             },
+            .desktop => {
+                window.as(gtk.Widget).addCssClass("pearl-desktop");
+                anchors(window, null);
+                layer.setExclusiveZone(window, -1);
+                const overlay = gtk.Overlay.new();
+                overlay.as(gtk.Widget).setHexpand(1);
+                overlay.as(gtk.Widget).setVexpand(1);
+                const pixels = glib.Bytes.newStatic(&[_]u8{ 0, 0, 0, 0 }, 4);
+                defer pixels.unref();
+                const texture = gdk.MemoryTexture.new(1, 1, .r8g8b8a8_premultiplied, pixels, 4);
+                defer texture.unref();
+                const fill = gtk.Picture.newForPaintable(texture.as(gdk.Paintable));
+                fill.setCanShrink(1);
+                fill.setContentFit(.fill);
+                fill.as(gtk.Widget).setHexpand(1);
+                fill.as(gtk.Widget).setVexpand(1);
+                overlay.setChild(fill.as(gtk.Widget));
+                panel.append(overlay.as(gtk.Widget));
+                s.wallpaper_overlay = overlay;
+                window.setChild(panel_widget);
+                // Theme gradients and solid colors must not show through the
+                // external painter; override them at a priority above themes.
+                const transparent = gtk.CssProvider.new();
+                transparent.loadFromString(".pearl-root.pearl-shell.pearl-desktop { background: none; background-color: transparent; }");
+                window.as(gtk.Widget).getStyleContext().addProvider(transparent.as(gtk.StyleProvider), 604);
+                s.transparent_css = transparent;
+            },
             .bar => {
                 panel_widget.addCssClass("pearl-bar-panel");
                 const bar_pref = self.preferences.prefs().forOutput(output.connector);
                 if (bar_pref.attached) panel_widget.addCssClass("pearl-bar-attached");
-                panelMargins(panel_widget, output.reservations.bar_edge, bar_pref.attached);
-                s.bar = try Bar.Bar.create(panel, self.client, output.id, .{ .bounds = &output.bounds, .edge = &s.edge }, s, barAction, &self.audio, &self.power, &self.network, &self.bluetooth, &self.session_services, self.plugins, &self.tasks.snapshot, &self.index, &self.scheduling, &self.weather);
+                s.bar = try Bar.Bar.create(panel, self.client, output.id, .{ .bounds = &output.bounds, .edge = &s.edge }, s, barAction, &self.audio, &self.power, &self.network, &self.bluetooth, &self.session_services, self.plugins, &self.tasks.snapshot, &self.index, &self.scheduling, &self.weather, &self.notes);
                 s.bar.?.pinboard = self.pinboard;
                 s.bar.?.setDockDeps(.{ .preferences = &self.preferences, .tasks = &self.tasks, .context = self, .changed = appsChanged, .choose_launcher = chooseLauncher, .pinboard = self.pinboard });
                 s.bar.?.setThemeVariant(self.preferences.prefs().theme.variant == .dark);
@@ -1856,8 +2155,8 @@ pub const Manager = struct {
                 window.setChild(panel_widget);
             },
             .popup => {
-                // The settings panes share the Settings app's stylesheets, scoped to this class.
-                if (self.pane == .settings or self.pane == .aqueous_settings) window.as(gtk.Widget).addCssClass("settings-window");
+                // The settings-style panes share the Settings app's stylesheets, scoped to this class.
+                if (self.pane == .settings or self.pane == .aqueous_settings or self.pane == .kdeconnect) window.as(gtk.Widget).addCssClass("settings-window");
                 _ = gtk.Widget.signals.map.connect(window.as(gtk.Widget), *Manager, popupMapped, self, .{});
                 _ = object.Object.signals.notify.connect(window.as(object.Object), *Manager, popupFocusChanged, self, .{ .detail = "is-active" });
                 anchors(window, null);
@@ -1883,6 +2182,7 @@ pub const Manager = struct {
                     .running_apps => s.running_apps = try Running.Chooser.create(panel, &self.tasks.snapshot, &self.index, s, runningAction),
                     .launcher => {
                         s.launcher = try Launcher.create(panel, self.app.as(gio.Application), self.display, &self.index, self.client, self, dismiss, copyCalculator);
+                        s.launcher.?.configureDock(launcherPin, launcherPinned);
                         s.launcher.?.configureAssistant(self.preferences.prefs().assistant.enabled, askAssistant);
                         s.launcher.?.configureSemantic(self.preferences.prefs().assistant.semantic.enabled, semanticQuery);
                     },
@@ -1902,6 +2202,11 @@ pub const Manager = struct {
                         panel.append(scroll.as(gtk.Widget));
                         s.media = try @import("../../desktop/media.zig").View.create(content, &self.session_services.media);
                     },
+                    .kdeconnect => {
+                        const view = try @import("../../desktop/kdeconnect_view.zig").View.create(panel, &self.kdeconnect, &self.preferences);
+                        view.setLayoutChanged(self, kdeconnectLayoutChanged);
+                        s.kdeconnect = view;
+                    },
                     .tray => {
                         s.tray = try @import("../../desktop/tray.zig").View.create(panel, &self.session_services.tray, .{ .bounds = &output.usable });
                         const bar = if (output.bar) |surface| surface.bar else null;
@@ -1913,7 +2218,7 @@ pub const Manager = struct {
                     .scheduling => s.scheduling = try @import("../../desktop/scheduling.zig").View.create(panel, &self.scheduling, s, editSchedulingProfiles),
                     .control => {
                         if (self.client.model.get(.output, output.id)) |entity| self.power.preferOutput(entity.name);
-                        s.control = try Panels.Control.create(panel, &self.layout.?, s, layoutAction, controlTask, settingsNavigate, self.settings_page.?, window, .{ .audio = &self.audio, .power = &self.power, .night_light = &self.night_light, .network = &self.network, .bluetooth = &self.bluetooth, .lifecycle = &self.lifecycle, .auth = &self.auth });
+                        s.control = try Panels.Control.create(panel, &self.layout.?, s, layoutAction, controlTask, settingsNavigate, self.settings_page.?, window, .{ .audio = &self.audio, .power = &self.power, .night_light = &self.night_light, .network = &self.network, .bluetooth = &self.bluetooth, .lifecycle = &self.lifecycle, .auth = &self.auth, .accounts = &self.accounts, .osk = .{ .enabled = self.preferences.prefs().osk.enabled, .visible = self.osk != null } });
                     },
                 }
                 if (self.from_control) addBack(s, panel);
@@ -1971,10 +2276,17 @@ pub const Manager = struct {
                 window.setDefaultSize(320, 72);
                 window.setChild(panel_widget);
             },
+            .osk => {
+                // Bottom-anchored and centered; the height follows the content.
+                // Keyboard mode stays none so the typed-into app keeps focus.
+                layer.setAnchor(window, .bottom, 1);
+                window.setDefaultSize(320, 72);
+                window.setChild(panel_widget);
+            },
         }
         self.styleSurface(s);
         const effect_panel = if (kind == .switcher) s.switcher_controls.? else if (kind == .popup and s.viewport != null) s.viewport.?.as(gtk.Widget) else panel_widget;
-        try s.effects.init(&self.effects, window, effect_panel, kind == .bar or kind == .popup or kind == .osd or kind == .notification or kind == .switcher, if (kind == .popup) .full else if (kind == .bar or kind == .notification or kind == .switcher) .panel else .empty);
+        try s.effects.init(&self.effects, window, effect_panel, kind == .bar or kind == .popup or kind == .osd or kind == .osk or kind == .notification or kind == .switcher, if (kind == .popup) .full else if (kind == .bar or kind == .notification or kind == .switcher or kind == .osk) .panel else .empty);
         if (s.bar) |bar| {
             s.effects.islands = if (bar.islands) &bar.sections else null;
             s.effects.radius = self.preferences.prefs().forOutput(output.connector).radius;
@@ -1990,7 +2302,7 @@ pub const Manager = struct {
                 self.styleReveal(controller);
                 controller.configure(self.preferences.prefs().forOutput(output.connector).mode, s.edge, output.reservations.bar_size, self.barInhibited(), false, self.lifecycle.saver_on, s.bar_off);
             } else if (s.bar_off) layer.setExclusiveZone(window, -1) else window.present();
-        } else if (kind != .popup and kind != .osd and kind != .frame and kind != .notification and kind != .switcher) window.present();
+        } else if (kind != .popup and kind != .osd and kind != .osk and kind != .frame and kind != .notification and kind != .switcher) window.present();
         return s;
     }
     fn hideSwitcher(self: *Manager) void {
@@ -2064,6 +2376,9 @@ pub const Manager = struct {
             break :blk (focus.output orelse return error.Unavailable).id;
         };
         for (self.outputs.items) |o| if (std.mem.eql(u8, target, o.id)) return o;
+        // CLI callers pass a connector name (as reported by `aqueousctl outputs`);
+        // accept it when no opaque shell id matched.
+        for (self.outputs.items) |o| if (std.mem.eql(u8, target, o.connector)) return o;
         return error.OutputUnavailable;
     }
     pub fn showPopup(self: *Manager, output: *Output) !void {
@@ -2116,11 +2431,13 @@ pub const Manager = struct {
         self.preferences.setIntegrationAllowed(allowed);
         self.network.interest.enabled = allowed;
         self.bluetooth.interest.enabled = allowed;
+        if (self.kdeconnect_started) self.kdeconnect.interest.enabled = allowed;
         self.power.interest.enabled = allowed;
         self.scheduling.enabled = allowed;
         if (allowed) return;
         if (self.network.interest.count() != 0) self.network.revokeViews();
         if (self.bluetooth.interest.count() != 0) self.bluetooth.revokeViews();
+        if (self.kdeconnect_started and self.kdeconnect.interest.count() != 0) self.kdeconnect.revokeViews();
         if (self.power.interest.count() != 0) self.power.revokeViews();
     }
     fn openSettings(self: *Manager, target: navigation.Target, activation: ?[]const u8) !void {
@@ -2213,10 +2530,20 @@ pub const Manager = struct {
         const prefs = self.preferences.prefs().popup;
         const launcher = self.pane == .launcher or self.pane == .launcher_picker;
         const settings = self.pane == .settings or self.pane == .aqueous_settings;
-        // Keybind panes are centered regardless of the popup placement preference.
-        const centered = (prefs.placement == .centered and self.pane != .tray) or launcher or self.pane == .clipboard_capture or self.pane == .emoji;
+        // The launcher has its own placement preference; the picker stays
+        // centered. Other keybind panes follow the popup placement preference.
+        const launcher_centered = self.pane == .launcher_picker or (self.pane == .launcher and prefs.launcher_placement == .centered);
+        const centered = (prefs.placement == .centered and self.pane != .tray and self.pane != .launcher) or launcher_centered or self.pane == .clipboard_capture or self.pane == .emoji;
+        if (self.pane == .launcher and prefs.launcher_placement == .button) {
+            if (o.bar) |surface| if (surface.bar) |bar| bar.anchorLauncher();
+        }
         var width = @min(@as(i32, if (launcher) 620 else if (settings or self.pane == .control) 700 else if (self.pane == .clipboard_capture) 600 else if (self.pane == .emoji) 520 else if (self.pane == .wallpapers or self.pane == .resources) 640 else 440), prefs.max_width);
         var height = @min(@as(i32, if (launcher) 600 else if (settings or self.pane == .control) 800 else if (self.pane == .calendar) 480 else if (self.pane == .resources) 280 else 560), prefs.max_height);
+        if (self.pane == .kdeconnect) if (s.kdeconnect) |view| {
+            const size = view.preferredSize();
+            width = @min(size.width, prefs.max_width);
+            height = @min(size.height, prefs.max_height);
+        };
         if (self.pane == .tray) {
             // Tray menus hug their entries instead of reserving a full pane.
             if (s.tray) |view| {
@@ -2234,8 +2561,8 @@ pub const Manager = struct {
         }
         var rect = if (centered) policy.popup(o.bounds, o.usable, width, height) else policy.anchored(o.bounds, barPlacementBounds(o), width, height, o.reservations.bar_edge, self.pane != .calendar);
         // Any pane opened from a bar widget sits under that widget, whatever
-        // island it lives in; centered panes (launcher, capture) and panes
-        // opened elsewhere keep their placement.
+        // island it lives in; centered panes (capture) and panes opened
+        // elsewhere keep their placement.
         if (!centered) if (o.bar) |surface| if (surface.bar) |bar| if (bar.pane_anchor) |anchor| {
             rect = policy.followAnchor(rect, o.bounds, o.usable, .{
                 .x = anchor.x,
@@ -2379,6 +2706,184 @@ pub const Manager = struct {
             s.destroy();
         }
     }
+    // Onscreen keyboard -------------------------------------------------------
+    pub fn showOsk(self: *Manager, output_id: ?[]const u8, pinned: bool) !void {
+        if (!self.preferences.prefs().osk.enabled) return error.Unavailable;
+        if (!self.osdAllowed()) return error.Unavailable;
+        if (self.vk == null or !self.vk.?.available()) return error.Unavailable;
+        const output = try self.selected(output_id);
+        if (self.osk != null and self.osk.?.output != output) self.hideOsk();
+        const surface = self.osk orelse try self.create(output, .osk);
+        self.osk = surface;
+        if (surface.osk == null) surface.osk = try Osk.View.create(object.ext.cast(gtk.Box, surface.panel).?, .{
+            .context = self,
+            .tap = oskTap,
+            .set_modifiers = oskModifiers,
+            .hide = oskHideDep,
+            .settings = oskSettingsDep,
+            .layout_next = oskLayoutNext,
+        }, self.preferences.prefs().osk, self.oskLayoutId());
+        self.osk_pinned = pinned;
+        if (self.osk_grace != 0) {
+            _ = glib.Source.remove(self.osk_grace);
+            self.osk_grace = 0;
+        }
+        positionOsk(surface);
+        surface.window.present();
+        self.syncOskState();
+    }
+    pub fn hideOsk(self: *Manager) void {
+        if (self.osk_grace != 0) {
+            _ = glib.Source.remove(self.osk_grace);
+            self.osk_grace = 0;
+        }
+        self.osk_pinned = false;
+        if (self.osk) |surface| {
+            self.osk = null;
+            surface.destroy();
+        }
+        self.syncOskState();
+    }
+    pub fn toggleOsk(self: *Manager, output_id: ?[]const u8) void {
+        if (self.osk != null) self.hideOsk() else self.showOsk(output_id, true) catch |err| {
+            log.warn("event=osk-show-failed error={s}", .{@errorName(err)});
+        };
+    }
+    fn positionOsk(surface: *Surface) void {
+        const output = surface.output;
+        // Like the OSD: a zero exclusive zone already places the surface inside
+        // the compositor usable area, so only the bar clearance is added.
+        const clearance = barPlacementBounds(output);
+        const extra = (output.usable.y + output.usable.height) - (clearance.y + clearance.height);
+        layer.setMargin(surface.window, .bottom, osk_policy.bottomMargin(extra));
+        surface.window.setDefaultSize(osk_policy.trayWidth(output.usable.width), -1);
+    }
+    fn oskRect(surface: *Surface) Rect {
+        const output = surface.output;
+        const width = surface.window.as(gtk.Widget).getAllocatedWidth();
+        const height = surface.window.as(gtk.Widget).getAllocatedHeight();
+        const margin = layer.getMargin(surface.window, .bottom);
+        return .{
+            .x = output.usable.x + @divTrunc(output.usable.width - width, 2),
+            .y = output.usable.y + output.usable.height - margin - height,
+            .width = width,
+            .height = height,
+        };
+    }
+    fn oskLayoutId(self: *Manager) []const u8 {
+        const prefs = self.preferences.prefs();
+        if (prefs.osk.follow_layout) {
+            if (self.client.model.focus(null)) |focus| {
+                if (focus.keyboard) |keyboard| {
+                    if (keyboard.index < keyboard.layouts.len) {
+                        const id = keyboard.layouts[keyboard.index];
+                        if (id.len != 0 and @import("../../desktop/osk_layout.zig").find(id) != null) return id;
+                    }
+                }
+            } else |_| {}
+        }
+        return prefs.osk.layout;
+    }
+    fn syncOskState(self: *Manager) void {
+        const enabled = self.preferences.prefs().osk.enabled;
+        const visible = self.osk != null;
+        for (self.outputs.items) |o| if (o.bar) |s| if (s.bar) |bar| bar.setOsk(enabled, visible);
+        if (self.popup) |p| if (p.control) |center| center.setOsk(enabled, visible);
+    }
+    fn syncOsk(self: *Manager) void {
+        if (self.osk) |surface| {
+            var found = false;
+            for (self.outputs.items) |o| if (o == surface.output) {
+                found = true;
+                break;
+            };
+            if (!found) {
+                self.hideOsk();
+                return;
+            }
+            if (surface.osk) |view| view.setLayout(self.oskLayoutId());
+            positionOsk(surface);
+        }
+        self.syncOskState();
+    }
+    fn configureOsk(self: *Manager) void {
+        const config = self.preferences.prefs().osk;
+        if (!config.enabled) self.hideOsk();
+        if (config.auto_show and self.im == null) {
+            self.im = InputMethodObserver.create(self.display) catch |err| blk: {
+                log.warn("event=osk-input-method-unavailable error={s}", .{@errorName(err)});
+                break :blk null;
+            };
+            if (self.im) |observer| {
+                observer.context = self;
+                observer.event = oskImEvent;
+            }
+        } else if (!config.auto_show and self.im != null) {
+            // Releasing the observer returns the seat's input-method slot.
+            self.im.?.destroy();
+            self.im = null;
+        }
+        if (self.osk) |surface| {
+            if (surface.osk) |view| view.configure(config, self.oskLayoutId());
+            positionOsk(surface);
+        }
+        self.syncOskState();
+    }
+    fn oskNativeChanged(context: *anyopaque) void {
+        const self: *Manager = @ptrCast(@alignCast(context));
+        if (!self.running) return;
+        if (self.vk == null or !self.vk.?.available()) self.hideOsk() else self.syncOskState();
+    }
+    fn oskImEvent(context: *anyopaque, event: @import("../../platform/wayland/input_method.zig").Event) void {
+        const self: *Manager = @ptrCast(@alignCast(context));
+        if (!self.running) return;
+        switch (event) {
+            .active => |purpose| {
+                if (!self.preferences.prefs().osk.auto_show or !self.osdAllowed()) return;
+                // Terminals keep their physical keyboard; auto-show stays out.
+                if (purpose == .terminal) return;
+                self.showOsk(null, false) catch return;
+                if (purpose == .password) if (self.osk) |surface| if (surface.osk) |view| view.setPage(.letters);
+            },
+            .inactive => {
+                if (self.osk == null or self.osk_pinned or !self.preferences.prefs().osk.auto_show) return;
+                if (self.osk_grace == 0) self.osk_grace = glib.timeoutAdd(250, oskGraceExpired, self);
+            },
+            .unavailable => {
+                log.warn("event=osk-input-method-slot-lost", .{});
+                if (self.im) |observer| {
+                    observer.destroy();
+                    self.im = null;
+                }
+            },
+        }
+    }
+    fn oskGraceExpired(data: ?*anyopaque) callconv(.c) c_int {
+        const self: *Manager = @ptrCast(@alignCast(data.?));
+        self.osk_grace = 0;
+        if (!self.osk_pinned) self.hideOsk();
+        return 0;
+    }
+    fn oskTap(context: ?*anyopaque, keysym: u32) void {
+        const self: *Manager = @ptrCast(@alignCast(context.?));
+        if (self.vk) |keyboard| keyboard.tap(keysym);
+    }
+    fn oskModifiers(context: ?*anyopaque, mask: u32) void {
+        const self: *Manager = @ptrCast(@alignCast(context.?));
+        if (self.vk) |keyboard| keyboard.setModifiers(mask);
+    }
+    fn oskHideDep(context: ?*anyopaque) void {
+        const self: *Manager = @ptrCast(@alignCast(context.?));
+        self.hideOsk();
+    }
+    fn oskSettingsDep(context: ?*anyopaque) void {
+        const self: *Manager = @ptrCast(@alignCast(context.?));
+        self.openSettings(.{ .page = .system }, null) catch {};
+    }
+    fn oskLayoutNext(context: ?*anyopaque) void {
+        const self: *Manager = @ptrCast(@alignCast(context.?));
+        self.enqueueAction(.{ .keyboard_next = .{} });
+    }
     fn workspaceStamp(self: *Manager, output: *Output) u64 {
         var hash = std.hash.Wyhash.init(0);
         hash.update(output.id);
@@ -2453,7 +2958,7 @@ pub const Manager = struct {
             self.session_services.notifications.setLocked(self.client.availability != .ready or (if (self.client.model.get(.session, "session")) |session| session.locked else true));
             return self.session_services.status(alloc, request.offset orelse 0);
         }
-        if (@import("build_options").test_hooks and request.op == .aqueous_status and std.mem.startsWith(u8, request.text orelse "", "test-launcher-calculator")) {
+        if (@import("build_options").test_hooks and request.op == .aqueous_status and (std.mem.startsWith(u8, request.text orelse "", "test-launcher-calculator") or std.mem.eql(u8, request.text orelse "", "test-launcher-report"))) {
             const popup = self.popup orelse return error.Unavailable;
             const view = popup.launcher orelse return error.Unavailable;
             if (std.mem.startsWith(u8, request.text.?, "test-launcher-calculator:delay:")) {
@@ -2577,10 +3082,16 @@ pub const Manager = struct {
         if (request.op == .preferences_status) return self.preferences.status(alloc);
         if (request.op == .status) return self.status(alloc);
         if (request.op == .connectivity_status) return @import("../../services/connectivity_status.zig").encode(alloc, &self.network, &self.bluetooth, request.offset orelse 0);
+        if (request.op == .kdeconnect_status) return self.kdeconnect.statusPageJson(alloc, request.offset orelse 0);
         if (request.op == .night_light_status) return std.json.Stringify.valueAlloc(alloc, try self.night_light.snapshot(alloc), .{});
         if (request.op == .services_status) return std.json.Stringify.valueAlloc(alloc, try self.serviceStatus(alloc, request.offset orelse 0), .{});
+        if (request.op == .notes_status) return self.notes.statusJson(alloc, self.privacyLocked() or self.notes.locked);
         if (self.client.availability != .ready) return error.Unavailable;
         if (request.op != .quit and self.client.model.get(.session, "session").?.locked) return error.Locked;
+        switch (request.op) {
+            .notes_new, .notes_open, .notes_board, .notes_import => syncNotesSpoolScope(self),
+            else => {},
+        }
         if (@import("build_options").test_hooks and request.op == .aqueous_draft and std.mem.startsWith(u8, request.text orelse "", "{\"test_owner\":"))
             return self.owner_probe.command(alloc, request.text.?, &self.network, &self.bluetooth, &self.power);
         switch (request.op) {
@@ -2598,7 +3109,33 @@ pub const Manager = struct {
                 try self.night_light.act(std.meta.stringToEnum(@import("../../services/night_light_policy.zig").Action, request.text.?).?);
                 return std.json.Stringify.valueAlloc(alloc, try self.night_light.snapshot(alloc), .{});
             },
-            .night_light_status, .plugin_refresh, .plugin_list, .plugin_inspect, .clipboard_status, .capture_status, .capture_windows, .lifecycle_action, .lifecycle_status, .aqueous_status, .preferences_status, .status, .report, .services_status, .connectivity_status, .session_status => unreachable,
+            .night_light_status, .plugin_refresh, .plugin_list, .plugin_inspect, .clipboard_status, .capture_status, .capture_windows, .lifecycle_action, .lifecycle_status, .aqueous_status, .preferences_status, .status, .report, .services_status, .connectivity_status, .kdeconnect_status, .session_status, .notes_status => unreachable,
+            .notes_new => {
+                const notes_model = @import("../../notes/model.zig");
+                const color = if (request.color) |c| try notes_model.parseColor(c) else notes_model.Color.yellow;
+                const text: ?[]const u8 = if (request.blob) |token| self.notes.readSpool(alloc, token, notes_model.max_body_bytes) catch |err| switch (err) {
+                    error.TransferTooLarge => return error.BodyTooLong,
+                    else => return err,
+                } else request.text;
+                if (text) |body| if (!std.unicode.utf8ValidateSlice(body)) return error.InvalidRequest;
+                return self.notes.createNoteJson(alloc, color, request.output orelse "", text);
+            },
+            .notes_open => {
+                try self.notes.openNote(request.note_id);
+                return "{}";
+            },
+            .notes_board => {
+                try self.notes.openBoard();
+                return "{}";
+            },
+            .notes_import => {
+                const notes_model = @import("../../notes/model.zig");
+                const bytes = self.notes.readSpool(alloc, request.blob.?, notes_model.max_export_bytes) catch |err| switch (err) {
+                    error.TransferTooLarge => return error.ExportTooLarge,
+                    else => return err,
+                };
+                return self.notes.importBytesJson(alloc, bytes);
+            },
             .dock_show, .dock_hide, .dock_pin, .dock_unpin => {
                 const dock = (try self.selected(request.output)).dock orelse return error.Unavailable;
                 if (dock.locked) return error.Locked;
@@ -2742,6 +3279,14 @@ pub const Manager = struct {
                     self.hidePopup();
                 } else try self.showPane(output, pane);
             },
+            .kdeconnect_action => {
+                if (request.generation.? != self.kdeconnect.generation) return error.Unavailable;
+                const action_value = std.meta.stringToEnum(@import("../../services/kdeconnect.zig").Action, @tagName(request.kde_action.?)) orelse return error.InvalidRequest;
+                const owner = try self.kdeconnect.openView();
+                defer self.kdeconnect.releaseView(owner);
+                try self.kdeconnect.action(owner, self.kdeconnect.generation, request.kde_device, action_value, request.kde_serial);
+                return "{\"queued\":true}";
+            },
             .connectivity_action => {
                 if (request.service.? == .network) {
                     if (request.generation.? != self.network.peer.epoch) return error.Unavailable;
@@ -2755,21 +3300,33 @@ pub const Manager = struct {
                         else => return error.InvalidRequest,
                     }
                 } else {
-                    if (request.generation.? != self.bluetooth.peer.epoch) return error.Unavailable;
-                    switch (request.action.?) {
-                        .discover => try self.bluetooth.discover(try self.connectivityOwner(.bluetooth), request.generation.?, request.path.?),
-                        .stop_discovery => self.bluetooth.stopDiscoveryOwned(try self.connectivityOwner(.bluetooth)),
-                        .cancel => self.bluetooth.cancelOwned(try self.connectivityOwner(.bluetooth)),
-                        else => try self.bluetooth.request(try self.connectivityOwner(.bluetooth), request.generation.?, request.path.?, switch (request.action.?) {
-                            .pair => .pair,
-                            .connect => .connect,
-                            .disconnect => .disconnect,
-                            .trust => .trust,
-                            .untrust => .untrust,
-                            .enable => .power_on,
-                            .disable => .power_off,
-                            else => return error.InvalidRequest,
-                        }),
+                    const unit_action: ?@import("../../services/bluetooth_unit_policy.zig").Action = switch (request.action.?) {
+                        .service_on => .service_on,
+                        .service_off => .service_off,
+                        .boot_on => .boot_on,
+                        .boot_off => .boot_off,
+                        else => null,
+                    };
+                    if (unit_action) |action| {
+                        if (request.generation.? != self.bluetooth.unit.peer.epoch) return error.Unavailable;
+                        try self.bluetooth.unit.request(try self.connectivityOwner(.bluetooth), request.generation.?, action);
+                    } else {
+                        if (request.generation.? != self.bluetooth.peer.epoch) return error.Unavailable;
+                        switch (request.action.?) {
+                            .discover => try self.bluetooth.discover(try self.connectivityOwner(.bluetooth), request.generation.?, request.path.?),
+                            .stop_discovery => self.bluetooth.stopDiscoveryOwned(try self.connectivityOwner(.bluetooth)),
+                            .cancel => self.bluetooth.cancelOwned(try self.connectivityOwner(.bluetooth)),
+                            else => try self.bluetooth.request(try self.connectivityOwner(.bluetooth), request.generation.?, request.path.?, switch (request.action.?) {
+                                .pair => .pair,
+                                .connect => .connect,
+                                .disconnect => .disconnect,
+                                .trust => .trust,
+                                .untrust => .untrust,
+                                .enable => .power_on,
+                                .disable => .power_off,
+                                else => return error.InvalidRequest,
+                            }),
+                        }
                     }
                 }
                 return "{\"queued\":true}";
@@ -2877,6 +3434,12 @@ pub const Manager = struct {
                 content.text.set(request.text.?);
                 try self.showOsd(output, content, request.duration_ms orelse 2000);
             },
+            .osk_show => {
+                const output = try self.selected(request.output);
+                try self.showOsk(output.id, true);
+            },
+            .osk_hide => self.hideOsk(),
+            .osk_toggle => self.toggleOsk(request.output),
         }
         return "{\"applied\":true}";
     }
@@ -2916,10 +3479,10 @@ pub const Manager = struct {
         return value[0..end];
     }
     fn status(self: *Manager, alloc: std.mem.Allocator) ![]const u8 {
-        const Item = struct { keyboard: []const u8, title: []const u8, groups: Groups, id: []const u8, connector: []const u8, scale: f64, bounds: Rect, usable: Rect, bar_edge: Edge, bar_size: u16, bar_mode: BarVisibility.Mode, bar_visible: bool, bar_visibility_reason: BarVisibility.Reason, bar_sensor_visible: bool, bar_exclusive_zone: i32, frames: [4]u16, islands: bool, island_rects: [3]?Rect, dock: struct { reason: @import("../../desktop/dock_policy.zig").Reason, groups: usize, truncated: bool, rect: Rect, edge: Edge, sensor_layer: []const u8 } };
+        const Item = struct { keyboard: []const u8, title: []const u8, groups: Groups, id: []const u8, connector: []const u8, scale: f64, bounds: Rect, usable: Rect, bar_edge: Edge, bar_size: u16, bar_mode: BarVisibility.Mode, bar_visible: bool, bar_visibility_reason: BarVisibility.Reason, bar_sensor_visible: bool, bar_exclusive_zone: i32, frames: [4]u16, islands: bool, island_rects: [3]?Rect, background_surface: []const u8, background_layer: []const u8, dock: struct { reason: @import("../../desktop/dock_policy.zig").Reason, groups: usize, truncated: bool, rect: Rect, edge: Edge, sensor_layer: []const u8 } };
         var items: std.ArrayList(Item) = .empty;
-        for (self.outputs.items) |o| try items.append(alloc, .{ .keyboard = if (o.bar.?.bar.?.keyboard) |label| std.mem.span(label.getText()) else "", .title = if (o.bar.?.bar.?.title) |label| titlePreview(std.mem.span(label.getText())) else "", .groups = .{ .left = o.bar.?.bar.?.groups[0], .center = o.bar.?.bar.?.groups[1], .right = o.bar.?.bar.?.groups[2] }, .id = o.id, .connector = o.connector, .scale = o.scale, .bounds = o.bounds, .usable = o.usable, .bar_edge = o.reservations.bar_edge, .bar_size = o.reservations.bar_size, .bar_mode = if (o.bar.?.autohide) |c| c.state.mode else .always, .bar_visible = o.bar.?.window.as(gtk.Widget).getVisible() != 0, .bar_visibility_reason = if (o.bar.?.autohide) |c| c.state.reason else .always, .bar_sensor_visible = if (o.bar.?.autohide) |c| c.sensor.as(gtk.Widget).getVisible() != 0 else false, .bar_exclusive_zone = layer.getExclusiveZone(o.bar.?.window), .frames = o.reservations.frames, .islands = o.bar.?.bar.?.islands, .island_rects = o.bar.?.effects.last_shapes, .dock = .{ .reason = o.dock.?.reason, .groups = o.dock.?.count, .truncated = o.dock.?.truncated, .rect = o.dock.?.rect, .edge = o.dock.?.config.edge, .sensor_layer = if (o.dock.?.sensor) |s| @tagName(layer.getLayer(s)) else "" } });
-        return std.json.Stringify.valueAlloc(alloc, .{ .services = try self.serviceStatus(alloc, null), .apps = .{ .ready = self.index.catalog != null, .truncated = if (self.index.catalog) |c| c.truncated else false, .count = if (self.index.catalog) |c| c.entries.items.len else 0, .generation = self.index.generation }, .layout = .{ .available = self.layout.?.global != null, .pending = self.layout.?.manager != null, .output = self.layout.?.output[0..self.layout.?.output_len], .value = self.layout.?.value[0..self.layout.?.value_len], .workspace = self.layout.?.workspace, .err = self.layout.?.err }, .session = self.client.model.session, .availability = self.client.availability, .graphics = .{ .renderer = if (self.outputs.items.len > 0) rendererName(self.outputs.items[0].bar.?.window) else "unrealized", .gpu_agreement = "unverified" }, .blur = self.effects.available, .outputs = items.items, .popup = if (self.popup) |s| @as(?struct { output: []const u8, rect: Rect, pane: Bar.Pane, page: ?navigation.Route, results: usize, latency_us: i64 }, .{ .output = s.output.id, .rect = self.popup_rect.?, .pane = self.pane, .page = self.settings_page, .results = if (s.launcher) |l| l.count else 0, .latency_us = if (s.launcher) |l| l.latency_us else 0 }) else null, .notification = self.notification != null, .media_views = self.session_services.media.viewers, .artwork = self.session_services.media.art.image != null, .artwork_pending = self.session_services.media.art.job != null, .identifying = self.identifiers.items.len, .osd = self.osd != null, .osd_text = self.osd_text.slice(), .osd_detail = self.osdStatus(), .window_switcher = if (self.switcher) |surface| @as(?struct { output: []const u8, keyboard_mode: []const u8, text: []const u8, serial: u64, rect: Rect }, .{ .output = surface.output.id, .keyboard_mode = @tagName(layer.getKeyboardMode(surface.window)), .text = surface.switcher_spoken orelse "", .serial = self.switcher_serial, .rect = .{ .x = surface.output.usable.x + @divTrunc(surface.output.usable.width - surface.window.as(gtk.Widget).getWidth(), 2), .y = surface.output.usable.y + surface.output.usable.height - layer.getMargin(surface.window, .bottom) - surface.window.as(gtk.Widget).getHeight(), .width = surface.window.as(gtk.Widget).getWidth(), .height = surface.window.as(gtk.Widget).getHeight() } }) else null }, .{});
+        for (self.outputs.items) |o| try items.append(alloc, .{ .keyboard = if (o.bar.?.bar.?.keyboard) |label| std.mem.span(label.getText()) else "", .title = if (o.bar.?.bar.?.title) |label| titlePreview(std.mem.span(label.getText())) else "", .groups = .{ .left = o.bar.?.bar.?.groups[0], .center = o.bar.?.bar.?.groups[1], .right = o.bar.?.bar.?.groups[2] }, .id = o.id, .connector = o.connector, .scale = o.scale, .bounds = o.bounds, .usable = o.usable, .bar_edge = o.reservations.bar_edge, .bar_size = o.reservations.bar_size, .bar_mode = if (o.bar.?.autohide) |c| c.state.mode else .always, .bar_visible = o.bar.?.window.as(gtk.Widget).getVisible() != 0, .bar_visibility_reason = if (o.bar.?.autohide) |c| c.state.reason else .always, .bar_sensor_visible = if (o.bar.?.autohide) |c| c.sensor.as(gtk.Widget).getVisible() != 0 else false, .bar_exclusive_zone = layer.getExclusiveZone(o.bar.?.window), .frames = o.reservations.frames, .islands = o.bar.?.bar.?.islands, .island_rects = o.bar.?.effects.last_shapes, .background_surface = if (o.wallpaper) |s| @tagName(s.kind) else "none", .background_layer = if (o.wallpaper) |s| @tagName(layer.getLayer(s.window)) else "", .dock = .{ .reason = o.dock.?.reason, .groups = o.dock.?.count, .truncated = o.dock.?.truncated, .rect = o.dock.?.rect, .edge = o.dock.?.config.edge, .sensor_layer = if (o.dock.?.sensor) |s| @tagName(layer.getLayer(s)) else "" } });
+        return std.json.Stringify.valueAlloc(alloc, .{ .background = self.preferences.backgroundStatus(alloc) catch null, .services = try self.serviceStatus(alloc, null), .apps = .{ .ready = self.index.catalog != null, .truncated = if (self.index.catalog) |c| c.truncated else false, .count = if (self.index.catalog) |c| c.entries.items.len else 0, .generation = self.index.generation }, .layout = .{ .available = self.layout.?.global != null, .pending = self.layout.?.manager != null, .output = self.layout.?.output[0..self.layout.?.output_len], .value = self.layout.?.value[0..self.layout.?.value_len], .workspace = self.layout.?.workspace, .err = self.layout.?.err }, .session = self.client.model.session, .availability = self.client.availability, .graphics = .{ .renderer = if (self.outputs.items.len > 0) rendererName(self.outputs.items[0].bar.?.window) else "unrealized", .gpu_agreement = "unverified" }, .blur = self.effects.available, .outputs = items.items, .popup = if (self.popup) |s| @as(?struct { output: []const u8, rect: Rect, pane: Bar.Pane, page: ?navigation.Route, results: usize, latency_us: i64 }, .{ .output = s.output.id, .rect = self.popup_rect.?, .pane = self.pane, .page = self.settings_page, .results = if (s.launcher) |l| l.count else 0, .latency_us = if (s.launcher) |l| l.latency_us else 0 }) else null, .notification = self.notification != null, .media_views = self.session_services.media.viewers, .artwork = self.session_services.media.art.image != null, .artwork_pending = self.session_services.media.art.job != null, .identifying = self.identifiers.items.len, .osd = self.osd != null, .osk = if (self.osk) |s| @as(?struct { output: []const u8, rect: Rect, keyboard_mode: []const u8, pinned: bool, mods: u32 }, .{ .output = s.output.id, .rect = oskRect(s), .keyboard_mode = @tagName(layer.getKeyboardMode(s.window)), .pinned = self.osk_pinned, .mods = if (s.osk) |view| view.modifiers() else 0 }) else null, .osd_text = self.osd_text.slice(), .osd_detail = self.osdStatus(), .window_switcher = if (self.switcher) |surface| @as(?struct { output: []const u8, keyboard_mode: []const u8, text: []const u8, serial: u64, rect: Rect }, .{ .output = surface.output.id, .keyboard_mode = @tagName(layer.getKeyboardMode(surface.window)), .text = surface.switcher_spoken orelse "", .serial = self.switcher_serial, .rect = .{ .x = surface.output.usable.x + @divTrunc(surface.output.usable.width - surface.window.as(gtk.Widget).getWidth(), 2), .y = surface.output.usable.y + surface.output.usable.height - layer.getMargin(surface.window, .bottom) - surface.window.as(gtk.Widget).getHeight(), .width = surface.window.as(gtk.Widget).getWidth(), .height = surface.window.as(gtk.Widget).getHeight() } }) else null }, .{});
     }
 };
 /// Drops a surface's cached override wallpaper, so the texture lives exactly
@@ -3031,7 +3594,7 @@ fn sizeEdge(s: *Surface, edge: Edge, size: u16) void {
     const thickness = size + gap;
     if (s.bar) |bar| {
         bar.thickness = size;
-        bar.geometry(!horizontal, if (horizontal) s.output.bounds.width else s.output.bounds.height);
+        bar.geometry(!horizontal, (if (horizontal) s.output.bounds.width else s.output.bounds.height) - 2 * barEnds(s));
         if (!horizontal and s.viewport == null) {
             // Retain the panel's existing reference while changing parents.
             // A short output scrolls vertically instead of widening the bar.
@@ -3053,16 +3616,36 @@ fn sizeEdge(s: *Surface, edge: Edge, size: u16) void {
     s.window.setDefaultSize(if (horizontal) 1 else thickness, if (horizontal) thickness else 1);
     const content = if (s.kind == .frame) size else size -| 8;
     s.panel.setSizeRequest(if (horizontal) -1 else content, if (horizontal) content else -1);
+    barMargins(s, edge);
     if (s.autohide) |controller| controller.measured(thickness) else layer.setExclusiveZone(s.window, if (s.bar_off) -1 else thickness);
 }
-/// Floating panels inset 4px from the screen edge and both ends; the side
-/// facing applications stays flush so the panel keeps its full thickness.
-fn panelMargins(panel: *gtk.Widget, edge: Edge, attached: bool) void {
-    const gap: c_int = if (attached) 0 else 4;
-    panel.setMarginStart(if (edge == .right) 0 else gap);
-    panel.setMarginEnd(if (edge == .left) 0 else gap);
-    panel.setMarginTop(if (edge == .bottom) 0 else gap);
-    panel.setMarginBottom(if (edge == .top) 0 else gap);
+/// Both bar ends inset by the floating gap plus the configured end offset,
+/// attached or floating.
+fn barEnds(s: *Surface) i32 {
+    const pref = s.manager.preferences.prefs().forOutput(s.output.connector);
+    return @as(i32, if (pref.attached) 0 else 4) + pref.offset;
+}
+/// Floating bars inset 4px from the screen edge; the end offset insets both
+/// ends in either mode, squishing the bar toward the screen center. Vertical
+/// bars carry the insets on the scroll viewport so they never become
+/// scrollable content. The side facing applications stays flush so the panel
+/// keeps its full thickness.
+fn barMargins(s: *Surface, edge: Edge) void {
+    const pref = s.manager.preferences.prefs().forOutput(s.output.connector);
+    const gap: c_int = if (pref.attached) 0 else 4;
+    const ends: c_int = gap + @as(c_int, pref.offset);
+    const horizontal = edge == .top or edge == .bottom;
+    const host = if (s.viewport) |scroll| scroll.as(gtk.Widget) else s.panel;
+    host.setMarginStart(if (edge == .right) 0 else if (horizontal) ends else gap);
+    host.setMarginEnd(if (edge == .left) 0 else if (horizontal) ends else gap);
+    host.setMarginTop(if (edge == .bottom) 0 else if (horizontal) gap else ends);
+    host.setMarginBottom(if (edge == .top) 0 else if (horizontal) gap else ends);
+    if (s.viewport != null) {
+        s.panel.setMarginStart(0);
+        s.panel.setMarginEnd(0);
+        s.panel.setMarginTop(0);
+        s.panel.setMarginBottom(0);
+    }
 }
 fn serviceProbe(_: *gdk.FrameClock, s: *Surface) callconv(.c) void {
     if (s.settings) |view| view.probe(s.window);
@@ -3106,6 +3689,106 @@ fn measured(_: *gdk.FrameClock, s: *Surface) callconv(.c) void {
         }
     }
 }
+fn notesChanged(context: *anyopaque) void {
+    const self: *Manager = @ptrCast(@alignCast(context));
+    if (!self.running) return;
+    const summary = self.notes.core.summary();
+    for (self.outputs.items) |output| if (output.bar) |surface| if (surface.bar) |bar| bar.notesChanged(summary);
+    if (self.notes_desktop) |desk| desk.sync() else if (!self.notes.locked) if (ensureNotesDesktop(self)) |desk| desk.sync();
+}
+fn notesDocumentChanged(context: *anyopaque) void {
+    const self: *Manager = @ptrCast(@alignCast(context));
+    if (!self.running) return;
+    if (self.notes_desktop) |desk| desk.sync() else if (!self.notes.locked) if (ensureNotesDesktop(self)) |desk| desk.sync();
+}
+fn syncNotesSpoolScope(self: *Manager) void {
+    if (self.client.availability != .ready or self.client.model.session.len != 32) {
+        self.notes.clearSpoolScope();
+        return;
+    }
+    const identity = self.effects.display_session orelse {
+        self.notes.clearSpoolScope();
+        return;
+    };
+    if (!std.mem.eql(u8, &identity, self.client.model.session)) {
+        self.notes.clearSpoolScope();
+        return;
+    }
+    const runtime = glib.getenv("XDG_RUNTIME_DIR") orelse {
+        self.notes.clearSpoolScope();
+        return;
+    };
+    self.notes.setSpoolScope(std.mem.span(runtime), self.client.model.session);
+}
+fn ensureNotesDesktop(self: *Manager) ?*@import("../../notes/ui/desktop.zig").Desktop {
+    if (self.notes_desktop) |desk| return desk;
+    const desk = @import("../../notes/ui/desktop.zig").Desktop.create(&self.notes, false, null) catch |err| {
+        log.warn("event=notes-desktop-open-failed error={s}", .{@errorName(err)});
+        return null;
+    };
+    desk.style_window = notesStyleWindow;
+    desk.style_ctx = self;
+    self.notes_desktop = desk;
+    styleNotesDesktop(self, desk);
+    return desk;
+}
+/// Mirror `config/service.zig:style` for Sticky Notes windows: same scope
+/// classes and preference-driven density/motion, without a panel argument.
+fn notesStyleWindow(context: *anyopaque, window: *gtk.Window) void {
+    const self: *Manager = @ptrCast(@alignCast(context));
+    const widget = window.as(gtk.Widget);
+    for ([_][*:0]const u8{ "pearl-dark", "pearl-light", "pearl-custom", "pearl-gtk", "pearl-compact", "pearl-reduced-motion" }) |class| widget.removeCssClass(class);
+    const p = self.preferences.prefs();
+    widget.addCssClass(if (self.preferences.live == null) "pearl-dark" else if (p.theme.mode == .gtk) "pearl-gtk" else "pearl-custom");
+    if (p.density == .compact) widget.addCssClass("pearl-compact");
+    if (p.reduced_motion) widget.addCssClass("pearl-reduced-motion");
+}
+fn styleNotesDesktop(self: *Manager, desk: *@import("../../notes/ui/desktop.zig").Desktop) void {
+    if (desk.board_win) |board| notesStyleWindow(self, board.window);
+    for (desk.entries.items) |win| notesStyleWindow(self, win.window);
+}
+fn notesPresent(context: *anyopaque, note_id: ?[]const u8) void {
+    const self: *Manager = @ptrCast(@alignCast(context));
+    if (!self.running or self.notes.locked) return;
+    const desk = ensureNotesDesktop(self) orelse return;
+    desk.present(note_id);
+}
+fn notesNotify(context: *anyopaque, summary: []const u8, body: []const u8, urgent: bool, replaces: u32) u32 {
+    const self: *Manager = @ptrCast(@alignCast(context));
+    const notifications = &self.session_services.notifications;
+    notifications.local_context = self;
+    notifications.local_invoke = notesLocalAction;
+    const actions = [_]@import("../../services/notifications.zig").LocalAction{
+        .{ .key = "open", .label = tr("Open") },
+        .{ .key = "snooze-short", .label = tr("Snooze 10 min") },
+        .{ .key = "snooze-long", .label = tr("Snooze 1 h") },
+        .{ .key = "dismiss", .label = tr("Dismiss") },
+    };
+    return notifications.warnLocal(summary, body, "pearl-sticky-notes-symbolic", urgent, replaces, &actions) orelse 0;
+}
+fn notesLocalAction(context: *anyopaque, notifications: *@import("../../services/notifications.zig").Notifications, id: u32, key: []const u8) void {
+    const self: *Manager = @ptrCast(@alignCast(context));
+    var targets: @import("../../notes/service.zig").NotificationTargets = .{};
+    self.notes.notesForNotification(id, &targets);
+    if (targets.count == 0) {
+        _ = notifications.close(id, 2);
+        return;
+    }
+    // The notification is closed by this action; release every slot it owned
+    // before presenting or snoozing so a later reminder cannot reuse a stale id.
+    self.notes.clearNotification(id);
+    if (std.mem.eql(u8, key, "open") or std.mem.eql(u8, key, "default")) {
+        notesPresent(self, if (targets.count == 1) targets.slice(0) else null);
+    } else if (std.mem.eql(u8, key, "snooze-short")) {
+        for (0..targets.count) |i| _ = self.notes.reminderAction(.snooze_short, targets.slice(i)) catch {};
+    } else if (std.mem.eql(u8, key, "snooze-long")) {
+        for (0..targets.count) |i| _ = self.notes.reminderAction(.snooze_long, targets.slice(i)) catch {};
+    } else if (std.mem.eql(u8, key, "dismiss")) {
+        for (0..targets.count) |i| _ = self.notes.reminderAction(.dismiss, targets.slice(i)) catch {};
+    }
+    _ = notifications.close(id, 2);
+}
+
 fn barAction(context: *anyopaque, event: Bar.Event) void {
     const s: *Surface = @ptrCast(@alignCast(context));
     const self = s.manager;
@@ -3134,6 +3817,7 @@ fn barAction(context: *anyopaque, event: Bar.Event) void {
         .keyboard => {
             self.enqueueAction(.{ .keyboard_next = .{} });
         },
+        .osk => self.toggleOsk(s.output.id),
         .window_switcher => self.cycleWindow(s.output, .next) catch {
             self.error_pending = true;
             self.schedule();
@@ -3145,6 +3829,26 @@ fn barAction(context: *anyopaque, event: Bar.Event) void {
         .pinboard_toggle => {
             // Wayland protocol, not IPC: the seat object owns visibility.
             if (self.pinboard) |broker| broker.toggle();
+        },
+        .notes_board => {
+            if (self.notes.locked) return;
+            if (ensureNotesDesktop(self)) |desk| desk.toggleBoard();
+            self.hidePopup();
+        },
+        .notes_open_board => {
+            if (self.notes.locked) return;
+            if (ensureNotesDesktop(self)) |desk| desk.present(null);
+            self.hidePopup();
+        },
+        .notes_new => {
+            if (self.notes.locked) return;
+            const id = self.notes.createNote(.yellow, "", null) catch |err| {
+                log.warn("event=notes-new-failed error={s}", .{@errorName(err)});
+                return;
+            };
+            defer a.free(id);
+            if (ensureNotesDesktop(self)) |desk| desk.present(id);
+            self.hidePopup();
         },
         .toggle_theme => {
             // Same lever the Settings "Color variant" dropdown edits: flip the
@@ -3239,6 +3943,7 @@ fn backToControl(_: *gtk.Button, s: *Surface) callconv(.c) void {
 fn controlTask(context: *anyopaque, task: Panels.Control.Task) void {
     const s: *Surface = @ptrCast(@alignCast(context));
     switch (task) {
+        .osk_toggle => s.manager.toggleOsk(null),
         .full_settings => {
             const manager = s.manager;
             const page: navigation.Route = manager.settings_page orelse .overview;
@@ -3265,6 +3970,10 @@ fn controlTask(context: *anyopaque, task: Panels.Control.Task) void {
         },
     }
 }
+fn kdeconnectLayoutChanged(context: ?*anyopaque) void {
+    const self: *Manager = @ptrCast(@alignCast(context.?));
+    self.positionPopup();
+}
 fn keyPressed(_: *gtk.EventControllerKey, key: c_uint, _: c_uint, _: gdk.ModifierType, self: *Manager) callconv(.c) c_int {
     if (key != 0xff1b) return 0;
     if (self.popup) |popup| if (popup.control) |control| if (control.connection) |connection| {
@@ -3276,6 +3985,9 @@ fn keyPressed(_: *gtk.EventControllerKey, key: c_uint, _: c_uint, _: gdk.Modifie
     };
     if (self.popup) |popup| if (popup.aqueous_settings) |view| {
         if (view.recording != null) return 0; // The recorder owns Escape and restores entry focus.
+    };
+    if (self.popup) |popup| if (popup.kdeconnect) |view| {
+        if (view.handleEscape()) return 1;
     };
     log.debug("event=popup-close-reason reason=escape", .{});
     self.hidePopup();

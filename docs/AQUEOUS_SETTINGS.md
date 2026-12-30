@@ -151,6 +151,20 @@ edge alignment. **Exact position** reveals X/Y. **Arrange side by side** stages
 a top-aligned layout; **Identify** briefly labels the physical outputs through
 Pearl's session service. Disabled connected screens remain selectable.
 
+When Aqueous advertises the `virtual_outputs_v1` hello capability, the Displays
+page offers **Add virtual display** in the header and on the empty page. Adding
+immediately calls `display.virtual_output.create`; it creates runtime state
+rather than a configuration draft and requires no unsaved Aqueous changes,
+conflict, unresolved save, recording or active display preview. Virtual outputs
+are labeled **Virtual display** and expose **Remove virtual display** only while
+selected and when more than one output remains. Removal asks for confirmation,
+calls `display.virtual_output.remove` with the exact connector, and relies on
+Aqueous's ordinary hotplug workspace migration; saved display settings remain
+available if the output is added again. Both actions are disabled while another
+Aqueous operation, draft/conflict/recovery state, shortcut recording or display
+preview is active. Older Aqueous without the capability hides the actions.
+Virtual outputs are excluded from monitor-identity reconciliation.
+
 **Enable HDR** defaults to automatic HDR brightness with inherited/default SDR
 brightness. Existing customization is preserved when toggling HDR. **More display
 options** contains HDR/SDR brightness controls and **Use automatic settings**, plus

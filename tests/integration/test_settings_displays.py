@@ -36,6 +36,30 @@ def main():
         controls = {c['field']: c for c in probe(s, ipc)['controls']}
         assert 'display.arrangement' in controls and 'display.select.1' in controls
         assert 'display.hdr_level' not in controls and 'display.x' not in controls
+        snapshot = ipc.call('display.snapshot')
+        if snapshot.get('virtual_outputs_v1'):
+            assert 'display.add_virtual' in controls and 'display.remove_virtual' not in controls
+            assert controls['display.add_virtual']['enabled'], controls['display.add_virtual']
+            wait_for(lambda: probe(s, ipc)['active'])
+            baseline = {o['connector'] for o in snapshot['outputs']}
+            click(s, ipc, 'display.add_virtual')
+            wait_for(lambda: len(ipc.call('display.snapshot')['outputs']) == len(baseline) + 1)
+            added = next(o for o in ipc.call('display.snapshot')['outputs'] if o['connector'] not in baseline)
+            assert added['virtual'] is True, added
+            wait_for(lambda: next((c['enabled'] for c in probe(s, ipc)['controls'] if c['field'] == 'display.remove_virtual'), False))
+            aq_ready(s, ipc, peer)
+            assert next(c for c in probe(s, ipc)['controls'] if c['field'] == 'display.remove_virtual')['enabled']
+            click(s, ipc, 'display.remove_virtual')
+            time.sleep(.25)
+            keys(s, 'Tab', 'Return')
+            wait_for(lambda: len(ipc.call('display.snapshot')['outputs']) == len(baseline))
+            wait_for(lambda: 'display.remove_virtual' not in {c['field'] for c in probe(s, ipc)['controls']})
+            aq_ready(s, ipc, peer)
+            assert {o['connector'] for o in ipc.call('display.snapshot')['outputs']} == baseline
+            checks['virtual-display-add-select-remove'] = True
+        else:
+            assert 'display.add_virtual' not in controls and 'display.remove_virtual' not in controls
+            checks['virtual-display-actions-gated-by-capability'] = True
         assert not controls['display.hdr']['enabled']  # headless outputs explicitly do not support HDR
         capture(s, 'desktop', connector)
         checks['primary-layout-and-collapsed-advanced-controls'] = True

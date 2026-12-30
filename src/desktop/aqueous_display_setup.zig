@@ -11,7 +11,9 @@ const w = @import("libpearl").widgets;
 pub fn For(comptime View: type) type {
     return struct {
         const Self = @This();
-        const Control = enum { enabled, hdr, adaptive_sync, fullscreen_only_adaptive_sync, primary, resolution, refresh, scale, transform, x, y, side, relative, mirror, hdr_level, sdr_white };
+        const Control = enum { enabled, hdr, adaptive_sync, fullscreen_only_adaptive_sync, tearing, vrr_cursor_hz, primary, resolution, refresh, scale, transform, x, y, side, relative, mirror, hdr_level, sdr_white };
+        /// Dropdown order for the tearing control; maps index -> canonical mode.
+        const tearing_modes = [_][]const u8{ "requested", "never", "always", "fullscreen_single", "fullscreen" };
         const Binding = struct { form: *Form, key: Control };
         const Choice = struct { form: *Form, index: usize };
         const Head = struct { output: m.Value, rect: model.Rect, enabled: bool, number: usize };
@@ -40,6 +42,9 @@ pub fn For(comptime View: type) type {
             hdr: *gtk.Switch,
             adaptive_sync: *gtk.Switch,
             fullscreen_only: *gtk.Switch,
+            tearing: *gtk.DropDown,
+            cursor_hz: *gtk.DropDown,
+            cursor_hz_values: []const f64 = &.{},
             primary: *gtk.Button,
             resolution: *gtk.DropDown,
             refresh: *gtk.DropDown,
@@ -59,6 +64,8 @@ pub fn For(comptime View: type) type {
             tabs: []*gtk.ToggleButton,
             align_buttons: [3]*gtk.Button,
             level_reset: *gtk.Button,
+            add_virtual: *gtk.Button,
+            remove_virtual: *gtk.Button,
             modes: []const m.Value = &.{},
             resolutions: []const []const u8 = &.{},
             rates: []const []const u8 = &.{},
@@ -155,8 +162,11 @@ pub fn For(comptime View: type) type {
                 const head = f.heads[f.selected];
                 const make = m.str(m.get(out, "make"));
                 const name = m.str(m.get(out, "model"));
+                const virtual_selected = model.isVirtual(out);
                 f.title.setText(f.format("{d}  {s}{s}{s}", .{ head.number, if (name.len == 0) model.connector(out) else make, if (name.len > 0 and make.len > 0) " " else "", name }));
-                f.subtitle.setText(f.z(model.connector(out)));
+                f.subtitle.setText(if (virtual_selected) f.format("Virtual display · {s}", .{model.connector(out)}) else f.z(model.connector(out)));
+                f.view.display_can_remove_virtual = virtual_selected and f.heads.len > 1;
+                f.view.syncDisplayVirtualControls();
                 f.enabled.setActive(@intFromBool(head.enabled));
                 f.enabled.as(gtk.Widget).setSensitive(@intFromBool(!head.enabled or enabled_count > 1));
                 const hdr = m.equal(f.val("hdr"), .{ .bool = true });
@@ -187,6 +197,19 @@ pub fn For(comptime View: type) type {
                 const fullscreen_only = m.equal(f.val("fullscreen_only_adaptive_sync"), .{ .bool = true });
                 f.fullscreen_only.setActive(@intFromBool(fullscreen_only));
                 f.fullscreen_only.as(gtk.Widget).setSensitive(@intFromBool(vrr_usable and vrr));
+                // Tearing is independent of VRR; offer it whenever the display is usable.
+                const tearing_val = m.str(f.val("tearing"));
+                var tearing_index: usize = 0;
+                for (tearing_modes, 0..) |mode, i| if (std.mem.eql(u8, mode, tearing_val)) {
+                    tearing_index = i;
+                };
+                f.tearing.setSelected(@intCast(tearing_index));
+                f.tearing.as(gtk.Widget).setSensitive(@intFromBool(head.enabled and !mirrored));
+                // Cursor refresh limit only applies while VRR is active.
+                const cursor_hz_value = f.val("vrr_cursor_hz");
+                const cursor_hz_explicit = cursor_hz_value != .null and (m.get(m.get(m.get(out, "configured"), "vrr_cursor_hz"), "value") != .null or staged(f, "vrr_cursor_hz"));
+                try cursorHzOptions(f, f.cursor_hz, &f.cursor_hz_values, &.{ 0, 30, 60, 90, 120, 144, 240 }, if (cursor_hz_explicit) model.num(cursor_hz_value, 0) else 0);
+                f.cursor_hz.as(gtk.Widget).setSensitive(@intFromBool(vrr_usable));
                 const vrr_error = m.str(m.get(out, "adaptive_sync_error"));
                 const vrr_effective = m.equal(m.get(out, "effective_adaptive_sync"), .{ .bool = true });
                 f.vrr_help.setText(if (!head.enabled) @import("i18n").dtr("pearl", "Turn on this display to use adaptive sync.") else if (mirrored) @import("i18n").dtr("pearl", "Adaptive sync is unavailable while mirroring.") else if (!vrr_supported) (if (std.mem.eql(u8, vrr_reason, "vrr_unsupported")) @import("i18n").dtr("pearl", "This display does not support adaptive sync.") else @import("i18n").dtr("pearl", "Adaptive sync preview is not available for this display.")) else if (vrr_error.len > 0) @import("i18n").dtr("pearl", "Adaptive sync could not be enabled on this display.") else if (!vrr) @import("i18n").dtr("pearl", "Reduces tearing by matching the refresh rate to the content.") else if (fullscreen_only and !vrr_effective) @import("i18n").dtr("pearl", "Enabled for fullscreen apps.") else if (vrr_effective) @import("i18n").dtr("pearl", "Active.") else @import("i18n").dtr("pearl", "Enabled."));
@@ -317,7 +340,7 @@ pub fn For(comptime View: type) type {
                     if (std.mem.eql(u8, res, current_res)) try rates.append(f.alloc(), mode);
                 }
                 f.resolutions = try resolutions.toOwnedSlice(f.alloc());
-                f.rates = try rates.toOwnedSlice(f.alloc());
+                f.rates, const selected_rate = model.sortedRefreshRates(try rates.toOwnedSlice(f.alloc()), current);
                 const list = try f.strings(f.resolutions);
                 f.resolution.setModel(list.as(@import("gio2").ListModel));
                 list.unref();
@@ -327,7 +350,7 @@ pub fn For(comptime View: type) type {
                 const rates_list = try f.strings(rate_labels);
                 f.refresh.setModel(rates_list.as(@import("gio2").ListModel));
                 rates_list.unref();
-                f.refresh.setSelected(0);
+                f.refresh.setSelected(selected_rate);
             }
         };
         fn staged(f: *Form, key: []const u8) bool {
@@ -358,6 +381,25 @@ pub fn For(comptime View: type) type {
         }
         fn dropdown() *gtk.DropDown {
             return gtk.DropDown.newFromStrings(@ptrCast(&[_:null]?[*:0]const u8{""}));
+        }
+        fn cursorHzOptions(f: *Form, dropdown_: *gtk.DropDown, storage: *[]const f64, presets: []const f64, current: f64) !void {
+            var values: std.ArrayList(f64) = .empty;
+            try values.appendSlice(f.alloc(), presets);
+            var index: ?usize = null;
+            for (presets, 0..) |v, i| if (@abs(v - current) < 0.001) {
+                index = i;
+            };
+            if (index == null) {
+                index = values.items.len;
+                try values.append(f.alloc(), current);
+            }
+            storage.* = try values.toOwnedSlice(f.alloc());
+            const labels = try f.alloc().alloc([]const u8, storage.*.len);
+            for (storage.*, 0..) |v, i| labels[i] = if (v == 0) "Unbounded" else try std.fmt.allocPrint(f.alloc(), "{d:.0} Hz", .{v});
+            const list = try f.strings(labels);
+            dropdown_.setModel(list.as(@import("gio2").ListModel));
+            list.unref();
+            dropdown_.setSelected(@intCast(index.?));
         }
         fn options(names: [:null]const ?[*:0]const u8) *gtk.DropDown {
             return gtk.DropDown.newFromStrings(@ptrCast(names.ptr));
@@ -393,10 +435,25 @@ pub fn For(comptime View: type) type {
             if (object.ext.cast(gtk.SpinButton, input)) |spin| f.view.form_signals.add(spin.as(object.Object), gtk.SpinButton.signals.value_changed.connect(spin, *Binding, spun, b, .{})) else if (object.ext.cast(gtk.Button, input)) |button| f.view.form_signals.add(button.as(object.Object), gtk.Button.signals.clicked.connect(button, *Binding, clicked, b, .{})) else f.view.form_signals.add(input.as(object.Object), object.Object.signals.notify.connect(input.as(object.Object), *Binding, changed, b, .{ .detail = if (object.ext.cast(gtk.Switch, input) != null) "active" else "selected" }));
         }
         pub fn render(view: *View, box: *gtk.Box, base: m.Value) !void {
+            view.display_setup_active = true;
             const a = view.arena.allocator();
             const outputs = model.outputs(base);
             if (outputs.len == 0) {
-                box.append(w.label(@import("i18n").dtr("pearl", "No connected displays. Refresh after reconnecting to Aqueous."), "pearl-secondary").as(gtk.Widget));
+                @memset(&view.display_selected, 0);
+                const supported = model.virtualOutputsSupported(base);
+                const add_virtual = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Add virtual display"));
+                w.name(add_virtual.as(gtk.Widget), @import("i18n").dtr("pearl", "Add virtual display"));
+                view.display_add_virtual = add_virtual;
+                view.display_remove_virtual = null;
+                view.display_can_remove_virtual = false;
+                view.syncDisplayVirtualControls();
+                view.form_signals.add(add_virtual.as(object.Object), gtk.Button.signals.clicked.connect(add_virtual, *View, addVirtualClicked, view, .{}));
+                try view.display_controls.append(a, .{ .id = "display.add_virtual", .widget = add_virtual.as(gtk.Widget) });
+                const arrangement = w.card();
+                arrangement.setSpacing(8);
+                arrangement.as(gtk.Widget).addCssClass("display-arrangement");
+                box.append(arrangement.as(gtk.Widget));
+                arrangement.append(w.section(w.label(@import("i18n").dtr("pearl", "Arrange your displays"), "pearl-title"), w.label(if (supported) @import("i18n").dtr("pearl", "No connected displays. Add a virtual display to get started.") else @import("i18n").dtr("pearl", "No connected displays. Refresh after reconnecting to Aqueous."), "pearl-secondary"), add_virtual.as(gtk.Widget)).as(gtk.Widget));
                 return;
             }
             const f = try a.create(Form);
@@ -422,7 +479,13 @@ pub fn For(comptime View: type) type {
             box.append(arrangement.as(gtk.Widget));
             const identify = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Identify"));
             w.name(identify.as(gtk.Widget), @import("i18n").dtr("pearl", "Identify displays"));
-            arrangement.append(w.section(w.label(@import("i18n").dtr("pearl", "Arrange your displays"), "pearl-title"), w.label(@import("i18n").dtr("pearl", "Drag screens to match how they sit on your desk."), "pearl-secondary"), identify.as(gtk.Widget)).as(gtk.Widget));
+            const add_virtual = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Add virtual display"));
+            w.name(add_virtual.as(gtk.Widget), @import("i18n").dtr("pearl", "Add virtual display"));
+            view.display_add_virtual = add_virtual;
+            const header_actions = w.row(8);
+            header_actions.append(identify.as(gtk.Widget));
+            header_actions.append(add_virtual.as(gtk.Widget));
+            arrangement.append(w.section(w.label(@import("i18n").dtr("pearl", "Arrange your displays"), "pearl-title"), w.label(@import("i18n").dtr("pearl", "Drag screens to match how they sit on your desk."), "pearl-secondary"), header_actions.as(gtk.Widget)).as(gtk.Widget));
             const status = w.label(@import("i18n").dtr("pearl", "Current layout"), "pearl-secondary");
             arrangement.append(status.as(gtk.Widget));
             const canvas = gtk.DrawingArea.new();
@@ -471,10 +534,20 @@ pub fn For(comptime View: type) type {
             const vrr_help = w.rowDescription(adaptive_sync.as(gtk.Widget));
             const fullscreen_only = gtk.Switch.new();
             w.formRow(settings, @import("i18n").dtr("pearl", "Only when a fullscreen app is running"), null, fullscreen_only.as(gtk.Widget));
+            const tearing = options(&[_:null]?[*:0]const u8{ "When a fullscreen app requests it", "Never", "Always", "Single fullscreen app", "Any fullscreen app" });
+            field(settings, @import("i18n").dtr("pearl", "Tearing"), tearing.as(gtk.Widget));
+            const cursor_hz = dropdown();
+            field(settings, @import("i18n").dtr("pearl", "Cursor refresh limit (VRR)"), cursor_hz.as(gtk.Widget));
             const primary = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Set as primary"));
             w.name(primary.as(gtk.Widget), @import("i18n").dtr("pearl", "Primary display"));
             primary.as(gtk.Widget).setHalign(.start);
             settings.append(primary.as(gtk.Widget));
+            const remove_virtual = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Remove virtual display"));
+            w.name(remove_virtual.as(gtk.Widget), @import("i18n").dtr("pearl", "Remove virtual display"));
+            remove_virtual.as(gtk.Widget).addCssClass("flat");
+            remove_virtual.as(gtk.Widget).setHalign(.start);
+            view.display_remove_virtual = remove_virtual;
+            settings.append(remove_virtual.as(gtk.Widget));
             const first = pair(settings);
             const resolution = dropdown();
             const refresh = dropdown();
@@ -543,13 +616,15 @@ pub fn For(comptime View: type) type {
             const reset = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Use automatic settings"));
             advanced.append(reset.as(gtk.Widget));
             advanced.append(w.label(@import("i18n").dtr("pearl", "Automatic SDR brightness uses inherited/default settings. Other color options and display profiles are below."), "pearl-secondary").as(gtk.Widget));
-            f.* = .{ .view = view, .base = base, .draft = .null, .heads = heads, .canvas = canvas, .title = title, .subtitle = subtitle, .status = status, .warning = warning, .recovery = recovery, .recovery_label = recovery_label, .recovery_button = recovery_button, .hdr_help = hdr_help, .vrr_help = vrr_help, .position_help = position_help, .enabled = enabled, .hdr = hdr, .adaptive_sync = adaptive_sync, .fullscreen_only = fullscreen_only, .primary = primary, .resolution = resolution, .refresh = refresh, .scale = scale, .transform = transform, .x = x, .y = y, .side = side, .relative = relative, .mirror = mirror, .hdr_level = level, .sdr_white = white, .tabs = tabs, .align_buttons = align_buttons, .level_reset = reset };
-            inline for (.{ .{ enabled, .enabled }, .{ hdr, .hdr }, .{ adaptive_sync, .adaptive_sync }, .{ fullscreen_only, .fullscreen_only_adaptive_sync }, .{ primary, .primary }, .{ resolution, .resolution }, .{ refresh, .refresh }, .{ scale, .scale }, .{ transform, .transform }, .{ x, .x }, .{ y, .y }, .{ side, .side }, .{ relative, .relative }, .{ mirror, .mirror }, .{ level, .hdr_level }, .{ white, .sdr_white } }) |entry| try bind(f, entry[0].as(gtk.Widget), entry[1]);
+            f.* = .{ .view = view, .base = base, .draft = .null, .heads = heads, .canvas = canvas, .title = title, .subtitle = subtitle, .status = status, .warning = warning, .recovery = recovery, .recovery_label = recovery_label, .recovery_button = recovery_button, .hdr_help = hdr_help, .vrr_help = vrr_help, .position_help = position_help, .enabled = enabled, .hdr = hdr, .adaptive_sync = adaptive_sync, .fullscreen_only = fullscreen_only, .primary = primary, .resolution = resolution, .refresh = refresh, .scale = scale, .transform = transform, .x = x, .y = y, .side = side, .relative = relative, .mirror = mirror, .hdr_level = level, .sdr_white = white, .tearing = tearing, .cursor_hz = cursor_hz, .tabs = tabs, .align_buttons = align_buttons, .level_reset = reset, .add_virtual = add_virtual, .remove_virtual = remove_virtual };
+            inline for (.{ .{ enabled, .enabled }, .{ hdr, .hdr }, .{ adaptive_sync, .adaptive_sync }, .{ fullscreen_only, .fullscreen_only_adaptive_sync }, .{ primary, .primary }, .{ resolution, .resolution }, .{ refresh, .refresh }, .{ scale, .scale }, .{ transform, .transform }, .{ x, .x }, .{ y, .y }, .{ side, .side }, .{ relative, .relative }, .{ mirror, .mirror }, .{ level, .hdr_level }, .{ white, .sdr_white }, .{ tearing, .tearing }, .{ cursor_hz, .vrr_cursor_hz } }) |entry| try bind(f, entry[0].as(gtk.Widget), entry[1]);
             try register(f, "arrangement", canvas.as(gtk.Widget));
             try register(f, "exact", exact.as(gtk.Widget));
             try register(f, "more", more.as(gtk.Widget));
             try register(f, "automatic", reset.as(gtk.Widget));
             try register(f, "identify", identify.as(gtk.Widget));
+            try register(f, "add_virtual", add_virtual.as(gtk.Widget));
+            try register(f, "remove_virtual", remove_virtual.as(gtk.Widget));
             try register(f, "arrange", side_by_side.as(gtk.Widget));
             for (tabs, 0..) |tab, i| try register(f, try std.fmt.allocPrint(a, "select.{d}", .{i}), tab.as(gtk.Widget));
             for (align_buttons, 0..) |button, i| try register(f, try std.fmt.allocPrint(a, "align.{d}", .{i}), button.as(gtk.Widget));
@@ -565,12 +640,23 @@ pub fn For(comptime View: type) type {
             view.form_signals.add(side_by_side.as(object.Object), gtk.Button.signals.clicked.connect(side_by_side, *Form, arrange, f, .{}));
             view.form_signals.add(reset.as(object.Object), gtk.Button.signals.clicked.connect(reset, *Form, automatic, f, .{}));
             view.form_signals.add(identify.as(object.Object), gtk.Button.signals.clicked.connect(identify, *Form, identifyClicked, f, .{}));
+            view.form_signals.add(add_virtual.as(object.Object), gtk.Button.signals.clicked.connect(add_virtual, *View, addVirtualClicked, view, .{}));
+            view.form_signals.add(remove_virtual.as(object.Object), gtk.Button.signals.clicked.connect(remove_virtual, *Form, removeVirtualClicked, f, .{}));
             view.form_signals.add(recovery_button.as(object.Object), gtk.Button.signals.clicked.connect(recovery_button, *Form, recoveryClicked, f, .{}));
             view.form_signals.add(exact.as(object.Object), object.Object.signals.notify.connect(exact.as(object.Object), *View, exactChanged, view, .{ .detail = "expanded" }));
             view.form_signals.add(more.as(object.Object), object.Object.signals.notify.connect(more.as(object.Object), *View, moreChanged, view, .{ .detail = "expanded" }));
+            var selected_found = false;
             for (heads, 0..) |h, i| if (std.mem.eql(u8, model.connector(h.output), std.mem.sliceTo(&view.display_selected, 0))) {
                 f.selected = i;
+                selected_found = true;
             };
+            if (!selected_found) {
+                f.selected = 0;
+                const selected_name = model.connector(heads[0].output);
+                @memset(&view.display_selected, 0);
+                const copy_len = @min(selected_name.len, view.display_selected.len - 1);
+                @memcpy(view.display_selected[0..copy_len], selected_name[0..copy_len]);
+            }
             if (view.client.review) |review| {
                 const document = m.parse(a, review, m.max_response) catch .null;
                 f.projection = m.get(document, "display");
@@ -621,6 +707,16 @@ pub fn For(comptime View: type) type {
         }
         fn identifyClicked(_: *gtk.Button, f: *Form) callconv(.c) void {
             f.view.client.identify() catch |e| f.view.fail(e);
+        }
+        fn addVirtualClicked(_: *gtk.Button, view: *View) callconv(.c) void {
+            if (!view.virtualEditable()) return;
+            view.client.createVirtual() catch |err| view.fail(err);
+        }
+        fn removeVirtualClicked(_: *gtk.Button, f: *Form) callconv(.c) void {
+            if (f.loading or !f.view.virtualEditable()) return;
+            const out = f.output();
+            if (!model.isVirtual(out)) return;
+            f.view.confirmRemoveVirtual(model.connector(out));
         }
         fn select(_: *gtk.Button, c: *Choice) callconv(.c) void {
             if (!c.form.loading) c.form.choose(c.index);
@@ -700,6 +796,11 @@ pub fn For(comptime View: type) type {
                 .sdr_white => {
                     const white = f.whites[@min(f.whites.len - 1, f.sdr_white.getSelected())];
                     try f.stage("sdr_white_level", if (white == 0) .null else .{ .float = white });
+                },
+                .tearing => try f.stage("tearing", .{ .string = tearing_modes[@min(tearing_modes.len - 1, f.tearing.getSelected())] }),
+                .vrr_cursor_hz => {
+                    const hz = f.cursor_hz_values[@min(f.cursor_hz_values.len - 1, f.cursor_hz.getSelected())];
+                    try f.stage("vrr_cursor_hz", if (hz == 0) .null else .{ .float = hz });
                 },
             }
             if (b.key == .scale or b.key == .transform or b.key == .resolution or b.key == .refresh) {

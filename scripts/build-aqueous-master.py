@@ -31,10 +31,10 @@ def main():
   prior=json.loads((a.prefix/'metadata.json').read_text()) if (a.prefix/'metadata.json').exists() else {}
   library=dependency/'lib/libwlroots-0.20.so'
   library_matches=library.exists() and prior.get('wlroots_sha256')==hashlib.sha256(library.read_bytes()).hexdigest()
-  if a.offline and not (work/'compositor/.deps/downloads/wlroots-0.20.2.tar.gz').exists() and not library.exists():raise RuntimeError('Offline wlroots source archive is missing; prepare online first')
+  if a.offline and not (work/'compositor/.deps/downloads/wlroots-0.20.3.tar.gz').exists() and not library.exists():raise RuntimeError('Offline wlroots source archive is missing; prepare online first')
   if not stamp.exists() or json.loads(stamp.read_text())!=patches or not library_matches:
    download=work/'compositor/.deps/downloads';download.mkdir(parents=True,exist_ok=True)
-   cached=a.source/'compositor/.deps/downloads/wlroots-0.20.2.tar.gz'
+   cached=a.source/'compositor/.deps/downloads/wlroots-0.20.3.tar.gz'
    if cached.exists():shutil.copyfile(cached,download/cached.name)
    with (a.prefix/'wlroots-build.log').open('w') as log:subprocess.run(['bash',str(work/'compositor/scripts/build-wlroots-render-hook.sh'),str(dependency)],env=env,stdout=log,stderr=subprocess.STDOUT,check=True)
    stamp.write_text(json.dumps(patches,indent=2)+'\n')

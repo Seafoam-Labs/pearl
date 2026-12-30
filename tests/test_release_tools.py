@@ -65,6 +65,9 @@ class ReleaseTools(unittest.TestCase):
             self.assertFalse(gate.evaluate(root)['checks']['package'])
             binary['pearl-settings']='d'
             write(root,'package/metadata.json',{'status':'passed','binary_sha256':binary})
+            self.assertFalse(gate.evaluate(root)['checks']['package'])
+            binary['pearl-themes']='e';binary['pearl-notes']='f'
+            write(root,'package/metadata.json',{'status':'passed','binary_sha256':binary})
             self.assertTrue(gate.evaluate(root)['checks']['package'])
             self.assertFalse(gate.evaluate(root)['release_ready'])
     def test_archive_is_deterministic_and_ignores_local_artifacts(self):

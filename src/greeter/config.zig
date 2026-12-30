@@ -13,6 +13,9 @@ pub const Config = struct {
     wallpaper: ?[]const u8 = null,
     wallpaper_fit: enum { cover, contain } = .cover,
     wallpaper_color: ?[]const u8 = null,
+    wallpaper_origin: ?[]const u8 = null,
+    wallpaper_kind: ?[]const u8 = null,
+    wallpaper_fingerprint: ?[]const u8 = null,
     surface_opacity: ?u8 = null,
     clock_12h: bool = false,
     font_size: u8 = 16,
@@ -49,6 +52,29 @@ pub const Config = struct {
         if (self.surface_opacity) |value| if (value > 100) return error.InvalidConfig;
         for (self.roots) |root| if (root.path.len == 0 or root.path[0] != '/' or !p.validText(root.path, 4096)) return error.InvalidRoot;
         for ([_]?[]const u8{ self.gtk_theme, self.wallpaper, self.preferred_output, self.default_session, self.force_session }) |value| if (value) |v| if (!p.validText(v, 4096)) return error.InvalidConfig;
+        for ([_]?[]const u8{ self.wallpaper_origin, self.wallpaper_kind }) |value| if (value) |v| {
+            if (v.len == 0 or v.len > 64 or !validId(v)) return error.InvalidConfig;
+        };
+        if (self.wallpaper_fingerprint) |value| {
+            if (value.len != 64) return error.InvalidConfig;
+            for (value) |ch| if (!std.ascii.isHex(ch)) return error.InvalidConfig;
+        }
+        if (self.wallpaper_kind) |kind| {
+            const allowed = [_][]const u8{ "static", "video", "we", "image", "color" };
+            var found = false;
+            for (allowed) |candidate| if (std.mem.eql(u8, candidate, kind)) {
+                found = true;
+            };
+            if (!found) return error.InvalidConfig;
+        }
+        if (self.wallpaper_origin) |origin| {
+            const allowed = [_][]const u8{ "pearl", "manual", "skwd_wall_v2" };
+            var found = false;
+            for (allowed) |candidate| if (std.mem.eql(u8, candidate, origin)) {
+                found = true;
+            };
+            if (!found) return error.InvalidConfig;
+        }
         for (self.allow) |id| if (!validId(id)) return error.InvalidSessionId;
         for (self.deny) |id| if (!validId(id)) return error.InvalidSessionId;
         if (self.default_session) |id| if (!validId(id)) return error.InvalidSessionId;

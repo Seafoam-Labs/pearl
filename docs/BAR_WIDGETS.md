@@ -76,6 +76,7 @@ widget's own options are edited in **Pearl Settings → Bar & dock**.
 | `wallpaper` | Wallpaper | — |
 | `scheduler` | CPU Scheduler | — |
 | `theme` | Theme | — |
+| `sticky_notes` | Sticky Notes | — (no widget settings; see [STICKY_NOTES.md](STICKY_NOTES.md)) |
 
 Widgets without their own settings are placement-only: adding, moving,
 reordering and removing them edits `bar.groups` and nothing else.

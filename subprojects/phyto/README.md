@@ -72,8 +72,10 @@ application identity so release and Git installs can coexist.
 - System Copy/Cut/Paste, folder-specific paste, recursive batch copy/move,
   collision Skip/Replace/Keep both, cancellation, duplicate/link, and guarded
   session undo/redo. Existing destinations are never silently overwritten:
-  Replace moves the previous item to Trash first. Keep both and pasting onto the
-  source's own folder write numbered copies such as “Folder (2)”.
+  Replace moves the previous non-folder item to Trash first. Folder/folder
+  Replace merges recursively, preserving unrelated destination files and moving
+  matching non-folder items to Trash individually. Keep both and pasting onto
+  the source's own folder write numbered copies such as “Folder (2)”.
 - Transfer progress in the desktop notification bar: while a copy/move batch
   runs, Pearl's notification card shows a live progress bar, transferred size
   and item count with a Cancel action, and the result replaces the card when
@@ -157,8 +159,7 @@ its own display and D-Bus with disposable home/config/data directories. The app
 itself has no such test dependencies. `integration` builds a separate instrumented
 binary; the normal build contains no F12 test inspection shortcut.
 
-Recursive search, replacement/merge, localization and
-FileManager1 remain future work. Optional
+Recursive search, localization and FileManager1 remain future work. Optional
 Trash/network/admin support requires the relevant GIO/GVfs backends; file-roller
 provides archive actions. Preferences live in
 `$XDG_CONFIG_HOME/phyto/preferences.ini` (normally `~/.config/phyto/preferences.ini`).

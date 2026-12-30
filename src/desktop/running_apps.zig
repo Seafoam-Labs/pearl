@@ -5,6 +5,7 @@ const gdk = @import("gdk4");
 const tasks = @import("task_model.zig");
 const policy = @import("dock_policy.zig");
 const Apps = @import("apps.zig");
+const TaskIcon = @import("task_icon.zig");
 const Client = @import("../aqueous/client.zig").Client;
 const w = @import("libpearl").widgets;
 const tr = @import("text.zig").tr;
@@ -22,21 +23,10 @@ fn rect(widget: *gtk.Widget, root: *gtk.Widget) Rect {
     return .{ .x = x, .y = y, .width = widget.getWidth(), .height = widget.getHeight() };
 }
 pub const Dispatch = *const fn (*anyopaque, Event) void;
-fn appIcon(index: *Apps.Index, desktop: ?[]const u8, host: *gtk.Widget) *gtk.Image {
-    if (desktop) |id| if (index.catalog) |catalog| for (catalog.entries.items) |entry| {
-        if (entry.action == null and std.mem.eql(u8, id, entry.id)) if (entry.info.getIcon()) |icon| {
-            if (gtk.IconTheme.getForDisplay(host.getDisplay()).hasGicon(icon) != 0) {
-                const image = gtk.Image.newFromGicon(icon);
-                image.setPixelSize(20);
-                return image;
-            }
-        };
-    };
-    const image = w.icon("pearl-application-x-executable-symbolic");
-    image.setPixelSize(20);
-    return image;
+fn appIcon(index: *Apps.Index, desktop: ?[]const u8, host: *gtk.Widget, size: c_int) *gtk.Image {
+    return TaskIcon.launcherImage(host, if (desktop) |id| index.lookup(id) else null, size);
 }
-const StripButton = struct { owner: *Strip, key: [:0]const u8, window: ?[:0]const u8 = null, image: ?*gtk.Image = null, pixels_loaded: bool = false, skip: ?usize = null };
+const StripButton = struct { owner: *Strip, key: [:0]const u8, window: ?[:0]const u8 = null, icon: ?TaskIcon = null, skip: ?usize = null };
 pub const Strip = struct {
     host: *gtk.Box,
     snapshot: *const tasks.Snapshot,
@@ -90,6 +80,7 @@ pub const Strip = struct {
             hash.update(group.name);
             hash.update(std.mem.asBytes(&group.windows.items.len));
             hash.update(&.{ @intFromBool(group.focused()), @intFromBool(group.minimized()) });
+            for (group.windows.items) |win| std.hash.autoHashStrat(&hash, win.id, .Deep);
         }
         const digest = hash.final();
         if (self.digest != null and self.digest.? == digest) {
@@ -118,9 +109,9 @@ pub const Strip = struct {
             const button = gtk.Button.new();
             button.as(gtk.Widget).addCssClass("pearl-task-button");
             if (focused) button.as(gtk.Widget).addCssClass("suggested-action");
-            const image = appIcon(self.index, group.desktop, self.host.as(gtk.Widget));
-            if (self.compact) image.setPixelSize(16);
-            callback.image = image;
+            const image = appIcon(self.index, group.desktop, self.host.as(gtk.Widget), if (self.compact) 16 else 20);
+            const members: []const tasks.Window = if (win) |v| &.{v} else group.windows.items;
+            callback.icon = try TaskIcon.watch(alloc, image, members);
             if (win) |v| button.as(gtk.Widget).setSensitive(@intFromBool(v.can_activate));
             const marker = if (focused) "●" else if (minimized) "◦" else "•";
             const count = if (window_count > 1) try std.fmt.allocPrintSentinel(alloc, "{s} {d}", .{ marker, window_count }, 0) else marker;
@@ -173,16 +164,7 @@ pub const Strip = struct {
         self.digest = digest;
     }
     fn refreshIcons(self: *Strip) void {
-        for (self.rows.items) |row| {
-            if (row.pixels_loaded) continue;
-            const id = row.window orelse continue;
-            const win = self.client.model.get(.window, id) orelse continue;
-            const icon = win.icon orelse continue;
-            if (!icon.has_pixels) continue;
-            const pixels = (self.client.icon(.{ .id = id, .revision = icon.revision, .size = if (self.compact) 16 else 20, .scale = @intCast(self.host.as(gtk.Widget).getScaleFactor()) }) catch null) orelse continue;
-            row.image.?.setFromPixbuf(pixels);
-            row.pixels_loaded = true;
-        }
+        for (self.rows.items) |row| if (row.icon) |*icon| icon.refresh(self.client);
     }
     pub fn report(self: *Strip, alloc: std.mem.Allocator, root: *gtk.Widget) ![]const ProbeRow {
         var result: std.ArrayList(ProbeRow) = .empty;
@@ -385,7 +367,7 @@ pub const Chooser = struct {
         cb.* = .{ .owner = self, .button = button, .id = try alloc.dupeSentinel(u8, id, 0), .kind = kind };
         try self.rows.append(alloc, cb);
         const box = gtk.Box.new(.horizontal, 12);
-        box.append(appIcon(self.index, desktop, self.host.as(gtk.Widget)).as(gtk.Widget));
+        box.append(appIcon(self.index, desktop, self.host.as(gtk.Widget), 20).as(gtk.Widget));
         const labels = gtk.Box.new(.vertical, 3);
         labels.as(gtk.Widget).setHexpand(1);
         for ([_][:0]const u8{ title, detail }, 0..) |text, i| {

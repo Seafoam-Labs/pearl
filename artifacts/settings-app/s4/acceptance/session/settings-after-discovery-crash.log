@@ -1,60 +1,58 @@
-ts=2026-11-14T02:15:29Z pid=936484 info(settings): event=settings-launch activation_context=false
-ts=2026-11-14T02:15:29Z pid=936484 info(settings): event=settings-instance-ready session_hash=fe61d9c2609d8309
-ts=2026-11-14T02:15:29Z pid=936484 info(services): event=sched-profile-systemd result=polling
-ts=2026-11-14T02:15:29Z pid=936484 info(settings): event=settings-page page=overview
-ts=2026-11-14T02:15:29Z pid=936484 info(settings): event=settings-page page=bluetooth
-ts=2026-11-14T02:15:29Z pid=936484 info(settings): event=settings-window-created app_id=org.aqueous.Pearl.Settings
-ts=2026-11-14T02:15:29Z pid=936484 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to get properties: Process org.freedesktop.systemd1 exited with status 1"
-ts=2026-11-14T02:15:29Z pid=936484 warning(services): event=sched-profile-systemd step=unit result=failed
-ts=2026-11-14T02:15:29Z pid=936484 info(settings): event=settings-page page=bluetooth
-ts=2026-11-14T02:15:30Z pid=936484 info(settings): event=settings-activation activation_context=false
-ts=2026-11-14T02:15:30Z pid=936484 info(settings): event=settings-page page=bar
-ts=2026-11-14T02:15:31Z pid=936484 info(settings): event=settings-activation activation_context=false
-ts=2026-11-14T02:15:31Z pid=936484 info(settings): event=settings-page page=sound
-ts=2026-11-14T02:15:31Z pid=936484 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to get properties: Process org.freedesktop.systemd1 exited with status 1"
-ts=2026-11-14T02:15:31Z pid=936484 info(settings): event=settings-activation activation_context=false
-ts=2026-11-14T02:15:31Z pid=936484 info(settings): event=settings-page page=aqueous
-ts=2026-11-14T02:15:33Z pid=936484 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to get properties: Process org.freedesktop.systemd1 exited with status 1"
-ts=2026-11-14T02:15:34Z pid=936484 info(settings): event=settings-page page=aqueous
-ts=2026-11-14T02:15:34Z pid=936484 info(settings): event=settings-page page=sound
-ts=2026-11-14T02:15:34Z pid=936484 info(settings): event=settings-page page=aqueous
-ts=2026-11-14T02:15:35Z pid=936484 info(settings): event=settings-page page=aqueous
-ts=2026-11-14T02:15:35Z pid=936484 warning(services): event=sched-profile-systemd step=unit result=failed
-ts=2026-11-14T02:15:36Z pid=936484 info(settings): event=settings-page page=aqueous
-ts=2026-11-14T02:15:36Z pid=936484 info(settings): event=settings-page page=aqueous
-ts=2026-11-14T02:15:37Z pid=936484 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to get properties: Process org.freedesktop.systemd1 exited with status 1"
-ts=2026-11-14T02:15:37Z pid=936484 info(settings): event=settings-page page=aqueous
-ts=2026-11-14T02:15:37Z pid=936484 info(settings): event=settings-page page=aqueous
-ts=2026-11-14T02:15:39Z pid=936484 info(settings): event=settings-activation activation_context=false
-ts=2026-11-14T02:15:39Z pid=936484 info(settings): event=settings-page page=advanced
-ts=2026-11-14T02:15:39Z pid=936484 info(settings): event=settings-aqueous-action action=validate pending=false
-ts=2026-11-14T02:15:40Z pid=936484 info(settings): event=settings-activation activation_context=false
-ts=2026-11-14T02:15:40Z pid=936484 info(settings): event=settings-page page=aqueous
-ts=2026-11-14T02:15:40Z pid=936484 warning(services): event=sched-profile-systemd step=unit result=failed
-ts=2026-11-14T02:15:40Z pid=936484 info(settings): event=settings-aqueous-action action=apply pending=false
-ts=2026-11-14T02:15:42Z pid=936484 info(settings): event=settings-activation activation_context=false
-ts=2026-11-14T02:15:42Z pid=936484 info(settings): event=settings-page page=aqueous
-ts=2026-11-14T02:15:42Z pid=936484 info(settings): event=settings-activation activation_context=false
-ts=2026-11-14T02:15:42Z pid=936484 info(settings): event=settings-page page=aqueous
-ts=2026-11-14T02:15:43Z pid=936484 info(settings): event=settings-activation activation_context=false
-ts=2026-11-14T02:15:43Z pid=936484 info(settings): event=settings-page page=aqueous
-ts=2026-11-14T02:15:43Z pid=936484 info(settings): event=settings-activation activation_context=false
-ts=2026-11-14T02:15:43Z pid=936484 info(settings): event=settings-page page=aqueous
-ts=2026-11-14T02:15:43Z pid=936484 info(settings): event=settings-activation activation_context=false
-ts=2026-11-14T02:15:43Z pid=936484 info(settings): event=settings-page page=aqueous
-ts=2026-11-14T02:15:44Z pid=936484 info(settings): event=settings-activation activation_context=false
-ts=2026-11-14T02:15:44Z pid=936484 info(settings): event=settings-page page=aqueous
-ts=2026-11-14T02:15:44Z pid=936484 info(settings): event=settings-activation activation_context=false
-ts=2026-11-14T02:15:44Z pid=936484 info(settings): event=settings-page page=advanced
-ts=2026-11-14T02:15:45Z pid=936484 warning(services): event=sched-profile-systemd step=unit result=failed
-ts=2026-11-14T02:15:45Z pid=936484 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to get properties: Process org.freedesktop.systemd1 exited with status 1"
-ts=2026-11-14T02:15:46Z pid=936484 info(settings): event=settings-activation activation_context=false
-ts=2026-11-14T02:15:46Z pid=936484 info(settings): event=settings-page page=aqueous
-ts=2026-11-14T02:15:48Z pid=936484 info(settings): event=settings-activation activation_context=false
-ts=2026-11-14T02:15:48Z pid=936484 info(settings): event=settings-page page=sound
-ts=2026-11-14T02:15:49Z pid=936484 info(settings): event=settings-activation activation_context=false
-ts=2026-11-14T02:15:49Z pid=936484 info(settings): event=settings-page page=aqueous
-ts=2026-11-14T02:15:49Z pid=936484 info(settings): event=settings-aqueous-action action=apply pending=false
-ts=2026-11-14T02:15:50Z pid=936484 info(settings): event=settings-activation activation_context=false
-ts=2026-11-14T02:15:50Z pid=936484 info(settings): event=settings-page page=sound
-ts=2026-11-14T02:15:50Z pid=936484 warning(services): event=sched-profile-systemd step=unit result=failed
+ts=2026-12-17T05:51:08Z pid=332898 info(settings): event=settings-launch activation_context=false
+ts=2026-12-17T05:51:08Z pid=332898 info(settings): event=settings-instance-ready session_hash=0a348eae299ddfc8
+ts=2026-12-17T05:51:09Z pid=332898 info(services): event=sched-profile-systemd result=polling
+ts=2026-12-17T05:51:09Z pid=332898 info(settings): event=settings-page page=overview
+ts=2026-12-17T05:51:09Z pid=332898 info(settings): event=settings-page page=bluetooth
+ts=2026-12-17T05:51:09Z pid=332898 info(settings): event=settings-window-created app_id=org.aqueous.Pearl.Settings
+ts=2026-12-17T05:51:09Z pid=332898 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to get properties: Object does not exist at path “/org/freedesktop/systemd1/unit/scx_2eservice”"
+ts=2026-12-17T05:51:09Z pid=332898 info(settings): event=settings-page page=bluetooth
+ts=2026-12-17T05:51:10Z pid=332898 info(settings): event=settings-activation activation_context=false
+ts=2026-12-17T05:51:10Z pid=332898 info(settings): event=settings-page page=bluetooth
+ts=2026-12-17T05:51:10Z pid=332898 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to get properties: Object does not exist at path “/org/freedesktop/systemd1/unit/scx_2eservice”"
+ts=2026-12-17T05:51:12Z pid=332898 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to get properties: Object does not exist at path “/org/freedesktop/systemd1/unit/scx_2eservice”"
+ts=2026-12-17T05:51:16Z pid=332898 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to get properties: Object does not exist at path “/org/freedesktop/systemd1/unit/scx_2eservice”"
+ts=2026-12-17T05:51:18Z pid=332898 info(settings): event=settings-activation activation_context=false
+ts=2026-12-17T05:51:18Z pid=332898 info(settings): event=settings-page page=bar
+ts=2026-12-17T05:51:19Z pid=332898 info(settings): event=settings-activation activation_context=false
+ts=2026-12-17T05:51:19Z pid=332898 info(settings): event=settings-page page=sound
+ts=2026-12-17T05:51:19Z pid=332898 info(settings): event=settings-activation activation_context=false
+ts=2026-12-17T05:51:19Z pid=332898 info(settings): event=settings-page page=aqueous
+ts=2026-12-17T05:51:22Z pid=332898 info(settings): event=settings-page page=aqueous
+ts=2026-12-17T05:51:22Z pid=332898 info(settings): event=settings-page page=sound
+ts=2026-12-17T05:51:22Z pid=332898 info(settings): event=settings-page page=aqueous
+ts=2026-12-17T05:51:23Z pid=332898 info(settings): event=settings-page page=aqueous
+ts=2026-12-17T05:51:24Z pid=332898 info(settings): event=settings-page page=aqueous
+ts=2026-12-17T05:51:24Z pid=332898 info(settings): event=settings-page page=aqueous
+ts=2026-12-17T05:51:24Z pid=332898 warning(services): event=sched-profile-list result=failed detail="systemctl show scx.service failed: Failed to get properties: Object does not exist at path “/org/freedesktop/systemd1/unit/scx_2eservice”"
+ts=2026-12-17T05:51:25Z pid=332898 info(settings): event=settings-page page=aqueous
+ts=2026-12-17T05:51:25Z pid=332898 info(settings): event=settings-page page=aqueous
+ts=2026-12-17T05:51:26Z pid=332898 info(settings): event=settings-activation activation_context=false
+ts=2026-12-17T05:51:26Z pid=332898 info(settings): event=settings-page page=advanced
+ts=2026-12-17T05:51:27Z pid=332898 info(settings): event=settings-aqueous-action action=validate pending=false
+ts=2026-12-17T05:51:27Z pid=332898 info(settings): event=settings-activation activation_context=false
+ts=2026-12-17T05:51:27Z pid=332898 info(settings): event=settings-page page=aqueous
+ts=2026-12-17T05:51:28Z pid=332898 info(settings): event=settings-aqueous-action action=apply pending=false
+ts=2026-12-17T05:51:29Z pid=332898 info(settings): event=settings-activation activation_context=false
+ts=2026-12-17T05:51:29Z pid=332898 info(settings): event=settings-page page=aqueous
+ts=2026-12-17T05:51:30Z pid=332898 info(settings): event=settings-activation activation_context=false
+ts=2026-12-17T05:51:30Z pid=332898 info(settings): event=settings-page page=aqueous
+ts=2026-12-17T05:51:30Z pid=332898 info(settings): event=settings-activation activation_context=false
+ts=2026-12-17T05:51:30Z pid=332898 info(settings): event=settings-page page=aqueous
+ts=2026-12-17T05:51:31Z pid=332898 info(settings): event=settings-activation activation_context=false
+ts=2026-12-17T05:51:31Z pid=332898 info(settings): event=settings-page page=aqueous
+ts=2026-12-17T05:51:31Z pid=332898 info(settings): event=settings-activation activation_context=false
+ts=2026-12-17T05:51:31Z pid=332898 info(settings): event=settings-page page=aqueous
+ts=2026-12-17T05:51:32Z pid=332898 info(settings): event=settings-activation activation_context=false
+ts=2026-12-17T05:51:32Z pid=332898 info(settings): event=settings-page page=aqueous
+ts=2026-12-17T05:51:32Z pid=332898 info(settings): event=settings-activation activation_context=false
+ts=2026-12-17T05:51:32Z pid=332898 info(settings): event=settings-page page=advanced
+ts=2026-12-17T05:51:34Z pid=332898 info(settings): event=settings-activation activation_context=false
+ts=2026-12-17T05:51:34Z pid=332898 info(settings): event=settings-page page=aqueous
+ts=2026-12-17T05:51:34Z pid=332898 info(services): event=sched-profile-systemd result=signals
+ts=2026-12-17T05:51:36Z pid=332898 info(settings): event=settings-activation activation_context=false
+ts=2026-12-17T05:51:36Z pid=332898 info(settings): event=settings-page page=sound
+ts=2026-12-17T05:51:37Z pid=332898 info(settings): event=settings-activation activation_context=false
+ts=2026-12-17T05:51:37Z pid=332898 info(settings): event=settings-page page=aqueous
+ts=2026-12-17T05:51:37Z pid=332898 info(settings): event=settings-aqueous-action action=apply pending=false
+ts=2026-12-17T05:51:38Z pid=332898 info(settings): event=settings-activation activation_context=false
+ts=2026-12-17T05:51:38Z pid=332898 info(settings): event=settings-page page=sound

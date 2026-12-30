@@ -3,6 +3,7 @@
 import argparse, copy, hashlib, json, sys, time
 from pathlib import Path
 from types import SimpleNamespace
+from PIL import Image
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'scripts'))
 from pearl_session import PrivateSession, wait_for
@@ -11,6 +12,115 @@ from t00 import Session as T00Session
 from test_surfaces import IPC, ctl, status, capture, click, clean
 from test_desktop import keys, desktop
 from test_preferences import settled, apply
+
+
+def check_window_icons(s, pearlctl, ipc, prefs):
+    settings = copy.deepcopy(prefs)
+    settings['bar'].update(groups=dict(left='running_apps', center='clock', right='control'),
+                           edge='top', running_apps_per_window=False)
+    settings['dock'].update(enabled=True, mode='always', icon_size=40)
+    settings['pinned_apps'] = []
+    apply(s, pearlctl, settings)
+    fixture = s.runtime / 'icons'
+    fixture.mkdir()
+    generated = []
+    protocols = Path('/usr/share/wayland-protocols')
+    for name, xml in {
+        'xdg-shell': protocols / 'stable/xdg-shell/xdg-shell.xml',
+        'xdg-toplevel-icon': protocols / 'staging/xdg-toplevel-icon/xdg-toplevel-icon-v1.xml',
+        'security-context': protocols / 'staging/security-context/security-context-v1.xml',
+        'single-pixel-buffer': protocols / 'staging/single-pixel-buffer/single-pixel-buffer-v1.xml',
+    }.items():
+        s.run(['wayland-scanner', 'client-header', xml, fixture / (name + '-client-protocol.h')])
+        code = fixture / (name + '.c')
+        s.run(['wayland-scanner', 'private-code', xml, code])
+        generated.append(code)
+    s.run(['cc', '-I' + str(fixture), s.tool_prefix / 'source/compositor/scripts/fixtures/xdg-toplevel-icon.c',
+           *generated, '-lwayland-client', '-o', fixture / 'client'])
+    icons = s.child('icons', [fixture / 'client'], input_pipe=True)
+    icons.expect('"ready":true')
+
+    def send(*lines):
+        for line in lines:
+            icons.proc.stdin.write(line + '\n')
+            icons.proc.stdin.flush()
+            time.sleep(.05)
+
+    def windows():
+        return {w['title']: w for w in ipc.state() if w['kind'] == 'window' and w.get('app_id') == 'aqueous-icon-test'}
+
+    send('window 0 -1 1', 'window 1 -1 1')
+    wait_for(lambda: len(windows()) == 2)
+    current = windows()
+    first, second = current['icon-window-0'], current['icon-window-1']
+    output_id = second['output']
+    red, green, blue = (255, 0, 0), (0, 255, 0), (2, 17, 244)
+
+    def expect_icons(name, dock_color, bar_colors):
+        # A missing color represents the ordinary symbolic fallback.
+        def matches():
+            out = next(o for o in status(s, pearlctl)['outputs'] if o['id'] == output_id)
+            rows = ctl(s, pearlctl, 'aqueous', 'status', '--text', 'test-running-apps:bar:' + output_id)['result']
+            if out['dock']['groups'] != 1 or {r['id'] for r in rows} != bar_colors.keys():
+                return False
+            shot = capture(s, name, out['connector'])
+            def colors(rect, dx=0, dy=0):
+                x, y = int(rect['x'] - dx), int(rect['y'] - dy)
+                crop = shot.crop((x, y, x + rect['width'], y + rect['height']))
+                pixels = crop.getcolors(crop.width * crop.height) or []
+                return {c for c in (red, green, blue) if sum(n for n, rgb in pixels
+                        if max(abs(a - b) for a, b in zip(rgb, c)) < 8) > 20}
+            def expected(color):
+                return {color} if color else set()
+            return (colors(out['dock']['rect'], out['bounds']['x'], out['bounds']['y']) == expected(dock_color)
+                    and all(colors(r['rect']) == expected(bar_colors[r['id']]) for r in rows))
+        wait_for(matches)
+
+    group = 'app:aqueous-icon-test'
+    expect_icons('no-window-icon', None, {group: None})
+    send('icon 0', 'buffer 0 32 32 ffff0000 0', 'add 0 0 1', 'set 1 0', 'commit 1')
+    expect_icons('late-window-icon', red, {group: red})
+    send('icon 1', 'buffer 1 32 32 ff00ff00 0', 'add 1 1 1', 'set 1 1', 'commit 1')
+    expect_icons('replacement-window-icon', green, {group: green})
+    send('set 1 -1', 'commit 1')
+    expect_icons('removed-window-icon', None, {group: None})
+
+    data = Path(s.env['XDG_DATA_HOME'])
+    apps = data / 'applications'
+    apps.mkdir(exist_ok=True)
+    launcher = apps / 'aqueous-icon-test.desktop'
+    def write_launcher(icon):
+        launcher.write_text('[Desktop Entry]\nType=Application\nName=Icon Test\nExec=/usr/bin/true\nIcon=' + icon + '\n')
+    write_launcher('pearl-test-unavailable-icon')
+    group = 'desktop:aqueous-icon-test.desktop'
+    send('set 1 0', 'commit 1')
+    expect_icons('missing-launcher-icon', red, {group: red})
+    settings['bar']['running_apps_per_window'] = True
+    apply(s, pearlctl, settings)
+    expect_icons('separate-window-icons', red, {first['id']: None, second['id']: red})
+
+    generation = status(s, pearlctl)['apps']['generation']
+    write_launcher(str(data / 'absent.png'))
+    wait_for(lambda: status(s, pearlctl)['apps']['generation'] > generation)
+    expect_icons('missing-launcher-file', red, {first['id']: None, second['id']: red})
+
+    icon_dir = data / 'icons/hicolor/64x64/apps'
+    icon_dir.mkdir(parents=True, exist_ok=True)
+    Image.new('RGB', (64, 64), blue).save(icon_dir / 'pearl-test-launcher.png')
+    write_launcher('pearl-test-launcher')
+    expect_icons('launcher-icon-per-window', blue, {first['id']: blue, second['id']: blue})
+    settings['bar']['running_apps_per_window'] = False
+    apply(s, pearlctl, settings)
+    send('set 1 1', 'commit 1')
+    expect_icons('launcher-icon-grouped', blue, {group: blue})
+    launcher.unlink()
+    group = 'app:aqueous-icon-test'
+    expect_icons('removed-launcher', green, {group: green})
+    send('icon 2', 'name 2 pearl-test-launcher', 'set 0 2', 'commit 0', 'destroy-window 1')
+    expect_icons('named-window-icon', blue, {group: blue})
+    icons.stop()
+    wait_for(lambda: not windows())
+    apply(s, pearlctl, prefs)
 
 
 def main():
@@ -203,36 +313,8 @@ def main():
             assert len([r for r in probe()['rows'] if r['kind']=='group'])==36
             passed('per-window-overflow-keeps-all-application-groups-reachable')
             close();many.stop();wait_for(lambda:len(probe()['groups'])==0)
-            icon_dir=s.runtime/'icons';icon_dir.mkdir()
-            generated=[]
-            protocols=Path('/usr/share/wayland-protocols')
-            for name,xml in {
-                'xdg-shell':protocols/'stable/xdg-shell/xdg-shell.xml',
-                'xdg-toplevel-icon':protocols/'staging/xdg-toplevel-icon/xdg-toplevel-icon-v1.xml',
-                'security-context':protocols/'staging/security-context/security-context-v1.xml',
-                'single-pixel-buffer':protocols/'staging/single-pixel-buffer/single-pixel-buffer-v1.xml',
-            }.items():
-                s.run(['wayland-scanner','client-header',xml,icon_dir/(name+'-client-protocol.h')])
-                code=icon_dir/(name+'.c');generated.append(code)
-                s.run(['wayland-scanner','private-code',xml,code])
-            s.run(['cc','-I'+str(icon_dir),s.tool_prefix/'source/compositor/scripts/fixtures/xdg-toplevel-icon.c',*generated,'-lwayland-client','-o',icon_dir/'client'])
-            icons=s.child('icons',[icon_dir/'client'],input_pipe=True);icons.expect('"ready":true')
-            def icon_command(line):
-                icons.proc.stdin.write(line+'\n');icons.proc.stdin.flush();time.sleep(.05)
-            for line in ('icon 0','buffer 0 32 32 ffff0000 0','add 0 0 1','window 0 0 1'):icon_command(line)
-            wait_for(lambda:len(window_buttons())==1)
-            def icon_color(rgb):
-                rect=window_buttons()[0]['rect']
-                shot=capture(s,'window-icon',first['connector'])
-                crop=shot.crop((int(rect['x']),int(rect['y']),int(rect['x']+rect['width']),int(rect['y']+rect['height'])))
-                return sum(count for count,pixel in crop.getcolors(crop.width*crop.height) if all(abs(pixel[i]-rgb[i])<8 for i in range(3)))>20
-            wait_for(lambda:icon_color((255,0,0)))
-            for line in ('icon 1','buffer 1 32 32 ff00ff00 0','add 1 1 1','set 0 1','commit 0'):icon_command(line)
-            wait_for(lambda:icon_color((0,255,0)))
-            icon_command('set 0 -1');icon_command('commit 0')
-            wait_for(lambda:not icon_color((0,255,0)))
-            icons.stop();wait_for(lambda:len(probe()['groups'])==0)
-            passed('window-icon-pixels-refresh-and-removal-restores-application-icon')
+            check_window_icons(s, args.ctl, ipc, per_window)
+            passed('dock-and-task-strip-follow-window-icons-and-prefer-launcher-icons')
             ctl(s,args.ctl,'running-apps','show','--output',second['id'])
             wait_for(lambda:probe()['popup_output']==second['id'])
             protocol=s.tool_prefix/'source/compositor/protocol/upstream/wlr-output-power-management-unstable-v1.xml'

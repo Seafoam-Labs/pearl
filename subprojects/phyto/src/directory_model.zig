@@ -66,7 +66,7 @@ pub const Model = extern struct {
         return gobject.ext.as(T, self);
     }
     pub fn ref(self: *Self) void {
-        gobject.Object.ref(self.as(gobject.Object));
+        _ = gobject.Object.ref(self.as(gobject.Object));
     }
     pub fn unref(self: *Self) void {
         gobject.Object.unref(self.as(gobject.Object));

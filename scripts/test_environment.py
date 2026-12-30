@@ -43,7 +43,7 @@ TOOLS = {
     'tls': ['openssl'],
     'matugen': ['matugen'],
 }
-ARCH_PACKAGES = ('base-devel git zig python python-pillow python-gobject pkgconf gtk4 '
+ARCH_PACKAGES = ('base-devel git zig python python-pillow python-gobject pkgconf glib-networking gtk4 '
                  'gtk4-layer-shell libpulse pam polkit curl libarchive libpng dbus '
                  'grim wayland wayland-protocols ttf-dejavu matugen meson ninja '
                  'glslang vulkan-headers vulkan-icd-loader mesa libinput libevdev '
@@ -114,8 +114,8 @@ class Environment:
         return env
 
     def package_hint(self, caps):
-        if caps <= {'python', 'zig', 'glib'}:
-            return 'Ubuntu: sudo apt-get install libglib2.0-dev pkg-config python3 tzdata; then run prepare.'
+        if caps <= {'python', 'zig', 'glib', 'gio-tls'}:
+            return 'Ubuntu: sudo apt-get install libglib2.0-dev glib-networking pkg-config python3 tzdata; then run prepare.'
         extra = ''
         if 'qt' in caps:
             extra += ' qt5-base qt6-base qtengine pearl-darkly-style'
@@ -174,6 +174,17 @@ class Environment:
             # PyGObject comes from the OS; only Pillow is bootstrapped by prepare.
             if code and not (preparing and 'No module named \'PIL\'' in detail):
                 issues.append(f'Fixture Python imports failed ({self.python}): {detail}')
+        if 'gio-tls' in caps:
+            module_dirs = []
+            for variable in ('GIO_MODULE_DIR', 'GIO_EXTRA_MODULES'):
+                module_dirs.extend(path for path in self.env.get(variable, '').split(os.pathsep) if path)
+            if not self.env.get('GIO_MODULE_DIR'):
+                code, directory = capture(['pkg-config', '--variable=giomoduledir', 'gio-2.0'], self.env)
+                if not code and directory:
+                    module_dirs.append(directory)
+            patterns = ('libgio*gnutls*.so', 'libgio*openssl*.so', 'libgiotls*.so')
+            if not any(any(Path(directory).glob(pattern)) for directory in module_dirs for pattern in patterns):
+                issues.append('Missing GIO TLS backend; install glib-networking.')
         if 'matugen' in caps:
             code, version = capture(['matugen', '--version'], self.env)
             versions['matugen'] = version

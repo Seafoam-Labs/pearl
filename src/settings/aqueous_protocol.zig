@@ -5,7 +5,8 @@ pub const Action = struct {
     operation: []const u8,
     expected_draft_revision: []const u8,
     version: []const u8,
-    action: enum { refresh, validate, apply, discard, rebase, reload, keep, revert, identify, resolve },
+    action: enum { refresh, validate, apply, discard, rebase, reload, keep, revert, identify, resolve, create_virtual, remove_virtual },
+    name: ?[]const u8 = null,
 };
 pub const State = struct {
     version: []const u8,
@@ -33,4 +34,9 @@ pub const State = struct {
     phase: u8,
     seconds: u32,
     owns_preview: bool,
+    virtual_busy: bool = false,
+    virtual_failure: []const u8 = "",
+    virtual_result_id: []const u8 = "0",
+    virtual_result: @import("../config/aqueous_virtual_output.zig").Result = .none,
+    virtual_result_name: []const u8 = "",
 };

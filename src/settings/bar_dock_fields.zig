@@ -17,6 +17,7 @@ pub const fields = [_]Spec{
     .{ .path = "bar.running_apps_per_window", .label = "One taskbar button per window", .kind = .toggle },
     .{ .path = "bar.islands", .label = "Separate bar islands", .kind = .toggle },
     .{ .path = "bar.attached", .label = "Attach bar to screen edge", .kind = .toggle },
+    .{ .path = "bar.offset", .label = "Bar end offset", .kind = .number, .min = 0, .max = 64 },
     .{ .path = "bar.background_opacity.mode", .label = "Background opacity", .kind = .choice, .choices = &.{ "automatic", "custom" } },
     .{ .path = "bar.background_opacity.percent", .label = "Background opacity (%)", .kind = .percent, .min = 0, .max = 100 },
     .{ .path = "dock.enabled", .label = "Show dock", .kind = .toggle },
@@ -31,6 +32,7 @@ pub const fields = [_]Spec{
     .{ .path = "dock.background_opacity.percent", .label = "Dock opacity (%)", .kind = .percent, .min = 0, .max = 100 },
     .{ .path = "popup.dismiss_outside", .label = "Dismiss flyouts when clicking outside", .kind = .toggle },
     .{ .path = "popup.placement", .label = "Flyout placement", .kind = .choice, .choices = &.{ "anchored", "centered" } },
+    .{ .path = "popup.launcher_placement", .label = "Launcher placement", .kind = .choice, .choices = &.{ "centered", "button" } },
     .{ .path = "popup.max_width", .label = "Maximum flyout width", .kind = .number, .min = 320, .max = 1280 },
     .{ .path = "popup.max_height", .label = "Maximum flyout height", .kind = .number, .min = 320, .max = 1600 },
 };

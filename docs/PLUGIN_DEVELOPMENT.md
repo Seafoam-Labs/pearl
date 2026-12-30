@@ -6,7 +6,7 @@ You need basic programming and terminal knowledge; you do not need to write GTK
 code or change Pearl itself.
 
 Pearl's plugin API is experimental. This guide targets **`pearl:plugin@0.1.0`**.
-For runtime setup and the full limits, see the [plugin reference](PLUGINS.md).
+For runtime setup and the full limits, see the [plugin reference](https://github.com/Seafoam-Labs/pearl/blob/main/docs/PLUGINS.md).
 
 ## How a plugin works
 
@@ -16,7 +16,7 @@ Pearl draws those items as native widgets and sends future clicks back to you.
 
 Your code runs in a separate helper process as a **WebAssembly component**. This
 is a portable compiled file with a defined interface. The interface is written
-in [WIT](../plugins/wit/plugin.wit), which describes the functions and data shared
+in [WIT](https://github.com/Seafoam-Labs/pearl/blob/main/plugins/wit/plugin.wit), which describes the functions and data shared
 between Pearl and a plugin. Generated bindings let your language use it.
 
 The current interface supports bar widgets, timers, settings controls, PNG images,
@@ -31,10 +31,10 @@ These examples all use the same Pearl interface:
 
 | Example | Language | What it teaches |
 | --- | --- | --- |
-| [Countdown](../plugins/examples/timer-c/plugin.c) | C | Labels, buttons, timers and a user setting |
-| [Click counter](../plugins/examples/counter-zig/plugin.zig) | Zig | Calling generated C bindings from Zig |
-| [Click counter](../plugins/examples/counter-rust/src/lib.rs) | Rust | Generated Rust bindings and a freestanding component |
-| [Pearl Cat](../plugins/examples/companion-c/plugin.c) | C | Images, animation clips, Preview and overlay permissions |
+| [Countdown](https://github.com/Seafoam-Labs/pearl/blob/main/plugins/examples/timer-c/plugin.c) | C | Labels, buttons, timers and a user setting |
+| [Click counter](https://github.com/Seafoam-Labs/pearl/blob/main/plugins/examples/counter-zig/plugin.zig) | Zig | Calling generated C bindings from Zig |
+| [Click counter](https://github.com/Seafoam-Labs/pearl/blob/main/plugins/examples/counter-rust/src/lib.rs) | Rust | Generated Rust bindings and a freestanding component |
+| [Pearl Cat](https://github.com/Seafoam-Labs/pearl/blob/main/plugins/examples/companion-c/plugin.c) | C | Images, animation clips, Preview and overlay permissions |
 
 Other languages need to produce a component implementing this WIT interface.
 A compiler that produces an ordinary `.wasm` file is only part of that work.
@@ -44,7 +44,7 @@ C, Zig and Rust are the examples currently exercised by Pearl's tests.
 
 Have a Pearl source checkout and a running Pearl build with plugins enabled.
 The updated Arch PKGBUILDs enable the runtime and include the four examples.
-For a manual Pearl build, follow [runtime build instructions](PLUGINS.md#build).
+For a manual Pearl build, follow [runtime build instructions](https://github.com/Seafoam-Labs/pearl/blob/main/docs/PLUGINS.md#build).
 
 For this C tutorial, install or unpack:
 
@@ -261,7 +261,7 @@ Read the effective key/value pairs from the activation event's `settings` list.
 Pearl fills in defaults and validates user values. Saving settings currently
 restarts the plugin and sends a fresh activation event. Adding a manifest field
 alone does not change your code's behavior; see the
-[countdown handler](../plugins/examples/timer-c/plugin.c) for reading `seconds`.
+[countdown handler](https://github.com/Seafoam-Labs/pearl/blob/main/plugins/examples/timer-c/plugin.c) for reading `seconds`.
 
 ### Timers
 
@@ -272,13 +272,13 @@ checks `publish` by returning its result.
 Timers are one-shot: schedule the next timer in your handler to keep ticking.
 The allowed delay is 100 milliseconds to one day; `0` cancels the timer. Avoid
 sleeping or looping inside the handler. The
-[countdown example](../plugins/examples/timer-c/plugin.c) schedules one-second
+[countdown example](https://github.com/Seafoam-Labs/pearl/blob/main/plugins/examples/timer-c/plugin.c) schedules one-second
 ticks while running and cancels them when paused.
 
 ### Images and animated companions
 
-Start with [Pearl Cat's manifest](../plugins/examples/companion-c/plugin.json)
-and [event handler](../plugins/examples/companion-c/plugin.c):
+Start with [Pearl Cat's manifest](https://github.com/Seafoam-Labs/pearl/blob/main/plugins/examples/companion-c/plugin.json)
+and [event handler](https://github.com/Seafoam-Labs/pearl/blob/main/plugins/examples/companion-c/plugin.c):
 
 1. Put PNG images in the package. Declare each image's ID, relative path, actual
    dimensions and license under `assets` in the manifest.
@@ -311,7 +311,7 @@ To make a Bongo Cat-style companion react to typing:
 4. In main **Settings → Plugins**, approve and enable the package, switch on
    **Allow keyboard and mouse activity**, then **Apply & save**.
 5. Launch Pearl through the matching Aqueous Pearl integration service; see
-   [activity setup](AQUEOUS_PLUGIN_ACTIVITY.md). A manual launch cannot authorize
+   [activity setup](https://github.com/Seafoam-Labs/pearl/blob/main/docs/AQUEOUS_PLUGIN_ACTIVITY.md). A manual launch cannot authorize
    itself merely by advertising the protocol.
 
 Each activity event represents a coalesced notification; `count` is always `1`,
@@ -393,7 +393,7 @@ for console debugging.
 
 Keep scenes small: at most 32 nodes, including at most 4 images per scene.
 Ordinary event handling has a 100 ms deadline plus a Wasm instruction budget.
-For more limits and failure behavior, see the [reference](PLUGINS.md#limits-and-trust-boundary).
+For more limits and failure behavior, see the [reference](https://github.com/Seafoam-Labs/pearl/blob/main/docs/PLUGINS.md#limits-and-trust-boundary).
 
 ## Share your plugin
 
@@ -408,7 +408,7 @@ clicks, disabling and enabling, and a rebuild followed by renewed approval.
 For companions, also try Preview, reduced motion and both bar and overlay
 placement. Saved user settings should work after a plugin restart.
 
-For host/SDK development, the existing [verification commands](PLUGINS.md#verification)
+For host/SDK development, the existing [verification commands](https://github.com/Seafoam-Labs/pearl/blob/main/docs/PLUGINS.md#verification)
 exercise all four examples and failure fixtures. The authoritative interface is
-[plugin.wit](../plugins/wit/plugin.wit); manifest and scene validation live in
-[model.zig](../src/plugins/model.zig).
+[plugin.wit](https://github.com/Seafoam-Labs/pearl/blob/main/plugins/wit/plugin.wit); manifest and scene validation live in
+[model.zig](https://github.com/Seafoam-Labs/pearl/blob/main/src/plugins/model.zig).

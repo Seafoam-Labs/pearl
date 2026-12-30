@@ -124,6 +124,7 @@ pub fn display(v: Value) !void {
     try version(v, "version", 1);
     _ = try hex(v, "session", 32);
     _ = try decimal(v, "display_revision");
+    if (m.get(v, @import("aqueous_virtual_output.zig").capability) != .null) _ = try boolean(v, @import("aqueous_virtual_output.zig").capability);
     const outputs = m.get(v, "outputs");
     if (outputs != .array or outputs.array.items.len > 128) return error.InvalidContract;
     for (outputs.array.items) |o| {
@@ -131,6 +132,7 @@ pub fn display(v: Value) !void {
         _ = try text(o, "connector", 256);
         _ = try boolean(o, "connected");
         _ = try boolean(o, "enabled");
+        if (m.get(o, "virtual") != .null) _ = try boolean(o, "virtual");
         if (m.get(o, "preview_backend") != .null) _ = try text(o, "preview_backend", 32);
         if (m.get(o, "preview_acceptance_only") != .null) _ = try boolean(o, "preview_acceptance_only");
         const support = m.get(o, "support");
@@ -261,6 +263,16 @@ pub fn operationId(id: []const u8) bool {
     for (id) |c| if (!std.ascii.isAlphanumeric(c) and c != '-' and c != '_') return false;
     return true;
 }
+test "virtual display capability and markers validate additively" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const observed = try m.parse(a, "{\"version\":1,\"session\":\"0123456789abcdef0123456789abcdef\",\"display_revision\":\"1\",\"virtual_outputs_v1\":true,\"outputs\":[{\"instance\":\"1\",\"connector\":\"HEADLESS-1\",\"virtual\":true,\"connected\":true,\"enabled\":true,\"support\":{}}]}", 4096);
+    try display(observed);
+    const malformed = try m.parse(a, "{\"version\":1,\"session\":\"0123456789abcdef0123456789abcdef\",\"display_revision\":\"1\",\"virtual_outputs_v1\":true,\"outputs\":[{\"instance\":\"1\",\"connector\":\"HEADLESS-1\",\"virtual\":\"yes\",\"connected\":true,\"enabled\":true,\"support\":{}}]}", 4096);
+    try std.testing.expectError(error.InvalidContract, display(malformed));
+}
+
 test "capability omissions disable only the dependent operation" {
     const caps = Capabilities.read(.null);
     try std.testing.expect(!caps.apply and !caps.display and !caps.collections);

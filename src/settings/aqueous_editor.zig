@@ -4,6 +4,7 @@ const glib = @import("glib2");
 const Transport = @import("client.zig");
 const p = @import("editor_protocol.zig");
 const api = @import("aqueous_protocol.zig");
+const virtual = @import("../config/aqueous_virtual_output.zig");
 const model = @import("../config/aqueous_model.zig");
 const contract = @import("../config/aqueous_contract.zig");
 const log = std.log.scoped(.settings);
@@ -29,6 +30,11 @@ const Document = struct {
     }
 };
 pub const Event = enum { changed, close_ready, close_failed };
+fn copyText(buf: []u8, text: []const u8) void {
+    @memset(buf, 0);
+    const len = @min(text.len, buf.len - 1);
+    @memcpy(buf[0..len], text[0..len]);
+}
 const Kind = @FieldType(p.GetDocument, "kind");
 const Action = @FieldType(api.Action, "action");
 const Mode = enum { idle, state, get, read, begin, write, finish, action, receipt, close, cancel };
@@ -82,6 +88,12 @@ pub const Editor = struct {
     phase: u8 = 0,
     seconds: u32 = 0,
     owns_preview: bool = false,
+    virtual_busy: bool = false,
+    virtual_failure: [128:0]u8 = @splat(0),
+    virtual_result_id: u64 = 0,
+    virtual_result: virtual.Result = .none,
+    virtual_result_name: [128:0]u8 = @splat(0),
+    virtual_name: [65:0]u8 = @splat(0),
     mode: Mode = .idle,
     needs_state: bool = true,
     queue: [6]?Kind = @splat(null),
@@ -156,6 +168,30 @@ pub const Editor = struct {
     pub fn remaining(self: *const Editor) u32 {
         return self.seconds;
     }
+    pub fn virtualBusy(self: *const Editor) bool {
+        return self.virtual_busy;
+    }
+    pub fn virtualFailure(self: *const Editor) []const u8 {
+        return std.mem.sliceTo(&self.virtual_failure, 0);
+    }
+    pub fn virtualResultId(self: *const Editor) u64 {
+        return self.virtual_result_id;
+    }
+    pub fn virtualResultKind(self: *const Editor) virtual.Result {
+        return self.virtual_result;
+    }
+    pub fn virtualResultName(self: *const Editor) []const u8 {
+        return std.mem.sliceTo(&self.virtual_result_name, 0);
+    }
+    pub fn createVirtual(self: *Editor) !void {
+        return self.command(.create_virtual);
+    }
+    pub fn removeVirtual(self: *Editor, name: []const u8) !void {
+        if (name.len == 0 or name.len > virtual.max_name or std.mem.indexOfScalar(u8, name, 0) != null) return error.InvalidName;
+        @memset(&self.virtual_name, 0);
+        @memcpy(self.virtual_name[0..name.len], name);
+        return self.command(.remove_virtual);
+    }
     pub fn emptyDraft(self: *Editor, alloc: std.mem.Allocator) ![]u8 {
         return @import("../config/aqueous_draft.zig").empty(alloc, self.baseValue());
     }
@@ -163,6 +199,11 @@ pub const Editor = struct {
         var arena = std.heap.ArenaAllocator.init(a);
         defer arena.deinit();
         try self.keepDraft(try @import("../config/aqueous_draft.zig").field(arena.allocator(), self.baseValue(), self.draft, id, value_));
+    }
+    pub fn unsetField(self: *Editor, id: []const u8) !void {
+        var arena = std.heap.ArenaAllocator.init(a);
+        defer arena.deinit();
+        try self.keepDraft(try @import("../config/aqueous_draft.zig").unset(arena.allocator(), self.baseValue(), self.draft, id));
     }
     pub fn keepDraft(self: *Editor, bytes: []const u8) !void {
         if (!self.ready or self.locked or self.suspended or self.recovery or self.remote_busy or self.pending_receipt) return error.Unavailable;
@@ -434,6 +475,7 @@ pub const Editor = struct {
             // A preview choice gets its own nonce; the Apply receipt remains
             // queryable by the backend and its durable compositor receipt.
             self.operation = try nonce();
+            if (action == .remove_virtual) return self.send(.action, .@"aqueous.action", .{ .operation = &self.operation.?, .expected_draft_revision = p.num(self.server_revision), .version = p.num(self.server_version), .action = action, .name = std.mem.sliceTo(&self.virtual_name, 0) });
             return self.send(.action, .@"aqueous.action", .{ .operation = &self.operation.?, .expected_draft_revision = p.num(self.server_revision), .version = p.num(self.server_version), .action = action });
         }
         if (self.pending_receipt and self.operation != null and !self.remote_busy) return self.send(.receipt, .@"operation.get", .{ .operation = &self.operation.? });
@@ -533,6 +575,11 @@ pub const Editor = struct {
                 self.phase = state.phase;
                 self.seconds = state.seconds;
                 self.owns_preview = state.owns_preview;
+                self.virtual_busy = state.virtual_busy;
+                self.virtual_result_id = try p.number(state.virtual_result_id);
+                self.virtual_result = state.virtual_result;
+                copyText(&self.virtual_failure, state.virtual_failure);
+                copyText(&self.virtual_result_name, state.virtual_result_name);
                 inline for (.{ "outcome", "reload_state", "toolkit", "save_state", "receipt", "display_state", "impact_route", "unresolved" }) |field| @field(self, field) = @field(state, field);
                 // A successful operation from another settings peer must also
                 // retire the old backend failure in this window. Keep local

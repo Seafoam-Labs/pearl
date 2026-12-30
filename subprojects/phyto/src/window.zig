@@ -19,6 +19,7 @@ const Action = struct { owner: *Window, command: Command };
 pub const Window = struct {
     app: *gtk.Application,
     window: *gtk.Window,
+    header: *gtk.HeaderBar,
     root: *gtk.Box,
     sidebar: *gtk.ScrolledWindow,
     sidebar_content: *gtk.Box,
@@ -78,6 +79,7 @@ pub const Window = struct {
     status_message: ?[:0]u8 = null,
     native_surface: ?*gdk.Surface = null,
     native_signal: c_ulong = 0,
+    capabilities_signal: c_ulong = 0,
 
     pub fn create(app: *gtk.Application, initial: *gio.File, opts: Options) *Window {
         const self = a.create(Window) catch @panic("Out of memory");
@@ -89,6 +91,7 @@ pub const Window = struct {
         const root = u.box(.vertical, 0, null);
         win.setChild(root.as(gtk.Widget));
         const header = gtk.HeaderBar.new();
+        header.setDecorationLayout("menu:minimize,maximize,close");
         const brand = u.box(.horizontal, 10, "brand");
         brand.append(u.image("folder-symbolic", 20).as(gtk.Widget));
         brand.append(u.label(@import("i18n").dtr("phyto", "Phyto"), null).as(gtk.Widget));
@@ -217,7 +220,7 @@ pub const Window = struct {
         const status = u.label(@import("i18n").dtr("phyto", "Loading folder…"), "status");
         status.setEllipsize(.end);
         browser.append(status.as(gtk.Widget));
-        self.* = .{ .app = app, .window = win, .root = root, .sidebar = sidebar, .sidebar_content = sidebar_box, .popup_content = popup_places, .places_button = places_button, .places_popover = popover, .location_button = location, .path = path, .search = search, .search_row = search_row, .search_scope = search_scope, .navigation = navigation, .details = details, .details_body = details_body, .status = status, .pane_switch = pane_switch, .grid_button = grid_button, .list_button = list_button, .back_button = back, .forward_button = forward, .up_button = up, .home_button = home_button, .details_button = details_button, .split_button = split_button, .jobs_button = jobs_button, .empty_trash_button = empty_trash_button, .paned = paned, .panes = panes, .options = opts, .home = gio.File.newForPath(glib.getHomeDir()), .width = opts.width };
+        self.* = .{ .app = app, .window = win, .header = header, .root = root, .sidebar = sidebar, .sidebar_content = sidebar_box, .popup_content = popup_places, .places_button = places_button, .places_popover = popover, .location_button = location, .path = path, .search = search, .search_row = search_row, .search_scope = search_scope, .navigation = navigation, .details = details, .details_body = details_body, .status = status, .pane_switch = pane_switch, .grid_button = grid_button, .list_button = list_button, .back_button = back, .forward_button = forward, .up_button = up, .home_button = home_button, .details_button = details_button, .split_button = split_button, .jobs_button = jobs_button, .empty_trash_button = empty_trash_button, .paned = paned, .panes = panes, .options = opts, .home = gio.File.newForPath(glib.getHomeDir()), .width = opts.width };
         self.preferences = @import("platform/preferences.zig").Preferences.acquire();
         if (opts.theme) |mode| if (self.preferences.theme != mode) {
             self.preferences.theme = mode;
@@ -1061,7 +1064,26 @@ pub const Window = struct {
         if (self.native_surface) |surface| {
             surface.ref();
             self.native_signal = gdk.Surface.signals.layout.connect(surface, *Window, resized, self, .{});
+            self.capabilities_signal = object.Object.signals.notify.connect(surface.as(object.Object), *Window, capabilitiesChanged, self, .{ .detail = "capabilities" });
+            self.applyCapabilities(surface);
         }
+    }
+    // GTK only greys out buttons the compositor refuses, so leave them out.
+    fn capabilitiesChanged(_: *object.Object, _: *object.ParamSpec, self: *Window) callconv(.c) void {
+        if (self.native_surface) |surface| self.applyCapabilities(surface);
+    }
+    fn applyCapabilities(self: *Window, surface: *gdk.Surface) void {
+        const toplevel = object.ext.cast(gdk.Toplevel, surface) orelse return;
+        const caps = toplevel.getCapabilities();
+        const controls: [*:0]const u8 = if (caps.minimize and caps.maximize)
+            "menu:minimize,maximize,close"
+        else if (caps.minimize)
+            "menu:minimize,close"
+        else if (caps.maximize)
+            "menu:maximize,close"
+        else
+            "menu:close";
+        self.header.setDecorationLayout(controls);
     }
     fn resized(_: *gdk.Surface, _: c_int, _: c_int, self: *Window) callconv(.c) void {
         if (!self.closed and self.resize_id == 0) self.resize_id = glib.idleAdd(resizeIdle, self);
@@ -1719,7 +1741,10 @@ pub const Window = struct {
             self.resize_id = 0;
         }
         if (self.native_surface) |s| {
-            object.signalHandlerDisconnect(s.as(object.Object), self.native_signal);
+            if (self.native_signal != 0) object.signalHandlerDisconnect(s.as(object.Object), self.native_signal);
+            if (self.capabilities_signal != 0) object.signalHandlerDisconnect(s.as(object.Object), self.capabilities_signal);
+            self.native_signal = 0;
+            self.capabilities_signal = 0;
             s.unref();
             self.native_surface = null;
         }

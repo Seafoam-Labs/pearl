@@ -11,6 +11,12 @@ pub const Client = struct {
     serial: u64 = 0,
     detail: [128:0]u8 = @splat(0),
     pub fn open(a: std.mem.Allocator, cancel: *gio.Cancellable) !Client {
+        return openCapabilities(a, cancel, true, false);
+    }
+    pub fn openVirtual(a: std.mem.Allocator, cancel: *gio.Cancellable) !Client {
+        return openCapabilities(a, cancel, false, true);
+    }
+    fn openCapabilities(a: std.mem.Allocator, cancel: *gio.Cancellable, preview: bool, virtual_output: bool) !Client {
         const path = glib.getenv("AQUEOUS_SOCKET") orelse return error.AqueousUnavailable;
         const socket = gio.Socket.new(.unix, .stream, .default, null) orelse return error.AqueousUnavailable;
         errdefer socket.unref();
@@ -26,7 +32,8 @@ pub const Client = struct {
         var self: Client = .{ .socket = socket, .cancel = cancel };
         const hello = try self.call(a, "hello", struct {}{});
         const caps = m.get(hello, "capabilities");
-        for ([_][]const u8{ "display_preview_v1", "display_preview_commit_v1", "display_observation_v1", "commands" }) |cap| if (!try contract.boolean(caps, cap)) return error.DisplayCapabilityUnavailable;
+        if (preview) for ([_][]const u8{ "display_preview_v1", "display_preview_commit_v1", "display_observation_v1", "commands" }) |cap| if (!try contract.boolean(caps, cap)) return error.DisplayCapabilityUnavailable;
+        if (virtual_output and !try contract.boolean(caps, @import("aqueous_virtual_output.zig").capability)) return error.VirtualOutputCapabilityUnavailable;
         @memcpy(&self.session, try contract.hex(hello, "session", 32));
         return self;
     }
@@ -35,13 +42,16 @@ pub const Client = struct {
         self.socket.unref();
     }
     pub fn call(self: *Client, a: std.mem.Allocator, op: []const u8, params: anytype) !m.Value {
+        return self.callTimeout(a, op, params, 3000);
+    }
+    pub fn callTimeout(self: *Client, a: std.mem.Allocator, op: []const u8, params: anytype, timeout_ms: i64) !m.Value {
         self.serial += 1;
         const id = try std.fmt.allocPrint(a, "{d}", .{self.serial});
         const request = try std.json.Stringify.valueAlloc(a, .{ .ipc = 1, .id = id, .op = op, .params = params, .session = if (self.serial == 1) @as(?[]const u8, null) else &self.session }, .{ .emit_null_optional_fields = false });
         const frame = try std.fmt.allocPrint(a, "{s}\n", .{request});
         const limit = (@import("../aqueous/codec.zig").Limits{}).frame_bytes;
         if (request.len > 65536) return error.RequestTooLarge;
-        const deadline = glib.getMonotonicTime() + 3000000;
+        const deadline = glib.getMonotonicTime() + timeout_ms * 1000;
         var offset: usize = 0;
         while (offset < frame.len) {
             try self.wait(.{ .out = true }, deadline);
@@ -77,5 +87,8 @@ pub const Client = struct {
         if (self.cancel.isCancelled() != 0) return error.Cancelled;
         const remaining = deadline - glib.getMonotonicTime();
         if (remaining <= 0 or self.socket.conditionTimedWait(condition, remaining, self.cancel, null) == 0) return error.NativeTimedOut;
+    }
+    pub fn detailText(self: *const Client) []const u8 {
+        return std.mem.sliceTo(&self.detail, 0);
     }
 };

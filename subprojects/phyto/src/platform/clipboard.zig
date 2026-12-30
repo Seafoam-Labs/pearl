@@ -150,21 +150,40 @@ pub const Clipboard = struct {
         defer plain.deinit(a);
         var special: std.ArrayList(u8) = .empty;
         defer special.deinit(a);
+        var paths: std.ArrayList(u8) = .empty;
+        defer paths.deinit(a);
         special.appendSlice(a, if (cut) "cut\n" else "copy\n") catch unreachable;
-        for (files) |f| {
+        for (files, 0..) |f, i| {
             const uri = f.getUri();
             defer glib.free(uri);
             plain.appendSlice(a, std.mem.span(uri)) catch unreachable;
             plain.appendSlice(a, "\r\n") catch unreachable;
             special.appendSlice(a, std.mem.span(uri)) catch unreachable;
             special.append(a, '\n') catch unreachable;
+            const path = f.getParseName();
+            if (i > 0) paths.append(a, '\n') catch unreachable;
+            paths.appendSlice(a, std.mem.span(path)) catch unreachable;
+            glib.free(path);
         }
         const pbytes = glib.Bytes.new(plain.items.ptr, plain.items.len);
         defer pbytes.unref();
         const sbytes = glib.Bytes.new(special.items.ptr, special.items.len);
         defer sbytes.unref();
-        var providers = [_]*gdk.ContentProvider{ gdk.ContentProvider.newForBytes("x-special/gnome-copied-files", sbytes), gdk.ContentProvider.newForBytes("text/uri-list", pbytes) };
-        const provider = gdk.ContentProvider.newUnion(&providers, providers.len);
+        var providers: [4]*gdk.ContentProvider = undefined;
+        var count: usize = 0;
+        providers[count] = gdk.ContentProvider.newForBytes("x-special/gnome-copied-files", sbytes);
+        count += 1;
+        providers[count] = gdk.ContentProvider.newForBytes("text/uri-list", pbytes);
+        count += 1;
+        if (paths.items.len > 0) {
+            const tbytes = glib.Bytes.new(paths.items.ptr, paths.items.len);
+            defer tbytes.unref();
+            providers[count] = gdk.ContentProvider.newForBytes("text/plain;charset=utf-8", tbytes);
+            count += 1;
+            providers[count] = gdk.ContentProvider.newForBytes("text/plain", tbytes);
+            count += 1;
+        }
+        const provider = gdk.ContentProvider.newUnion(&providers, count);
         defer provider.unref();
         _ = self.native.setContent(provider);
         // The changed signal initiates a real clipboard read, including our own payload.

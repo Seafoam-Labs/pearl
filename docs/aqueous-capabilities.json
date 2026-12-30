@@ -1,6 +1,6 @@
 {
-  "revision": "e32ab7fc8f6510b393780b811ef92fe1bac6438e",
-  "helper": "1.0.18",
+  "revision": "5833b2b269fa872aed6becaa07e0fa5531dc0955",
+  "helper": "1.5.4",
   "inventory_complete": true,
   "acceptance_evidence": "artifacts/aqueous-082/README.md",
   "rows": [
@@ -386,6 +386,18 @@
       "test": "tests/integration/test_aqueous_master.py",
       "status": "implemented",
       "required_capability": "helper display_declaration_mutations_v1",
+      "note": "Negotiated helper contract; helper owns canonical configuration."
+    },
+    {
+      "kind": "helper-capability",
+      "name": "window_rule_move_index_v1",
+      "source": "settingsApplication/src/backend/schema.zig",
+      "consumer": "src/config/aqueous_client.zig",
+      "owner": "src/config/aqueous_client.zig",
+      "entry": "Aqueous settings / pearlctl aqueous",
+      "test": "tests/integration/test_aqueous_master.py",
+      "status": "implemented",
+      "required_capability": "helper window_rule_move_index_v1",
       "note": "Negotiated helper contract; helper owns canonical configuration."
     },
     {
@@ -930,6 +942,18 @@
     },
     {
       "kind": "scalar-field",
+      "name": "decoration.renderer",
+      "source": "settingsApplication/src/backend/schema.zig",
+      "consumer": "src/desktop/aqueous_settings.zig",
+      "owner": "src/desktop/aqueous_settings.zig",
+      "entry": "appearance / Server-side decoration renderer",
+      "test": "scripts/aqueous-inventory.py",
+      "status": "implemented",
+      "required_capability": "schema_fields",
+      "note": "select; canonical helper validates the full request."
+    },
+    {
+      "kind": "scalar-field",
       "name": "blur.radius",
       "source": "settingsApplication/src/backend/schema.zig",
       "consumer": "src/desktop/aqueous_settings.zig",
@@ -1091,6 +1115,30 @@
       "consumer": "src/desktop/aqueous_settings.zig",
       "owner": "src/desktop/aqueous_settings.zig",
       "entry": "appearance / Animation rate",
+      "test": "scripts/aqueous-inventory.py",
+      "status": "implemented",
+      "required_capability": "schema_fields",
+      "note": "double; canonical helper validates the full request."
+    },
+    {
+      "kind": "scalar-field",
+      "name": "accessibility.color_filter",
+      "source": "settingsApplication/src/backend/schema.zig",
+      "consumer": "src/desktop/aqueous_settings.zig",
+      "owner": "src/desktop/aqueous_settings.zig",
+      "entry": "appearance / Colorblind filter",
+      "test": "scripts/aqueous-inventory.py",
+      "status": "implemented",
+      "required_capability": "schema_fields",
+      "note": "select; canonical helper validates the full request."
+    },
+    {
+      "kind": "scalar-field",
+      "name": "accessibility.color_filter_strength",
+      "source": "settingsApplication/src/backend/schema.zig",
+      "consumer": "src/desktop/aqueous_settings.zig",
+      "owner": "src/desktop/aqueous_settings.zig",
+      "entry": "appearance / Colorblind filter strength",
       "test": "scripts/aqueous-inventory.py",
       "status": "implemented",
       "required_capability": "schema_fields",
@@ -1782,15 +1830,15 @@
     },
     {
       "kind": "scalar-field",
-      "name": "input.focus_crosses_workspaces",
+      "name": "input.focus_at_boundary",
       "source": "settingsApplication/src/backend/schema.zig",
       "consumer": "src/desktop/aqueous_settings.zig",
       "owner": "src/desktop/aqueous_settings.zig",
-      "entry": "input / Focus across workspaces",
+      "entry": "input / Focus at boundary",
       "test": "scripts/aqueous-inventory.py",
       "status": "implemented",
       "required_capability": "schema_fields",
-      "note": "boolean; canonical helper validates the full request."
+      "note": "select; canonical helper validates the full request."
     },
     {
       "kind": "scalar-field",
@@ -2219,6 +2267,30 @@
       "consumer": "src/desktop/aqueous_settings.zig",
       "owner": "src/desktop/aqueous_settings.zig",
       "entry": "keybinds / toggle_overview",
+      "test": "scripts/aqueous-inventory.py",
+      "status": "implemented",
+      "required_capability": "schema_fields",
+      "note": "string_list; canonical helper validates the full request."
+    },
+    {
+      "kind": "scalar-field",
+      "name": "toggle_pinboard",
+      "source": "settingsApplication/src/backend/schema.zig",
+      "consumer": "src/desktop/aqueous_settings.zig",
+      "owner": "src/desktop/aqueous_settings.zig",
+      "entry": "keybinds / toggle_pinboard",
+      "test": "scripts/aqueous-inventory.py",
+      "status": "implemented",
+      "required_capability": "schema_fields",
+      "note": "string_list; canonical helper validates the full request."
+    },
+    {
+      "kind": "scalar-field",
+      "name": "pin_focused_window",
+      "source": "settingsApplication/src/backend/schema.zig",
+      "consumer": "src/desktop/aqueous_settings.zig",
+      "owner": "src/desktop/aqueous_settings.zig",
+      "entry": "keybinds / pin_focused_window",
       "test": "scripts/aqueous-inventory.py",
       "status": "implemented",
       "required_capability": "schema_fields",
@@ -4134,6 +4206,18 @@
     },
     {
       "kind": "collection-field",
+      "name": "window_rules.decoration",
+      "source": "settingsApplication/src/backend/schema.zig; operations.zig",
+      "consumer": "src/settings/window_rules_view.zig",
+      "owner": "src/settings/window_rules_view.zig",
+      "entry": "Rules: decoration",
+      "test": "src/config/aqueous_rule_editor.zig; tests/integration/test_window_rules.py",
+      "status": "implemented",
+      "required_capability": "collection_schema_v1 + collection_identity_v1 + collection_preconditions_v1",
+      "note": "string; inheritance distinct from false/zero; canonical classification and protected save."
+    },
+    {
+      "kind": "collection-field",
       "name": "window_rules.stack_layer",
       "source": "settingsApplication/src/backend/schema.zig; operations.zig",
       "consumer": "src/settings/window_rules_view.zig",
@@ -4218,6 +4302,30 @@
     },
     {
       "kind": "collection-field",
+      "name": "window_rules.scrolling_index",
+      "source": "settingsApplication/src/backend/schema.zig; operations.zig",
+      "consumer": "src/settings/window_rules_view.zig",
+      "owner": "src/settings/window_rules_view.zig",
+      "entry": "Rules: scrolling_index",
+      "test": "src/config/aqueous_rule_editor.zig; tests/integration/test_window_rules.py",
+      "status": "implemented",
+      "required_capability": "collection_schema_v1 + collection_identity_v1 + collection_preconditions_v1",
+      "note": "integer; inheritance distinct from false/zero; canonical classification and protected save."
+    },
+    {
+      "kind": "collection-field",
+      "name": "window_rules.scrolling_position",
+      "source": "settingsApplication/src/backend/schema.zig; operations.zig",
+      "consumer": "src/settings/window_rules_view.zig",
+      "owner": "src/settings/window_rules_view.zig",
+      "entry": "Rules: scrolling_position",
+      "test": "src/config/aqueous_rule_editor.zig; tests/integration/test_window_rules.py",
+      "status": "implemented",
+      "required_capability": "collection_schema_v1 + collection_identity_v1 + collection_preconditions_v1",
+      "note": "string; inheritance distinct from false/zero; canonical classification and protected save."
+    },
+    {
+      "kind": "collection-field",
       "name": "window_rules.tag",
       "source": "settingsApplication/src/backend/schema.zig; operations.zig",
       "consumer": "src/settings/window_rules_view.zig",
@@ -4263,6 +4371,18 @@
       "status": "implemented",
       "required_capability": "collection_schema_v1 + collection_identity_v1 + collection_preconditions_v1",
       "note": "string; inheritance distinct from false/zero; canonical classification and protected save."
+    },
+    {
+      "kind": "collection-field",
+      "name": "window_rules.keep_render",
+      "source": "settingsApplication/src/backend/schema.zig; operations.zig",
+      "consumer": "src/settings/window_rules_view.zig",
+      "owner": "src/settings/window_rules_view.zig",
+      "entry": "Rules: keep_render",
+      "test": "src/config/aqueous_rule_editor.zig; tests/integration/test_window_rules.py",
+      "status": "implemented",
+      "required_capability": "collection_schema_v1 + collection_identity_v1 + collection_preconditions_v1",
+      "note": "boolean; inheritance distinct from false/zero; canonical classification and protected save."
     },
     {
       "kind": "collection-operation",
@@ -5294,7 +5414,7 @@
       "test": "tests/integration/test_surfaces.py",
       "status": "implemented",
       "required_capability": "aqueous_window_info_manager_v1",
-      "note": "Registry version 9"
+      "note": "Registry version 11"
     },
     {
       "kind": "wayland-global",
@@ -5354,7 +5474,7 @@
       "test": "tests/integration/test_surfaces.py",
       "status": "application-owned",
       "required_capability": "wp_presentation",
-      "note": "Registry version 2"
+      "note": "Registry version 3"
     },
     {
       "kind": "wayland-global",
@@ -5606,7 +5726,19 @@
       "test": "tests/integration/test_surfaces.py",
       "status": "implemented",
       "required_capability": "aqueous_shell_manager_v1",
-      "note": "Registry version 3"
+      "note": "Registry version 5"
+    },
+    {
+      "kind": "wayland-global",
+      "name": "aqueous_pinboard_manager_v1",
+      "source": "Captured matching-master registry; XML where vendored",
+      "consumer": "GTK/GDK, compositor or application client",
+      "owner": "GTK/GDK, compositor or application client",
+      "entry": "Protocol service; no additional standalone shell control",
+      "test": "tests/integration/test_surfaces.py",
+      "status": "application-owned",
+      "required_capability": "aqueous_pinboard_manager_v1",
+      "note": "Registry version 1"
     },
     {
       "kind": "wayland-global",
@@ -5743,6 +5875,30 @@
     {
       "kind": "display-control",
       "name": "fullscreen_only_adaptive_sync",
+      "source": "settingsApplication/src/backend/display_mutations.zig; helper schema display_fields",
+      "consumer": "src/desktop/aqueous_display_editor.zig",
+      "owner": "src/desktop/aqueous_display_editor.zig",
+      "entry": "Displays: declaration fields; Keep / Set / Inherit",
+      "test": "tests/integration/test_aqueous_master.py; tests/integration/test_master_ui.py",
+      "status": "implemented",
+      "required_capability": "display_declaration_mutations_v1 + display_model_v2 + display_observation_v1 + display_preview_commit_v1",
+      "note": "Typed draft control. Native lease and per-feature support govern apply; physical HDR/VRR remain gated."
+    },
+    {
+      "kind": "display-control",
+      "name": "tearing",
+      "source": "settingsApplication/src/backend/display_mutations.zig; helper schema display_fields",
+      "consumer": "src/desktop/aqueous_display_editor.zig",
+      "owner": "src/desktop/aqueous_display_editor.zig",
+      "entry": "Displays: declaration fields; Keep / Set / Inherit",
+      "test": "tests/integration/test_aqueous_master.py; tests/integration/test_master_ui.py",
+      "status": "implemented",
+      "required_capability": "display_declaration_mutations_v1 + display_model_v2 + display_observation_v1 + display_preview_commit_v1",
+      "note": "Typed draft control. Native lease and per-feature support govern apply; physical HDR/VRR remain gated."
+    },
+    {
+      "kind": "display-control",
+      "name": "vrr_cursor_hz",
       "source": "settingsApplication/src/backend/display_mutations.zig; helper schema display_fields",
       "consumer": "src/desktop/aqueous_display_editor.zig",
       "owner": "src/desktop/aqueous_display_editor.zig",

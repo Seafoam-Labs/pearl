@@ -11,6 +11,10 @@ Pearl is a Zig project. These instructions apply throughout the repository.
 - Keep non-Zig integration code minimal, limit it to the required integration boundary, and document why it is necessary.
 - Existing code in another language is not a reason to introduce more of it. Prefer Zig for new implementation and changes whenever feasible.
 
+## Test suites
+
+- Whenever a test suite, Zig test target, or Python test entry point is added, register it in `scripts/test-suites.json` so `python3 scripts/test.py check-registry` passes. Use `scripts/test-exclusions.json` only for intentionally unrun manual, historical, or helper scripts, with a specific reason.
+
 ## Translation catalogs
 
 - Do not commit `.pot` changes on feature branches. The `Translations` workflow regenerates all templates (and `src/i18n/aqueous_fields.zig`) on `main` after every merge and pushes the refresh as `github-actions[bot]`, so PRs stay code-only and merges never conflict on templates.

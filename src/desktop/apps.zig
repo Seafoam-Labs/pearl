@@ -85,6 +85,12 @@ pub const Index = struct {
     generation: u64 = 0,
     debounce: c_uint = 0,
     cancel: ?*gio.Cancellable = null,
+    pub fn lookup(self: *const Index, id: []const u8) ?Entry {
+        if (self.catalog) |catalog| for (catalog.entries.items) |entry| {
+            if (entry.action == null and std.mem.eql(u8, id, entry.id)) return entry;
+        };
+        return null;
+    }
     pub fn remember(self: *Index, id: []const u8) void {
         const copy = a.dupe(u8, id) catch return;
         for (self.recent.items, 0..) |old, i| if (std.mem.eql(u8, old, id)) {

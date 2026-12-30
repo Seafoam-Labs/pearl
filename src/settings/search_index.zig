@@ -85,6 +85,7 @@ pub const pearl_manifest = [_]PearlEntry{
     .{ .id = "bar.edge", .label = "Bar edge", .description = "Screen edge for the bar", .route = .bar, .breadcrumb = "Bar & dock", .keywords = "bar edge top bottom left right" },
     .{ .id = "bar.size", .label = "Bar size", .description = "Bar thickness in pixels", .route = .bar, .breadcrumb = "Bar & dock", .keywords = "bar size height thickness" },
     .{ .id = "bar.radius", .label = "Bar corner radius", .description = "Round the bar corners", .route = .bar, .breadcrumb = "Bar & dock", .keywords = "bar radius corner rounded" },
+    .{ .id = "bar.offset", .label = "Bar end offset", .description = "Inset the bar ends from the screen edges, attached or floating", .route = .bar, .breadcrumb = "Bar & dock", .keywords = "bar offset margin gap ends inset squish center horizontal" },
     .{ .id = "bar.background_opacity.percent", .label = "Bar background opacity", .description = "Bar background transparency", .route = .bar, .breadcrumb = "Bar & dock", .keywords = "bar opacity transparency background" },
     .{ .id = "dock.enabled", .label = "Show dock", .description = "Enable the dock", .route = .bar, .breadcrumb = "Bar & dock › Dock", .keywords = "dock enable show" },
     .{ .id = "dock.edge", .label = "Dock edge", .description = "Screen edge for the dock", .route = .bar, .breadcrumb = "Bar & dock › Dock", .keywords = "dock edge position" },
@@ -92,7 +93,9 @@ pub const pearl_manifest = [_]PearlEntry{
     .{ .id = "dock.running_indicators", .label = "Running app indicators", .description = "Show dots for running applications", .route = .bar, .breadcrumb = "Bar & dock › Dock", .keywords = "dock running indicators dots open applications" },
     .{ .id = "dock.icon_size", .label = "Dock icon size", .description = "Dock icon size in pixels", .route = .bar, .breadcrumb = "Bar & dock › Dock", .keywords = "dock icon size" },
     .{ .id = "popup.placement", .label = "Flyout placement", .description = "Anchored or centered flyouts", .route = .bar, .breadcrumb = "Bar & dock › Flyouts", .keywords = "flyout popup placement anchored centered" },
+    .{ .id = "popup.launcher_placement", .label = "Launcher placement", .description = "Centered or at the launcher button", .route = .bar, .breadcrumb = "Bar & dock › Flyouts", .keywords = "launcher search spotlight placement position centered button" },
     .{ .id = "raw", .label = "Pearl preferences JSON", .description = "Edit the full preferences document", .route = .advanced, .breadcrumb = "Advanced", .keywords = "json raw preferences config document advanced" },
+    .{ .id = "background.provider", .label = "Background provider", .description = "Paint the desktop with Pearl or skwd-wall-v2", .route = .appearance, .breadcrumb = "Appearance › Background provider", .keywords = "skwd skwd-wall-v2 background video animated wallpaper provider" },
     .{ .id = "defaults.browser", .label = "Web browser", .description = "Opens web links and HTML files", .route = .defaults, .breadcrumb = "Default applications", .keywords = "browser web http https firefox zen chrome chromium default" },
     .{ .id = "defaults.files", .label = "File manager", .description = "Opens folders and drives", .route = .defaults, .breadcrumb = "Default applications", .keywords = "files folder directory manager phyto nemo nautilus default" },
     .{ .id = "defaults.terminal", .label = "Terminal", .description = "Runs command-line sessions", .route = .defaults, .breadcrumb = "Default applications", .keywords = "terminal console shell ghostty kitty foot wezterm default" },
@@ -106,6 +109,11 @@ pub const pearl_manifest = [_]PearlEntry{
     .{ .id = "users.add", .label = "Add user", .description = "Create a new local account", .route = .users, .breadcrumb = "Users › Other users", .keywords = "add create account new user person" },
     .{ .id = "users.remove", .label = "Remove user", .description = "Remove an account and choose whether to keep its files", .route = .users, .breadcrumb = "Users › Other users", .keywords = "remove delete account user files" },
     .{ .id = "users.type", .label = "Account type", .description = "Standard or administrator", .route = .users, .breadcrumb = "Users › Other users", .keywords = "administrator admin standard type privilege account" },
+    .{ .id = "osk.enabled", .label = "Onscreen keyboard", .description = "Make the onscreen keyboard available and show its triggers", .route = .system, .breadcrumb = "System › Onscreen keyboard", .keywords = "osk onscreen on-screen keyboard virtual touch typing enable" },
+    .{ .id = "osk.auto_show", .label = "Auto-show onscreen keyboard", .description = "Show the keyboard when a text field gains focus", .route = .system, .breadcrumb = "System › Onscreen keyboard", .keywords = "osk onscreen keyboard auto show automatic focus text input typing" },
+    .{ .id = "osk.size", .label = "Onscreen keyboard size", .description = "Comfortable or compact keys", .route = .system, .breadcrumb = "System › Onscreen keyboard", .keywords = "osk onscreen keyboard size comfortable compact keys" },
+    .{ .id = "osk.number_row", .label = "Onscreen keyboard number row", .description = "Show a number row above the letters", .route = .system, .breadcrumb = "System › Onscreen keyboard", .keywords = "osk onscreen keyboard number row digits numbers" },
+    .{ .id = "osk.follow_layout", .label = "Onscreen keyboard follows layout", .description = "Mirror the active keyboard layout", .route = .system, .breadcrumb = "System › Onscreen keyboard", .keywords = "osk onscreen keyboard follow layout language mirror" },
 };
 
 /// Append every Pearl manifest entry matching the needle. Labels and

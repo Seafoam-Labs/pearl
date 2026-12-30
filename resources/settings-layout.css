@@ -37,6 +37,8 @@
 .settings-card > label, .settings-card > image { margin: 16px 20px; }
 .settings-card > scale { margin: 0 20px 20px; }
 .settings-form-row { padding: 10px 20px; }
+.settings-summary-row { padding: 14px 20px; }
+.settings-window.settings-narrow .settings-summary-row { padding: 12px 14px; }
 .settings-window .settings-card-body { padding: 4px 20px 16px; }
 .settings-window .settings-raw-card { padding: 16px 20px 20px; }
 .settings-window .settings-raw-card > label { margin: 0; }
@@ -78,8 +80,9 @@
 .settings-window .settings-overview-group > flowboxchild { padding: 0; }
 .settings-window .settings-overview-group button.settings-category { border-radius: 0; }
 .settings-window button.settings-swatch { min-width: 24px; min-height: 24px; padding: 0; }
-.settings-window .settings-chip { border: 1px solid alpha(currentColor, 0.25); border-radius: 999px; padding: 2px 10px; font-size: 0.85em; }
-.settings-window .settings-chip-accent { border-color: alpha(@accent_color, 0.7); color: @accent_color; }
+.settings-window .settings-chip { background: alpha(currentColor, 0.08); border-radius: 999px; padding: 2px 10px; font-size: 0.85em; }
+.settings-window .settings-chip-accent { background: alpha(@accent_color, 0.16); color: @accent_color; }
+.settings-window .users-avatar { border-radius: 999px; }
 .settings-window button.lavender { background: #d0bcff; outline: 2px solid #d0bcff; outline-offset: 3px; }
 .settings-window button.blue { background: #abcaf0; }
 .settings-window button.green { background: #acd6bc; }

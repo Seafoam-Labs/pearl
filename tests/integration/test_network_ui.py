@@ -89,6 +89,12 @@ def main():
         many=await_network(lambda v:len([r for r in v['rows'] if r['section']=='nearby'])>32)
         assert len(many['rows'])<=104 and len(json.dumps(many).encode())<160*1024
         checks['complete-bounded-snapshot-exceeds-legacy-page-without-stitching']=True
+        command(net,bssid_mesh={'networks':8,'bssids':10})
+        grouped=await_network(lambda v:any(r['section']=='nearby' and r['title']=='Guest Portal' for r in v['rows']))
+        guest_row=next(r for r in grouped['rows'] if r['section']=='nearby' and r['title']=='Guest Portal')
+        assert guest_row['security']=='open' and guest_row['action']=='connect'
+        assert not grouped['truncated']
+        checks['duplicate-bssids-grouped-before-cap-and-expose-open-guest']=True
         click(s,ipc,'network/saved');shot('settings-saved-networks')
         # Compact routing uses the same status and keeps the footer outside its scroll.
         ctl(s,args.ctl,'control-center','show','--page','network')

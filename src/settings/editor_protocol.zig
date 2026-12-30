@@ -73,6 +73,7 @@ pub const Snapshot = struct {
     qt: @import("pearl-themes").qt.Status = .{},
     qt_review_text: []const u8 = "",
     qt_review_digest: ?[]const u8 = null,
+    background: ?@import("../config/background_policy.zig").Status = null,
     locked: bool,
 };
 

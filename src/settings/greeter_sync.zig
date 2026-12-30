@@ -7,6 +7,8 @@ const glib = @import("glib2");
 const object = @import("gobject2");
 const pixbuf = @import("gdkpixbuf2");
 const model = @import("../config/preferences.zig");
+const background = @import("../config/background_policy.zig");
+const still_manifest = @import("../config/skwd_wall_manifest.zig");
 const writer = @import("../greeter/appearance_sync.zig");
 const w = @import("libpearl").widgets;
 const log = std.log.scoped(.settings);
@@ -23,32 +25,63 @@ pub const Layering = struct {
 };
 pub const View = struct {
     choose: *gtk.Button,
+    current: *gtk.Button,
+    hint: *gtk.Label,
     picker: ?*gtk.Dialog = null,
     layering: ?Layering = null,
     status: *gtk.Label,
     context: *anyopaque,
     get: *const fn (*anyopaque, std.mem.Allocator) anyerror!model.Preferences,
     job: ?*Job = null,
+    provider: model.BackgroundProvider = .pearl,
+    helper_ok: bool = true,
+    has_result: bool = false,
     pub fn create(host: *gtk.Box, context: *anyopaque, get: @FieldType(View, "get"), layering: ?Layering) !*View {
         const self = try a.create(View);
         const box = w.column(8);
         box.as(gtk.Widget).setMarginTop(12);
         box.as(gtk.Widget).setMarginBottom(12);
         host.append(box.as(gtk.Widget));
+        const current = w.wrappingButton(@import("i18n").dtr("pearl", "Sync current background"));
+        current.as(gtk.Widget).setHalign(.start);
+        current.as(gtk.Widget).setVisible(0);
+        w.name(current.as(gtk.Widget), @import("i18n").dtr("pearl", "Sync current background"));
+        box.append(current.as(gtk.Widget));
         const choose = w.wrappingButton(@import("i18n").dtr("pearl", "Choose image and sync…"));
         choose.as(gtk.Widget).setHalign(.start);
         w.name(choose.as(gtk.Widget), @import("i18n").dtr("pearl", "Choose image and sync"));
         box.append(choose.as(gtk.Widget));
+        const hint = w.label(@import("i18n").dtr("pearl", "Uses the current skwd-wall-v2 still (static image or video/poster). Choosing an image overrides it for the login screen."), "pearl-secondary");
+        hint.setWrap(1);
+        hint.as(gtk.Widget).setVisible(0);
+        box.append(hint.as(gtk.Widget));
         const status = w.label(@import("i18n").dtr("pearl", "Copies this background and theme. Administrator authentication is required."), "pearl-secondary");
         status.setWrap(1);
         box.append(status.as(gtk.Widget));
-        self.* = .{ .choose = choose, .status = status, .context = context, .get = get, .layering = layering };
+        self.* = .{ .choose = choose, .current = current, .hint = hint, .status = status, .context = context, .get = get, .layering = layering };
         if (glib.fileTest(helper(), .{ .is_executable = true }) == 0) {
+            self.helper_ok = false;
             choose.as(gtk.Widget).setSensitive(0);
+            current.as(gtk.Widget).setSensitive(0);
             status.setText(@import("i18n").dtr("pearl", "Install Pearl Greeter to sync its appearance."));
         }
         _ = gtk.Button.signals.clicked.connect(choose, *View, chooseClicked, self, .{});
+        _ = gtk.Button.signals.clicked.connect(current, *View, currentClicked, self, .{});
         return self;
+    }
+    /// Skwd still sync is offered only while the selected background provider is
+    /// skwd-wall-v2; Pearl keeps the existing image/color path only.
+    pub fn setProvider(self: *View, provider: model.BackgroundProvider) void {
+        self.provider = provider;
+        const skwd = provider == .skwd_wall_v2;
+        self.current.as(gtk.Widget).setVisible(@intFromBool(skwd));
+        self.hint.as(gtk.Widget).setVisible(@intFromBool(skwd));
+        if (!self.has_result and self.job == null and self.helper_ok) {
+            self.status.setText(if (skwd) @import("i18n").dtr("pearl", "Copies the current skwd-wall-v2 still and theme. Administrator authentication is required.") else @import("i18n").dtr("pearl", "Copies this background and theme. Administrator authentication is required."));
+        }
+    }
+    fn currentClicked(_: *gtk.Button, self: *View) callconv(.c) void {
+        self.start(null);
     }
     pub fn destroy(self: *View) void {
         if (self.job) |job| job.owner = null;
@@ -112,6 +145,9 @@ pub const View = struct {
         if (@import("build_options").test_hooks) log.info("event=greeter-sync-now", .{});
         self.start(null);
     }
+    pub fn skwdStillSyncAvailable(self: *const View) bool {
+        return self.provider == .skwd_wall_v2;
+    }
     fn start(self: *View, override: ?[]const u8) void {
         if (self.job != null) return;
         const job = a.create(Job) catch return;
@@ -151,8 +187,12 @@ pub const View = struct {
                 job.gtk_dark = false; // The override includes its own optional variant.
             }
         }
+        const runtime = std.mem.span(glib.getUserRuntimeDir());
+        job.runtime_dir = alloc.dupe(u8, runtime) catch "";
         self.job = job;
+        self.has_result = false;
         self.choose.as(gtk.Widget).setSensitive(0);
+        self.current.as(gtk.Widget).setSensitive(0);
         self.status.setText(@import("i18n").dtr("pearl", "Syncing appearance…"));
         job.timer = glib.timeoutAdd(180000, Job.timedOut, job);
         const task = gio.Task.new(null, job.cancel, Job.completed, job);
@@ -226,6 +266,10 @@ const Job = struct {
     cancel: *gio.Cancellable,
     prefs: model.Preferences = .{},
     override: ?[:0]u8 = null,
+    runtime_dir: []const u8 = "",
+    skwd_used: bool = false,
+    skwd_fallback: bool = false,
+    skwd_kind: []const u8 = "",
     timer: c_uint = 0,
     err: ?anyerror = null,
     denied: bool = false,
@@ -267,20 +311,42 @@ const Job = struct {
         }
         // Mirror the shell's own palette gate: dynamic mode derives the desktop
         // colors from wallpaper/seed regardless of the matugen application
-        // toggle, which only gates per-app theming.
+        // toggle, which only gates per-app theming. The palette is always
+        // Pearl-owned, even when the synced still comes from skwd.
         const palette_wanted = request.theme != .gtk and prefs.theme.mode == .dynamic;
-        const wants_image = self.override != null or prefs.wallpaper.mode == .cover or prefs.wallpaper.mode == .contain;
-        const wallpaper_path: []const u8 = self.override orelse prefs.wallpaper.path;
-        var wallpaper_bytes: ?[]u8 = null;
-        defer if (wallpaper_bytes) |bytes| a.free(bytes);
-        if (wants_image or (palette_wanted and prefs.theme.source == .wallpaper)) {
-            wallpaper_bytes = readWallpaper(alloc, wallpaper_path) catch |err| blk: {
-                if (wants_image) return err;
+        const manual = self.override != null;
+        const skwd_selected = !manual and prefs.background.provider == .skwd_wall_v2;
+        var skwd_bytes: ?[]const u8 = null;
+        if (skwd_selected) {
+            if (still_manifest.currentStill(alloc, self.runtime_dir)) |current| {
+                skwd_bytes = current.image;
+                self.skwd_used = true;
+                self.skwd_kind = @tagName(current.entry.kind);
+                request.wallpaper_fit = switch (background.greeterFit(current.entry.fill)) {
+                    .contain => .contain,
+                    .cover => .cover,
+                };
+                request.wallpaper_origin = "skwd_wall_v2";
+                request.wallpaper_kind = @tagName(current.entry.kind);
+                request.wallpaper_fingerprint = current.entry.fingerprint;
+            } else |err| {
+                self.skwd_fallback = true;
+                log.warn("event=greeter-skwd-fallback reason={s}", .{@errorName(err)});
+            }
+        }
+        const pearl_image_wanted = manual or prefs.wallpaper.mode == .cover or prefs.wallpaper.mode == .contain;
+        const wants_image = skwd_bytes != null or pearl_image_wanted;
+        const pearl_path: []const u8 = self.override orelse prefs.wallpaper.path;
+        var pearl_bytes: ?[]u8 = null;
+        defer if (pearl_bytes) |bytes| a.free(bytes);
+        if ((wants_image and skwd_bytes == null) or (palette_wanted and prefs.theme.source == .wallpaper)) {
+            pearl_bytes = readWallpaper(alloc, pearl_path) catch |err| blk: {
+                if (wants_image and skwd_bytes == null) return err;
                 break :blk null;
             };
         }
         if (wants_image) {
-            const bytes = wallpaper_bytes orelse return error.ImageUnavailable;
+            const bytes = skwd_bytes orelse pearl_bytes orelse return error.ImageUnavailable;
             if (!@import("../services/artwork.zig").dimensionsWithin(bytes, 16384, 64 * 1024 * 1024)) return error.InvalidImage;
             const storage = glib.Bytes.new(bytes.ptr, bytes.len);
             defer storage.unref();
@@ -295,13 +361,20 @@ const Job = struct {
             if (png_len > writer.max_image) return error.ResultTooLarge;
             const encoded = try alloc.alloc(u8, std.base64.standard.Encoder.calcSize(png_len));
             request.image = std.base64.standard.Encoder.encode(encoded, png[0..png_len]);
+            if (skwd_bytes == null) {
+                request.wallpaper_origin = if (manual) "manual" else "pearl";
+                request.wallpaper_kind = "image";
+            }
+        } else if (skwd_bytes == null) {
+            request.wallpaper_origin = "pearl";
+            request.wallpaper_kind = "color";
         }
         if (palette_wanted) {
             // Reuse the shell's matugen cache; the greeter never runs matugen.
             const cache = try std.fmt.allocPrintSentinel(alloc, "{s}/pearl/matugen", .{std.mem.span(glib.getUserCacheDir())}, 0);
             @import("pearl-themes").io.mkdir(cache) catch {};
             var hit = false;
-            if (@import("pearl-themes").generator.full(alloc, prefs.theme, wallpaper_bytes, cache, self.cancel, &hit)) |render| {
+            if (@import("pearl-themes").generator.full(alloc, prefs.theme, pearl_bytes, cache, self.cancel, &hit)) |render| {
                 const theme_mod = @import("libpearl").theme;
                 // Ship only JSON the greeter can expand for both variants.
                 if (theme_mod.matugenPalette(alloc, render.json, "dark")) |dark| {
@@ -371,7 +444,11 @@ const Job = struct {
         defer self.destroy();
         if (self.owner) |owner| {
             owner.job = null;
-            owner.choose.as(gtk.Widget).setSensitive(1);
+            owner.has_result = true;
+            if (owner.helper_ok) {
+                owner.choose.as(gtk.Widget).setSensitive(1);
+                owner.current.as(gtk.Widget).setSensitive(1);
+            }
             const message: [:0]const u8 = if (self.denied)
                 (@import("i18n").dtr("pearl", "Sync cancelled or not authorized."))
             else if (self.err) |err| switch (err) {
@@ -380,7 +457,20 @@ const Job = struct {
                 error.InvalidImage, error.ImageUnavailable => @import("i18n").dtr("pearl", "Choose a readable PNG/JPEG up to 64 megapixels."),
                 error.SystemThemeRequired => @import("i18n").dtr("pearl", "Install this GTK theme system-wide before syncing."),
                 else => @import("i18n").dtr("pearl", "Could not sync. Check that Pearl Greeter is installed and authentication completed."),
-            } else @import("i18n").dtr("pearl", "Synced. The login screen will use this appearance next time it starts.");
+            } else if (self.skwd_used) blk: {
+                const source_label: [:0]const u8 = if (std.mem.eql(u8, self.skwd_kind, "video"))
+                    @import("i18n").dtr("pearl", "video still")
+                else if (std.mem.eql(u8, self.skwd_kind, "we"))
+                    @import("i18n").dtr("pearl", "Wallpaper Engine still")
+                else if (std.mem.eql(u8, self.skwd_kind, "static"))
+                    @import("i18n").dtr("pearl", "static image")
+                else
+                    @import("i18n").dtr("pearl", "still");
+                break :blk std.fmt.allocPrintSentinel(self.arena.allocator(), "Synced. The login screen will use the current skwd-wall-v2 {s} next time it starts.", .{source_label}, 0) catch @import("i18n").dtr("pearl", "Synced. The login screen will use the current skwd-wall-v2 still next time it starts.");
+            } else if (self.skwd_fallback)
+                @import("i18n").dtr("pearl", "Synced. The skwd-wall-v2 still was unavailable, so the login screen will use Pearl's background.")
+            else
+                @import("i18n").dtr("pearl", "Synced. The login screen will use this appearance next time it starts.");
             owner.status.setText(message);
             log.info("event=greeter-appearance-sync success={}", .{self.err == null and !self.denied});
         }

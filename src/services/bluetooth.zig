@@ -57,12 +57,17 @@ pub const Bluetooth = struct {
     prompt_kind: PromptKind = .none,
     prompt_serial: u64 = 0,
     prompt_text: Text(256) = .{},
+    /// systemd bluetooth.service companion; shares this service's view leases.
+    unit: @import("bluetooth_unit.zig").Unit = undefined,
     pub fn start(self: *Bluetooth) void {
         self.peer = .{ .app = self.app, .context = self, .changed = stateChanged, .name = "org.bluez", .root = "/" };
         self.peer.start();
+        self.unit = .{ .app = self.app, .context = self.context, .changed = self.changed, .interest = &self.interest };
+        self.unit.start();
     }
     pub fn stop(self: *Bluetooth) void {
         self.revokeViews();
+        self.unit.stop();
         self.peer.stop();
     }
     fn emit(self: *Bluetooth) void {

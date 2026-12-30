@@ -254,6 +254,12 @@ pub fn build(b: *std.Build) void {
     scanner.generate("zwlr_output_manager_v1", 4);
     scanner.addCustomProtocol(b.path("bindings/protocols/ext-idle-notify-v1.xml"));
     scanner.generate("ext_idle_notifier_v1", 1);
+    scanner.addCustomProtocol(b.path("bindings/protocols/virtual-keyboard-unstable-v1.xml"));
+    scanner.generate("zwp_virtual_keyboard_manager_v1", 1);
+    scanner.addCustomProtocol(b.path("bindings/protocols/input-method-unstable-v2.xml"));
+    scanner.generate("zwp_input_method_manager_v2", 1);
+    scanner.addCustomProtocol(b.path("bindings/protocols/text-input-unstable-v3.xml"));
+    scanner.generate("zwp_text_input_manager_v3", 2);
     scanner.addCustomProtocol(b.path("bindings/protocols/wlr-output-power-management-unstable-v1.xml"));
     scanner.generate("zwlr_output_power_manager_v1", 1);
     scanner.addCustomProtocol(b.path("bindings/protocols/ext-data-control-v1.xml"));
@@ -510,6 +516,16 @@ pub fn build(b: *std.Build) void {
     // scx's contract fixtures for scxcli's clients.
     pure_module.addImport("scx_fixtures", createModule(b, .{ .root_source_file = b.path("tests/fixtures/scx/fixtures.zig"), .target = target, .optimize = optimize }));
     const pure = b.addTest(.{ .root_module = pure_module });
+    const kde_store_module = createModule(b, .{ .root_source_file = b.path("src/kdeconnect_store_tests.zig"), .target = target, .optimize = optimize, .link_libc = true });
+    const kde_store_tests = b.addRunArtifact(b.addTest(.{ .root_module = kde_store_module }));
+    b.step("test-kdeconnect-store", "Verify KDE Connect identity, settings and pinned-device persistence").dependOn(&kde_store_tests.step);
+    const kde_service_module = createModule(b, .{ .root_source_file = b.path("src/kdeconnect_service_tests.zig"), .target = target, .optimize = optimize, .link_libc = true });
+    for ([_][]const u8{ "gio2", "glib2", "gobject2" }) |name| kde_service_module.addImport(name, bindings.module(name));
+    kde_service_module.linkSystemLibrary("gio-2.0", .{ .use_pkg_config = .yes });
+    kde_service_module.linkSystemLibrary("gobject-2.0", .{ .use_pkg_config = .yes });
+    kde_service_module.linkSystemLibrary("glib-2.0", .{ .use_pkg_config = .yes });
+    const kde_service_tests = b.addRunArtifact(b.addTest(.{ .root_module = kde_service_module }));
+    b.step("test-kdeconnect-service", "Verify KDE Connect service leases, conflict state and typed settings").dependOn(&kde_service_tests.step);
     const filter_module = createModule(b, .{ .root_source_file = b.path("src/notification_filter_tests.zig"), .target = target, .optimize = optimize, .link_libc = true });
     filter_module.linkSystemLibrary("glib-2.0", .{ .use_pkg_config = .yes });
     const filter_tests = b.addRunArtifact(b.addTest(.{ .root_module = filter_module }));
@@ -526,6 +542,15 @@ pub fn build(b: *std.Build) void {
     bar_clock.setEnvironmentVariable("LC_ALL", "C");
     b.step("test-bar-clock", "Verify time-zone clocks, DST, formatting and zone discovery").dependOn(&bar_clock.step);
     b.step("test-night-light-clock", "Verify Night Light schedules across timezone and DST transitions").dependOn(&night_clock.step);
+    // Real Unix-socket fake daemon tests for the skwd-wall-v2 supervisor/client.
+    const skwd_wall_module = createModule(b, .{ .root_source_file = b.path("src/skwd_wall_tests.zig"), .target = target, .optimize = optimize, .link_libc = true });
+    for ([_][]const u8{ "gio2", "glib2", "gobject2", "gdkpixbuf2" }) |name| skwd_wall_module.addImport(name, bindings.module(name));
+    skwd_wall_module.linkSystemLibrary("gio-2.0", .{ .use_pkg_config = .yes });
+    skwd_wall_module.linkSystemLibrary("glib-2.0", .{ .use_pkg_config = .yes });
+    skwd_wall_module.linkSystemLibrary("gobject-2.0", .{ .use_pkg_config = .yes });
+    skwd_wall_module.linkSystemLibrary("gdk-pixbuf-2.0", .{ .use_pkg_config = .yes });
+    const skwd_wall_tests = b.addRunArtifact(b.addTest(.{ .root_module = skwd_wall_module }));
+    b.step("test-skwd-wall", "Verify skwd-wall-v2 supervision, socket protocol, stills and Pearl gating against a fake daemon").dependOn(&skwd_wall_tests.step);
     // GIO's file monitor on a private temporary directory, no session needed.
     const catalog_watch_module = createModule(b, .{ .root_source_file = b.path("src/services/catalog_watch.zig"), .target = target, .optimize = optimize, .link_libc = true });
     for ([_][]const u8{ "gio2", "glib2", "gobject2" }) |name| catalog_watch_module.addImport(name, bindings.module(name));
@@ -569,6 +594,8 @@ pub fn build(b: *std.Build) void {
 
     const test_step = b.step("test", "Run model and Unicode policy tests without GTK or a compositor");
     test_step.dependOn(&b.addRunArtifact(pure).step);
+    test_step.dependOn(&kde_store_tests.step);
+    test_step.dependOn(&kde_service_tests.step);
     test_step.dependOn(&emoji_state_tests.step);
     test_step.dependOn(&filter_tests.step);
     test_step.dependOn(&catalog_watch.step);
@@ -617,6 +644,40 @@ pub fn build(b: *std.Build) void {
     const ctl = b.addExecutable(.{ .name = "pearlctl", .root_module = ctl_module });
     b.installArtifact(ctl);
     b.step("build-ctl", "Stage the Pearl command-line client").dependOn(&b.addInstallArtifact(ctl, .{}).step);
+
+    const notes_module = gtkModule(b, bindings, target, optimize, "src/notes_main.zig", pulse_module);
+    notes_module.addAnonymousImport("pearl_resources", .{ .root_source_file = resources });
+    notes_module.strip = release;
+    const notes_host = b.addExecutable(.{ .name = "pearl-notes", .root_module = notes_module });
+    notes_host.step.dependOn(&system_versions.step);
+    b.installArtifact(notes_host);
+    const notes_step = b.step("build-notes", "Stage the Pearl Sticky Notes standalone board host and assets");
+    notes_step.dependOn(&b.addInstallArtifact(notes_host, .{}).step);
+    for ([_][]const u8{ "applications/org.aqueous.Pearl.StickyNotes.desktop", "icons/hicolor/scalable/apps/org.aqueous.Pearl.StickyNotes.svg" }) |asset| {
+        const resource_install = b.addInstallFile(b.path(b.fmt("packaging/{s}", .{asset})), b.fmt("share/{s}", .{asset}));
+        notes_step.dependOn(&resource_install.step);
+        b.getInstallStep().dependOn(&resource_install.step);
+    }
+
+    // These loopback tests need only GLib/GIO and GdkPixbuf; avoid linking the
+    // full GTK/Pulse/Polkit/layer-shell stack from gtkModule.
+    const notes_ctl_module = createModule(b, .{ .root_source_file = b.path("src/notes_ctl_test.zig"), .target = target, .optimize = optimize, .link_libc = true });
+    for ([_][]const u8{ "gio2", "giounix2", "glib2", "gobject2", "gdkpixbuf2" }) |name| notes_ctl_module.addImport(name, bindings.module(name));
+    for ([_][]const u8{ "gio-2.0", "gio-unix-2.0", "glib-2.0", "gobject-2.0", "gdk-pixbuf-2.0" }) |name| notes_ctl_module.linkSystemLibrary(name, .{ .use_pkg_config = .yes });
+    const notes_ctl_tests = b.addRunArtifact(b.addTest(.{ .root_module = notes_ctl_module }));
+    b.step("test-notes-ctl", "Run Sticky Notes control loopback tests").dependOn(&notes_ctl_tests.step);
+    test_step.dependOn(&notes_ctl_tests.step);
+
+    const sticky_notes = b.addSystemCommand(&.{ "python3", "tests/integration/test_sticky_notes.py", "--pearl" });
+    sticky_notes.addArtifactArg(app);
+    sticky_notes.addArg("--ctl");
+    sticky_notes.addArtifactArg(ctl);
+    sticky_notes.addArg("--notes");
+    sticky_notes.addArtifactArg(notes_host);
+    sticky_notes.addArg("--locker");
+    sticky_notes.addArtifactArg(spike);
+    sticky_notes.addPassthruArgs();
+    b.step("test-sticky-notes", "Verify Sticky Notes manager/session wiring and standalone host forwarding").dependOn(&sticky_notes.step);
 
     if (wasm_plugins) {
         const check = b.addSystemCommand(&.{ "python3", "tests/integration/test_plugins.py", "--pearl" });
@@ -772,6 +833,8 @@ pub fn build(b: *std.Build) void {
     release_test.addArtifactArg(app);
     release_test.addArg("--themes");
     release_test.addArtifactArg(themes_tool);
+    release_test.addArg("--notes");
+    release_test.addArtifactArg(notes_host);
     release_test.addArg("--ctl");
     release_test.addArtifactArg(ctl);
     release_test.addArg("--settings");
@@ -948,6 +1011,8 @@ pub fn build(b: *std.Build) void {
     settings_integration.addArtifactArg(production_locker);
     settings_integration.addArg("--themes");
     settings_integration.addArtifactArg(themes_tool);
+    settings_integration.addArg("--notes");
+    settings_integration.addArtifactArg(notes_host);
     settings_integration.addArg("--portal");
     settings_integration.addArtifactArg(portal);
     settings_integration.addArg("--capture-picker");
@@ -1042,6 +1107,13 @@ pub fn build(b: *std.Build) void {
     }
     calculator_tests.addPassthruArgs();
     b.step("test-launcher-calculator", "Verify launcher calculation, native copy and stale input handling in private Aqueous").dependOn(&calculator_tests.step);
+    const launcher_pin = b.addSystemCommand(&.{ "python3", "tests/integration/test_launcher_pin.py" });
+    for ([_][]const u8{ "--pearl", "--ctl" }, [_]*std.Build.Step.Compile{ integration_app, ctl }) |flag, binary| {
+        launcher_pin.addArg(flag);
+        launcher_pin.addArtifactArg(binary);
+    }
+    launcher_pin.addPassthruArgs();
+    b.step("test-launcher-pin", "Verify launcher right-click dock pinning without launching in private Aqueous").dependOn(&launcher_pin.step);
     const assistant_launcher = b.addSystemCommand(&.{ "python3", "tests/integration/test_agent_launcher.py" });
     for ([_][]const u8{ "--pearl", "--ctl", "--locker", "--pam-module", "--settings" }, [_]*std.Build.Step.Compile{ integration_app, ctl, test_locker, pam_fixture, settings_test_app }) |flag, binary| {
         assistant_launcher.addArg(flag);
@@ -1236,6 +1308,13 @@ pub fn build(b: *std.Build) void {
     settings_pages.addArtifactArg(ctl);
     settings_pages.addPassthruArgs();
     b.step("test-settings-pages", "Verify compact settings page composition and capture private service fixtures").dependOn(&settings_pages.step);
+
+    const session_confirmation = b.addSystemCommand(&.{ "python3", "tests/integration/test_session_confirmation.py", "--pearl" });
+    session_confirmation.addArtifactArg(integration_app);
+    session_confirmation.addArg("--ctl");
+    session_confirmation.addArtifactArg(ctl);
+    session_confirmation.addPassthruArgs();
+    b.step("test-session-confirmation", "Verify inline logout and power confirmation in the compact session menu").dependOn(&session_confirmation.step);
 
     const settings_lifecycle = b.addSystemCommand(&.{ "python3", "tests/integration/test_settings_lifecycle.py", "--pearl" });
     settings_lifecycle.addArtifactArg(integration_app);

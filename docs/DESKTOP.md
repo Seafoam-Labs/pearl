@@ -131,12 +131,17 @@ refresh button in the header to rescan after adding or removing files. Previews
 are decoded off the main thread at 192×108 and cached on disk under
 `$XDG_CACHE_HOME/pearl/wallpaper-thumbs`, keyed by path, size and mtime, so pages
 you have seen before — in this session or a later one — paint without touching
-the source image again. Only PNG and JPEG are listed, matching what the
-wallpaper pipeline accepts. Applying a wallpaper goes through the normal
-preferences commit, so the wallpaper watch, wallpaper-derived colors and every
-output surface stay consistent; if the theme follows the image, each pick
-regenerates its palette. With no folder set the pane shows a hint instead of a
-grid. Before downgrading to a Pearl version without this widget, remove
+the source image again. Only PNG and JPEG are listed while the background
+provider is `pearl`, matching what the Pearl wallpaper pipeline accepts. When
+the provider is `skwd_wall_v2`, local video files are also listed and a generic
+tile or skwd poster is used when a video thumbnail cannot be decoded. Applying a
+wallpaper goes through the normal preferences commit; in skwd mode the clicked
+item is recorded in `background.item` and passed to skwd via `wall.apply`
+(static images still keep Pearl's fallback path/fit aligned). The selection
+outline follows the current skwd item or saved picker item, crop stays disabled
+because skwd owns placement, and slideshow rotation commits each rotated image
+or video through the same path. With no folder set the pane shows a hint instead
+of a grid. Before downgrading to a Pearl version without this widget, remove
 `wallpaper` from saved layouts.
 
 ## Resource monitor in the bar
@@ -614,3 +619,35 @@ Pearl commands and does not change unrelated native bindings.
 
 See the [global implementation plan](GLOBAL_WINDOW_SWITCHER_IMPLEMENTATION_PLAN.md)
 and [native validation](../artifacts/global-window-switcher/README.md).
+
+## Onscreen keyboard
+
+The shell ships an onscreen keyboard for touch and pointer-only use. It is
+enabled by default (`osk.enabled`) but stays hidden until summoned: the optional
+bar widget (add **Onscreen keyboard** in the bar editor), the control-center
+toggle, **Settings → System → Onscreen keyboard**, or
+`pearlctl osk show|hide|toggle [--output ID]`. The tray is a bottom-anchored
+Material surface built from libpearl buttons; it never takes keyboard focus, so
+the application you are typing into keeps its caret and physical typing keeps
+working. Keys reach the focused client through a Wayland virtual keyboard, which
+also covers terminals and Xwayland apps.
+
+Pages: letters (active layout, optional number row), symbols with a navigation
+cluster (arrows, Tab, Esc), and emoji from the shared catalog. Left Ctrl, Alt
+and Super appear on the letters and symbols pages as toggles: while checked
+they stay held and apply to every key you tap, until tapped again. Shift
+latches for one character, double-tap is Caps lock, holding Backspace repeats,
+and holding a letter offers accent variants.
+The layout pill mirrors the bar's layout indicator and cycles the same layouts.
+
+Auto-show is opt-in (`osk.auto_show`): Pearl then observes the seat's
+input-method activation to show the tray when a text entry gains focus and hide
+it 250 ms after focus leaves, unless the tray was summoned manually (pinned).
+While auto-show is on, Pearl occupies the seat's single input-method slot, so a
+third-party IME cannot run at the same time; turning the preference off releases
+the slot. Terminals never trigger auto-show. Locking the session, losing the
+session or removing the output hides and destroys the tray.
+
+See the [implementation plan](ONSCREEN_KEYBOARD_IMPLEMENTATION_PLAN.md), the
+[interactive mockup](mockups/onscreen-keyboard/index.html) and the
+[surface policy](SURFACES.md#surface-policies).

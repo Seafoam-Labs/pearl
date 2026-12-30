@@ -1,0 +1,43 @@
+name: Set up libpearl
+description: Install the libpearl core pinned by Pearl and provide the sibling source tree
+runs:
+  using: composite
+  steps:
+    # Pearl resolves libpearl through path dependencies against the ../libpearl
+    # sibling. Materialize the published source pinned by release.json instead
+    # of tracking a moving branch.
+    - name: Download pinned libpearl source
+      shell: bash
+      run: |
+        set -euo pipefail
+        meta="$GITHUB_WORKSPACE/packaging/release.json"
+        url=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["libpearl_url"])' "$meta")
+        sha256=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["libpearl_sha256"])' "$meta")
+        if [ -z "$url" ] || [ -z "$sha256" ]; then
+          echo "Could not read the libpearl pin from $meta" >&2
+          exit 1
+        fi
+        sibling="$GITHUB_WORKSPACE/../libpearl"
+        rm -rf "$sibling"
+        mkdir -p "$sibling"
+        archive=$(mktemp)
+        trap 'rm -f "$archive"' EXIT
+        curl -fsSL "$url" -o "$archive"
+        echo "$sha256  $archive" | sha256sum -c -
+        tar -xzf "$archive" --strip-components=1 -C "$sibling"
+
+    - name: Build and install the pinned libpearl core
+      shell: bash
+      run: |
+        set -euo pipefail
+        cd "$GITHUB_WORKSPACE/../libpearl"
+        # Same flags as Shelly CI's setup-libpearl action. Pearl's test runner
+        # is a host runner rather than a root container, so install into a
+        # private prefix instead of /usr; tests link against it with
+        # --search-prefix and LD_LIBRARY_PATH.
+        zig build \
+          --prefix "$GITHUB_WORKSPACE/.ci-prefix" \
+          -Dcpu=baseline \
+          -Doptimize=safe \
+          -Dcommunity-theme-repository=false
+        test -e "$GITHUB_WORKSPACE/.ci-prefix/lib/libpearl-1.so"

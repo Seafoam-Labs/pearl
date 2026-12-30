@@ -144,6 +144,9 @@ test "per-screen wallpaper save keeps the left edge and widgets and heals a mate
 pub const Theme = @import("libpearl").selection.Theme;
 pub const Scheme = @import("libpearl").selection.Scheme;
 pub const matugenScheme = @import("libpearl").selection.matugenScheme;
+pub const Background = @import("background_policy.zig").Background;
+pub const BackgroundProvider = @import("background_policy.zig").Provider;
+pub const BackgroundItem = @import("background_policy.zig").Item;
 pub const Wallpaper = struct {
     mode: enum { gradient, solid, cover, contain } = .gradient,
     path: []const u8 = "",
@@ -158,7 +161,7 @@ pub const Dock = @import("../desktop/dock_policy.zig").Config;
 pub const WorkspaceMode = @import("../desktop/workspace_policy.zig").Mode;
 pub const ResourceMode = @import("../desktop/resource_model.zig").Mode;
 pub const ResourceSelection = @import("../desktop/resource_model.zig").Selection;
-pub const Bar = struct { clocks: []const @import("../desktop/clock_policy.zig").Definition = &.{}, mode: @import("../desktop/bar_visibility.zig").Mode = .always, background_opacity: @import("../desktop/bar_opacity.zig").Config = .{}, launcher_icon: @import("../desktop/launcher_icon_policy.zig").Config = .{}, workspace_mode: WorkspaceMode = .large, running_apps_per_window: bool = false, resource_mode: ResourceMode = .icon, resource_series: ResourceSelection = .{}, media_art: bool = false, islands: bool = true, attached: bool = false, edge: Edge = .top, size: u16 = 48, radius: u8 = 14, groups: Groups = .{} };
+pub const Bar = struct { clocks: []const @import("../desktop/clock_policy.zig").Definition = &.{}, mode: @import("../desktop/bar_visibility.zig").Mode = .always, background_opacity: @import("../desktop/bar_opacity.zig").Config = .{}, launcher_icon: @import("../desktop/launcher_icon_policy.zig").Config = .{}, workspace_mode: WorkspaceMode = .large, running_apps_per_window: bool = false, resource_mode: ResourceMode = .icon, resource_series: ResourceSelection = .{}, media_art: bool = false, islands: bool = true, attached: bool = false, edge: Edge = .top, size: u16 = 48, radius: u8 = 14, offset: u16 = 0, groups: Groups = .{} };
 /// A per-display override. `bar` is optional: null inherits the global bar
 /// entirely, so adding a wallpaper or dock override never resets bar settings.
 pub const Output = struct {
@@ -187,9 +190,14 @@ pub const Preferences = struct {
     weather: @import("../desktop/weather_policy.zig").Config = .{},
     plugins: @import("../plugins/model.zig").Preferences = .{},
     idle: @import("../services/idle_policy.zig").Config = .{},
+    osk: @import("../ui/surfaces/osk_policy.zig").Config = .{},
     theme: Theme = .{},
     qt: @import("pearl-themes").qt.Config = .{},
     matugen: @import("pearl-themes").matugen_profiles.Config = .{},
+    /// Optional external background provider. Default `pearl` keeps Pearl's
+    /// built-in renderer; `skwd_wall_v2` delegates painting while Pearl keeps
+    /// selection, surfaces, lock and greeter integration.
+    background: Background = .{},
     wallpaper: Wallpaper = .{},
     font: []const u8 = "",
     font_size: u8 = 14,
@@ -215,7 +223,7 @@ pub const Preferences = struct {
     /// devices so they can be shown again. Keyed by name, not index, so the
     /// list survives reconnects, hotplug and restarts.
     sound_hidden_devices: []const []const u8 = &.{},
-    popup: struct { dismiss_outside: bool = true, placement: enum { anchored, centered } = .anchored, max_width: u16 = 720, max_height: u16 = 800 } = .{},
+    popup: struct { dismiss_outside: bool = true, placement: enum { anchored, centered } = .anchored, launcher_placement: enum { centered, button } = .centered, max_width: u16 = 720, max_height: u16 = 800 } = .{},
     // Only explicitly listed files in Pearl's export directory are managed.
     exports: []const Export = &.{},
     /// The bar for one output: its own override when set, else the global bar.
@@ -271,6 +279,7 @@ pub const Preferences = struct {
         try self.plugins.validate();
         try self.qt.validate();
         try self.matugen.validate();
+        try self.background.validate();
         if (self.qt.enabled) for (self.font) |ch| if (ch < 32 or ch == 127) return error.InvalidQtFont;
         try @import("../desktop/dock_policy.zig").validate(self.dock);
         if (self.pinned_apps.len > 16) return error.TooManyPins;
@@ -279,6 +288,7 @@ pub const Preferences = struct {
             for (self.pinned_apps[0..i]) |previous| if (std.mem.eql(u8, id, previous)) return error.DuplicatePin;
         }
         try self.idle.validate();
+        try self.osk.validate();
         if (self.version != 1) return error.UnsupportedVersion;
         try safeText(self.font, 96);
         try safeText(self.theme.gtk_name, 96);
@@ -341,7 +351,7 @@ fn barIsDefault(b: Bar) bool {
     if (b.clocks.len != 0) return false;
     if (b.mode != d.mode or b.workspace_mode != d.workspace_mode or b.resource_mode != d.resource_mode) return false;
     if (b.running_apps_per_window != d.running_apps_per_window or b.media_art != d.media_art or b.islands != d.islands or b.attached != d.attached) return false;
-    if (b.edge != d.edge or b.size != d.size or b.radius != d.radius) return false;
+    if (b.edge != d.edge or b.size != d.size or b.radius != d.radius or b.offset != d.offset) return false;
     if (b.background_opacity.mode != d.background_opacity.mode or b.background_opacity.percent != d.background_opacity.percent) return false;
     if (b.launcher_icon.kind != d.launcher_icon.kind or !std.mem.eql(u8, b.launcher_icon.value, d.launcher_icon.value)) return false;
     if (!std.meta.eql(b.resource_series, d.resource_series)) return false;
@@ -352,6 +362,7 @@ fn barValid(b: Bar) !void {
     try b.background_opacity.validate();
     try b.launcher_icon.validate();
     if (b.size < 32 or b.size > 160) return error.InvalidBarSize;
+    if (b.offset > 64) return error.InvalidBarOffset;
     try b.groups.validate();
     try @import("../desktop/clock_policy.zig").validate(b.clocks, b.groups);
 }
@@ -866,4 +877,40 @@ test "media album art preference defaults off and supports output overrides" {
     try std.testing.expect(!prefs.forOutput("DP-1").media_art);
     const encoded = try std.json.Stringify.valueAlloc(a, prefs, .{});
     try std.testing.expect((try parse(a, encoded)).bar.media_art);
+}
+
+test "background provider defaults pearl, roundtrips skwd items and rejects incompatible fields" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const fresh = try parse(a, "{}");
+    try std.testing.expectEqual(BackgroundProvider.pearl, fresh.background.provider);
+    try std.testing.expect(fresh.background.item == null);
+
+    const static = try parse(a, "{\"background\":{\"provider\":\"skwd_wall_v2\",\"item\":{\"kind\":\"static\",\"path\":\"/p/a.png\",\"we_id\":\"\"}}}");
+    try std.testing.expectEqual(BackgroundProvider.skwd_wall_v2, static.background.provider);
+    try std.testing.expectEqualStrings("/p/a.png", static.background.item.?.path);
+    const again = try parse(a, try std.json.Stringify.valueAlloc(a, static, .{}));
+    try std.testing.expectEqualDeep(static.background, again.background);
+
+    const video = try parse(a, "{\"background\":{\"provider\":\"skwd_wall_v2\",\"item\":{\"kind\":\"video\",\"path\":\"/p/a.mp4\",\"we_id\":\"\"}}}");
+    try std.testing.expectEqual(@import("background_policy.zig").ItemKind.video, video.background.item.?.kind);
+    const we = try parse(a, "{\"background\":{\"provider\":\"skwd_wall_v2\",\"item\":{\"kind\":\"we\",\"path\":\"\",\"we_id\":\"4242\"}}}");
+    try std.testing.expectEqualStrings("4242", we.background.item.?.we_id);
+
+    try std.testing.expectError(error.InvalidEnumTag, parse(a, "{\"background\":{\"provider\":\"skwd\"}}"));
+    try std.testing.expectError(error.InvalidEnumTag, parse(a, "{\"background\":{\"item\":{\"kind\":\"gif\",\"path\":\"/p/a.png\"}}}"));
+    try std.testing.expectError(error.InvalidBackgroundPath, parse(a, "{\"background\":{\"item\":{\"kind\":\"static\",\"path\":\"relative.png\"}}}"));
+    try std.testing.expectError(error.InvalidBackgroundWeId, parse(a, "{\"background\":{\"item\":{\"kind\":\"we\",\"we_id\":\"../bad\"}}}"));
+    try std.testing.expectError(error.IncompatibleBackgroundItem, parse(a, "{\"background\":{\"item\":{\"kind\":\"static\",\"path\":\"/p/a.png\",\"we_id\":\"42\"}}}"));
+
+    // Recovery drops only the broken provider/item and keeps siblings.
+    const broken_provider = try parseRecovering(a, "{\"font_size\":18,\"background\":{\"provider\":\"bogus\",\"item\":{\"kind\":\"static\",\"path\":\"/p/a.png\"}}}");
+    try std.testing.expectEqual(@as(u8, 18), broken_provider.font_size);
+    try std.testing.expectEqual(BackgroundProvider.pearl, broken_provider.background.provider);
+    try std.testing.expectEqualStrings("/p/a.png", broken_provider.background.item.?.path);
+    const broken_item = try parseRecovering(a, "{\"font_size\":18,\"background\":{\"provider\":\"skwd_wall_v2\",\"item\":{\"kind\":\"static\",\"path\":\"relative.png\"}}}");
+    try std.testing.expectEqual(@as(u8, 18), broken_item.font_size);
+    try std.testing.expectEqual(BackgroundProvider.skwd_wall_v2, broken_item.background.provider);
+    try std.testing.expect(broken_item.background.item == null);
 }

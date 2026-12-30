@@ -30,6 +30,20 @@ test {
     _ = @import("plugins/artwork_policy.zig");
     _ = @import("plugins/discovery_policy.zig");
     _ = @import("settings/live_protocol.zig");
+    _ = @import("kdeconnect/protocol.zig");
+    _ = @import("kdeconnect/cert.zig");
+    _ = @import("kdeconnect/pairing.zig");
+    _ = @import("kdeconnect/policy.zig");
+    _ = @import("kdeconnect/transfer.zig");
+    _ = @import("kdeconnect/link.zig");
+    _ = @import("kdeconnect/sms_model.zig");
+    _ = @import("kdeconnect/contacts.zig");
+    _ = @import("kdeconnect/device.zig");
+    _ = @import("kdeconnect/plugins/registry.zig");
+    _ = @import("kdeconnect/plugins/basic.zig");
+    _ = @import("kdeconnect/plugins/notification.zig");
+    _ = @import("kdeconnect/plugins/clipboard.zig");
+    _ = @import("kdeconnect/store.zig");
     _ = @import("plugins/protocol.zig");
     _ = @import("config/ini.zig");
     _ = @import("config/json_keys.zig");
@@ -67,6 +81,10 @@ test {
     _ = @import("config/aqueous_display_mutations.zig");
     _ = @import("config/aqueous_display_setup.zig");
     _ = @import("config/preferences.zig");
+    _ = @import("config/background_policy.zig");
+    _ = @import("config/background_picker.zig");
+    _ = @import("config/skwd_wall_protocol.zig");
+    _ = @import("config/skwd_wall_still.zig");
     _ = @import("config/bar_dock_presets.zig");
     _ = @import("config/appearance_bundle.zig");
     _ = @import("config/slideshow_policy.zig");
@@ -75,6 +93,8 @@ test {
     _ = @import("config/merge.zig");
     _ = @import("services/notification_policy.zig");
     _ = @import("services/connectivity_policy.zig");
+    _ = @import("services/network_ap_groups.zig");
+    _ = @import("services/bluetooth_unit_policy.zig");
     _ = @import("services/network_presentation.zig");
     _ = @import("desktop/policy.zig");
     _ = @import("desktop/resource_model.zig");
@@ -83,6 +103,8 @@ test {
     _ = @import("desktop/emoji_model.zig");
     _ = @import("services/view_ownership.zig");
     _ = @import("ui/surfaces/policy.zig");
+    _ = @import("ui/surfaces/osk_policy.zig");
+    _ = @import("desktop/osk_layout.zig");
     _ = @import("cli/options.zig");
     _ = @import("cli/protocol.zig");
     _ = @import("cli/report.zig");
@@ -108,4 +130,17 @@ test {
 
 test {
     _ = @import("cli/journal.zig");
+    _ = @import("notes/model.zig");
+    _ = @import("notes/store.zig");
+    _ = @import("notes/scheduler.zig");
+    _ = @import("notes/service_core.zig");
+    _ = @import("notes/image.zig");
+    _ = @import("notes/rich.zig");
+    _ = @import("notes/fuzz_tests.zig");
+    _ = @import("notes/paths.zig");
+    _ = @import("notes/spool.zig");
+    _ = @import("notes/host_args.zig");
+    _ = @import("notes/visibility.zig");
+    _ = @import("notes/error_text.zig");
+    _ = @import("cli/notes.zig");
 }

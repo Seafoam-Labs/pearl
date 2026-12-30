@@ -3,6 +3,8 @@ const std = @import("std");
 const gio = @import("gio2");
 const glib = @import("glib2");
 const policy = @import("slideshow_policy.zig");
+const picker = @import("background_picker.zig");
+const background = @import("background_policy.zig");
 const Service = @import("service.zig").Service;
 const a = std.heap.c_allocator;
 /// Upper bound on directory entries considered per rotation.
@@ -48,14 +50,14 @@ pub const Engine = struct {
         var arena = std.heap.ArenaAllocator.init(a);
         defer arena.deinit();
         const alloc = arena.allocator();
-        const names = listImages(alloc, config.folder) catch return;
+        const names = listImagesFor(alloc, config.folder, prefs.background.provider) catch return;
         if (names.len == 0) return;
-        const index = policy.next(names, std.fs.path.basename(prefs.wallpaper.path), config.order, seed());
+        const current = if (prefs.background.provider == .skwd_wall_v2) picker.selectedPath(prefs) else prefs.wallpaper.path;
+        const index = policy.next(names, std.fs.path.basename(current), config.order, seed());
         var buffer: [1300]u8 = undefined;
         const path = std.fmt.bufPrint(&buffer, "{s}/{s}", .{ config.folder, names[index] }) catch return;
-        if (std.mem.eql(u8, prefs.wallpaper.path, path)) return;
-        prefs.wallpaper.path = path;
-        if (prefs.wallpaper.mode != .cover and prefs.wallpaper.mode != .contain) prefs.wallpaper.mode = .cover;
+        if (std.mem.eql(u8, current, path)) return;
+        picker.select(&prefs, path) catch return;
         prefs.validate() catch return;
         const json = std.json.Stringify.valueAlloc(alloc, prefs, .{}) catch return;
         service.apply(json, service.revision) catch {};
@@ -74,7 +76,11 @@ fn seed() u64 {
 /// First eligible image in `folder`. The settings form uses it to seed a
 /// wallpaper path when a folder is chosen and nothing is selected yet.
 pub fn firstImage(alloc: std.mem.Allocator, folder: []const u8) ?[:0]u8 {
-    const names = listImages(alloc, folder) catch return null;
+    return firstImageFor(alloc, folder, .pearl);
+}
+
+pub fn firstImageFor(alloc: std.mem.Allocator, folder: []const u8, provider: background.Provider) ?[:0]u8 {
+    const names = listImagesFor(alloc, folder, provider) catch return null;
     if (names.len == 0) return null;
     var buffer: [1300]u8 = undefined;
     const path = std.mem.printSentinel(&buffer, "{s}/{s}", .{ folder, names[0] }, 0) catch return null;
@@ -84,6 +90,10 @@ pub fn firstImage(alloc: std.mem.Allocator, folder: []const u8) ?[:0]u8 {
 /// Sorted, decodable image basenames in `folder`. An unreadable directory yields
 /// an error the caller drops; the timer simply retries on the next interval.
 pub fn listImages(alloc: std.mem.Allocator, folder: []const u8) ![][]const u8 {
+    return listImagesFor(alloc, folder, .pearl);
+}
+
+pub fn listImagesFor(alloc: std.mem.Allocator, folder: []const u8, provider: background.Provider) ![][]const u8 {
     const z = try alloc.dupeSentinel(u8, folder, 0);
     const root = gio.File.newForPath(z);
     defer root.unref();
@@ -101,7 +111,7 @@ pub fn listImages(alloc: std.mem.Allocator, folder: []const u8) ![][]const u8 {
         }
         if (info.getFileType() != .regular) continue;
         const name = std.mem.span(info.getName());
-        if (!policy.eligible(name)) continue;
+        if (!policy.eligibleFor(name, provider)) continue;
         try names.append(alloc, try alloc.dupe(u8, name));
     }
     std.mem.sort([]const u8, names.items, {}, lessThan);

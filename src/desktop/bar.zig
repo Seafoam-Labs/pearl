@@ -21,8 +21,8 @@ const clocks = @import("clock_policy.zig");
 const Clock = @import("clock_view.zig").View;
 const Running = @import("running_apps.zig");
 const pinboard_policy = @import("pinboard_policy.zig");
-pub const Pane = enum { launcher_picker, running_apps, clipboard_capture, emoji, aqueous_settings, settings, launcher, calendar, control, notifications, media, tray, wallpapers, resources, scheduling, weather };
-pub const Event = union(enum) { running_apps: Running.Event, pane: Pane, settings: @import("settings_navigation.zig").Route, workspace: []const u8, keyboard, overview, pinboard_toggle, window_switcher, toggle_theme };
+pub const Pane = enum { launcher_picker, running_apps, clipboard_capture, emoji, aqueous_settings, settings, launcher, calendar, control, notifications, media, tray, wallpapers, resources, scheduling, weather, kdeconnect };
+pub const Event = union(enum) { running_apps: Running.Event, pane: Pane, settings: @import("settings_navigation.zig").Route, workspace: []const u8, keyboard, osk, overview, pinboard_toggle, window_switcher, toggle_theme, notes_board, notes_open_board, notes_new };
 const Button = struct { owner: *Bar, event: Event, id: ?[]u8 = null };
 /// Manager wiring the optional `dock` widget needs to behave like the
 /// standalone dock: preferences, task matching, and the launcher picker.
@@ -82,6 +82,8 @@ pub const Bar = struct {
     /// Dot on the scheduler icon: running, starting or failed.
     scheduler_dot: ?*gtk.Widget = null,
     weather_service: ?*@import("../services/weather.zig").Service = null,
+    notes_service: ?*@import("../notes/service.zig").Service = null,
+    notes_widget: ?*@import("../notes/ui/bar_widget.zig").Widget = null,
     weather_icon: ?*gtk.Image = null,
     weather_label: ?*gtk.Label = null,
     /// Sun/moon glyph for the theme widget: moon while dark is active, sun
@@ -100,12 +102,18 @@ pub const Bar = struct {
     workspace_handlers: std.ArrayList(*Button) = .empty,
     workspace_hash: ?u64 = null,
     workspace_mode: workspace_policy.Mode = .large,
+    cells_tight: bool = false,
+    cell_tight_est: c_int = 0,
+    cells_css: ?*gtk.CssProvider = null,
     resource_mode: @import("resource_model.zig").Mode = .icon,
     title: ?*gtk.Label = null,
     clock_views: std.ArrayList(Clock) = .empty,
     clock_arena: std.heap.ArenaAllocator = .init(a),
     clock_definitions: []const clocks.Definition = &.{},
     keyboard: ?*gtk.Label = null,
+    /// Onscreen keyboard trigger. Enablement and visibility are owned by the
+    /// manager through setOsk; update() never writes them.
+    osk_button: ?*gtk.Button = null,
     islands: bool = true,
     sections: [3]?*gtk.Widget = @splat(null),
     vertical: bool = false,
@@ -113,9 +121,9 @@ pub const Bar = struct {
     running_apps_per_window: bool = false,
     length: i32 = 1280,
     thickness: i32 = 48,
-    pub fn create(host: *gtk.Box, client: *Client, output: []const u8, tray_placement: @import("tray.zig").Placement, context: *anyopaque, action: @FieldType(Bar, "action"), audio: *@import("../services/audio.zig").Audio, power: *@import("../services/power.zig").Power, network: *@import("../services/network.zig").Network, bluetooth: *@import("../services/bluetooth.zig").Bluetooth, session: *@import("../services/session.zig").Session, plugins: ?*@import("../plugins/manager.zig").Manager, tasks: *const @import("task_model.zig").Snapshot, app_index: *@import("apps.zig").Index, scheduling: *@import("../services/scheduling.zig").Service, weather: ?*@import("../services/weather.zig").Service) !*Bar {
+    pub fn create(host: *gtk.Box, client: *Client, output: []const u8, tray_placement: @import("tray.zig").Placement, context: *anyopaque, action: @FieldType(Bar, "action"), audio: *@import("../services/audio.zig").Audio, power: *@import("../services/power.zig").Power, network: *@import("../services/network.zig").Network, bluetooth: *@import("../services/bluetooth.zig").Bluetooth, session: *@import("../services/session.zig").Session, plugins: ?*@import("../plugins/manager.zig").Manager, tasks: *const @import("task_model.zig").Snapshot, app_index: *@import("apps.zig").Index, scheduling: *@import("../services/scheduling.zig").Service, weather: ?*@import("../services/weather.zig").Service, notes_service: ?*@import("../notes/service.zig").Service) !*Bar {
         const self = try a.create(Bar);
-        self.* = .{ .scheduling_service = scheduling, .host = host, .tasks = tasks, .app_index = app_index, .plugins = plugins, .session_services = session, .tray_placement = tray_placement, .audio_service = audio, .power_service = power, .network_service = network, .bluetooth_service = bluetooth, .weather_service = weather, .client = client, .output = output, .context = context, .action = action, .groups = undefined };
+        self.* = .{ .scheduling_service = scheduling, .notes_service = notes_service, .host = host, .tasks = tasks, .app_index = app_index, .plugins = plugins, .session_services = session, .tray_placement = tray_placement, .audio_service = audio, .power_service = power, .network_service = network, .bluetooth_service = bluetooth, .weather_service = weather, .client = client, .output = output, .context = context, .action = action, .groups = undefined };
         self.groups = .{ try a.dupeSentinel(u8, "launcher,workspaces,title", 0), try a.dupeSentinel(u8, "clock", 0), try a.dupeSentinel(u8, (policy.Groups{}).right, 0) };
         try self.build();
         return self;
@@ -130,6 +138,7 @@ pub const Bar = struct {
             self.host.as(gtk.Widget).getStyleContext().removeProvider(provider.as(gtk.StyleProvider));
             provider.unref();
         }
+        if (self.cells_css) |provider| provider.unref();
         self.launcher_icon.deinit();
         self.clock_arena.deinit();
         for (self.groups) |g| a.free(g);
@@ -162,6 +171,8 @@ pub const Bar = struct {
         self.dock_widget = null;
         if (self.resources) |view| view.destroy();
         self.resources = null;
+        if (self.notes_widget) |widget| @import("../notes/ui/bar_widget.zig").destroy(widget);
+        self.notes_widget = null;
         self.notification_label = null;
         self.media_label = null;
         if (self.media_art_viewing) {
@@ -176,6 +187,7 @@ pub const Bar = struct {
         self.widgets = @splat(null);
         self.title = null;
         self.keyboard = null;
+        self.osk_button = null;
         self.audio_label = null;
         self.audio_icon = null;
         self.battery_label = null;
@@ -259,6 +271,15 @@ pub const Bar = struct {
         widget.setTooltipText(tip);
         w.name(widget, tip);
     }
+    /// Onscreen keyboard trigger state; the manager is the only writer. Hidden
+    /// and insensitive while the feature is disabled, `pearl-selected` while the
+    /// tray is shown. Reapply after configure(), which rebuilds the button.
+    pub fn setOsk(self: *Bar, enabled: bool, visible: bool) void {
+        const widget = (self.osk_button orelse return).as(gtk.Widget);
+        widget.setVisible(@intFromBool(enabled));
+        widget.setSensitive(@intFromBool(enabled));
+        if (visible) widget.addCssClass("pearl-selected") else widget.removeCssClass("pearl-selected");
+    }
     /// Must be set before configure() when a group contains the `dock` widget.
     pub fn setDockDeps(self: *Bar, deps: DockDeps) void {
         self.dock_deps = deps;
@@ -321,6 +342,14 @@ pub const Bar = struct {
                 section.removeCssClass("background");
             }
         };
+    }
+    fn notesAction(context: *anyopaque, action: @import("../notes/ui/bar_widget.zig").Action) void {
+        const self: *Bar = @ptrCast(@alignCast(context));
+        self.action(self.context, switch (action) {
+            .board => .notes_board,
+            .open_board => .notes_open_board,
+            .new => .notes_new,
+        });
     }
     fn makeButton(self: *Bar, event: Event, icon: ?[*:0]const u8, text: [*:0]const u8, workspace: bool) !*gtk.Button {
         const b = try a.create(Button);
@@ -461,6 +490,7 @@ pub const Bar = struct {
                     .window_switcher => (try self.makeButton(.window_switcher, "pearl-window-switcher-symbolic", @import("i18n").dtr("pearl", "Cycle windows"), false)).as(gtk.Widget),
                     .overview => (try self.makeButton(.overview, "pearl-view-grid-symbolic", @import("i18n").dtr("pearl", "Overview"), false)).as(gtk.Widget),
                     .pinboard => (try self.makeButton(.pinboard_toggle, "pearl-window-symbolic", @import("i18n").dtr("pearl", "Pinboard"), false)).as(gtk.Widget),
+                    .kdeconnect => (try self.makeButton(.{ .pane = .kdeconnect }, "pearl-phone-symbolic", @import("i18n").dtr("pearl", "Phone Connection"), false)).as(gtk.Widget),
                     .clipboard => (try self.makeButton(.{ .pane = .clipboard_capture }, "pearl-edit-copy-symbolic", @import("i18n").dtr("pearl", "Clipboard & capture"), false)).as(gtk.Widget),
                     .emoji => (try self.makeButton(.{ .pane = .emoji }, "pearl-face-smile-symbolic", @import("i18n").dtr("pearl", "Emoji"), false)).as(gtk.Widget),
                     .wallpaper => (try self.makeButton(.{ .pane = .wallpapers }, "pearl-image-symbolic", @import("i18n").dtr("pearl", "Wallpaper"), false)).as(gtk.Widget),
@@ -471,6 +501,13 @@ pub const Bar = struct {
                         self.theme_icon = glyph;
                         button.setChild(glyph.as(gtk.Widget));
                         break :blk button.as(gtk.Widget);
+                    },
+                    .sticky_notes => blk: {
+                        const ns = self.notes_service orelse break :blk gtk.Box.new(.horizontal, 0).as(gtk.Widget);
+                        const widget = try @import("../notes/ui/bar_widget.zig").create(self.vertical, self, notesAction);
+                        self.notes_widget = widget;
+                        widget.setSummary(if (ns.started) ns.core.summary() else .{}, @import("../notes/ui/common.zig").now());
+                        break :blk widget.root();
                     },
                     .clock => unreachable,
                     .audio, .battery, .network, .bluetooth, .scheduler => blk: {
@@ -542,6 +579,11 @@ pub const Bar = struct {
                         button.setChild(self.keyboard.?.as(gtk.Widget));
                         break :blk button.as(gtk.Widget);
                     },
+                    .osk => blk: {
+                        const button = try self.makeButton(.osk, "pearl-keyboard-symbolic", @import("i18n").dtr("pearl", "Show onscreen keyboard"), false);
+                        self.osk_button = button;
+                        break :blk button.as(gtk.Widget);
+                    },
                     .title => blk: {
                         const title = gtk.Label.new("");
                         title.setXalign(0);
@@ -578,6 +620,8 @@ pub const Bar = struct {
         if (self.vertical != vertical) {
             self.vertical = vertical;
             self.compact = compact;
+            self.cells_tight = false;
+            if (self.cells_css) |provider| provider.loadFromString("");
             self.build() catch {};
         }
         if (self.compact != compact) {
@@ -881,6 +925,7 @@ pub const Bar = struct {
                     button.as(gtk.Widget).setTooltipText(tooltip);
                     w.name(button.as(gtk.Widget), tooltip);
                     button.as(gtk.Widget).addCssClass(if (ws.active) "pearl-workspace-active" else "pearl-workspace");
+                    if (self.cells_css) |provider| button.as(gtk.Widget).getStyleContext().addProvider(provider.as(gtk.StyleProvider), 602);
                     if (ws.urgent) button.as(gtk.Widget).addCssClass("pearl-urgent");
                     if (self.occupied(ws.id)) button.as(gtk.Widget).addCssClass("pearl-workspace-occupied");
                     button.as(gtk.Widget).setValign(.center);
@@ -924,9 +969,36 @@ pub const Bar = struct {
             cell = @max(cell, natural);
             count += 1;
         }
+        // Tight strips shrink the CSS cell chrome so every workspace stays on
+        // one line (horizontal) or inside the thickness budget (vertical)
+        // instead of wrapping or scrolling. Estimates add the chrome back
+        // while tight so the class does not flap between ticks.
+        const tight = if (self.vertical) blk: {
+            var minimum: c_int = 0;
+            var natural: c_int = 0;
+            self.host.as(gtk.Widget).measure(.vertical, -1, &minimum, &natural, null, null);
+            break :blk natural + (if (self.cells_tight) count * 12 else 0) > self.length;
+        } else count * (cell + @as(c_int, if (self.cells_tight) 8 else 0) + 2) > available + 2;
+        if (tight != self.cells_tight) {
+            self.cells_tight = tight;
+            if (self.cells_css == null) {
+                self.cells_css = gtk.CssProvider.new();
+                // Widget providers do not cascade to children in GTK4, so every
+                // cell button carries the provider itself (see update()).
+                child = host.getFirstChild();
+                while (child) |widget| : (child = widget.getNextSibling()) {
+                    widget.getStyleContext().addProvider(self.cells_css.?.as(gtk.StyleProvider), 602);
+                }
+            }
+            self.cells_css.?.loadFromString(if (tight) "button.pearl-workspace, button.pearl-workspace-active { min-width: 14px; min-height: 14px; padding: 0 2px; margin: 2px 1px; }" else "");
+            // The restyle lands next frame; until measures catch up, lay out
+            // against this estimate so the strip never wraps transiently.
+            if (tight) self.cell_tight_est = @max(1, cell - 8);
+        }
         // Wrap only when one line does not fit. The grid is homogeneous, so every
         // column is as wide as the widest button.
-        const per_line = if (count * (cell + 2) <= available + 2) @max(1, count) else @max(1, @divTrunc(available + 2, cell + 2));
+        const fit_cell = if (self.cells_tight) @min(cell, self.cell_tight_est) else cell;
+        const per_line = if (count * (fit_cell + 2) <= available + 2) @max(1, count) else @max(1, @divTrunc(available + 2, fit_cell + 2));
         const layout = host.getLayoutManager().?;
         child = host.getFirstChild();
         var i: c_int = 0;
@@ -948,8 +1020,14 @@ pub const Bar = struct {
     }
     pub fn tickAt(self: *Bar, now: *glib.DateTime) void {
         for (self.clock_views.items) |*view| view.update(now);
+        if (self.notes_widget) |widget| widget.refreshText(@import("../notes/ui/common.zig").now());
         self.layoutWorkspaces();
         self.fitTasks();
+    }
+    /// Summary push from the notes service: badge, recovery dot, tooltip and
+    /// accessible description. The tooltip never carries note text.
+    pub fn notesChanged(self: *Bar, summary: @import("../notes/model.zig").Summary) void {
+        if (self.notes_widget) |widget| widget.setSummary(summary, @import("../notes/ui/common.zig").now());
     }
     pub fn reloadClockZones(self: *Bar) void {
         // Drop every reference before resolving again, including shared zones.
@@ -1011,6 +1089,12 @@ pub const Bar = struct {
         // open the same popup, so they anchor like every other pane button.
         if (data.event == .pane or data.event == .settings) data.owner.recordPaneAnchor(button.as(gtk.Widget));
         data.owner.action(data.owner.context, data.event);
+    }
+    /// Keyboard and CLI launcher opens have no click anchor; record the
+    /// launcher button's geometry so button placement still sits under it.
+    pub fn anchorLauncher(self: *Bar) void {
+        if (self.pane_anchor != null) return;
+        if (self.widgets[@backingInt(policy.Item.launcher)]) |widget| self.recordPaneAnchor(widget);
     }
     /// Root-relative geometry of the widget that opened a pane, so the popup can
     /// sit under the icon that was clicked. The bar spans the whole edge, so the

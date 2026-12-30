@@ -12,12 +12,13 @@ const Editor = @import("editor.zig").Editor;
 const w = @import("libpearl").widgets;
 const a = std.heap.c_allocator;
 const Prompt = struct { service: []const u8, serial: []const u8, kind: []const u8, title: []const u8, challenge: []const u8, secret: bool, editable: bool };
-const Page = struct { power: ?@import("../services/power_presentation.zig").Snapshot = null, sound: ?ui.Sound = null, network: ?@import("../services/network_presentation.zig").Snapshot = null, notification_header: ?ui.Row = null, summary: []const u8, pending: bool, truncated: bool, rows: []const ui.Row, offset: []const u8, next_offset: ?[]const u8 = null, prompt: ?Prompt = null };
+const Page = struct { kdeconnect: ?ui.KdeConnectPage = null, power: ?@import("../services/power_presentation.zig").Snapshot = null, sound: ?ui.Sound = null, network: ?@import("../services/network_presentation.zig").Snapshot = null, notification_header: ?ui.Row = null, summary: []const u8, pending: bool, truncated: bool, rows: []const ui.Row, offset: []const u8, next_offset: ?[]const u8 = null, prompt: ?Prompt = null };
 const Binding = struct { view: *View, spec: ui.Control, widget: *gtk.Widget, id: []const u8, signal: c_ulong };
 pub const View = struct {
     power_view: ?*@import("power_view.zig").View = null,
     sound_view: ?*@import("sound_view.zig").View = null,
     network_view: ?*@import("network_view.zig").View = null,
+    kdeconnect_view: ?*@import("kdeconnect_view.zig").View = null,
     network_request: ?struct { action: @import("../services/network_presentation.zig").Action, path: @import("../services/policy.zig").Text(512), generation: u64, view: u64, deadline: i64 } = null,
     network_timer: c_uint = 0,
     editor: *Editor,
@@ -54,6 +55,8 @@ pub const View = struct {
         self.cancelNetworkRequest();
         if (self.network_view) |view| view.destroy();
         self.network_view = null;
+        if (self.kdeconnect_view) |view| view.destroy();
+        self.kdeconnect_view = null;
         self.invalidate(self.context, self.route);
         // A menu binding has no handler of its own; its choices carry them.
         for (self.bindings.items) |binding| if (binding.signal != 0) object.signalHandlerDisconnect(binding.widget.as(object.Object), binding.signal);
@@ -133,6 +136,15 @@ pub const View = struct {
             }
             self.network_view.?.update(network);
             self.network_view.?.root.as(gtk.Widget).setSensitive(@intFromBool(self.network_request == null));
+            self.shown = digest;
+            return;
+        };
+        if (self.route == .kdeconnect) if (data.kdeconnect) |page| {
+            if (self.kdeconnect_view == null) {
+                self.clear();
+                self.kdeconnect_view = @import("kdeconnect_view.zig").View.create(self.host, self.window, self.editor) catch return;
+            }
+            self.kdeconnect_view.?.update(page);
             self.shown = digest;
             return;
         };

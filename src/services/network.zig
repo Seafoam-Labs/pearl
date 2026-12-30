@@ -6,6 +6,7 @@ const d = @import("dbus_peer.zig");
 const gio = d.gio;
 const glib = d.glib;
 const p = @import("connectivity_policy.zig");
+const ap_groups = @import("network_ap_groups.zig");
 const Text = d.Text;
 const V = glib.Variant;
 const log = std.log.scoped(.services);
@@ -18,7 +19,7 @@ const settingsif = nm ++ ".Settings.Connection";
 const agentpath = root ++ "/SecretAgent";
 const security_setting = "802-11-wireless-security";
 pub const Device = struct { path: Text(512), name: Text(512), kind: u32, state: u32, active: Text(512), ap: Text(512), profile: Text(512) = .{}, available: ?*V = null };
-pub const AccessPoint = struct { path: Text(512), device: Text(512), label: Text(128), ssid: [32]u8 = @splat(0), len: usize = 0, strength: u8, security: p.Security };
+pub const AccessPoint = ap_groups.AccessPoint;
 pub const Saved = struct { path: Text(512), label: Text(512) = .{}, device: Text(512) = .{}, uuid: Text(512) = .{}, wireless: bool = false, ssid: [32]u8 = @splat(0), ssid_len: usize = 0, security: p.Security = .advanced, loaded: bool = false };
 pub const Network = struct {
     app: *gio.Application,
@@ -31,7 +32,7 @@ pub const Network = struct {
     operation_owner: ?Owner = null,
     devices: [8]Device = undefined,
     device_count: usize = 0,
-    aps: [64]AccessPoint = undefined,
+    aps: [ap_groups.capacity]AccessPoint = undefined,
     ap_count: usize = 0,
     saved: [32]Saved = undefined,
     saved_count: usize = 0,
@@ -194,12 +195,13 @@ pub const Network = struct {
                 dev.ap = d.string(wifi, "ActiveAccessPoint", "o");
                 if (d.lookup(wifi, "AccessPoints", "ao")) |aps| {
                     defer aps.unref();
-                    for (0..@min(aps.nChildren(), 128)) |j| {
+                    // NetworkManager lists one object per BSSID; group them before
+                    // the bounded cache so distinct networks are not crowded out.
+                    for (0..aps.nChildren()) |j| {
                         const ap_path = aps.getChildValue(j);
                         defer ap_path.unref();
                         self.readAP(snapshot, dev, std.mem.span(ap_path.getString(null)));
                     }
-                    if (aps.nChildren() > 128) self.truncated = true;
                 }
             }
         }
@@ -267,7 +269,7 @@ pub const Network = struct {
         }
     }
     fn readAP(self: *Network, snapshot: *V, dev: *Device, path: [:0]const u8) void {
-        if (self.ap_count == self.aps.len or path.len > 512) {
+        if (path.len > 512) {
             self.truncated = true;
             return;
         }
@@ -278,9 +280,7 @@ pub const Network = struct {
         const ssid = d.lookup(props, "Ssid", "ay") orelse return;
         defer ssid.unref();
         if (ssid.nChildren() > 32) return;
-        const ap = &self.aps[self.ap_count];
-        self.ap_count += 1;
-        ap.* = .{ .path = .{}, .device = dev.path, .label = .{}, .strength = 0, .security = p.security(d.number(props, "Flags"), d.number(props, "WpaFlags"), d.number(props, "RsnFlags")) };
+        var ap: AccessPoint = .{ .path = .{}, .device = dev.path, .label = .{}, .strength = 0, .security = p.security(d.number(props, "Flags"), d.number(props, "WpaFlags"), d.number(props, "RsnFlags")) };
         ap.path.set(path);
         ap.len = ssid.nChildren();
         for (0..ap.len) |i| {
@@ -295,6 +295,9 @@ pub const Network = struct {
             defer strength.unref();
             ap.strength = @min(100, strength.getByte());
         }
+        ap.pinned = (dev.ap.len != 0 and std.mem.eql(u8, dev.ap.slice(), ap.path.slice())) or
+            (self.pending and self.selected_ap.len != 0 and std.mem.eql(u8, self.selected_ap.slice(), ap.path.slice()));
+        ap_groups.insert(&self.aps, &self.ap_count, &self.truncated, ap);
     }
     fn hasSaved(self: *Network, path: []const u8) bool {
         for (self.saved[0..self.saved_count]) |*saved| if (std.mem.eql(u8, saved.path.slice(), path)) return true;

@@ -650,6 +650,69 @@
     "options": []
   },
   {
+    "id": "test-kdeconnect-store",
+    "description": "Verify KDE Connect identity, settings and pinned-device persistence",
+    "groups": [
+      "fast"
+    ],
+    "cwd": ".",
+    "targets": [
+      "test-kdeconnect-store"
+    ],
+    "capabilities": [
+      "zig"
+    ],
+    "fixture": null,
+    "output": "none",
+    "timeout": 900,
+    "sources": [],
+    "args": [],
+    "options": []
+  },
+  {
+    "id": "test-kdeconnect-service",
+    "description": "Verify KDE Connect service leases, conflict state and typed settings",
+    "groups": [
+      "fast"
+    ],
+    "cwd": ".",
+    "targets": [
+      "test-kdeconnect-service"
+    ],
+    "capabilities": [
+      "zig",
+      "glib",
+      "gio-tls"
+    ],
+    "fixture": null,
+    "output": "none",
+    "timeout": 900,
+    "sources": [],
+    "args": [],
+    "options": []
+  },
+  {
+    "id": "test-notes-ctl",
+    "description": "Run Sticky Notes control loopback tests",
+    "groups": [
+      "fast"
+    ],
+    "cwd": ".",
+    "targets": [
+      "test-notes-ctl"
+    ],
+    "capabilities": [
+      "zig",
+      "glib"
+    ],
+    "fixture": null,
+    "output": "none",
+    "timeout": 900,
+    "sources": [],
+    "args": [],
+    "options": []
+  },
+  {
     "id": "test-bar-clock",
     "description": "Verify time-zone clocks, DST, formatting and zone discovery",
     "groups": [
@@ -734,6 +797,27 @@
     "options": []
   },
   {
+    "id": "test-skwd-wall",
+    "description": "Verify skwd-wall-v2 supervision, socket protocol, stills and Pearl gating against a fake daemon",
+    "groups": [
+      "native"
+    ],
+    "cwd": ".",
+    "targets": [
+      "test-skwd-wall"
+    ],
+    "capabilities": [
+      "zig",
+      "native"
+    ],
+    "fixture": null,
+    "output": "none",
+    "timeout": 900,
+    "sources": [],
+    "args": [],
+    "options": []
+  },
+  {
     "id": "test-steam-library",
     "description": "Verify Steam library scanning, shortcut generation and stale-entry pruning",
     "groups": [
@@ -787,7 +871,8 @@
     ],
     "capabilities": [
       "zig",
-      "glib"
+      "glib",
+      "gio-tls"
     ],
     "fixture": null,
     "output": "none",
@@ -1457,6 +1542,31 @@
     "options": []
   },
   {
+    "id": "test-sticky-notes",
+    "description": "Verify Sticky Notes manager/session wiring and standalone host forwarding",
+    "groups": [
+      "integration"
+    ],
+    "cwd": ".",
+    "targets": [
+      "test-sticky-notes"
+    ],
+    "capabilities": [
+      "zig",
+      "native",
+      "session",
+      "aqueous"
+    ],
+    "fixture": "production",
+    "output": "directory",
+    "timeout": 900,
+    "sources": [
+      "tests/integration/test_sticky_notes.py"
+    ],
+    "args": [],
+    "options": []
+  },
+  {
     "id": "test-window-rule-settings",
     "description": "Verify native window rules, draft preservation and ordering in a private session",
     "groups": [
@@ -1752,6 +1862,31 @@
     "timeout": 900,
     "sources": [
       "tests/integration/test_launcher_calculator.py"
+    ],
+    "args": [],
+    "options": []
+  },
+  {
+    "id": "test-launcher-pin",
+    "description": "Verify launcher right-click dock pinning without launching in private Aqueous",
+    "groups": [
+      "integration"
+    ],
+    "cwd": ".",
+    "targets": [
+      "test-launcher-pin"
+    ],
+    "capabilities": [
+      "zig",
+      "native",
+      "session",
+      "aqueous"
+    ],
+    "fixture": "production",
+    "output": "directory",
+    "timeout": 300,
+    "sources": [
+      "tests/integration/test_launcher_pin.py"
     ],
     "args": [],
     "options": []
@@ -2233,6 +2368,31 @@
     "timeout": 900,
     "sources": [
       "tests/integration/test_settings_pages.py"
+    ],
+    "args": [],
+    "options": []
+  },
+  {
+    "id": "test-session-confirmation",
+    "description": "Verify inline logout and power confirmation in the compact session menu",
+    "groups": [
+      "integration"
+    ],
+    "cwd": ".",
+    "targets": [
+      "test-session-confirmation"
+    ],
+    "capabilities": [
+      "zig",
+      "native",
+      "session",
+      "aqueous"
+    ],
+    "fixture": "production",
+    "output": "directory",
+    "timeout": 900,
+    "sources": [
+      "tests/integration/test_session_confirmation.py"
     ],
     "args": [],
     "options": []

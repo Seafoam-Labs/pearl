@@ -10,7 +10,7 @@ from test_settings_appearance import click, control, type_text, ready
 from settings_editor import EditorPeer
 from test_settings_app import windows
 from test_services import command
-from test_connectivity import FIX, ND, AP, BA, BD
+from test_connectivity import FIX, ND, AP, BA, BD, records
 
 class Peer(EditorPeer):
     def enter(self, page):
@@ -109,6 +109,7 @@ def main():
         s.env['PEARL_TEST_CONNECTIVITY_LOG']=str(s.output/'actions.jsonl');Path(s.env['PEARL_TEST_CONNECTIVITY_LOG']).write_text('')
         net=s.child('network',['python3',FIX,'network'],input_pipe=True);net.expect('event=ready')
         bt=s.child('bluetooth',['python3',FIX,'bluetooth'],input_pipe=True);bt.expect('event=ready')
+        sd=s.child('systemd',['python3',FIX,'systemd'],input_pipe=True);sd.expect('event=ready')
         shell=s.child('pearl',[args.pearl],G_DEBUG='fatal-warnings');shell.expect('event=control-ready')
         app=s.child('settings',[args.settings,'--page','network'],G_DEBUG='fatal-criticals');app.expect('event=settings-window-created')
         peer=Peer(s,ipc);other=Peer(s,ipc);ready(s,ipc);aq_ready(s,ipc,peer)
@@ -182,6 +183,69 @@ def main():
         assert answer['result']['state']=='succeeded',answer
         wait_for(lambda:not peer.page()['live']['pending'])
         checks['bluetooth-owned-pairing-confirmation-completes']=True
+        # Bluetooth service row: boot toggle is direct; stopping needs confirmation.
+        wait_for(lambda:find(peer.page(),'bluetooth-service','service')['enabled'])
+        boot=find(peer.page(),'bluetooth-service','boot')
+        assert boot['kind']=='toggle' and boot['value']==1,boot
+        r=peer.live_action(boot);assert r['ok'],r
+        wait_for(lambda:find(peer.page(),'bluetooth-service','boot')['value']==0)
+        assert any(x['kind']=='DisableUnitFiles' for x in records(s))
+        r=peer.live_action(find(peer.page(),'bluetooth-service','boot'));assert r['ok'],r
+        wait_for(lambda:find(peer.page(),'bluetooth-service','boot')['value']==1)
+        checks['bluetooth-service-boot-toggle']=True
+        stop=find(peer.page(),'bluetooth-service','service')
+        assert stop['label']=='Stop service…',stop
+        r=peer.live_action(stop);assert r['ok'] and r['result']['state']=='succeeded',r
+        wait_for(lambda:find(peer.page(),'bluetooth-service','service')['label']=='Confirm stop')
+        assert not any(x['kind']=='StopUnit' for x in records(s))
+        r=peer.live_action(find(peer.page(),'bluetooth-service','service-cancel'));assert r['ok'],r
+        wait_for(lambda:find(peer.page(),'bluetooth-service','service')['label']=='Stop service…')
+        r=peer.live_action(find(peer.page(),'bluetooth-service','service'));assert r['ok'],r
+        wait_for(lambda:find(peer.page(),'bluetooth-service','service')['label']=='Confirm stop')
+        r=peer.live_action(find(peer.page(),'bluetooth-service','service'));assert r['ok'],r
+        wait_for(lambda:ctl(s,args.ctl,'connectivity','status')['result']['bluetooth']['service']['active_state']=='inactive')
+        assert any(x['kind']=='StopUnit' for x in records(s))
+        checks['bluetooth-service-stop-requires-confirmation']=True
+        start=find(peer.page(),'bluetooth-service','service')
+        assert start['label']=='Start service',start
+        r=peer.live_action(start);assert r['ok'],r
+        wait_for(lambda:ctl(s,args.ctl,'connectivity','status')['result']['bluetooth']['service']['active_state']=='active')
+        wait_for(lambda:not peer.page()['live']['pending'])
+        checks['bluetooth-service-start-from-settings']=True
+        # Real keyboard input on the standalone window's service row. The editor
+        # refuses an action while its previous live command is in flight, so
+        # retry until the backend shows the effect, like a user activating again.
+        def activate_live(field, pred, timeout=4):
+            for _ in range(8):
+                for _ in range(80):
+                    entry = next(c for c in probe(s, ipc)['controls'] if c['field'] == field)
+                    if entry['focused']: break
+                    keys(s, 'Tab')
+                else:
+                    raise AssertionError(('live control not focusable', field))
+                keys(s, 'space')
+                try:
+                    wait_for(pred, timeout)
+                    return
+                except TimeoutError:
+                    continue
+            capture(s, 'live-activation-failure', output['name'])
+            raise AssertionError(('live control activation had no effect', field, probe(s, ipc)['editor']['error_code'], probe(s, ipc)['focus'], [c['field'] for c in probe(s, ipc)['controls'] if c['focused']]))
+        navigate(s,ipc,'bluetooth');ready(s,ipc)
+        # Confirmations are scoped to the acting peer (the window editor), so
+        # observe them through the window's own controls, not another peer's page.
+        def confirming():
+            return any(c['field'] == 'bluetooth-service/service-cancel' for c in probe(s, ipc)['controls'])
+        activate_live('bluetooth-service/boot', lambda: find(peer.page(),'bluetooth-service','boot')['value']==0)
+        activate_live('bluetooth-service/boot', lambda: find(peer.page(),'bluetooth-service','boot')['value']==1)
+        activate_live('bluetooth-service/service', confirming)
+        activate_live('bluetooth-service/service-cancel', lambda: not confirming())
+        activate_live('bluetooth-service/service', confirming)
+        activate_live('bluetooth-service/service', lambda: ctl(s,args.ctl,'connectivity','status')['result']['bluetooth']['service']['active_state']=='inactive')
+        activate_live('bluetooth-service/service', lambda: ctl(s,args.ctl,'connectivity','status')['result']['bluetooth']['service']['active_state']=='active')
+        wait_for(lambda:not peer.page()['live']['pending'])
+        capture(s,'bluetooth-service-row',output['name'])
+        checks['bluetooth-service-row-real-keyboard-input']=True
         # Bar selections share the Pearl draft without invalid text intermediates.
         from test_settings_bar_editor import action as bar_action
         navigate(s,ipc,'bar');bar_action(s,ipc,'title','remove')
