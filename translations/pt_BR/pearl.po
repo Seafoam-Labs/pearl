@@ -36,7 +36,7 @@ msgstr " · Aplicando…"
 
 #: src/settings/preferences_view.zig:633
 msgid " · Auto-show"
-msgstr ""
+msgstr " · Mostrar automaticamente"
 
 #: src/settings/users_view.zig:422
 msgid " · Disabled"
@@ -56,15 +56,15 @@ msgstr " · Minimizado"
 
 #: src/notes/ui/bar_widget.zig:65
 msgid " · Next reminder: due now"
-msgstr ""
+msgstr " · Próxima lembrança: vence agora"
 
 #: src/notes/ui/bar_widget.zig:67
 msgid " · Next reminder: in <1 min"
-msgstr ""
+msgstr " · Próxima lembrança: em menos de 1 min"
 
 #: src/notes/ui/bar_widget.zig:80
 msgid " · Notes store recovered; open the board for details"
-msgstr ""
+msgstr " · Armazenamento de notas recuperado; abra o quadro para detalhes"
 
 #: src/settings/preferences_view.zig:631
 msgid " · Reduced motion"
@@ -118,7 +118,7 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.accessibility.color_filter_strength.description"
 msgid "0 is no correction, 1 is full correction."
-msgstr ""
+msgstr "0 é nenhuma correção, 1 é correção total."
 
 #: src/settings/preferences_view.zig:348
 msgid "0 keeps the existing value."
@@ -126,7 +126,7 @@ msgstr "0 mantém o valor existente."
 
 #: src/desktop/kdeconnect_view.zig:684
 msgid "1 device discovered."
-msgstr ""
+msgstr "1 dispositivo descoberto."
 
 #: src/settings/power_view.zig:246 src/settings/power_view.zig:462
 msgid "1 hour"
@@ -216,11 +216,12 @@ msgstr "@zoey · Administrador · Conectado"
 msgid ""
 "A display preview is active. Keep or revert it before changing virtual "
 "displays."
-msgstr ""
+msgstr "Uma prévia de tela está ativa. Mantenha ou reverta antes de alterar"
+"telas virtuais."
 
 #: src/desktop/aqueous_settings.zig:905
 msgid "A display with that name already exists."
-msgstr ""
+msgstr "Uma tela com esse nome já existe."
 
 #: src/settings/assistant_tools_view.zig:161
 msgid ""
@@ -239,11 +240,11 @@ msgstr ""
 #: src/notes/error_text.zig:11 src/notes/ui/editor.zig:946
 #: src/notes/ui/image_intake.zig:82
 msgid "A note can hold up to 8 images"
-msgstr ""
+msgstr "Uma nota pode conter até 8 imagens"
 
 #: src/notes/error_text.zig:16
 msgid "A note with this ID already exists"
-msgstr ""
+msgstr "Uma nota com este ID já existe"
 
 #: src/core/application.zig:190
 msgid "A place for your day"
@@ -329,7 +330,7 @@ msgstr "Cor de destaque do botão"
 #: src/desktop/kdeconnect_view.zig:295 src/desktop/kdeconnect_view.zig:653
 #: src/settings/kdeconnect_view.zig:412
 msgid "Accept"
-msgstr ""
+msgstr "Aceitar"
 
 #: src/settings/plugins_view.zig:450
 msgid "Accept clicks (off: click through)"
@@ -381,7 +382,7 @@ msgstr "Ações e recuperação"
 
 #: src/notes/ui/bar_widget.zig:86
 msgid "Activate to open the notes board"
-msgstr ""
+msgstr "Ativar para abrir o quadro de notas"
 
 #: src/settings/editor.zig:882 src/settings/editor.zig:891
 msgid "Active"
@@ -428,7 +429,7 @@ msgstr ""
 
 #: src/notes/ui/editor.zig:857
 msgid "Add"
-msgstr ""
+msgstr "Adicionar"
 
 #: src/settings/autostart_view.zig:250
 msgid "Add a startup application"
@@ -502,7 +503,8 @@ msgctxt "aqueous.layout.options.scrolling.prefer_vertical_on_portrait.descriptio
 msgid ""
 "Add new windows to a vertical column when this scrolling instance is taller "
 "than wide."
-msgstr ""
+msgstr "Adicione novas janelas a uma coluna vertical quando esta instância de"
+"rolagem é mais alta que larga."
 
 #: src/settings/notification_filters_view.zig:354
 msgid "Add notification filter"
@@ -595,7 +597,7 @@ msgstr ""
 
 #: src/settings/kdeconnect_view.zig:307
 msgid "Administrator authorization was denied or cancelled."
-msgstr ""
+msgstr "A autorização do administrador foi negada ou cancelada."
 
 #: src/config/aqueous_presentation.zig:288 src/desktop/aqueous_settings.zig:358
 #: src/desktop/settings.zig:71 src/desktop/settings_navigation.zig:45
@@ -637,7 +639,7 @@ msgstr "Alinhar bordas"
 
 #: src/notes/ui/board.zig:194
 msgid "All"
-msgstr ""
+msgstr "Tudo"
 
 #: src/desktop/aqueous_settings.zig:796
 msgid "All Aqueous settings saved"
@@ -721,7 +723,7 @@ msgstr "Permitir iniciar…"
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.scrolling.allow_overscroll.label"
 msgid "Allow overscroll"
-msgstr ""
+msgstr "Permitir rolagem excessiva"
 
 #: src/settings/plugins_view.zig:450
 msgid "Allow running declared processes"
@@ -765,7 +767,7 @@ msgstr "Animais e natureza"
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.workspace_transition.enabled.description"
 msgid "Animate workspace changes."
-msgstr ""
+msgstr "Animar mudanças de área de trabalho."
 
 #: src/settings/power_view.zig:230
 msgid "Animates the screen at the turn-off timeout instead of blanking it."
@@ -779,7 +781,7 @@ msgstr "Duração da animação (ms)"
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.workspace_transition.rate.label"
 msgid "Animation rate"
-msgstr ""
+msgstr "Taxa de animação"
 
 #: src/desktop/kdeconnect_view.zig:698
 #, fuzzy
@@ -900,7 +902,8 @@ msgstr "Aplicar e salvar"
 msgid ""
 "Apply & save to switch the background renderer. Pearl's picker and slideshow "
 "remain the selection source."
-msgstr ""
+msgstr "Aplicar e salvar para trocar o renderizador de fundo. O seletor e o"
+"slideshow do Pearl permanecem como fonte de seleção."
 
 #: src/desktop/aqueous_settings.zig:1156
 msgid "Apply all Aqueous changes"
@@ -932,11 +935,12 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.display.apply_on_reload.label"
 msgid "Apply displays on reload"
-msgstr ""
+msgstr "Aplicar telas ao recarregar"
 
 #: src/desktop/aqueous_settings.zig:912
 msgid "Apply or discard Aqueous changes before changing virtual displays."
-msgstr ""
+msgstr "Aplique ou descarte as alterações do Aqueous antes de alterar telas"
+"virtuais."
 
 #: src/settings/window.zig:1376
 msgid ""
@@ -1014,11 +1018,11 @@ msgstr "A sincronização adaptativa não pode ser habilitada para esta tela."
 
 #: src/desktop/aqueous_settings.zig:907
 msgid "Aqueous could not provide a virtual display backend."
-msgstr ""
+msgstr "O Aqueous não pôde fornecer um backend de tela virtual."
 
 #: src/desktop/aqueous_settings.zig:914
 msgid "Aqueous did not respond. Refresh and try again."
-msgstr ""
+msgstr "O Aqueous não respondeu. Atualize e tente novamente."
 
 #: src/desktop/aqueous_displays.zig:9
 msgid ""
@@ -1069,7 +1073,8 @@ msgstr "Perguntar à Pearl"
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.force_ssd.description"
 msgid "Ask SSD-capable clients to use compositor decorations."
-msgstr ""
+msgstr "Solicite aos clientes com suporte a SSD que usem decorações do"
+"compositor."
 
 #: src/desktop/settings_navigation.zig:37
 msgid "Assistant"
@@ -1091,11 +1096,11 @@ msgstr "No máximo, 16 pastas podem ser indexadas."
 #: src/desktop/kdeconnect_messaging.zig:429
 #: src/desktop/kdeconnect_messaging.zig:964
 msgid "Attach"
-msgstr ""
+msgstr "Anexar"
 
 #: src/desktop/kdeconnect_messaging.zig:1012
 msgid "Attach a file"
-msgstr ""
+msgstr "Anexar um arquivo"
 
 #: src/desktop/settings.zig:139
 msgid "Attach bar to screen edge"
@@ -1103,23 +1108,23 @@ msgstr "Fixar a barra na borda da tela"
 
 #: src/desktop/kdeconnect_messaging.zig:490
 msgid "Attached: {0} ({1} bytes)"
-msgstr ""
+msgstr "Anexado: {0} ({1} bytes)"
 
 #: src/desktop/kdeconnect_messaging.zig:465
 msgid "Attachment exceeds the 128 KiB limit"
-msgstr ""
+msgstr "O anexo excede o limite de 128 KiB"
 
 #: src/desktop/kdeconnect_messaging.zig:474
 msgid "Attachment is empty"
-msgstr ""
+msgstr "O anexo está vazio"
 
 #: src/desktop/kdeconnect_messaging.zig:493
 msgid "Attachment selected"
-msgstr ""
+msgstr "Anexo selecionado"
 
 #: src/desktop/kdeconnect_messaging.zig:469
 msgid "Attachment too large"
-msgstr ""
+msgstr "Anexo muito grande"
 
 #: src/desktop/bar.zig:771 src/desktop/services.zig:145
 msgid "Audio unavailable"
@@ -1248,7 +1253,8 @@ msgstr "Disponível"
 msgid ""
 "Available from the bar, control center and pearlctl. The tray stays hidden "
 "until you summon it."
-msgstr ""
+msgstr "Disponível na barra, no centro de controle e no pearlctl. A bandeja"
+"permanece oculta até você invocá-la."
 
 #: src/desktop/kdeconnect_messaging.zig:875 src/desktop/kdeconnect_view.zig:147
 #: src/desktop/kdeconnect_view.zig:257 src/desktop/kdeconnect_view.zig:375
@@ -1272,7 +1278,7 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.blur.radius.description"
 msgid "Backdrop blur radius in pixels."
-msgstr ""
+msgstr "Raio de desfoque do fundo em pixels."
 
 #: src/desktop/settings.zig:114 src/settings/preferences_view.zig:294
 msgid "Background color"
@@ -1364,7 +1370,7 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.desktop.cursor.size.description"
 msgid "Base cursor size in pixels before output scaling."
-msgstr ""
+msgstr "Tamanho base do cursor em pixels antes da escala de saída."
 
 #: src/desktop/kdeconnect_view.zig:628 src/desktop/text.zig:14
 #: src/settings/kdeconnect_view.zig:387 src/settings/power_view.zig:360
@@ -1409,7 +1415,7 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.bell.volume.label"
 msgid "Bell volume"
-msgstr ""
+msgstr "Volume do sino"
 
 #: src/settings/power_view.zig:129
 msgid "Below 10%"
@@ -1507,7 +1513,7 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.blur.vibrancy.label"
 msgid "Blur vibrancy"
-msgstr ""
+msgstr "Vivacidade do desfoque"
 
 #: src/settings/notification_filters_view.zig:99
 #: src/settings/notification_filters_view.zig:247
@@ -1524,7 +1530,7 @@ msgstr "Corpo do texto e texto secundário"
 
 #: src/notes/ui/editor.zig:217
 msgid "Bold"
-msgstr ""
+msgstr "Negrito"
 
 #: src/desktop/aqueous_layout.zig:287
 msgid "Border colors from Pearl Appearance…"
@@ -1533,7 +1539,7 @@ msgstr "Cores da borda com aparência perolada…"
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.border_width.label"
 msgid "Border width"
-msgstr ""
+msgstr "Largura da borda"
 
 #: src/config/aqueous_presentation.zig:58
 msgid "Borders and decorations"
@@ -1550,7 +1556,7 @@ msgstr "Abaixo"
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.struts.bottom.label"
 msgid "Bottom reserved space"
-msgstr ""
+msgstr "Espaço reservado inferior"
 
 #: src/ui/i18n.zig:27 src/desktop/brightness_controls.zig:28
 #: src/settings/power_view.zig:215 src/settings/power_view.zig:231
@@ -1562,7 +1568,7 @@ msgstr "Brilho"
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.blur.brightness.description"
 msgid "Brightness applied to the blurred backdrop; 1 is neutral."
-msgstr ""
+msgstr "Brilho aplicado ao fundo desfocado; 1 é neutro."
 
 #: src/settings/power_view.zig:400 src/settings/power_view.zig:401
 msgid "Brightness control is unavailable for this display"
@@ -1587,7 +1593,7 @@ msgstr "Navegadores"
 
 #: src/notes/ui/board.zig:151
 msgid "Built into Pearl"
-msgstr ""
+msgstr "Integrado ao Pearl"
 
 #: src/settings/window.zig:1086
 msgid "Built-in adapter · Available"
@@ -1611,7 +1617,7 @@ msgstr "Alto-falantes integrados · Dispositivo padrão"
 
 #: src/notes/ui/editor.zig:233 src/notes/ui/editor.zig:234
 msgid "Bulleted list"
-msgstr ""
+msgstr "Lista com marcadores"
 
 #: src/ui/i18n.zig:4
 msgid "COMPONENT GALLERY · SAMPLE CONTENT"
@@ -1701,15 +1707,15 @@ msgstr ""
 
 #: src/desktop/kdeconnect_messaging.zig:450
 msgid "Cannot open attachment"
-msgstr ""
+msgstr "Não é possível abrir o anexo"
 
 #: src/desktop/kdeconnect_messaging.zig:460
 msgid "Cannot read attachment"
-msgstr ""
+msgstr "Não é possível ler o anexo"
 
 #: src/ui/surfaces/osk.zig:332
 msgid "Caps lock on"
-msgstr ""
+msgstr "Caps lock ativo"
 
 #: src/desktop/clipboard_capture.zig:134
 msgid "Capture"
@@ -1730,7 +1736,7 @@ msgstr "Região de captura"
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.float.cascade_step.label"
 msgid "Cascade step"
-msgstr ""
+msgstr "Passo de cascata"
 
 #: src/desktop/weather_policy.zig:10
 msgid "Celsius (°C)"
@@ -1798,7 +1804,8 @@ msgctxt "aqueous.layout.options.scrolling.center_focused.description"
 msgid ""
 "Center the focused column; when disabled, pan minimally so other columns "
 "remain visible."
-msgstr ""
+msgstr "Centralize a coluna em foco; quando desativado, desloque o mínimo para"
+"que outras colunas permaneçam visíveis."
 
 #: src/settings/preference_pages.zig:398
 msgid "Centered"
@@ -1873,7 +1880,7 @@ msgstr "Alterando a senha…"
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.input.repeat_rate.description"
 msgid "Characters per second; zero disables repeat."
-msgstr ""
+msgstr "Caracteres por segundo; zero desativa a repetição."
 
 #: src/ui/surfaces/manager.zig:1454
 msgid "Charge is running low."
@@ -1905,7 +1912,7 @@ msgstr "Verificar Qt 6"
 
 #: src/desktop/settings.zig:93 src/settings/preferences_view.zig:233
 msgid "Check again"
-msgstr ""
+msgstr "Verificar novamente"
 
 #: src/settings/assistant_view.zig:152
 msgid "Check runtime and model now"
@@ -2031,7 +2038,7 @@ msgstr "Escolha um agendador."
 #: src/notes/ui/editor.zig:1136
 #, fuzzy
 msgid "Choose a time in the future"
-msgstr "Escolha uma imagem armazenada neste computador."
+msgstr "Escolha uma hora no futuro"
 
 #: src/desktop/kdeconnect_messaging.zig:429
 #, fuzzy
@@ -2124,7 +2131,8 @@ msgstr "Escolha quais aplicativos são iniciados quando você faz login."
 msgid ""
 "Claims this session's input-method slot, so a third-party input method "
 "cannot run at the same time."
-msgstr ""
+msgstr "Ocupa o espaço do método de entrada desta sessão, para que um método"
+"de entrada de terceiros não possa rodar ao mesmo tempo."
 
 #: src/desktop/clipboard_capture.zig:124 src/desktop/notifications.zig:34
 msgid "Clear history"
@@ -2203,7 +2211,7 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.float.move_step_coarse.label"
 msgid "Coarse move step"
-msgstr ""
+msgstr "Passo de movimento grosseiro"
 
 #: src/settings/power_view.zig:365
 msgid "Collecting battery history…"
@@ -2250,7 +2258,7 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.input.xkb_options.description"
 msgid "Comma-separated XKB options."
-msgstr ""
+msgstr "Opções XKB separadas por vírgulas."
 
 #: src/settings/kdeconnect_view.zig:267
 msgid "Command allowlist (JSON array)"
@@ -2274,7 +2282,7 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.actions.spawn_terminal.description"
 msgid "Command run by the terminal action."
-msgstr ""
+msgstr "Comando executado pela ação do terminal."
 
 #: src/desktop/aqueous_collections.zig:131
 msgid ""
@@ -2313,7 +2321,7 @@ msgstr "Compacto"
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.game_mode.remainder_layout.label"
 msgid "Companion layout"
-msgstr ""
+msgstr "Layout acompanhante"
 
 #: src/settings/assistant_view.zig:133
 msgid "Compare models on CPU and GPU…"
@@ -2322,7 +2330,7 @@ msgstr "Compare modelos em CPU e GPU…"
 #: src/desktop/kdeconnect_view.zig:279 src/desktop/kdeconnect_view.zig:646
 #: src/settings/kdeconnect_view.zig:405
 msgid "Compare this key with the phone before accepting."
-msgstr ""
+msgstr "Compare esta chave com o telefone antes de aceitar."
 
 #: src/settings/notification_filters_view.zig:389
 msgid "Comparison"
@@ -2347,7 +2355,7 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.display.identify_by.description"
 msgid "Compatibility identity field retained by Aqueous."
-msgstr ""
+msgstr "Campo de identidade de compatibilidade mantido pelo Aqueous."
 
 #: src/settings/assistant_view.zig:736
 msgid ""
@@ -2360,7 +2368,7 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.display.rollback_seconds.description"
 msgid "Compatibility rollback timeout."
-msgstr ""
+msgstr "Tempo limite de retorno de compatibilidade."
 
 #: src/desktop/launcher.zig:564 src/desktop/launcher.zig:574
 msgid "Complete the expression"
@@ -2406,7 +2414,7 @@ msgstr "Configurar relógio…"
 #: src/desktop/application_metadata.zig:12
 msgctxt "desktop.settings.description"
 msgid "Configure the Pearl desktop shell"
-msgstr ""
+msgstr "Configurar o shell do Pearl"
 
 #: src/settings/window.zig:559
 msgid "Configure your compositor by section."
@@ -2580,7 +2588,7 @@ msgstr "Continuar"
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.blur.contrast.description"
 msgid "Contrast applied to the blurred backdrop; 1 is neutral."
-msgstr ""
+msgstr "Contraste aplicado ao fundo desfocado; 1 é neutro."
 
 #: src/ui/i18n.zig:13 src/ui/surfaces/manager.zig:3924
 msgid "Control center"
@@ -2915,7 +2923,7 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.desktop.cursor.theme.label"
 msgid "Cursor theme"
-msgstr ""
+msgstr "Tema do cursor"
 
 #: src/desktop/bar.zig:797 src/settings/power_view.zig:246
 #: src/settings/preference_pages.zig:397 src/settings/scheduler_view.zig:184
@@ -2941,7 +2949,7 @@ msgstr "GGUF personalizado: verifique a compatibilidade antes de usar."
 
 #: src/settings/kdeconnect_view.zig:264
 msgid "Custom addresses (JSON array)"
-msgstr ""
+msgstr "Endereços personalizados (array JSON)"
 
 #: src/desktop/aqueous_display_setup.zig:272
 msgid "Custom arrangement. Drag a screen or set its exact position."
@@ -3011,7 +3019,8 @@ msgctxt "aqueous.accessibility.color_filter.description"
 msgid ""
 "Daltonization filter that remaps confused hues; applied at the display "
 "output, not to screenshots."
-msgstr ""
+msgstr "Filtro de daltonização que remapeia matizes confundidos; aplicado na"
+"saída de tela, não a capturas de tela."
 
 #: src/config/aqueous_presentation.zig:61
 #, fuzzy
@@ -3030,11 +3039,11 @@ msgstr "Tom de pele escuro"
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.blur.vibrancy_darkness.label"
 msgid "Dark-area vibrancy"
-msgstr ""
+msgstr "Vivacidade de área escura"
 
 #: src/notes/ui/editor.zig:175
 msgid "Date and time for the reminder"
-msgstr ""
+msgstr "Data e hora da lembrança"
 
 #: src/settings/bar_view.zig:1104
 msgid "Date pattern (optional)"
@@ -3054,7 +3063,7 @@ msgstr "Padrão"
 
 #: src/settings/kdeconnect_view.zig:206
 msgid "Default Downloads folder"
-msgstr ""
+msgstr "Pasta padrão de Downloads"
 
 #: src/desktop/kdeconnect_messaging.zig:721
 #, fuzzy
@@ -3079,7 +3088,7 @@ msgstr "Layout padrão"
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.default.label"
 msgid "Default layout"
-msgstr ""
+msgstr "Layout padrão"
 
 #: src/desktop/settings.zig:133
 msgid ""
@@ -3208,7 +3217,7 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.desktop.font.width.label"
 msgid "Desktop font width"
-msgstr ""
+msgstr "Largura da fonte do desktop"
 
 #: src/settings/preferences_view.zig:400
 msgid "Desktop icons"
@@ -3249,7 +3258,7 @@ msgstr "Desconectado"
 
 #: src/ui/components/kdeconnect.zig:111
 msgid "Device not found"
-msgstr ""
+msgstr "Dispositivo não encontrado"
 
 #: src/desktop/connectivity.zig:98 src/desktop/kdeconnect_view.zig:742
 #: src/desktop/settings_navigation.zig:85 src/settings/kdeconnect_view.zig:239
@@ -3268,7 +3277,7 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.dwindle.start_axis.description"
 msgid "Direction of the first recursive split."
-msgstr ""
+msgstr "Direção da primeira divisão recursiva."
 
 #: src/settings/semantic_view.zig:436
 msgid "Disable semantic search and Apply before removing its model."
@@ -3277,7 +3286,7 @@ msgstr "Desative a pesquisa semântica e Aplique antes de remover o modelo."
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.input.touchpad.dwt.label"
 msgid "Disable while typing"
-msgstr ""
+msgstr "Desativar enquanto digita"
 
 #: src/settings/palette_editor.zig:90 src/settings/users_view.zig:347
 msgid "Disabled"
@@ -3386,7 +3395,7 @@ msgstr "Declarações e perfis de tela"
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.display.identify_by.label"
 msgid "Display identity"
-msgstr ""
+msgstr "Identidade de tela"
 
 #: src/desktop/aqueous_display_setup.zig:609 src/settings/bar_view.zig:538
 msgid "Display mode"
@@ -3490,7 +3499,7 @@ msgstr "Concluído"
 
 #: src/ui/surfaces/osk.zig:575
 msgid "Down arrow"
-msgstr ""
+msgstr "Seta para baixo"
 
 #: src/settings/themes_view.zig:294
 msgid "Download / update"
@@ -3575,7 +3584,8 @@ msgstr "Arraste as telas para corresponder a como elas estão em sua mesa."
 msgid ""
 "Drag to move, drag a corner to resize, scroll or use − / + to zoom. The "
 "circle shows the part kept as your profile picture."
-msgstr ""
+msgstr "Arraste para mover, arraste um canto para redimensionar, role ou use −"
+"/ + para ampliar. O círculo mostra a parte mantida como sua foto de perfil."
 
 #: src/desktop/wallpaper_crop.zig:198
 msgid "Drag to place, scroll to zoom. The frame is this display's shape."
@@ -3585,7 +3595,7 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.monocle.show_borders.description"
 msgid "Draw the configured border in monocle."
-msgstr ""
+msgstr "Desenhe a borda configurada em monocle."
 
 #: src/desktop/weather_policy.zig:144
 msgid "Drizzle"
@@ -3594,7 +3604,7 @@ msgstr "Chuvisco"
 #: src/notes/ui/editor.zig:1261
 #, fuzzy
 msgid "Drop an image file to add it to this note"
-msgstr "Escolha uma imagem armazenada neste computador."
+msgstr "Arraste um arquivo de imagem para adicioná-lo a esta nota"
 
 #: src/notes/ui/board.zig:571 src/settings/palette_editor.zig:55
 msgid "Duplicate"
@@ -3623,7 +3633,7 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.dwindle.split_focused.label"
 msgid "Dwindle: Split focused window"
-msgstr ""
+msgstr "Dwindle: Dividir a janela em foco"
 
 #: src/settings/preferences_view.zig:49
 msgid "Dynamic"
@@ -3644,7 +3654,7 @@ msgstr "Cores dinâmicas usam matugen 4.x opcional."
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.float.resistance.label"
 msgid "Edge resistance"
-msgstr ""
+msgstr "Resistência de borda"
 
 #: src/settings/notification_filters_view.zig:228
 #: src/settings/scheduler_view.zig:209
@@ -3743,12 +3753,12 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.input.mouse.middle_emulation.description"
 msgid "Emulate a middle button chord."
-msgstr ""
+msgstr "Emular um acorde de botão do meio."
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.input.touchpad.middle_emulation.description"
 msgid "Emulate a middle button chord."
-msgstr ""
+msgstr "Emular um acorde de botão do meio."
 
 #: src/desktop/aqueous_display_setup.zig:530
 msgid "Enable HDR"
@@ -3792,7 +3802,7 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.opacity.enabled.description"
 msgid "Enable compositor-controlled opacity."
-msgstr ""
+msgstr "Ativar opacidade controlada pelo compositor."
 
 #: src/desktop/aqueous_display_setup.zig:526
 msgid "Enable display"
@@ -3894,7 +3904,7 @@ msgstr ""
 
 #: src/desktop/kdeconnect_messaging.zig:380
 msgid "Enter a recipient and message"
-msgstr ""
+msgstr "Digite um destinatário e uma mensagem"
 
 #: src/desktop/clipboard_capture.zig:256
 msgid "Enter a region inside this output: x,y,width,height"
@@ -3907,11 +3917,11 @@ msgstr "Enter para copiar"
 
 #: src/desktop/kdeconnect_view.zig:238
 msgid "Enter text or a URL"
-msgstr ""
+msgstr "Digite texto ou uma URL"
 
 #: src/notes/ui/editor.zig:1132
 msgid "Enter the reminder time as YYYY-MM-DD HH:MM"
-msgstr ""
+msgstr "Digite a hora da lembrança como YYYY-MM-DD HH:MM"
 
 #: src/desktop/connectivity.zig:207
 msgid "Enter this network’s Wi-Fi password."
@@ -3987,7 +3997,7 @@ msgstr "Exportar aparência"
 
 #: src/notes/ui/board.zig:160
 msgid "Export notes to a file"
-msgstr ""
+msgstr "Exportar notas para um arquivo"
 
 #: src/settings/palette_editor.zig:108
 msgid "Export package"
@@ -4005,7 +4015,7 @@ msgstr "Sua aparência foi exportada."
 
 #: src/notes/ui/board.zig:785
 msgid "Exported {0} notes"
-msgstr ""
+msgstr "{0} notas exportadas"
 
 #: src/settings/power_view.zig:188
 msgid "Extend battery life"
@@ -4039,7 +4049,7 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.display.fallback_profile.label"
 msgid "Fallback profile"
-msgstr ""
+msgstr "Perfil de reserva"
 
 #: src/desktop/calendar.zig:21
 msgid "February"
@@ -4115,19 +4125,19 @@ msgstr ""
 
 #: src/settings/kdeconnect_view.zig:245
 msgid "Firewall and ports"
-msgstr ""
+msgstr "Firewall e portas"
 
 #: src/settings/kdeconnect_view.zig:309
 msgid "Firewall changes were cancelled."
-msgstr ""
+msgstr "As alterações do firewall foram canceladas."
 
 #: src/settings/kdeconnect_view.zig:305
 msgid "Firewall rules applied with ufw."
-msgstr ""
+msgstr "Regras do firewall aplicadas com ufw."
 
 #: src/settings/kdeconnect_view.zig:277
 msgid "Firewall status"
-msgstr ""
+msgstr "Status do firewall"
 
 #: src/settings/kdeconnect_view.zig:316
 #, fuzzy
@@ -4181,7 +4191,7 @@ msgstr "Foco"
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.input.focus_follows_mouse.description"
 msgid "Focus a window when the pointer enters it."
-msgstr ""
+msgstr "Foque uma janela quando o ponteiro entrar nela."
 
 #: src/config/aqueous_presentation.zig:78
 msgid "Focus and movement"
@@ -4210,7 +4220,7 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.input.raise_on_focus_delay_ms.label"
 msgid "Focus raise delay"
-msgstr ""
+msgstr "Atraso de elevar o foco"
 
 #: src/settings/palette_editor.zig:94 src/theme/palette_preview.zig:81
 msgid "Focus this entry"
@@ -4229,7 +4239,7 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.opacity.focused.label"
 msgid "Focused opacity"
-msgstr ""
+msgstr "Opacidade em foco"
 
 #: src/desktop/weather_policy.zig:143
 msgid "Fog"
@@ -4246,7 +4256,7 @@ msgstr "Seguir o Pearl"
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.scrolling.follow_new_windows.label"
 msgid "Follow new windows"
-msgstr ""
+msgstr "Seguir novas janelas"
 
 #: src/settings/preferences_view.zig:320
 msgid "Follow system"
@@ -4254,7 +4264,7 @@ msgstr "Seguir o sistema"
 
 #: src/settings/preferences_view.zig:422
 msgid "Follow the active keyboard layout"
-msgstr ""
+msgstr "Seguir o layout de teclado ativo"
 
 #: src/desktop/panels.zig:693
 msgid "Follows power settings"
@@ -4267,7 +4277,7 @@ msgstr "Família da fonte"
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.desktop.font.family.description"
 msgid "Font family synchronized across Noctalia, GTK, qt5ct, and qt6ct."
-msgstr ""
+msgstr "Família de fontes sincronizada entre Noctalia, GTK, qt5ct e qt6ct."
 
 #: src/desktop/settings.zig:117 src/settings/preferences_view.zig:327
 msgid "Font size"
@@ -4298,7 +4308,7 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.scrolling.column_fraction.description"
 msgid "Fraction of usable output width for each column."
-msgstr ""
+msgstr "Fração da largura de saída utilizável para cada coluna."
 
 #: src/ui/components/layout_diagram.zig:42
 msgid "Free and mixed"
@@ -4363,7 +4373,7 @@ msgstr "Tela cheia"
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.state.fullscreen_hides_bar.label"
 msgid "Fullscreen hides bar"
-msgstr ""
+msgstr "Tela cheia oculta a barra"
 
 #: src/desktop/text.zig:12 src/settings/power_view.zig:359
 msgid "Fully charged"
@@ -4404,7 +4414,7 @@ msgstr "Nome do tema GTK"
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.game_mode.gaps_inner.label"
 msgid "Game Mode gap"
-msgstr ""
+msgstr "Espaço do modo de jogo"
 
 #: src/config/aqueous_presentation.zig:86
 msgid "Game mode"
@@ -4413,7 +4423,7 @@ msgstr "Modo de jogo"
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.game_mode.gaps_inner.description"
 msgid "Gap between anchor and companion columns."
-msgstr ""
+msgstr "Espaço entre as colunas âncora e acompanhante."
 
 #: src/desktop/settings_navigation.zig:83
 msgid "General"
@@ -4438,7 +4448,7 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.input.focus_new_windows.description"
 msgid "Give keyboard focus to a newly opened focusable window."
-msgstr ""
+msgstr "Conceda foco de teclado a uma janela focável recém-aberta."
 
 #: src/settings/preferences_view.zig:255
 msgid ""
@@ -4451,7 +4461,7 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.input.pointer_acceleration_factor.description"
 msgid "Global libinput pointer speed."
-msgstr ""
+msgstr "Velocidade global do ponteiro libinput."
 
 #: src/settings/power_view.zig:363
 msgid "Good"
@@ -4507,7 +4517,7 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.grid.single_window_aspect_ratio.label"
 msgid "Grid: Single window aspect ratio"
-msgstr ""
+msgstr "Grid: Proporção de aspecto de uma janela"
 
 #: src/desktop/aqueous_display_setup.zig:610
 msgid "HDR adjustments"
@@ -4555,7 +4565,7 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.monocle.hide_others.description"
 msgid "Hide non-focused windows in monocle."
-msgstr ""
+msgstr "Ocultar janelas não focadas em monocle."
 
 #: src/settings/plugins_view.zig:450
 msgid "Hide over fullscreen windows"
@@ -4568,7 +4578,7 @@ msgstr "Ocultar pinboard"
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.blur.passes.description"
 msgid "Higher values increase blur and GPU cost."
-msgstr ""
+msgstr "Valores maiores aumentam o desfoque e o custo da GPU."
 
 #: src/settings/notification_filters_view.zig:233
 msgid "History only"
@@ -4600,7 +4610,7 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.input.touchpad.scroll_method.description"
 msgid "How touchpad scrolling is recognized."
-msgstr ""
+msgstr "Como a rolagem do touchpad é reconhecida."
 
 #: src/settings/live_view.zig:602
 msgid ""
@@ -4670,19 +4680,19 @@ msgstr "Imagens"
 
 #: src/notes/ui/board.zig:290
 msgid "Images and reminders stay on this device"
-msgstr ""
+msgstr "Imagens e lembranças permanecem neste dispositivo"
 
 #: src/desktop/settings.zig:281 src/settings/preferences_view.zig:1108
 msgid "Images and videos"
-msgstr ""
+msgstr "Imagens e vídeos"
 
 #: src/notes/ui/image_intake.zig:79
 msgid "Images are limited to 4096 × 4096 and 10 MiB after optimization"
-msgstr ""
+msgstr "Imagens são limitadas a 4096 × 4096 e 10 MiB após a otimização"
 
 #: src/notes/ui/image_intake.zig:78
 msgid "Images must be PNG, JPEG, WebP or GIF"
-msgstr ""
+msgstr "Imagens devem ser PNG, JPEG, WebP ou GIF"
 
 #: src/notes/ui/board.zig:162
 #, fuzzy
@@ -4708,7 +4718,7 @@ msgstr "Importar paleta"
 
 #: src/notes/ui/board.zig:164
 msgid "Import notes from a file"
-msgstr ""
+msgstr "Importar notas de um arquivo"
 
 #: src/settings/palette_editor.zig:107
 msgid "Import palette"
@@ -4720,7 +4730,7 @@ msgstr "Aparência importada. Revise as alterações e depois Aplique."
 
 #: src/notes/ui/board.zig:819
 msgid "Imported {0} notes ({1} total)"
-msgstr ""
+msgstr "{0} notas importadas ({1} no total)"
 
 #: src/desktop/settings.zig:153
 msgid ""
@@ -4751,7 +4761,7 @@ msgstr "A indexação já está em execução. Pare-a primeiro."
 
 #: src/settings/kdeconnect_view.zig:260 src/settings/kdeconnect_view.zig:280
 msgid "Indicator mode"
-msgstr ""
+msgstr "Modo de indicador"
 
 #: src/desktop/aqueous_collections.zig:175
 msgid "Inherit"
@@ -4760,7 +4770,7 @@ msgstr "Herdado"
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.gaps_inner.label"
 msgid "Inner gaps"
-msgstr ""
+msgstr "Espaços internos"
 
 #: src/config/aqueous_presentation.zig:288 src/desktop/services.zig:145
 #: src/settings/search_index.zig:38 src/settings/sound_view.zig:310
@@ -4775,7 +4785,7 @@ msgstr "Dispositivo de entrada"
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.float.snap_gap.description"
 msgid "Inset around committed snap regions."
-msgstr ""
+msgstr "Margem interna ao redor de regiões de snap confirmadas."
 
 #: src/settings/window.zig:1464
 msgid ""
@@ -4839,7 +4849,8 @@ msgctxt "aqueous.desktop.font.style.description"
 msgid ""
 "Installed face within the selected family. Empty uses the toolkit's "
 "automatic match."
-msgstr ""
+msgstr "Face instalada dentro da família selecionada. Vazio usa a"
+"correspondência automática do toolkit."
 
 #: src/settings/plugins_view.zig:137
 msgid "Installed plugins"
@@ -4901,7 +4912,7 @@ msgstr "Fonte de janela isolada"
 
 #: src/notes/ui/editor.zig:217
 msgid "Italic"
-msgstr ""
+msgstr "Itálico"
 
 #: src/config/aqueous_presentation.zig:94
 msgid "JSON and explicit user overrides"
@@ -4921,7 +4932,7 @@ msgstr "Junho"
 
 #: src/notes/model.zig:244
 msgid "Just now"
-msgstr ""
+msgstr "Agora mesmo"
 
 #: src/settings/notification_filters_view.zig:486
 msgid "Keep at least one condition."
@@ -4989,11 +5000,11 @@ msgstr ""
 
 #: src/ui/surfaces/osk.zig:578
 msgid "Key"
-msgstr ""
+msgstr "Chave"
 
 #: src/settings/preferences_view.zig:420
 msgid "Key size"
-msgstr ""
+msgstr "Tamanho da chave"
 
 #: src/config/aqueous_presentation.zig:72
 msgid "Keyboard"
@@ -5026,43 +5037,43 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.input.xkb_variant.label"
 msgid "Keyboard variant"
-msgstr ""
+msgstr "Variante de teclado"
 
 #: src/settings/bar_view.zig:1084
 msgid "Label (optional)"
-msgstr ""
+msgstr "Rótulo (opcional)"
 
 #: src/ui/i18n.zig:11
 msgid "Language"
-msgstr ""
+msgstr "Idioma"
 
 #: src/ui/i18n.zig:9
 msgid "Larger text"
-msgstr ""
+msgstr "Texto maior"
 
 #: src/settings/power_view.zig:365
 msgid "Last {0} minutes · this session"
-msgstr ""
+msgstr "Últimos {0} minutos · esta sessão"
 
 #: src/notes/ui/editor.zig:161
 msgid "Later today"
-msgstr ""
+msgstr "Mais tarde hoje"
 
 #: src/desktop/aqueous_settings.zig:363
 msgid "Latest native preview and rollback status"
-msgstr ""
+msgstr "Última prévia nativa e status de retorno"
 
 #: src/desktop/aqueous_settings.zig:367
 msgid "Latest operation receipt and recovery details"
-msgstr ""
+msgstr "Último recibo de operação e detalhes de recuperação"
 
 #: src/config/aqueous_presentation.zig:77
 msgid "Launch and session"
-msgstr ""
+msgstr "Iniciar e sessão"
 
 #: src/settings/assistant_view.zig:112
 msgid "Launcher assistant"
-msgstr ""
+msgstr "Assistente do lançador"
 
 #: src/desktop/launcher_picker.zig:209
 msgid "Launcher choice unavailable. Reopen the picker and try again."
@@ -5071,11 +5082,11 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.actions.toggle_start_menu.label"
 msgid "Launcher command"
-msgstr ""
+msgstr "Comando do lançador"
 
 #: src/settings/bar_view.zig:528
 msgid "Launcher icon"
-msgstr ""
+msgstr "Ícone do lançador"
 
 #: src/desktop/settings.zig:150
 #, fuzzy
@@ -5084,19 +5095,19 @@ msgstr "Posicionamento flutuante"
 
 #: src/desktop/launcher_picker.zig:56
 msgid "Launcher search"
-msgstr ""
+msgstr "Busca do lançador"
 
 #: src/settings/window.zig:1047
 msgid "Lavender gradient"
-msgstr ""
+msgstr "Gradiente lavanda"
 
 #: src/desktop/aqueous_snap_layouts.zig:163
 msgid "Layout ID"
-msgstr ""
+msgstr "ID de layout"
 
 #: src/config/aqueous_presentation.zig:67
 msgid "Layout behavior"
-msgstr ""
+msgstr "Comportamento de layout"
 
 #: src/ui/surfaces/manager.zig:3912
 msgid "Layout change unavailable"
@@ -5105,15 +5116,15 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.game_mode.remainder_layout.description"
 msgid "Layout for companion windows beside the anchor."
-msgstr ""
+msgstr "Layout para janelas acompanhantes ao lado da âncora."
 
 #: src/desktop/aqueous_snap_layouts.zig:164
 msgid "Layout name"
-msgstr ""
+msgstr "Nome de layout"
 
 #: src/desktop/aqueous_snap_layouts.zig:166
 msgid "Layout padding"
-msgstr ""
+msgstr "Espaçamento de layout"
 
 #: src/settings/presets_view.zig:40
 msgid "Layout presets"
@@ -5137,15 +5148,15 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.slots.tertiary.description"
 msgid "Layout selected by the tertiary layout action."
-msgstr ""
+msgstr "Layout selecionado pela ação terciária de layout."
 
 #: src/config/aqueous_presentation.zig:81
 msgid "Layout selection"
-msgstr ""
+msgstr "Seleção de layout"
 
 #: src/config/aqueous_presentation.zig:68
 msgid "Layout shortcuts"
-msgstr ""
+msgstr "Atalhos de layout"
 
 #: src/desktop/panels.zig:716
 msgid "Layout unavailable. Refresh to retry."
@@ -5159,7 +5170,7 @@ msgstr ""
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.default.description"
 msgid "Layout used without a more specific mapping."
-msgstr ""
+msgstr "Layout usado sem um mapeamento mais específico."
 
 #: src/config/aqueous_presentation.zig:288 src/settings/search_index.zig:37
 #: src/settings/window.zig:584
@@ -5168,31 +5179,32 @@ msgstr ""
 
 #: src/config/aqueous_presentation.zig:342
 msgid "Layouts: default snap layout"
-msgstr ""
+msgstr "Layouts: layout padrão de snap"
 
 #: src/config/aqueous_presentation.zig:342
 msgid "Layouts: legacy snap zones"
-msgstr ""
+msgstr "Layouts: zonas de snap legadas"
 
 #: src/config/aqueous_presentation.zig:342
 msgid "Layouts: named snap layouts"
-msgstr ""
+msgstr "Layouts: layouts de snap nomeados"
 
 #: src/config/aqueous_presentation.zig:342
 msgid "Layouts: normalize stacking aliases"
-msgstr ""
+msgstr "Layouts: normalizar aliases de empilhamento"
 
 #: src/desktop/settings.zig:81
 msgid "Leave empty to follow the system. Installed themes must support GTK4."
-msgstr ""
+msgstr "Deixe vazio para seguir o sistema. Temas instalados devem suportar"
+"GTK4."
 
 #: src/settings/preference_pages.zig:394
 msgid "Left"
-msgstr ""
+msgstr "Esquerda"
 
 #: src/ui/surfaces/osk.zig:555
 msgid "Left Alt"
-msgstr ""
+msgstr "Alt esquerdo"
 
 #: src/ui/surfaces/osk.zig:554
 msgid "Left Control"
@@ -5283,7 +5295,7 @@ msgstr ""
 #: src/desktop/kdeconnect_messaging.zig:963
 #, fuzzy
 msgid "Load older"
-msgstr "Pasta de imagens"
+msgstr "Carregar anteriores"
 
 #: src/desktop/kdeconnect_messaging.zig:1013
 #, fuzzy
