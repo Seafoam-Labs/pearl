@@ -6,6 +6,21 @@ If you've used Dank Material Shell, the look and feel will feel familiar. That's
 
 Pearl was built spec-first: we wrote down the behavior, visuals, architecture and acceptance criteria before implementing, then used AI-assisted implementation and verification against those specs. The original specification was based on Aqueous and DMS source inspected in September 2026, plus upstream GTK and Ghostty documentation.
 
+![Pearl shell demo: bar, workspaces, dock and desktop icons, launcher search, and the built-in calculator](docs/pearl-shell-demo.gif)
+
+*The shell:* bar, workspaces, dock and desktop icons, launcher search, and the built-in calculator.
+
+![Pearl panels demo: control center, calendar, notifications, media controls, tray menus, and clipboard history](docs/pearl-panels-demo.gif)
+
+*The panels:* control center, calendar, notification toasts and history, MPRIS media controls, tray menus, and clipboard history.
+
+![Pearl settings demo: Pearl Settings, live light and dark themes, Aqueous settings, and workspace overview](docs/pearl-settings-demo.gif)
+
+*The settings:* Pearl Settings, live light/dark theming, Aqueous settings, and the workspace overview.
+
+All three demos use the default devario-os Seafoam Labs wallpaper with Pearl's
+wallpaper-derived Material palette.
+
 ## What you get
 
 - **A full desktop.** A live bar with configurable groups (horizontal bars wrap, vertical bars scroll), a dock with opening animations, floating bar islands, workspace indicators, a launcher with app search, a calculator and optional local semantic search, a calendar, and a compact control center.
