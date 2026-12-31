@@ -1664,10 +1664,51 @@ pub const Manager = struct {
         if (self.notes_desktop) |desk| desk.reapplyGeometry();
         self.schedule();
     }
-    fn monitorsChanged(_: *gio.ListModel, _: c_uint, _: c_uint, _: c_uint, self: *Manager) callconv(.c) void {
+    fn monitorsChanged(_: *gio.ListModel, position: c_uint, removed: c_uint, _: c_uint, self: *Manager) callconv(.c) void {
+        // GDK removes a disconnected output from its monitor model before it
+        // emits GdkMonitor::invalidate. gtk4-layer-shell reacts to that signal
+        // from a connect_after handler by remapping every window on the monitor
+        // with no requested output, and Aqueous then assigns those windows to
+        // another output. Retire the removed monitors' outputs while the model
+        // change is still being delivered, before the invalidation and remap.
+        if (removed != 0) {
+            const first: usize = @min(position, self.monitor_watches.items.len);
+            const end: usize = @min(first + removed, self.monitor_watches.items.len);
+            var i: usize = 0;
+            while (i < self.outputs.items.len) {
+                const monitor = self.outputs.items[i].monitor;
+                var gone = false;
+                for (self.monitor_watches.items[first..end]) |watch| {
+                    if (watch.monitor == monitor) {
+                        gone = true;
+                        break;
+                    }
+                }
+                if (gone) self.retireOutput(i) else i += 1;
+            }
+        }
         self.watchMonitors();
         if (self.notes_desktop) |desk| desk.reapplyGeometry();
         self.schedule();
+    }
+    /// Remove one output and every surface that belongs to it. Used by the
+    /// normal model sweep and by monitor removal, which must destroy the
+    /// layer-shell windows before gtk4-layer-shell remaps them onto another output.
+    fn retireOutput(self: *Manager, index: usize) void {
+        const o = self.outputs.items[index];
+        if (self.capture.target) |target| if (std.mem.eql(u8, target.name.slice(), o.connector)) self.capture.cancel();
+        if (self.popup != null and self.popup.?.output == o) {
+            log.info("event=popup-close-reason reason=output-removed", .{});
+            self.hidePopup();
+        }
+        self.hideIdentifiers();
+        if ((self.osd != null and self.osd.?.output == o) or self.osd_pending_output == o) self.hideOsd();
+        if (self.osk != null and self.osk.?.output == o) self.hideOsk();
+        if (self.notification != null and self.notification.?.output == o) self.hideNotifications();
+        if (self.switcher != null and self.switcher.?.output == o) self.hideSwitcher();
+        if (o.wallpaper) |surface| self.closeCropFor(surface.window);
+        _ = self.outputs.orderedRemove(index);
+        o.destroy();
     }
     fn syncIdle(data: ?*anyopaque) callconv(.c) c_int {
         const self: *Manager = @ptrCast(@alignCast(data.?));
@@ -1936,21 +1977,8 @@ pub const Manager = struct {
         }
         var i: usize = 0;
         while (i < self.outputs.items.len) {
-            const o = self.outputs.items[i];
-            if (!o.seen) {
-                if (self.capture.target) |target| if (std.mem.eql(u8, target.name.slice(), o.connector)) self.capture.cancel();
-                if (self.popup != null and self.popup.?.output == o) {
-                    log.info("event=popup-close-reason reason=output-removed", .{});
-                    self.hidePopup();
-                }
-                self.hideIdentifiers();
-                if ((self.osd != null and self.osd.?.output == o) or self.osd_pending_output == o) self.hideOsd();
-                if (self.osk != null and self.osk.?.output == o) self.hideOsk();
-                if (self.notification != null and self.notification.?.output == o) self.hideNotifications();
-                if (self.switcher != null and self.switcher.?.output == o) self.hideSwitcher();
-                if (o.wallpaper) |surface| self.closeCropFor(surface.window);
-                _ = self.outputs.orderedRemove(i);
-                o.destroy();
+            if (!self.outputs.items[i].seen) {
+                self.retireOutput(i);
             } else i += 1;
         }
         try self.syncDesktop();
