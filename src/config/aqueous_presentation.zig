@@ -6,6 +6,8 @@ pub const Group = enum {
     effects,
     effect_tuning,
     accessibility,
+    screen_reader,
+    accessibility_extra,
     typography,
     desktop,
     appearance_extra,
@@ -58,7 +60,9 @@ pub fn spec(g: Group) Spec {
         .borders => .{ .page = "appearance", .en = @import("i18n").mark("Borders and decorations"), .collapsed = false },
         .effects => .{ .page = "appearance", .en = @import("i18n").mark("Window effects"), .collapsed = false },
         .effect_tuning => .{ .page = "appearance", .en = @import("i18n").mark("Effect tuning"), .detail_en = @import("i18n").mark("Borders, blur, opacity and transitions") },
-        .accessibility => .{ .page = "appearance", .en = @import("i18n").mark("Colorblind filter"), .detail_en = @import("i18n").mark("Daltonization for protanopia, deuteranopia and tritanopia, plus monochrome") },
+        .accessibility => .{ .page = "accessibility", .en = @import("i18n").mark("Colorblind filter"), .detail_en = @import("i18n").mark("Daltonization for protanopia, deuteranopia and tritanopia, plus monochrome") },
+        .screen_reader => .{ .page = "accessibility", .en = @import("i18n").mark("Screen reader"), .detail_en = @import("i18n").mark("Aqueous screen-reader policy") },
+        .accessibility_extra => .{ .page = "accessibility", .en = @import("i18n").mark("More accessibility settings"), .detail_en = @import("i18n").mark("Additional settings supplied by this Aqueous helper") },
         .typography => .{ .page = "appearance", .en = @import("i18n").mark("Fonts and cursor"), .detail_en = @import("i18n").mark("Desktop typography and synchronization") },
         .desktop => .{ .page = "appearance", .en = @import("i18n").mark("Desktop behavior"), .detail_en = @import("i18n").mark("Reserved space, fullscreen and bell") },
         .appearance_extra => extra("appearance"),
@@ -111,12 +115,17 @@ fn prefix(id: []const u8, keys: []const []const u8) bool {
 }
 pub fn group(field: m.Value) Group {
     const id = m.str(m.get(field, "id"));
+    // Accessibility IDs own their presentation destination even when a newer
+    // helper emits them under a different raw category. Keep unknown fields in
+    // a visible fallback group rather than treating them as unknown categories.
+    if (one(id, &.{ "accessibility.color_filter", "accessibility.color_filter_strength" })) return .accessibility;
+    if (eq(id, "accessibility.screen_reader")) return .screen_reader;
+    if (prefix(id, &.{"accessibility."})) return .accessibility_extra;
     const page = m.fieldCategory(field);
     if (eq(page, "appearance")) {
         if (one(id, &.{ "layout.border_width", "layout.border_focused", "decoration.corner_radius", "decoration.renderer" })) return .borders;
         if (one(id, &.{ "blur.enabled", "opacity.enabled" })) return .effects;
         if (prefix(id, &.{ "blur.", "opacity.", "workspace_transition.", "layout.border_" })) return .effect_tuning;
-        if (prefix(id, &.{"accessibility."})) return .accessibility;
         if (prefix(id, &.{ "desktop.font.", "desktop.cursor." })) return .typography;
         if (prefix(id, &.{ "struts.", "state.", "bell." })) return .desktop;
         return .appearance_extra;
@@ -148,6 +157,12 @@ pub fn group(field: m.Value) Group {
     if (eq(page, "displays")) return if (prefix(id, &.{"display."})) .display_policy else .displays_extra;
     // Unexpected schema categories remain visible in Advanced rather than disappearing.
     return .request;
+}
+pub fn isAccessibilityGroup(id: Group) bool {
+    return switch (id) {
+        .accessibility, .screen_reader, .accessibility_extra => true,
+        else => false,
+    };
 }
 pub fn matches(query: []const u8, id: []const u8, label: []const u8, value: []const u8) bool {
     const q = std.mem.trim(u8, query, " \t\r\n");
@@ -284,13 +299,20 @@ pub fn draftFieldValue(field: m.Value, draft: m.Value, id: []const u8) m.Value {
 pub fn draftValue(base: m.Value, draft: m.Value, id: []const u8) m.Value {
     return draftFieldValue(m.field(base, id) orelse .null, draft, id);
 }
-const pages = [_][]const u8{ "appearance", "layouts", "input", "keybinds", "rules", "displays", "advanced" };
-const page_en = [_][:0]const u8{ @import("i18n").mark("Appearance"), @import("i18n").mark("Layouts"), @import("i18n").mark("Input"), @import("i18n").mark("Shortcuts"), @import("i18n").mark("Rules"), @import("i18n").mark("Displays"), @import("i18n").mark("Advanced") };
+const pages = [_][]const u8{ "appearance", "layouts", "input", "keybinds", "rules", "displays", "accessibility", "advanced" };
+const page_en = [_][:0]const u8{ @import("i18n").mark("Appearance"), @import("i18n").mark("Layouts"), @import("i18n").mark("Input"), @import("i18n").mark("Shortcuts"), @import("i18n").mark("Rules"), @import("i18n").mark("Displays"), @import("i18n").mark("Accessibility"), @import("i18n").mark("Advanced") };
 const collections = [_][]const u8{ "display_declaration_changes", "monitor_changes", "raw_files", "custom_keybind_changes", "window_rule_changes", "snap_zone_changes", "snap_layouts", "default_snap_layout", "sync_typography", "sync_cursor", "normalize_stacking", "create_user_override" };
-const collection_pages = [_]usize{ 5, 5, 6, 3, 4, 1, 1, 1, 0, 0, 1, 6 };
-fn pageIndex(field: m.Value) usize {
-    for (pages, 0..) |page, i| if (eq(page, m.fieldCategory(field))) return i;
-    return 6;
+const advanced_page = pages.len - 1;
+const collection_pages = [_]usize{ 5, 5, advanced_page, 3, 4, 1, 1, 1, 0, 0, 1, advanced_page };
+fn pageIndex(field: m.Value, id: []const u8) usize {
+    // A newer helper can retain a draft change before its schema field appears
+    // in the base snapshot. The stable ID still identifies the destination.
+    const page = if (field == .null and prefix(id, &.{"accessibility."}))
+        "accessibility"
+    else
+        spec(group(field)).page;
+    for (pages, 0..) |candidate, i| if (eq(page, candidate)) return i;
+    return advanced_page;
 }
 fn changed(draft: m.Value, key: []const u8) bool {
     const v = m.get(draft, key);
@@ -300,10 +322,11 @@ fn changed(draft: m.Value, key: []const u8) bool {
     return true;
 }
 pub fn footer(a: std.mem.Allocator, base: m.Value, draft: m.Value) ![:0]const u8 {
-    var affected: [7]bool = @splat(false);
+    var affected: [pages.len]bool = @splat(false);
     var edits: usize = 0;
     for (m.list(m.get(draft, "changes"))) |change| {
-        affected[pageIndex(m.field(base, m.str(m.get(change, "id"))) orelse .null)] = true;
+        const id = m.str(m.get(change, "id"));
+        affected[pageIndex(m.field(base, id) orelse .null, id)] = true;
         edits += 1;
     }
     for (collections, collection_pages) |key, page| if (changed(draft, key)) {
@@ -330,7 +353,7 @@ pub fn summary(a: std.mem.Allocator, base: m.Value, draft: m.Value) ![]const u8 
         const id = m.str(m.get(change, "id"));
         const f = m.field(base, id) orelse .null;
         const title = if (f == .null) id else m.str(m.get(f, "label"));
-        const page = pageIndex(f);
+        const page = pageIndex(f, id);
         const old_text = try std.json.Stringify.valueAlloc(a, m.get(f, "value"), .{});
         const next_text: []const u8 = if (m.isUnset(change))
             @import("i18n").dtr("pearl", "Device default")
@@ -360,7 +383,8 @@ test "all pinned scalar fields have exactly one section and future fields remain
         errdefer std.debug.print("Failed presentation coverage for {s}\n", .{id});
         try std.testing.expect(!seen.contains(id));
         try seen.put(id, {});
-        try std.testing.expectEqualStrings(m.fieldCategory(f), spec(group(f)).page);
+        const expected_page = if (isAccessibilityGroup(group(f))) "accessibility" else m.fieldCategory(f);
+        try std.testing.expectEqualStrings(expected_page, spec(group(f)).page);
         try std.testing.expect(!std.mem.endsWith(u8, @tagName(group(f)), "_extra"));
     }
     var arena = std.heap.ArenaAllocator.init(a);
@@ -373,9 +397,47 @@ test "all pinned scalar fields have exactly one section and future fields remain
     try std.testing.expectEqual(Group.borders, group(corners));
     const color_filter = try m.parse(arena.allocator(), "{\"id\":\"accessibility.color_filter\",\"category\":\"appearance\"}", 1024);
     try std.testing.expectEqual(Group.accessibility, group(color_filter));
+    try std.testing.expectEqualStrings("Colorblind filter", spec(.accessibility).en);
+    try std.testing.expectEqualStrings("Screen reader", spec(.screen_reader).en);
+    try std.testing.expectEqualStrings("appearance", m.fieldCategory(color_filter));
+    try std.testing.expectEqualStrings("accessibility", spec(group(color_filter)).page);
     const filter_strength = try m.parse(arena.allocator(), "{\"id\":\"accessibility.color_filter_strength\",\"category\":\"appearance\"}", 1024);
     try std.testing.expectEqual(Group.accessibility, group(filter_strength));
+    const screen_reader = try m.parse(arena.allocator(), "{\"id\":\"accessibility.screen_reader\",\"category\":\"future\"}", 1024);
+    try std.testing.expectEqual(Group.screen_reader, group(screen_reader));
+    try std.testing.expectEqualStrings("accessibility", spec(group(screen_reader)).page);
+    const future_accessibility = try m.parse(arena.allocator(), "{\"id\":\"accessibility.future_setting\",\"category\":\"future\"}", 1024);
+    try std.testing.expectEqual(Group.accessibility_extra, group(future_accessibility));
+    try std.testing.expectEqualStrings("accessibility", spec(group(future_accessibility)).page);
+    const cursor_invert = try m.parse(arena.allocator(), "{\"id\":\"accessibility.cursor_invert\",\"category\":\"appearance\"}", 1024);
+    try std.testing.expectEqual(Group.accessibility_extra, group(cursor_invert));
+    try std.testing.expectEqualStrings("accessibility", spec(group(cursor_invert)).page);
+    const unknown = try m.parse(arena.allocator(), "{\"id\":\"future.setting\",\"category\":\"future\"}", 1024);
+    try std.testing.expectEqual(Group.request, group(unknown));
+    try std.testing.expectEqualStrings("advanced", spec(group(unknown)).page);
 }
+test "new accessibility draft fields retain their route without base metadata" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const base = try m.parse(a, "{\"fields\":[]}", 1024);
+    const draft = try m.parse(a, "{\"changes\":[{\"id\":\"accessibility.screen_reader\",\"value\":\"enabled\"}]}", 1024);
+    try std.testing.expectEqualStrings("1 unsaved changes · Accessibility", try footer(a, base, draft));
+    const review = try summary(a, base, draft);
+    try std.testing.expect(std.mem.indexOf(u8, review, "• Accessibility: accessibility.screen_reader") != null);
+}
+test "accessibility review uses its presentation page and retains Advanced collections" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const base = try m.parse(a, "{\"fields\":[{\"id\":\"accessibility.color_filter\",\"category\":\"appearance\",\"label\":\"Colorblind filter\",\"value\":\"off\"}]}", 1024);
+    const draft = try m.parse(a, "{\"changes\":[{\"id\":\"accessibility.color_filter\",\"value\":\"deuteranopia\"}],\"raw_files\":{\"wm\":\"[accessibility]\\n\"}}", 1024);
+    try std.testing.expectEqualStrings("2 unsaved changes · Accessibility, Advanced", try footer(a, base, draft));
+    const review = try summary(a, base, draft);
+    try std.testing.expect(std.mem.indexOf(u8, review, "• Accessibility: Colorblind filter") != null);
+    try std.testing.expect(std.mem.indexOf(u8, review, "• Advanced: raw configuration files") != null);
+}
+
 test "search uses id label or chord without rewriting field values" {
     try std.testing.expect(matches("TERMINAL", "spawn_terminal", @import("i18n").dtr("pearl", "Open terminal"), "Super+Return"));
     try std.testing.expect(matches("super+return", "spawn_terminal", @import("i18n").dtr("pearl", "Open terminal"), "Super+Return"));

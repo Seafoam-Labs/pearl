@@ -25,9 +25,11 @@ pub const Options = struct {
         return result;
     }
 };
-pub const usage = @import("i18n").mark("Usage: pearl-settings [--page PAGE] [--section AQUEOUS_SECTION]\n\nPages: overview, network, bluetooth, sound, power, appearance, bar,\n       notifications, system, defaults, session, aqueous, advanced, plugins\nAqueous sections: appearance, layouts, input, keybinds, rules, displays\n                  (advanced opens the shared Advanced page)\n\nA generic launch opens Overview. Repeated launches activate the existing\nwindow in this Aqueous session. Editing requires a running Pearl session.\n");
+pub const usage = @import("i18n").mark("Usage: pearl-settings [--page PAGE] [--section AQUEOUS_SECTION]\n       pearl-settings --page accessibility\n\nPages: overview, network, bluetooth, sound, power, appearance, bar,\n       notifications, system, accessibility, defaults, session, aqueous, advanced, plugins\nAqueous sections: appearance, layouts, input, keybinds, rules, displays\n                  (advanced opens the shared Advanced page)\n\nA generic launch opens Overview. Repeated launches activate the existing\nwindow in this Aqueous session. Editing requires a running Pearl session.\n");
 test "standalone arguments use shared destinations and fail before activation" {
     try std.testing.expectEqual(nav.Route.overview, (try Options.parse(&.{})).target.page);
+    try std.testing.expectEqual(nav.Route.accessibility, (try Options.parse(&.{ "--page", "accessibility" })).target.page);
+    try std.testing.expect(std.mem.indexOf(u8, usage, "pearl-settings --page accessibility") != null);
     for (std.enums.values(nav.Route)) |page| try std.testing.expectEqual(page, (try Options.parse(&.{ "--page", page.id() })).target.page);
     try std.testing.expectEqualStrings("displays", (try Options.parse(&.{ "--page", "aqueous", "--section", "displays" })).target.section.?);
     for ([_][]const []const u8{ &.{"--page"}, &.{ "--page", "wifi" }, &.{ "--page", "sound", "--page", "power" }, &.{ "--section", "displays" }, &.{ "--page", "aqueous", "--section", "bogus" }, &.{"--test-fixture"} }) |bad|

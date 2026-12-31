@@ -96,11 +96,60 @@ Deleting placement state does not grant launcher approval. See
 This is an additive version-1 preference. Older strict parsers reject the new
 block; remove it from saved preferences before downgrading.
 
+## Accessibility
+
+**Settings → Accessibility** combines visual, input, screen-reader and speech
+settings. The standalone page route is `accessibility`; open it with
+`pearlctl settings show --page accessibility`.
+
+### Colorblind filter
+
+The filter and strength controls remain Aqueous-owned: they use Aqueous's
+draft, validation and Apply flow, not Pearl's preference draft. The filter
+changes the display output only; it does not change screenshots, screen
+recordings, or captured frames. Per-output overrides stay in **Displays /
+Advanced** output configuration and are not duplicated here.
+
+### Screen reader
+
+The policy uses the same Aqueous draft/Apply flow and accepts `auto` (follow
+the session accessibility preference), `enabled` (on), or `disabled` (off);
+the default is `disabled`.
+The card shows Aqueous's live Orca owner state and accessibility-manager,
+monitoring and grab status when reported. Aqueous owns the Orca process
+lifecycle and handoff; Pearl Settings does not launch, stop, or kill Orca.
+
+### Speech
+
+Speech controls Speech Dispatcher defaults, not Orca's own preferences.
+Output module and language options are queried from `spd-say -O`/`-L`, voice
+type uses Speech Dispatcher's standard voice types, and numeric rate, pitch,
+pitch range and volume are bounded controls.
+**Apply** explicitly writes the edited defaults to the Speech
+Dispatcher user configuration (`$XDG_CONFIG_HOME/speech-dispatcher/speechd.conf`,
+normally `~/.config/speech-dispatcher/speechd.conf` when XDG is unset).
+`/etc/speech-dispatcher/speechd.conf` is only a read-only system fallback.
+**Test speech** runs a bounded `spd-say` test without saving edits, and
+**Reload** rereads the selected configuration.
+
+The displayed revision/digest is checked by both Apply and Test
+speech. **Apply** will not overwrite a source that changed elsewhere:
+it reports a conflict and requires **Reload** to reread and review the newer
+configuration. If Speech Dispatcher or `spd-say` is unavailable, the card
+shows “Install speech-dispatcher and spd-say to enable speech settings.”
+
+These are separate save scopes, not one combined transaction: On-screen
+keyboard saves the Pearl `osk` draft with **Apply & save / Discard**;
+Colorblind filter and Screen reader save through the Aqueous draft/Apply flow;
+Speech saves only through **Apply**. Saving one scope does not save or
+discard another scope's unsaved changes.
+
 ## Onscreen keyboard
 
-**System → Onscreen keyboard** edits the `osk` block in the shared Pearl draft.
-All controls use the shared **Apply & save / Discard** workflow; the tray and
-its triggers react after Apply & save, without restarting Pearl.
+**Settings → Accessibility → On-screen keyboard** edits the `osk` block in the
+shared Pearl draft. All controls use the shared **Apply & save / Discard**
+workflow; the tray and its triggers react after Apply & save, without
+restarting Pearl.
 
 Omitted fields use these defaults:
 

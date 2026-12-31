@@ -80,7 +80,35 @@ pub const Seat = struct {
 };
 pub const Keyboard = struct { id: []const u8, seat: []const u8, layouts: []const []const u8, index: u32 };
 pub const KeyboardDevice = struct { id: []const u8, name: ?[]const u8, seat: []const u8, group: ?[]const u8, virtual: bool };
-pub const Session = struct { id: []const u8, locked: bool, default_seat: ?[]const u8, overview_output: ?[]const u8, overview_window: ?[]const u8, switcher_output: ?[]const u8 = null, switcher_window: ?[]const u8 = null, switcher_position: u32 = 0, switcher_total: u32 = 0, switcher_serial: u64 = 0, switcher_scope: ?[]const u8 = null, switcher_seat: ?[]const u8 = null, switcher_workspace: ?[]const u8 = null, switcher_destination_output: ?[]const u8 = null, switcher_pending: bool = false };
+pub const A11yManagerState = enum { active, unavailable, disabled };
+pub const A11yScreenReaderPolicy = enum { auto, enabled, disabled };
+pub const A11yScreenReaderOwnerState = enum { disabled, starting, running, backoff, gave_up, unavailable, stopped };
+
+pub const Session = struct {
+    id: []const u8,
+    locked: bool,
+    default_seat: ?[]const u8,
+    overview_output: ?[]const u8,
+    overview_window: ?[]const u8,
+    switcher_output: ?[]const u8 = null,
+    switcher_window: ?[]const u8 = null,
+    switcher_position: u32 = 0,
+    switcher_total: u32 = 0,
+    switcher_serial: u64 = 0,
+    switcher_scope: ?[]const u8 = null,
+    switcher_seat: ?[]const u8 = null,
+    switcher_workspace: ?[]const u8 = null,
+    switcher_destination_output: ?[]const u8 = null,
+    switcher_pending: bool = false,
+    /// Additive accessibility diagnostics; older compositors omit these fields.
+    a11y_manager: ?A11yManagerState = null,
+    a11y_monitoring_enabled: ?bool = null,
+    a11y_grab_active: ?bool = null,
+    a11y_watcher_count: ?u64 = null,
+    a11y_pointer_requester_count: ?u64 = null,
+    a11y_screen_reader: ?A11yScreenReaderPolicy = null,
+    a11y_screen_reader_owner: ?A11yScreenReaderOwnerState = null,
+};
 pub const Entity = union(Kind) {
     output: Output,
     workspace: Workspace,

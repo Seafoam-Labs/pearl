@@ -13,6 +13,7 @@ const a = std.heap.c_allocator;
 pub const Selection = struct { target: nav.Target, external: bool };
 pub const Event = union(enum) { changed, selected: Selection, close_ready, close_failed, launch_network_editor, users_password, locked: bool };
 pub const Action = enum { none, apply, discard, merge, validate };
+pub const OrcaPreferencesState = enum { idle, pending, succeeded, failed };
 pub const State = struct {
     revision: u64 = 0,
     draft_revision: u64 = 0,
@@ -78,6 +79,11 @@ pub const Editor = struct {
     notification_test_error: Text(128) = .{},
     notification_test_serial: u64 = 0,
     notification_test_hash: ?[64]u8 = null,
+    speech_error: Text(128) = .{},
+    speech_conflict: bool = false,
+    speech_reload_required: bool = false,
+    orca_preferences_state: OrcaPreferencesState = .idle,
+    orca_preferences_error: Text(128) = .{},
     live: ?[]u8 = null,
     live_revision: u64 = 0,
     live_offset: u64 = 0,
@@ -195,12 +201,16 @@ pub const Editor = struct {
     }
     pub fn liveAction(self: *Editor, op: @import("client.zig").Operation, params: std.json.Value) !void {
         if (!self.online or !self.ready or self.suspended or self.state.locked) return error.Unavailable;
+        const orca_action = op == .@"accessibility.action";
+        if (orca_action and self.target.page != .accessibility) return error.Unsupported;
+        if (orca_action and self.orca_preferences_state == .pending) return error.Busy;
+        if (op == .@"speech.action" and (!self.client.capabilities.speech or self.target.page != .accessibility)) return error.Unsupported;
         // Session actions are fire-and-forget user intent: write them straight
         // out instead of queueing them in the single live-command slot, where a
         // busy pipeline rejects them or a pane teardown (clearLiveCommand)
         // discards them before the wake loop ever writes them — which is how a
         // clicked Lock used to vanish together with the pane around it.
-        const immediate = op == .@"lifecycle.action" or op == .@"users.password";
+        const immediate = op == .@"lifecycle.action" or op == .@"users.password" or orca_action;
         if (!immediate) {
             if (self.live_command != null) return error.Busy;
             var available = false;
@@ -219,7 +229,18 @@ pub const Editor = struct {
         const operation = try nonce();
         try value.object.put(alloc, "operation", .{ .string = &operation });
         if (immediate) {
-            try self.client.request(op, value);
+            if (orca_action) {
+                self.orca_preferences_state = .pending;
+                self.orca_preferences_error = .{};
+            }
+            self.client.request(op, value) catch |err| {
+                if (orca_action) {
+                    self.orca_preferences_state = .failed;
+                    self.orca_preferences_error.set(@errorName(err));
+                    self.needs_snapshot = true;
+                }
+                return err;
+            };
             return;
         }
         self.live_command = .{ .op = op, .payload = try std.json.Stringify.valueAlloc(a, value, .{}) };
@@ -291,6 +312,8 @@ pub const Editor = struct {
         };
         self.epoch = self.client.epoch;
         self.online = true;
+        self.orca_preferences_state = .idle;
+        self.orca_preferences_error = .{};
         self.failed = false;
         self.ready = false;
         self.view = 0;
@@ -301,6 +324,10 @@ pub const Editor = struct {
     }
     pub fn disconnected(self: *Editor) void {
         self.online = false;
+        if (self.orca_preferences_state == .pending) {
+            self.orca_preferences_state = .failed;
+            self.orca_preferences_error.set("Disconnected");
+        }
         self.resetThemeJob();
         self.clearLiveCommand();
         self.querying_live = null;
@@ -331,6 +358,8 @@ pub const Editor = struct {
     pub fn locked(self: *Editor, value: bool) void {
         self.state.locked = value;
         if (value) {
+            self.orca_preferences_state = .idle;
+            self.orca_preferences_error = .{};
             self.resetThemeJob();
             self.suspended = true;
             self.clearLiveCommand();
@@ -684,7 +713,53 @@ pub const Editor = struct {
         }
         self.notify(self.context, .changed);
     }
+    fn receiveOrcaPreferencesError(self: *Editor, code: []const u8) void {
+        self.orca_preferences_state = .failed;
+        self.orca_preferences_error.set(code);
+        self.needs_snapshot = true;
+    }
+    fn isSpeechError(code: []const u8) bool {
+        return std.mem.startsWith(u8, code, "Speech");
+    }
+    fn receiveSpeechError(self: *Editor, code: []const u8) void {
+        self.speech_error.set(code);
+        if (std.mem.eql(u8, code, "SpeechConfigConflict") or std.mem.eql(u8, code, "SpeechReloadRequired")) {
+            self.speech_conflict = true;
+            self.speech_reload_required = true;
+        }
+        // Keep `live` intact. The next page snapshot may add conflict status,
+        // but a failed mutation must not invalidate the last good values.
+        self.needs_snapshot = true;
+    }
+    fn updateSpeechSnapshot(self: *Editor, data: std.json.Value) void {
+        if (data != .object) return;
+        const value = data.object.get("speech") orelse return;
+        if (value == .null) {
+            self.speech_conflict = false;
+            self.speech_reload_required = false;
+            self.speech_error = .{};
+            return;
+        }
+        if (value != .object) return;
+        if (value.object.get("conflict")) |flag| if (flag == .bool) {
+            self.speech_conflict = flag.bool;
+        };
+        if (value.object.get("reload_required")) |flag| if (flag == .bool) {
+            self.speech_reload_required = flag.bool;
+        };
+        if (value.object.get("error_code")) |code| {
+            if (code == .string) self.speech_error.set(code.string) else if (code == .null) self.speech_error = .{};
+        }
+    }
     fn receiveFailure(self: *Editor, op: @import("client.zig").Operation, code: []const u8) void {
+        if (op == .@"accessibility.action") {
+            self.receiveOrcaPreferencesError(code);
+            return;
+        }
+        if (isSpeechError(code)) {
+            self.receiveSpeechError(code);
+            return;
+        }
         // Another editor may commit between page.get and document.get. A stale
         // read with no local mutation is retried; it must not leave an Apply
         // failure banner after the new committed appearance arrives.
@@ -822,6 +897,7 @@ pub const Editor = struct {
                 self.view = try count(v, "view");
                 self.live_revision = try count(v, "revision");
                 if (v.object.get("live")) |data| if (data != .null) {
+                    self.updateSpeechSnapshot(data);
                     if (self.live_offset == 0) {
                         const encoded = try std.json.Stringify.valueAlloc(a, data, .{});
                         self.clear(&self.live);
@@ -975,8 +1051,25 @@ pub const Editor = struct {
                 self.clear(&self.live);
                 self.live = encoded;
             },
-            .@"launcher-icon.retry", .@"night-light.action", .@"plugin.refresh", .@"plugin.action", .@"audio.set", .@"brightness.set", .@"charge-limit.set", .@"profile.set", .@"power.settings", .@"sound.hide", .@"network.action", .@"network.editor", .@"bluetooth.action", .@"bluetooth.service", .@"kdeconnect.action", .@"kdeconnect.setting", .@"kdeconnect.firewall", .@"prompt.answer", .@"notifications.action", .@"lifecycle.action", .@"power.action", .@"media.action", .@"layout.get", .@"layout.set" => {
+            .@"launcher-icon.retry", .@"night-light.action", .@"plugin.refresh", .@"plugin.action", .@"audio.set", .@"brightness.set", .@"charge-limit.set", .@"profile.set", .@"power.settings", .@"sound.hide", .@"network.action", .@"network.editor", .@"bluetooth.action", .@"bluetooth.service", .@"kdeconnect.action", .@"kdeconnect.setting", .@"kdeconnect.firewall", .@"prompt.answer", .@"notifications.action", .@"lifecycle.action", .@"power.action", .@"media.action", .@"layout.get", .@"layout.set", .@"speech.action", .@"accessibility.action" => {
                 const outcome = try field([]const u8, v, "state");
+                if (reply_.op == .@"accessibility.action") {
+                    if (std.mem.eql(u8, outcome, "failed")) {
+                        const code = (try field(?[]const u8, v, "error_code")) orelse "OrcaPreferencesFailed";
+                        self.receiveOrcaPreferencesError(code);
+                    } else if (std.mem.eql(u8, outcome, "succeeded")) {
+                        self.orca_preferences_state = .succeeded;
+                        self.orca_preferences_error = .{};
+                    } else return error.UnexpectedReply;
+                    self.needs_snapshot = true;
+                    return;
+                }
+                if (reply_.op == .@"speech.action" and std.mem.eql(u8, outcome, "failed")) {
+                    const code = (try field(?[]const u8, v, "error_code")) orelse "ServiceFailed";
+                    self.receiveSpeechError(code);
+                    return;
+                }
+                if (reply_.op == .@"speech.action") self.speech_error = .{};
                 if (std.mem.eql(u8, outcome, "pending")) {
                     const operation = try field([]const u8, v, "operation");
                     try e.sessionToken(operation);
@@ -1016,7 +1109,10 @@ pub const Editor = struct {
                     self.querying_live = null;
                     if (!std.mem.eql(u8, state, "pending")) {
                         self.live_receipts[index] = null;
-                        if (std.mem.eql(u8, state, "failed")) self.error_code.set((try field(?[]const u8, v, "error_code")) orelse "ServiceFailed");
+                        if (std.mem.eql(u8, state, "failed")) {
+                            const code = (try field(?[]const u8, v, "error_code")) orelse "ServiceFailed";
+                            if (isSpeechError(code)) self.receiveSpeechError(code) else self.error_code.set(code);
+                        }
                         if (std.mem.eql(u8, state, "not_found")) self.uncertain_operation = true;
                     }
                     return;

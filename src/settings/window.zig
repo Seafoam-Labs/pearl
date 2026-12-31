@@ -42,6 +42,7 @@ pub const Window = struct {
     header_controls: *gtk.Widget,
     window_controls: [2]*gtk.WindowControls,
     aqueous_section: usize = 0,
+    aqueous_accessibility_page_index: ?c_int = null,
     pending_aqueous_selection: ?@import("editor.zig").Selection = null,
     subtitle: *gtk.Label,
     stack: *gtk.Stack,
@@ -69,6 +70,7 @@ pub const Window = struct {
     about_view: ?*@import("about_view.zig").View = null,
     notification_filters: ?*@import("notification_filters_view.zig").View = null,
     preferences_view: ?*@import("preferences_view.zig").View = null,
+    accessibility_view: ?*@import("accessibility_view.zig").View = null,
     assistant_view: ?*@import("assistant_view.zig").View = null,
     preference_pages: [1]?*@import("preference_pages.zig").View = .{null},
     live_pages: [count]?*@import("live_view.zig").View = @splat(null),
@@ -100,7 +102,7 @@ pub const Window = struct {
     search_hits: [max_search_hits]search_index.Hit = undefined,
     search_hit_count: usize = 0,
     results_arena: std.heap.ArenaAllocator,
-    pending_pearl_reveal: [128:0]u8 = @splat(0),
+    pending_pearl_reveal: [256:0]u8 = @splat(0),
     pearl_reveal_tries: u8 = 0,
     pages: [count]Page = undefined,
     links: [2 * navigation_count]Link = undefined,
@@ -377,7 +379,11 @@ pub const Window = struct {
             self.scheduler_service = service;
             service.start();
             self.scheduler_view = try @import("scheduler_view.zig").View.create(body, service);
-            body.append(self.preferences_view.?.osk_host.as(gtk.Widget));
+        }
+        if (!fixture) {
+            const body = object.ext.cast(gtk.Box, self.pages[@backingInt(nav.Route.accessibility)].body).?;
+            while (body.as(gtk.Widget).getFirstChild()) |child| body.remove(child);
+            self.accessibility_view = try @import("accessibility_view.zig").View.create(body, win, editor, aqueous, self.preferences_view.?.osk_host);
         }
         if (!fixture) {
             const body = object.ext.cast(gtk.Box, self.pages[@backingInt(nav.Route.startup)].body).?;
@@ -428,10 +434,12 @@ pub const Window = struct {
         if (!fixture) {
             const host = object.ext.cast(gtk.Box, self.pages[@backingInt(nav.Route.aqueous)].body).?;
             while (host.as(gtk.Widget).getFirstChild()) |child| host.remove(child);
-            self.aqueous_view = try @import("../desktop/aqueous_settings.zig").ViewFor(@import("aqueous_editor.zig").Editor).createIn(host, aqueous, win, aqueous_footer, aqueous_advanced_host);
+            const accessibility = self.accessibility_view.?;
+            self.aqueous_view = try @import("../desktop/aqueous_settings.zig").ViewFor(@import("aqueous_editor.zig").Editor).createInWithAccessibilityHosts(host, aqueous, win, aqueous_footer, aqueous_advanced_host, accessibility.colorblind_host, accessibility.screen_reader_host);
             self.aqueous_view.?.rebuild_observer = .{ .context = self, .notify = aqueousRebuilt };
             self.aqueous_view.?.open_appearance = .{ .context = self, .notify = aqueousAppearanceRequested };
             self.aqueous_view.?.open_section = .{ .context = self, .notify = aqueousSectionRequested };
+            self.aqueous_view.?.open_route = .{ .context = self, .notify = aqueousRouteRequested };
         }
         _ = gtk.Button.signals.clicked.connect(review_button, *Window, reviewClicked, self, .{});
         gtk.StyleContext.addProviderForDisplay(display, self.css.as(gtk.StyleProvider), 600);
@@ -489,6 +497,10 @@ pub const Window = struct {
             view.rebuild_observer = null;
             self.aqueous_rebuilding = true;
             view.destroy();
+        }
+        if (self.accessibility_view) |view| {
+            view.destroy();
+            self.accessibility_view = null;
         }
         if (self.notification_filters) |view| view.destroy();
         if (self.scheduler_view) |view| view.destroy();
@@ -553,7 +565,8 @@ pub const Window = struct {
             .bar => @import("i18n").dtr("pearl", "Arrange your desktop bar and dock."),
             .notifications => @import("i18n").dtr("pearl", "Manage interruptions and notification history."),
             .defaults => @import("i18n").dtr("pearl", "Choose the applications that open links and files."),
-            .system => @import("i18n").dtr("pearl", "Manage system performance, CPU scheduling and the onscreen keyboard."),
+            .system => @import("i18n").dtr("pearl", "Manage system performance and CPU scheduling."),
+            .accessibility => @import("i18n").dtr("pearl", "Configure color filters, keyboard, screen reader and speech accessibility."),
             .startup => @import("i18n").dtr("pearl", "Choose which applications start when you log in."),
             .users => @import("i18n").dtr("pearl", "Manage accounts and your profile."),
             .aqueous => @import("i18n").dtr("pearl", "Configure your compositor by section."),
@@ -577,6 +590,7 @@ pub const Window = struct {
             .startup, .defaults => "pearl-application-x-executable-symbolic",
             .users => "pearl-avatar-default-symbolic",
             .system, .advanced, .plugins => "pearl-emblem-system-symbolic",
+            .accessibility => "pearl-screen-reader-symbolic",
             .about => "pearl-about-symbolic",
         };
     }
@@ -764,15 +778,20 @@ pub const Window = struct {
         const self = link.owner;
         if (link.hit < self.search_hit_count) self.activateHit(self.search_hits[link.hit]);
     }
+    fn stagePendingReveal(self: *Window, id: []const u8) void {
+        @memset(&self.pending_pearl_reveal, 0);
+        const len = @min(id.len, self.pending_pearl_reveal.len - 1);
+        @memcpy(self.pending_pearl_reveal[0..len], id[0..len]);
+        self.pearl_reveal_tries = 0;
+    }
     fn activateHit(self: *Window, hit: search_index.Hit) void {
         if (hit.kind == .aqueous) {
+            if (hit.route == .accessibility) self.stagePendingReveal(hit.id);
             if (self.aqueous_view) |view| view.stageReveal(hit.id);
             self.requestSelect(.{ .page = hit.route, .section = hit.section }, false);
         } else {
-            @memset(&self.pending_pearl_reveal, 0);
-            const len = @min(hit.id.len, self.pending_pearl_reveal.len - 1);
-            @memcpy(self.pending_pearl_reveal[0..len], hit.id[0..len]);
-            self.pearl_reveal_tries = 0;
+            if (hit.route == .accessibility) if (self.aqueous_view) |view| @memset(&view.issue_focus, 0);
+            self.stagePendingReveal(hit.id);
             self.requestSelect(.{ .page = hit.route }, false);
         }
     }
@@ -783,6 +802,24 @@ pub const Window = struct {
             if (object.ext.cast(gtk.Expander, wgt)) |expander| expander.setExpanded(1);
         }
         return widget.grabFocus() != 0;
+    }
+    fn aqueousWidget(self: *Window, id: []const u8) ?*gtk.Widget {
+        const view = self.aqueous_view orelse return null;
+        for (view.editors.items) |editor| {
+            const field_id = @import("../config/aqueous_model.zig").str(@import("../config/aqueous_model.zig").get(editor.field, "id"));
+            if (std.mem.eql(u8, field_id, id)) return editor.widget;
+        }
+        for (view.layout.controls.items) |control| if (std.mem.eql(u8, control.id, id)) return control.widget;
+        return null;
+    }
+    fn revealAccessibilityFallback(self: *Window, view: *@import("accessibility_view.zig").View, id: []const u8) bool {
+        view.revealed = null;
+        view.reveal(id);
+        const target = view.revealed orelse return false;
+        if (self.window.getFocus()) |focus| {
+            if (focus == target or focus.isAncestor(target) != 0) return true;
+        }
+        return revealWidget(target);
     }
     /// Resolve a Pearl manifest id against the current page's live controls.
     /// Returns false when unresolved so navigation falls back to the heading.
@@ -815,6 +852,39 @@ pub const Window = struct {
                 if (std.mem.eql(u8, id, "background.provider")) return revealWidget(view.background_provider.as(gtk.Widget));
                 if (std.mem.eql(u8, id, "background.status")) return revealWidget(view.background_status.as(gtk.Widget));
                 if (std.mem.eql(u8, id, "background.retry")) return revealWidget(view.background_retry.as(gtk.Widget));
+            },
+            .accessibility => {
+                const view = self.accessibility_view orelse return false;
+                if (std.mem.startsWith(u8, id, "osk.")) {
+                    const preferences = self.preferences_view orelse return false;
+                    const widget: ?*gtk.Widget = if (std.mem.eql(u8, id, "osk.enabled"))
+                        preferences.osk_enabled.as(gtk.Widget)
+                    else if (std.mem.eql(u8, id, "osk.auto_show"))
+                        preferences.osk_auto_show.as(gtk.Widget)
+                    else if (std.mem.eql(u8, id, "osk.size"))
+                        preferences.osk_size.as(gtk.Widget)
+                    else if (std.mem.eql(u8, id, "osk.number_row"))
+                        preferences.osk_number_row.as(gtk.Widget)
+                    else if (std.mem.eql(u8, id, "osk.follow_layout"))
+                        preferences.osk_follow_layout.as(gtk.Widget)
+                    else
+                        null;
+                    if (widget) |target| return revealWidget(target);
+                }
+                for (view.speech_controls) |binding| if (std.mem.eql(u8, binding.id, id)) return revealWidget(binding.widget);
+                if (self.aqueousWidget(id)) |widget| return revealWidget(widget);
+                if (std.mem.startsWith(u8, id, "screen_reader.")) {
+                    for (view.screen_reader_controls) |binding| if (std.mem.eql(u8, binding.id, id)) {
+                        if (revealWidget(binding.widget)) return true;
+                        return self.revealAccessibilityFallback(view, "screen_reader");
+                    };
+                }
+                if (std.mem.startsWith(u8, id, "colorblind.")) return self.revealAccessibilityFallback(view, "colorblind");
+                if (std.mem.eql(u8, id, "osk") or std.mem.startsWith(u8, id, "osk") or
+                    std.mem.eql(u8, id, "screen_reader") or std.mem.eql(u8, id, "screen-reader") or std.mem.startsWith(u8, id, "accessibility.screen_reader") or
+                    std.mem.eql(u8, id, "colorblind") or std.mem.startsWith(u8, id, "accessibility.color") or
+                    std.mem.eql(u8, id, "speech") or std.mem.startsWith(u8, id, "speech.")) return self.revealAccessibilityFallback(view, id);
+                return false;
             },
             .defaults => {
                 const view = self.default_apps_view orelse return false;
@@ -1119,6 +1189,16 @@ pub const Window = struct {
                 self.sampleRow(others, "Sam Okafor", @import("i18n").dtr("pearl", "@sam · Administrator · Logged in"), value("Manage"));
                 self.sampleRow(others, @import("i18n").dtr("pearl", "Add an account"), null, value("Add user…"));
             },
+            .accessibility => {
+                const color = self.card(body);
+                self.sampleRow(color, "Colorblind filter", @import("i18n").dtr("pearl", "Aqueous display color filtering"), value("Off"));
+                const osk = self.card(body);
+                self.sampleRow(osk, "On-screen keyboard", @import("i18n").dtr("pearl", "Pearl shell keyboard preferences"), gtk.Switch.new().as(gtk.Widget));
+                const reader = self.card(body);
+                self.sampleRow(reader, "Screen reader", @import("i18n").dtr("pearl", "Aqueous policy and live Orca owner status"), value("Orca running"));
+                const speech = self.card(body);
+                self.sampleRow(speech, "Speech", @import("i18n").dtr("pearl", "Speech Dispatcher defaults"), value("Speech Dispatcher"));
+            },
             .about => {
                 const header = self.card(body);
                 header.append(w.label(@import("i18n").dtr("pearl", "Example Linux"), "pearl-title").as(gtk.Widget));
@@ -1141,7 +1221,7 @@ pub const Window = struct {
         const requested = nav.normalize(requested_in);
         requested.validate() catch return;
         const target: nav.Target = .{ .page = requested.page, .section = if (requested.section) |section| nav.aqueous_sections[nav.aqueousSectionIndex(section) catch return] else if (requested.page == .aqueous) nav.aqueous_sections[if (external) 0 else self.aqueous_section] else null };
-        if (!self.fixture and self.target.page == .aqueous and self.aqueous.online and !self.aqueous.recovery and (self.aqueous.dirty or self.aqueous.sending != null)) {
+        if (!self.fixture and (self.target.page == .aqueous or self.target.page == .accessibility) and self.aqueous.online and !self.aqueous.recovery and (self.aqueous.dirty or self.aqueous.sending != null)) {
             self.pending_aqueous_selection = .{ .target = target, .external = external };
             self.aqueous.flush();
             return;
@@ -1151,6 +1231,18 @@ pub const Window = struct {
     }
     pub fn select(self: *Window, target: nav.Target, external: bool) void {
         target.validate() catch return;
+        if (self.target.page == .accessibility and target.page != .accessibility) {
+            if (self.aqueous_accessibility_page_index) |index| {
+                if (self.aqueous_view) |view| view.page_index = index;
+                self.aqueous_accessibility_page_index = null;
+            }
+        }
+        if (target.page == .accessibility and self.target.page != .accessibility) {
+            if (self.aqueous_view) |view| {
+                self.aqueous_accessibility_page_index = view.page_index;
+                if (self.aqueous.phase == 0) view.page_index = 0;
+            }
+        }
         if (target.page != .users) if (self.accounts_view) |view| view.dismiss();
         if (self.aqueous_view) |view| view.stopRecording();
         if (self.restore_id != 0) {
@@ -1189,6 +1281,7 @@ pub const Window = struct {
         self.placeControls();
         self.stack.setVisibleChildName(target.page.id());
         if (target.page == .defaults) if (self.default_apps_view) |view| view.update();
+        if (target.page == .accessibility) if (self.accessibility_view) |view| view.update();
         if (target.page == .about) if (self.about_view) |view| view.load();
         self.popover.popdown();
         const page = &self.pages[@backingInt(target.page)];
@@ -1199,7 +1292,7 @@ pub const Window = struct {
         }
         self.scheduleRestore(false);
         const preference = switch (target.page) {
-            .appearance, .assistant, .bar, .notifications, .advanced, .plugins => true,
+            .appearance, .assistant, .bar, .notifications, .accessibility, .advanced, .plugins => true,
             else => false,
         };
         self.save.as(gtk.Widget).getParent().?.setVisible(@intFromBool(preference));
@@ -1248,8 +1341,21 @@ pub const Window = struct {
             self.revealNavigation();
             return 0;
         };
-        // A field-level search result asked to reveal a Pearl control; fall back
-        // to the heading focus below when the id no longer resolves.
+        if (self.target.page == .accessibility) if (self.aqueous_view) |view| {
+            if (view.issue_focus[0] != 0) {
+                const issue_id = std.mem.sliceTo(&view.issue_focus, 0);
+                if (self.pending_pearl_reveal[0] == 0) self.stagePendingReveal(issue_id);
+                const pending_id = std.mem.sliceTo(&self.pending_pearl_reveal, 0);
+                if (std.mem.eql(u8, issue_id, pending_id) and view.focusIssue()) {
+                    @memset(&self.pending_pearl_reveal, 0);
+                    self.pearl_reveal_tries = 0;
+                    self.revealNavigation();
+                    return 0;
+                }
+            }
+        };
+        // A field-level search result asked to reveal a Pearl or external
+        // Accessibility control; fall back to the heading when unresolved.
         if (self.pending_pearl_reveal[0] != 0) {
             const id = std.mem.sliceTo(&self.pending_pearl_reveal, 0);
             if (self.revealPearl(id)) {
@@ -1286,13 +1392,54 @@ pub const Window = struct {
         const self: *Window = @ptrCast(@alignCast(context));
         self.requestSelect(.{ .page = .appearance }, false);
     }
+    fn accessibilityRequested(self: *Window) void {
+        if (self.aqueous_view) |view| {
+            const id = std.mem.sliceTo(&view.issue_focus, 0);
+            if (id.len > 0) self.stagePendingReveal(id);
+        }
+        self.requestSelect(.{ .page = .accessibility }, false);
+    }
+    fn aqueousRouteRequested(context: *anyopaque, route: nav.Route) void {
+        const self: *Window = @ptrCast(@alignCast(context));
+        if (route == .accessibility) {
+            self.accessibilityRequested();
+            return;
+        }
+        self.requestSelect(.{ .page = route }, false);
+    }
     fn aqueousSectionRequested(context: *anyopaque, section: []const u8) void {
         const self: *Window = @ptrCast(@alignCast(context));
         if (std.mem.eql(u8, section, "advanced")) {
             self.requestSelect(.{ .page = .advanced }, false);
             return;
         }
+        if (std.mem.eql(u8, section, "accessibility") or std.mem.eql(u8, section, "screen_reader") or std.mem.eql(u8, section, "screen-reader") or std.mem.eql(u8, section, "colorblind")) {
+            self.accessibilityRequested();
+            return;
+        }
         self.requestSelect(.{ .page = .aqueous, .section = section }, false);
+    }
+    fn accessibilityFocusId(self: *Window, focus: *gtk.Widget) ?[]const u8 {
+        const accessibility = self.accessibility_view orelse return null;
+        const color_host = accessibility.colorblind_host.as(gtk.Widget);
+        const reader_host = accessibility.screen_reader_host.as(gtk.Widget);
+        const in_color = focus == color_host or focus.isAncestor(color_host) != 0;
+        const in_reader = focus == reader_host or focus.isAncestor(reader_host) != 0;
+        if (!in_color and !in_reader) return null;
+        if (self.aqueous_view) |view| {
+            for (view.editors.items) |editor| {
+                const row = if (editor.row) |row| row.as(gtk.Widget) else editor.widget;
+                const container = editor.container orelse editor.widget;
+                if (focus == editor.widget or focus.isAncestor(editor.widget) != 0 or
+                    focus == row or focus.isAncestor(row) != 0 or
+                    focus == container or focus.isAncestor(container) != 0)
+                    return @import("../config/aqueous_model.zig").str(@import("../config/aqueous_model.zig").get(editor.field, "id"));
+            }
+            for (view.layout.controls.items) |control| {
+                if (focus == control.widget or focus.isAncestor(control.widget) != 0) return control.id;
+            }
+        }
+        return if (in_color) "accessibility.color" else "accessibility.screen_reader";
     }
     fn aqueousRebuilt(context: *anyopaque, rebuilding: bool) void {
         const self: *Window = @ptrCast(@alignCast(context));
@@ -1300,6 +1447,18 @@ pub const Window = struct {
         if (rebuilding) {
             @memset(&self.display_focus_id, 0);
             self.pages[@backingInt(nav.Route.advanced)].focus = null;
+            const accessibility_page = &self.pages[@backingInt(nav.Route.accessibility)];
+            var accessibility_focus = accessibility_page.focus;
+            if (self.target.page == .accessibility) if (self.window.getFocus()) |current| {
+                if (current == accessibility_page.body or current.isAncestor(accessibility_page.body) != 0)
+                    accessibility_focus = current
+                else
+                    accessibility_focus = null;
+            };
+            if (accessibility_focus) |focus| if (self.accessibilityFocusId(focus)) |id| {
+                self.stagePendingReveal(id);
+                accessibility_page.focus = null;
+            };
             const focused = if (self.target.page == .aqueous and self.aqueous_section == 5) self.window.getFocus() else self.aqueous_states[5].focus;
             if (focused) |focus| if (self.aqueous_view) |view| {
                 for (view.display_controls.items) |control| if (focus == control.widget or focus.isAncestor(control.widget) != 0) {
@@ -1317,7 +1476,7 @@ pub const Window = struct {
                     break;
                 };
             };
-            if (!self.changing and (self.target.page == .aqueous or self.target.page == .advanced) and self.restore_id == 0 and self.restore_tick == 0 and self.popover.as(gtk.Widget).getVisible() == 0) self.scheduleRestore(true);
+            if (!self.changing and (self.target.page == .aqueous or self.target.page == .advanced or self.target.page == .accessibility) and self.restore_id == 0 and self.restore_tick == 0 and self.popover.as(gtk.Widget).getVisible() == 0) self.scheduleRestore(true);
         }
     }
     pub fn usersPasswordChanged(self: *Window) void {
@@ -1374,6 +1533,7 @@ pub const Window = struct {
         self.merge_button.as(gtk.Widget).setSensitive(@intFromBool(available));
         if (self.defaults_button) |button| button.as(gtk.Widget).setSensitive(@intFromBool(available and !editor.state.conflict and !editor.recovery));
         self.footer_text.setText(if (editor.recovery) @import("i18n").dtr("pearl", "Local changes need review. Merge them or discard only the local copy.") else if (editor.local != null) @import("i18n").dtr("pearl", "Pearl preferences · Retaining draft…") else if (editor.state.busy) @import("i18n").dtr("pearl", "Pearl preferences · Preparing settings…") else if (self.target.page == .system and self.scheduler_view != null) @import("i18n").dtr("pearl", "A profile applies immediately and stays selected after a restart.") else if (self.target.page == .system) @import("i18n").dtr("pearl", "Select a scheduler and mode, then use Apply scheduler. Boot defaults are unchanged.") else if (!preference_page) (if (dirty) @import("i18n").dtr("pearl", "Service controls take effect immediately. Pearl preference draft retained.") else if (self.target.page == .defaults) @import("i18n").dtr("pearl", "Changes apply immediately, in Pearl and in other applications that follow the system defaults.") else @import("i18n").dtr("pearl", "Changes on this page take effect immediately.")) else if (self.target.page == .notifications) @import("i18n").dtr("pearl", "Apply saves all Pearl preferences. Filters affect future arrivals; DND and history actions are immediate.") else if (editor.state.dirty) @import("i18n").dtr("pearl", "Pearl preferences · Draft retained in this session. Apply saves all Pearl changes.") else @import("i18n").dtr("pearl", "Pearl preferences · All changes are applied explicitly."));
+        self.accessibilityFooter();
         if (!self.connected) return;
         const status_text: [:0]const u8 = if (!editor.ready) @import("i18n").dtr("pearl", "Loading Pearl preferences…") else if (editor.uncertain_operation) @import("i18n").dtr("pearl", "The connection ended during an operation. Review the current settings before applying again.") else if (editor.recovery or editor.state.conflict) @import("i18n").dtr("pearl", "Settings changed elsewhere. Your changes are retained. Merge independent changes, or review Advanced to resolve a conflict.") else if (editor.error_code.len > 0) self.errorMessage(editor.error_code.slice()) else if (!editor.state.valid) @import("i18n").dtr("pearl", "The draft is invalid. Correct the fields or review the JSON in Advanced before applying.") else if (editor.export_error.len > 0) @import("i18n").dtr("pearl", "Preferences were saved. An export needs attention; your changes remain applied.") else "";
         self.status.setText(status_text);
@@ -1393,19 +1553,49 @@ pub const Window = struct {
                 self.editor.navigate(selection.target, selection.external);
             }
         }
+        const accessibility_page = self.target.page == .accessibility;
+        const aqueous_dirty = self.aqueous.dirty or self.aqueous.draft != null;
+        if (accessibility_page and self.aqueous.phase == 0 and self.aqueous_accessibility_page_index != null) if (self.aqueous_view) |view| {
+            if (view.page_index == 5) view.page_index = 0;
+        };
         if (self.aqueous_view) |view| {
             if (view.rules_view) |rules| rules.visible = self.target.page == .aqueous;
             if (!self.aqueous.editing) view.update();
             const aqueous_page = self.target.page == .aqueous or self.target.page == .advanced;
-            view.actions.as(gtk.Widget).setVisible(@intFromBool(aqueous_page));
+            view.actions.as(gtk.Widget).setVisible(@intFromBool(aqueous_page or (accessibility_page and aqueous_dirty)));
             const sensitive = self.aqueous.online and self.aqueous.ready and !self.aqueous.locked and !self.aqueous.suspended and !self.aqueous.recovery;
             view.host.as(gtk.Widget).setSensitive(@intFromBool(sensitive));
             if (view.advanced_host) |host| host.as(gtk.Widget).setSensitive(@intFromBool(sensitive and self.aqueous.previewPhase() == 0 and !view.rule_move_pending));
+            if (view.accessibility_host) |host| host.as(gtk.Widget).setSensitive(@intFromBool(sensitive and self.aqueous.previewPhase() == 0 and !view.rule_move_pending));
+            if (view.screen_reader_host) |host| host.as(gtk.Widget).setSensitive(@intFromBool(sensitive and self.aqueous.previewPhase() == 0 and !view.rule_move_pending));
             if (self.aqueous.locked or self.aqueous.suspended or self.target.page != .aqueous) view.stopRecording();
         }
-        self.aqueous_footer.as(gtk.Widget).setVisible(@intFromBool(self.target.page == .aqueous or self.target.page == .advanced or self.aqueous.phase != 0));
+        if (self.accessibility_view) |view| view.update();
+        self.aqueous_footer.as(gtk.Widget).setVisible(@intFromBool(self.target.page == .aqueous or self.target.page == .advanced or self.aqueous.phase != 0 or (accessibility_page and aqueous_dirty)));
         self.footer_text.as(gtk.Widget).setVisible(@intFromBool(self.target.page != .aqueous));
         self.review_button.as(gtk.Widget).setVisible(@intFromBool((self.editor.state.dirty or self.editor.local != null or self.aqueous.draft != null) and (self.target.page != .aqueous or self.aqueous.recovery)));
+        self.syncFooterLine();
+        self.accessibilityFooter();
+    }
+    fn accessibilityFooter(self: *Window) void {
+        if (self.fixture or self.target.page != .accessibility) return;
+        const pearl_dirty = self.editor.local != null or self.editor.state.dirty;
+        const pearl_visible = pearl_dirty or self.editor.recovery or self.editor.state.conflict;
+        const aqueous_dirty = self.aqueous.dirty or self.aqueous.draft != null;
+        const aqueous_attention = aqueous_dirty or self.aqueous.sending != null or self.aqueous.recovery or self.aqueous.err != null or self.aqueous.phase != 0 or self.aqueous.unresolved;
+        const available = self.editor.online and self.editor.ready and !self.editor.state.locked and !self.editor.state.busy and self.editor.download == .none and self.editor.operation == null;
+        self.actions.as(gtk.Widget).setVisible(@intFromBool(pearl_visible));
+        self.save.as(gtk.Widget).setSensitive(@intFromBool(pearl_dirty and available and (if (self.editor.local != null) self.editor.local_valid else self.editor.state.valid) and !self.editor.state.conflict and !self.editor.recovery));
+        self.discard.as(gtk.Widget).setSensitive(@intFromBool(pearl_dirty and available));
+        self.merge_button.as(gtk.Widget).setVisible(@intFromBool(pearl_visible and (self.editor.state.conflict or self.editor.recovery)));
+        self.merge_button.as(gtk.Widget).setSensitive(@intFromBool(available));
+        self.draft_badge.as(gtk.Widget).setVisible(@intFromBool(pearl_visible));
+        self.review_button.as(gtk.Widget).setVisible(@intFromBool(pearl_visible));
+        self.footer_text.as(gtk.Widget).setVisible(1);
+        self.footer_text.setText(@import("i18n").dtr("pearl", "Pearl preferences and compositor accessibility settings save independently."));
+        self.footer_line.as(gtk.Widget).setVisible(1);
+        self.aqueous_footer.as(gtk.Widget).setVisible(@intFromBool(aqueous_attention));
+        if (self.aqueous_view) |view| view.actions.as(gtk.Widget).setVisible(@intFromBool(aqueous_attention));
         self.syncFooterLine();
     }
     /// Run after the last change to the badge or Review button.
@@ -1928,7 +2118,7 @@ pub const Window = struct {
         if (self.preferences_view) |view| {
             const widgets = [_]*gtk.Widget{ view.mode.widget(), view.variant.as(gtk.Widget), view.source.as(gtk.Widget), view.entries[0].as(gtk.Widget), view.entries[1].as(gtk.Widget), view.entries[2].as(gtk.Widget), view.entries[3].as(gtk.Widget), view.font.dropdown.as(gtk.Widget), view.font_size.as(gtk.Widget), view.fit.as(gtk.Widget), view.density.as(gtk.Widget), view.motion.as(gtk.Widget), view.choose.as(gtk.Widget), view.raw_view.as(gtk.Widget), self.save.as(gtk.Widget), self.discard.as(gtk.Widget), self.merge_button.as(gtk.Widget) };
             for (widgets, [_][]const u8{ "mode", "variant", "source", "gtk_name", "seed", "wallpaper", "color", "font", "font_size", "fit", "density", "motion", "choose", "raw", "apply", "discard", "merge" }) |widget, name| {
-                try controls.append(alloc, .{ .field = name, .focused = if (focus) |f| f == widget or f.isAncestor(widget) != 0 else false, .bounds = self.bounds(widget) });
+                try controls.append(alloc, .{ .field = name, .focused = if (focus) |f| f == widget or f.isAncestor(widget) != 0 else false, .enabled = widget.isSensitive() != 0, .visible = widget.getMapped() != 0, .bounds = self.bounds(widget) });
             }
         }
         if (self.preferences_view) |view| {
@@ -1950,9 +2140,11 @@ pub const Window = struct {
             for ([_]*gtk.Widget{ view.desktop_enabled.as(gtk.Widget), view.desktop_hidden.as(gtk.Widget), view.desktop_output.as(gtk.Widget), view.desktop_size.as(gtk.Widget), view.desktop_arrangement.as(gtk.Widget) }, [_][]const u8{ "desktop_enabled", "desktop_hidden", "desktop_output", "desktop_size", "desktop_arrangement" }) |widget, name| {
                 try controls.append(alloc, .{ .field = name, .focused = if (focus) |f| f == widget or f.isAncestor(widget) != 0 else false, .bounds = self.bounds(widget), .enabled = widget.isSensitive() != 0 });
             }
-            try controls.append(alloc, .{ .field = "system.section.osk", .focused = focus == view.osk_section.expander.as(gtk.Widget), .enabled = view.osk_section.expander.as(gtk.Widget).isSensitive() != 0, .selected = view.osk_section.expander.getExpanded() != 0, .text = std.mem.span(view.osk_section.summary.getText()), .bounds = self.bounds(view.osk_section.expander.getLabelWidget().?) });
-            for ([_]*gtk.Widget{ view.osk_enabled.as(gtk.Widget), view.osk_auto_show.as(gtk.Widget), view.osk_size.as(gtk.Widget), view.osk_number_row.as(gtk.Widget), view.osk_follow_layout.as(gtk.Widget) }, [_][]const u8{ "osk_enabled", "osk_auto_show", "osk_size", "osk_number_row", "osk_follow_layout" }) |widget, name| {
-                try controls.append(alloc, .{ .field = name, .focused = if (focus) |f| f == widget or f.isAncestor(widget) != 0 else false, .bounds = self.bounds(widget), .enabled = widget.isSensitive() != 0 });
+            if (self.target.page == .accessibility) {
+                try controls.append(alloc, .{ .field = "accessibility.section.osk", .focused = focus == view.osk_section.expander.as(gtk.Widget), .enabled = view.osk_section.expander.as(gtk.Widget).isSensitive() != 0, .selected = view.osk_section.expander.getExpanded() != 0, .text = std.mem.span(view.osk_section.summary.getText()), .bounds = self.bounds(view.osk_section.expander.getLabelWidget().?) });
+                for ([_]*gtk.Widget{ view.osk_enabled.as(gtk.Widget), view.osk_auto_show.as(gtk.Widget), view.osk_size.as(gtk.Widget), view.osk_number_row.as(gtk.Widget), view.osk_follow_layout.as(gtk.Widget) }, [_][]const u8{ "osk_enabled", "osk_auto_show", "osk_size", "osk_number_row", "osk_follow_layout" }) |widget, name| {
+                    try controls.append(alloc, .{ .field = name, .focused = if (focus) |f| f == widget or f.isAncestor(widget) != 0 else false, .bounds = self.bounds(widget), .enabled = widget.isSensitive() != 0, .visible = widget.getMapped() != 0 });
+                }
             }
             for ([_]*gtk.Widget{ view.night_enabled.as(gtk.Widget), view.night_temperature.as(gtk.Widget), view.night_schedule.as(gtk.Widget), view.night_times[0].as(gtk.Widget), view.night_times[1].as(gtk.Widget), view.night_times[2].as(gtk.Widget), view.night_times[3].as(gtk.Widget) }, [_][]const u8{ "night_enabled", "night_temperature", "night_schedule", "night_start_hour", "night_start_minute", "night_end_hour", "night_end_minute" }) |widget, name| {
                 try controls.append(alloc, .{ .field = name, .focused = if (focus) |f| f == widget or f.isAncestor(widget) != 0 else false, .enabled = widget.isSensitive() != 0, .bounds = self.bounds(widget) });
@@ -1992,6 +2184,40 @@ pub const Window = struct {
                 try controls.append(alloc, .{ .field = name, .focused = if (focus) |f| f == widget else false, .enabled = widget.isSensitive() != 0, .bounds = self.bounds(widget) });
             try controls.append(alloc, .{ .field = "appearance.share_status", .focused = false, .text = std.mem.span(view.share_status.getText()), .bounds = self.bounds(view.share_status.as(gtk.Widget)) });
         }
+        if (self.accessibility_view) |view| if (self.target.page == .accessibility) {
+            const StatusBinding = struct { id: []const u8, widget: *gtk.Widget };
+            for (view.screen_reader_controls) |binding| {
+                const label = object.ext.cast(gtk.Label, binding.widget);
+                try controls.append(alloc, .{ .field = binding.id, .focused = if (focus) |f| f == binding.widget or f.isAncestor(binding.widget) != 0 else false, .visible = binding.widget.getMapped() != 0, .text = if (label) |item| std.mem.span(item.getText()) else null, .bounds = self.bounds(binding.widget) });
+            }
+            const statuses = [_]StatusBinding{
+                .{ .id = "colorblind.status", .widget = view.colorblind_status.as(gtk.Widget) },
+                .{ .id = "colorblind.display_hint", .widget = view.colorblind_display_hint.as(gtk.Widget) },
+                .{ .id = "colorblind.override_hint", .widget = view.colorblind_override_hint.as(gtk.Widget) },
+                .{ .id = "osk.status", .widget = view.osk_status.as(gtk.Widget) },
+                .{ .id = "screen_reader.lifecycle", .widget = view.screen_reader_lifecycle.as(gtk.Widget) },
+                .{ .id = "speech.status", .widget = view.speech_status.as(gtk.Widget) },
+                .{ .id = "speech.config", .widget = view.speech_config.as(gtk.Widget) },
+                .{ .id = "speech.source", .widget = view.speech_source.as(gtk.Widget) },
+                .{ .id = "speech.install_hint", .widget = view.speech_install_hint.as(gtk.Widget) },
+                .{ .id = "speech.pending", .widget = view.speech_pending.as(gtk.Widget) },
+                .{ .id = "speech.error", .widget = view.speech_error.as(gtk.Widget) },
+                .{ .id = "speech.test_status", .widget = view.speech_test_status.as(gtk.Widget) },
+                .{ .id = "speech.draft_status", .widget = view.speech_draft_status.as(gtk.Widget) },
+            };
+            for (statuses) |status| {
+                try controls.append(alloc, .{ .field = status.id, .focused = false, .visible = status.widget.getMapped() != 0, .text = if (object.ext.cast(gtk.Label, status.widget)) |label| std.mem.span(label.getText()) else null, .bounds = self.bounds(status.widget) });
+            }
+            for (view.speech_controls) |binding| {
+                try controls.append(alloc, .{ .field = binding.id, .focused = if (focus) |f| f == binding.widget or f.isAncestor(binding.widget) != 0 else false, .enabled = binding.widget.isSensitive() != 0, .visible = binding.widget.getMapped() != 0, .text = if (object.ext.cast(gtk.DropDown, binding.widget)) |dropdown| @import("accessibility_view.zig").speechDropdownValue(dropdown) else null, .bounds = self.bounds(binding.widget) });
+            }
+            const cards = [_]StatusBinding{
+                .{ .id = "accessibility.section.colorblind", .widget = view.colorblind_card.as(gtk.Widget) },
+                .{ .id = "accessibility.section.screen_reader", .widget = view.screen_reader_card.as(gtk.Widget) },
+                .{ .id = "accessibility.section.speech", .widget = view.speech_card.as(gtk.Widget) },
+            };
+            for (cards) |card_binding| try controls.append(alloc, .{ .field = card_binding.id, .focused = false, .visible = card_binding.widget.getMapped() != 0, .bounds = self.bounds(card_binding.widget) });
+        };
         if (self.plugins_view) |view| if (self.target.page == .plugins) {
             inline for (.{ "refresh", "search", "filter", "next", "previous" }) |name| {
                 const widget = @field(view, name).as(gtk.Widget);
@@ -2118,7 +2344,7 @@ pub const Window = struct {
                 if (widget.getMapped() != 0) try controls.append(alloc, .{ .field = try std.fmt.allocPrint(alloc, "network:{s}", .{row.key.slice()}), .focused = focus == widget, .enabled = widget.isSensitive() != 0, .bounds = self.bounds(widget) });
             };
         };
-        if (self.target.page == .aqueous or self.target.page == .advanced) if (self.aqueous_view) |view| {
+        if (self.target.page == .aqueous or self.target.page == .advanced or self.target.page == .accessibility) if (self.aqueous_view) |view| {
             if (view.issue_button.as(gtk.Widget).getMapped() != 0) try controls.append(alloc, .{ .field = "aqueous.issue", .focused = false, .bounds = self.bounds(view.issue_button.as(gtk.Widget)) });
             for (view.editors.items) |field| if (field.widget.getMapped() != 0) {
                 const id = @import("../config/aqueous_model.zig").str(@import("../config/aqueous_model.zig").get(field.field, "id"));

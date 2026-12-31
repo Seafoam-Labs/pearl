@@ -215,6 +215,8 @@ pub const Manager = struct {
     network: @import("../../services/network.zig").Network = undefined,
     bluetooth: @import("../../services/bluetooth.zig").Bluetooth = undefined,
     session_services: @import("../../services/session.zig").Session = undefined,
+    speech: @import("../../services/speech.zig").Service = undefined,
+    speech_ready: bool = false,
     kdeconnect: @import("../../services/kdeconnect.zig").KdeConnect = undefined,
     kdeconnect_started: bool = false,
     autostart: @import("../../services/autostart.zig").Service = undefined,
@@ -353,6 +355,29 @@ pub const Manager = struct {
         self.aqueous_settings = .{ .app = self.app.as(gio.Application), .context = self, .changed = aqueousSettingsChanged, .reload = aqueousReload, .can_reload = aqueousCanReload, .can_record = aqueousCanRecord, .identify_outputs = identifyDisplays, .peer_pid = aqueousPeerPid };
         self.aqueous_settings.start();
         self.services_started = true;
+        var speech_options: @import("../../services/speech.zig").Options = .{
+            .app = self.app.as(gio.Application),
+            .context = self,
+            .changed = speechChanged,
+        };
+        if (@import("build_options").test_hooks) {
+            if (glib.getenv("PEARL_TEST_SPEECH_DISPATCHER")) |value| speech_options.executables.speech_dispatcher = std.mem.span(value);
+            if (glib.getenv("PEARL_TEST_SPEECH_SPD_SAY")) |value| speech_options.executables.spd_say = std.mem.span(value);
+            if (glib.getenv("PEARL_TEST_SPEECH_SYSTEMCTL")) |value| speech_options.systemctl_path = std.mem.span(value);
+            if (glib.getenv("PEARL_TEST_SPEECH_SYSTEM_CONFIG")) |value| speech_options.system_config_path = std.mem.span(value);
+        }
+        if (@import("../../services/speech.zig").Service.init(a, speech_options)) |service| {
+            self.speech = service;
+            self.speech_ready = true;
+            self.speech.start() catch |err| {
+                log.warn("speech-start-failed error={s}", .{@errorName(err)});
+                self.speech.stop();
+                self.speech.deinit();
+                self.speech_ready = false;
+            };
+        } else |err| {
+            log.warn("speech-init-failed error={s}", .{@errorName(err)});
+        }
         self.night_light.start();
         self.night_light.configure(self.preferences.prefs().night_light);
         self.weather = .{ .app = self.app.as(gio.Application), .context = self, .changed = weatherChanged };
@@ -474,6 +499,11 @@ pub const Manager = struct {
             if (self.kdeconnect_started) {
                 self.kdeconnect.deinit();
                 self.kdeconnect_started = false;
+            }
+            if (self.speech_ready) {
+                self.speech.stop();
+                self.speech.deinit();
+                self.speech_ready = false;
             }
             self.session_services.stop();
             self.autostart.stop();
@@ -1217,6 +1247,38 @@ pub const Manager = struct {
     fn sessionChanged(context: *anyopaque) void {
         const self: *Manager = @ptrCast(@alignCast(context));
         self.servicesChanged();
+    }
+    fn speechChanged(context: ?*anyopaque) void {
+        const self: *Manager = @ptrCast(@alignCast(context.?));
+        self.servicesChanged();
+    }
+    pub fn settingsAccessibilitySession(context: *anyopaque) ?*const @import("../../aqueous/entities.zig").Session {
+        const self: *Manager = @ptrCast(@alignCast(context));
+        return self.client.model.get(.session, "session");
+    }
+    fn checkSettingsSession(self: *Manager) !void {
+        if (self.client.availability != .ready) return error.Unavailable;
+        const display_session = self.effects.display_session orelse return error.Unavailable;
+        if (!std.mem.eql(u8, &display_session, self.client.model.session)) return error.Unavailable;
+        const session = self.client.model.get(.session, "session") orelse return error.Unavailable;
+        const gate = self.lifecycle.gate;
+        if (session.locked or gate.locked or gate.requesting or gate.preparing) return error.Locked;
+    }
+    pub fn settingsOrcaAvailable(context: *anyopaque) ?bool {
+        const self: *Manager = @ptrCast(@alignCast(context));
+        self.checkSettingsSession() catch return null;
+        return @import("../../settings/launch.zig").orcaAvailable();
+    }
+    pub fn settingsOrcaPreferences(context: *anyopaque) anyerror!void {
+        const self: *Manager = @ptrCast(@alignCast(context));
+        if (@import("build_options").test_hooks) return error.Unsupported;
+        try self.checkSettingsSession();
+        const available = @import("../../settings/launch.zig").orcaAvailable() orelse return error.OrcaAvailabilityUnknown;
+        if (!available) return error.OrcaUnavailable;
+        const launch_context = self.display.getAppLaunchContext();
+        defer launch_context.unref();
+        launch_context.setTimestamp(0);
+        try @import("../../settings/launch.zig").openOrcaPreferences(launch_context.as(gio.AppLaunchContext));
     }
     fn schedulingChanged(context: *anyopaque) void {
         const self: *Manager = @ptrCast(@alignCast(context));

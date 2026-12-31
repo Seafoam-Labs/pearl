@@ -14,6 +14,7 @@ pub const Route = enum {
     notifications,
     defaults,
     system,
+    accessibility,
     startup,
     users,
     aqueous,
@@ -39,6 +40,7 @@ pub const Route = enum {
             .notifications => @import("i18n").mark("Notifications"),
             .defaults => @import("i18n").mark("Default applications"),
             .system => @import("i18n").mark("System"),
+            .accessibility => @import("i18n").mark("Accessibility"),
             .startup => @import("i18n").mark("Startup applications"),
             .users => @import("i18n").mark("Users"),
             .aqueous => @import("i18n").mark("Aqueous"),
@@ -51,7 +53,7 @@ pub const Route = enum {
     pub fn isCompact(self: Route) bool {
         return switch (self) {
             .overview, .network, .bluetooth, .sound, .power => true,
-            .kdeconnect, .appearance, .assistant, .bar, .notifications, .defaults, .system, .startup, .users, .aqueous, .advanced, .plugins, .about => false,
+            .kdeconnect, .appearance, .assistant, .bar, .notifications, .defaults, .system, .accessibility, .startup, .users, .aqueous, .advanced, .plugins, .about => false,
         };
     }
 };
@@ -107,13 +109,14 @@ pub const entries = [_]Entry{
     .{ .target = .{ .page = .aqueous, .section = "input" }, .group = .devices, .keywords = "keyboard mouse pointer touchpad typing repeat" },
     .{ .target = .{ .page = .aqueous, .section = "keybinds" }, .group = .devices, .keywords = "shortcut keybinding hotkey keys" },
     .{ .target = .{ .page = .appearance }, .group = .desktop, .keywords = "theme wallpaper color font dark light" },
-    .{ .target = .{ .page = .aqueous, .section = "appearance" }, .group = .desktop, .keywords = "border effects blur shadow decoration colorblind accessibility daltonize protanopia deuteranopia tritanopia monochrome greyscale grayscale" },
+    .{ .target = .{ .page = .aqueous, .section = "appearance" }, .group = .desktop, .keywords = "border effects blur shadow decoration color" },
     .{ .target = .{ .page = .aqueous, .section = "layouts" }, .group = .desktop, .keywords = "workspace tiling snap gaps arrangement" },
     .{ .target = .{ .page = .aqueous, .section = "rules" }, .group = .desktop, .keywords = "window rules floating matcher behavior" },
     .{ .target = .{ .page = .assistant }, .group = .desktop, .keywords = "ai search engine answers" },
     .{ .target = .{ .page = .bar }, .group = .desktop, .keywords = "dock panel widgets" },
     .{ .target = .{ .page = .notifications }, .group = .desktop, .keywords = "dnd disturb alerts history" },
-    .{ .target = .{ .page = .system }, .group = .system, .keywords = "scheduler cpu performance keyboard onscreen osk touch typing" },
+    .{ .target = .{ .page = .system }, .group = .system, .keywords = "scheduler cpu performance" },
+    .{ .target = .{ .page = .accessibility }, .group = .system, .keywords = "accessibility colorblind colorblindness daltonization daltonize color filter cursor invert inversion pointer visibility screen reader screenreader orca speech speech-dispatcher speech synthesis tts onscreen keyboard on-screen keyboard osk keyboard accessibility" },
     .{ .target = .{ .page = .defaults }, .group = .system, .keywords = "default applications browser web files manager terminal mail editor music video" },
     .{ .target = .{ .page = .startup }, .group = .system, .keywords = "autostart login applications" },
     .{ .target = .{ .page = .users }, .group = .system, .keywords = "users accounts password avatar profile administrator login person" },
@@ -236,6 +239,24 @@ test "navigation search matches case-insensitively and every entry has keywords"
     for (entries) |entry| try t.expect(entry.keywords.len > 0);
     try t.expect(containsIgnoreCase(entries[entryIndex(.{ .page = .aqueous, .section = "keybinds" }).?].keywords, "shortcut"));
     try t.expect(containsIgnoreCase(entries[entryIndex(.{ .page = .aqueous, .section = "displays" }).?].keywords, "monitor"));
+}
+
+test "Accessibility navigation owns assistive keywords without stale aliases" {
+    const t = std.testing;
+    const index = entryIndex(.{ .page = .accessibility }) orelse return error.MissingEntry;
+    const entry = entries[index];
+    try t.expectEqual(Group.system, entry.group);
+    try t.expectEqualStrings("Accessibility", entry.target.page.title());
+    for ([_][]const u8{ "colorblind", "daltonization", "color filter", "cursor invert", "screen reader", "orca", "speech", "speech-dispatcher", "speech synthesis", "onscreen keyboard", "osk", "keyboard accessibility" }) |keyword|
+        try t.expect(containsIgnoreCase(entry.keywords, keyword));
+
+    const system = entries[entryIndex(.{ .page = .system }).?].keywords;
+    for ([_][]const u8{ "keyboard", "onscreen", "osk", "touch", "typing" }) |keyword|
+        try t.expect(!containsIgnoreCase(system, keyword));
+    const appearance = entries[entryIndex(.{ .page = .aqueous, .section = "appearance" }).?].keywords;
+    for ([_][]const u8{ "accessibility", "colorblind", "daltoniz", "protanopia", "deuteranopia", "tritanopia", "monochrome", "greyscale", "grayscale" }) |keyword|
+        try t.expect(!containsIgnoreCase(appearance, keyword));
+    try t.expectError(error.InvalidRoute, parseCompact("accessibility"));
 }
 
 pub const compact_routes = blk: {

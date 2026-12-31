@@ -90,15 +90,16 @@ def main():
             before = peer.aq_document('committed')
             pearl_before = json.loads(peer.document('committed'))
             scalar_ids = {field['id'] for field in before['fields']}
+            expected_fields = len(scalar_ids) - 2  # decoration.renderer and layout.force_ssd use the derived mode control
             for section in SECTIONS:
                 go(section)
-                assert probe(s, ipc)['aqueous']['fields'] == 241, probe(s, ipc)['aqueous']
+                assert probe(s, ipc)['aqueous']['fields'] == expected_fields, probe(s, ipc)['aqueous']
                 assert not controls()['aqueous.apply']['enabled']
                 if section != 'advanced':
                     assert 'aqueous.validate' not in controls()
                 shot(section)
             assert peer.aq_document('committed') == before
-            report['checks'].append('seven-destinations-241-fields-fixed-footer-without-mutation')
+            report['checks'].append('seven-destinations-244-fields-fixed-footer-without-mutation')
 
             go('input')
             click(s, ipc, 'aqueous.section.focus')

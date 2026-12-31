@@ -83,7 +83,7 @@ def main():
           ctl(s,ctlbin,'settings','show');wait_for(lambda:len(windows(ipc))==1,20)
           wait_for(lambda:probe(s,ipc)['connected']);first=probe(s,ipc)['pid']
           assert probe(s,ipc)['page']=='overview'
-          for page in ('appearance','network','bluetooth','sound','power','bar','notifications','advanced'):
+          for page in ('appearance','network','bluetooth','sound','power','bar','notifications','system','accessibility','advanced'):
             ctl(s,ctlbin,'settings','show','--page',page)
             wait_for(lambda:probe(s,ipc)['page']==page)
             assert probe(s,ipc)['pid']==first and len(windows(ipc))==1

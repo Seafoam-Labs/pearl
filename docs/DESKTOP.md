@@ -625,7 +625,7 @@ and [native validation](../artifacts/global-window-switcher/README.md).
 The shell ships an onscreen keyboard for touch and pointer-only use. It is
 enabled by default (`osk.enabled`) but stays hidden until summoned: the optional
 bar widget (add **Onscreen keyboard** in the bar editor), the control-center
-toggle, **Settings → System → Onscreen keyboard**, or
+toggle, **Settings → Accessibility → On-screen keyboard**, or
 `pearlctl osk show|hide|toggle [--output ID]`. The tray is a bottom-anchored
 Material surface built from libpearl buttons; it never takes keyboard focus, so
 the application you are typing into keeps its caret and physical typing keeps
