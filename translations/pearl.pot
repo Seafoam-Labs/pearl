@@ -1104,7 +1104,7 @@ msgstr ""
 msgid "Back"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:3935 src/ui/surfaces/manager.zig:3940
+#: src/ui/surfaces/manager.zig:3963 src/ui/surfaces/manager.zig:3968
 msgid "Back to control center"
 msgstr ""
 
@@ -2294,7 +2294,7 @@ msgctxt "aqueous.blur.contrast.description"
 msgid "Contrast applied to the blurred backdrop; 1 is neutral."
 msgstr ""
 
-#: src/ui/i18n.zig:13 src/ui/surfaces/manager.zig:3935
+#: src/ui/i18n.zig:13 src/ui/surfaces/manager.zig:3963
 msgid "Control center"
 msgstr ""
 
@@ -2952,7 +2952,7 @@ msgstr ""
 msgid "Discovery starts when you choose Find devices."
 msgstr ""
 
-#: src/desktop/notifications.zig:80 src/ui/components/network.zig:116 src/ui/surfaces/manager.zig:3776
+#: src/desktop/notifications.zig:80 src/ui/components/network.zig:116 src/ui/surfaces/manager.zig:3804
 msgid "Dismiss"
 msgstr ""
 
@@ -4553,7 +4553,7 @@ msgstr ""
 msgid "Layout behavior"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:3923
+#: src/ui/surfaces/manager.zig:3951
 msgid "Layout change unavailable"
 msgstr ""
 
@@ -5390,7 +5390,7 @@ msgstr ""
 msgid "Next week"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:2273
+#: src/ui/surfaces/manager.zig:2301
 msgid "Next window"
 msgstr ""
 
@@ -5847,7 +5847,7 @@ msgctxt "aqueous.opacity.unfocused.description"
 msgid "Opacity of unfocused windows."
 msgstr ""
 
-#: src/desktop/icons/view.zig:481 src/notes/ui/board.zig:565 src/portal/notification.zig:456 src/ui/surfaces/manager.zig:3773
+#: src/desktop/icons/view.zig:481 src/notes/ui/board.zig:565 src/portal/notification.zig:456 src/ui/surfaces/manager.zig:3801
 msgid "Open"
 msgstr ""
 
@@ -6187,7 +6187,7 @@ msgstr ""
 msgid "Peach"
 msgstr ""
 
-#: src/core/application.zig:184 src/desktop/settings.zig:495 src/settings/preferences_view.zig:679 src/ui/surfaces/manager.zig:2025
+#: src/core/application.zig:184 src/desktop/settings.zig:495 src/settings/preferences_view.zig:679 src/ui/surfaces/manager.zig:2053
 msgid "Pearl"
 msgstr ""
 
@@ -6728,7 +6728,7 @@ msgstr ""
 msgid "Previous rules"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:2272
+#: src/ui/surfaces/manager.zig:2300
 msgid "Previous window"
 msgstr ""
 
@@ -8859,7 +8859,7 @@ msgstr ""
 msgid "Snap zone"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:3775
+#: src/ui/surfaces/manager.zig:3803
 msgid "Snooze 1 h"
 msgstr ""
 
@@ -8867,7 +8867,7 @@ msgstr ""
 msgid "Snooze 1 hour"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:3774
+#: src/ui/surfaces/manager.zig:3802
 msgid "Snooze 10 min"
 msgstr ""
 
@@ -9422,11 +9422,11 @@ msgstr ""
 msgid "The default profiles could not be restored."
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1994
+#: src/ui/surfaces/manager.zig:2022
 msgid "The desktop action could not be completed."
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:1990
+#: src/ui/surfaces/manager.zig:2018
 msgid "The desktop action could not be confirmed."
 msgstr ""
 
@@ -10584,7 +10584,7 @@ msgstr ""
 msgid "Working…"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:2361
+#: src/ui/surfaces/manager.zig:2389
 msgid "Workspace"
 msgstr ""
 
