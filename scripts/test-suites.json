@@ -2549,7 +2549,7 @@
   },
   {
     "id": "test-aqueous-master",
-    "description": "Verify pinned Aqueous master transactions",
+    "description": "Verify latest Aqueous master transactions",
     "groups": [
       "integration"
     ],
@@ -3025,7 +3025,7 @@
   },
   {
     "id": "aqueous-upstream",
-    "description": "Pinned upstream transaction, capture and preview regressions",
+    "description": "Aqueous upstream transaction, capture and preview regressions",
     "groups": [
       "upstream"
     ],

@@ -21,9 +21,10 @@ engine; the new runner owns setup, selection, reporting, and cleanup.
 - [release-validate.py](../scripts/release-validate.py) runs a fixed regression
   matrix and records exit codes, but does not cover every current test. It forces
   one Aqueous prefix and does not provide prerequisite discovery or preparation.
-- [build-aqueous-master.py](../scripts/build-aqueous-master.py) builds pinned
-  compositor/helper binaries and patched wlroots. Its default source checkout is
-  developer-specific. Diagnostic and bootstrap builds are separate variants.
+- [build-aqueous-master.py](../scripts/build-aqueous-master.py) builds the latest
+  configured Aqueous branch's compositor/helper binaries and patched wlroots.
+  Its default source checkout is developer-specific. Diagnostic and bootstrap
+  builds are separate variants.
 - [pearl_session.py](../scripts/pearl_session.py) already creates private sessions,
   configuration roots, buses, and child processes. Its provenance metadata contains
   absolute library paths, which matter when relocating a cached build.
@@ -74,10 +75,11 @@ fixture combinations; release and diagnostic variants remain distinct. Add `--ou
 parallelism. Execute suites serially initially because several share `zig-out`
 and fixture state. Separate checkout directories can run independent CI jobs.
 
-Common fixture overrides are `--aqueous-source` and `--aqueous-prefix`. A source
-override is a read-only Git input containing the pinned revision; it never means
-"test whatever is currently checked out." Validate an existing prefix against
-the required revision, build variant, helper capabilities, and recorded hashes.
+Common fixture overrides are `--aqueous-source` and `--aqueous-prefix`. Online
+preparation of the shared cache fetches the latest commit on the configured
+Aqueous branch; a source override is a read-only Git input whose current commit
+is recorded for the prepared fixture. Validate an existing prefix against its
+recorded revision, build variant, helper capabilities, and recorded hashes.
 Give suite-specific options explicit names and validate them before subprocesses
 start; do not forward arbitrary arguments to every Python harness.
 
@@ -134,10 +136,10 @@ when a new executable test has neither a mapping nor an explained exclusion.
 
 ## Dependency checks and preparation
 
-1. Read Zig and Aqueous pins from `.zigversion`, `build.zig.zon`, and
-   `scripts/aqueous-target.json`; reject conflicting declarations. Extend the
-   Aqueous target configuration with a verified upstream source URL. Verify that
-   a clean fetch can obtain the exact commit; never substitute the latest branch.
+1. Read the Zig pin from `.zigversion` and `build.zig.zon` and the Aqueous target
+   from `scripts/aqueous-target.json`; reject conflicting declarations. Resolve
+   the latest commit on the configured Aqueous branch during preparation and
+   record the exact revision in prepared metadata and fixture provenance.
 2. Check selected capabilities only: compiler/build tools, pkg-config versions,
    `glib-compile-resources`, Python/Pillow/PyGObject imports, GI typelibs, fonts,
    Wayland protocol XML, D-Bus tools, capture tools, and feature-specific SDKs.
@@ -164,8 +166,8 @@ when a new executable test has neither a mapping nor an explained exclusion.
 7. Probe the selected compositor in a short private headless session. Check actual
    rendering/capture capability, not only whether `vulkaninfo` exists. Distinguish
    a headless backend from a software renderer: headless alone does not prove a
-   GPU-free setup. Use the pinned revision's build policy, not current upstream
-   behavior, to determine allowed renderers. Report software Vulkan support only
+   GPU-free setup. Use the prepared revision's build policy to determine allowed
+   renderers. Report software Vulkan support only
    after a working smoke test; never replace required Vulkan coverage with Pixman.
 
 Network access is expected during preparation and Zig dependency fetching.

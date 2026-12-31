@@ -19,6 +19,7 @@ sys.path.insert(0, str(ROOT / 'scripts'))
 from test_process import atomic_json, checkout_lock, execute, fingerprint
 from test_suites import catalog, inventory_errors, select
 from test_environment import Environment
+from aqueous_target import latest_revision
 
 spec = importlib.util.spec_from_file_location('pearl_test_cli', ROOT / 'scripts/test.py')
 cli = importlib.util.module_from_spec(spec)
@@ -107,6 +108,32 @@ class CatalogTests(unittest.TestCase):
             with patch.dict(os.environ, {'PEARL_TEST_AGENT_MODEL': ''}):
                 env = Environment(arguments())
             self.assertTrue(any('PEARL_TEST_AGENT_MODEL' in issue for issue in env.check(suite)['issues']))
+
+
+class AqueousFixtureTests(unittest.TestCase):
+    def test_target_tracks_latest_commit_on_configured_branch(self):
+        target = json.loads((ROOT / 'scripts/aqueous-target.json').read_text())
+        self.assertNotIn('revision', target)
+        self.assertEqual(target.get('branch'), 'master')
+        self.assertTrue(target.get('source_url'))
+        with tempfile.TemporaryDirectory() as temp:
+            repo = Path(temp) / 'Aqueous'
+            subprocess.run(['git', 'init', '-b', 'master', str(repo)], check=True, capture_output=True)
+
+            def git(*args):
+                return subprocess.run(['git', '-C', str(repo), '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', *args],
+                                      check=True, capture_output=True, text=True).stdout.strip()
+
+            (repo / 'file').write_text('first')
+            git('add', 'file')
+            git('commit', '-m', 'first')
+            first = git('rev-parse', 'HEAD')
+            self.assertEqual(latest_revision(repo), first)
+            (repo / 'file').write_text('second')
+            git('commit', '-am', 'second')
+            second = git('rev-parse', 'HEAD')
+            self.assertNotEqual(first, second)
+            self.assertEqual(latest_revision(repo), second)
 
 
 class ProcessTests(unittest.TestCase):

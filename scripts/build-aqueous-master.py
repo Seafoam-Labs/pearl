@@ -1,13 +1,21 @@
 #!/usr/bin/env python3
-"""Build the pinned upstream master into a private prefix without modifying upstream."""
+"""Build the latest upstream commit into a private prefix without modifying upstream."""
 import argparse,hashlib,io,json,os,shutil,subprocess,tarfile,tempfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-from aqueous_target import REV, PREFIX
+from aqueous_target import BRANCH, PREFIX, TARGET, latest_revision
 def main():
- p=argparse.ArgumentParser(description=__doc__);p.add_argument('--source',type=Path,default=ROOT/'.cache/test-runner/aqueous.git');p.add_argument('--prefix',type=Path,default=PREFIX);p.add_argument('--revision',default=REV);p.add_argument('--jobs',type=int,default=min(os.cpu_count() or 2,4));p.add_argument('--offline',action='store_true');p.add_argument('--bootstrap-testing',action='store_true',help='Production policy with private instance name for systemd bootstrap test');p.add_argument('--activity-testing',action='store_true',help='Private pixman diagnostic build; never package');a=p.parse_args();revision=a.revision;assert not (a.activity_testing and a.bootstrap_testing);a.source=a.source.resolve();a.prefix=a.prefix.resolve()
+ p=argparse.ArgumentParser(description=__doc__);p.add_argument('--source',type=Path,default=ROOT/'.cache/test-runner/aqueous.git');p.add_argument('--prefix',type=Path,default=PREFIX);p.add_argument('--revision',default=None,help='Commit to build; defaults to the latest commit on the configured branch');p.add_argument('--jobs',type=int,default=min(os.cpu_count() or 2,4));p.add_argument('--offline',action='store_true');p.add_argument('--bootstrap-testing',action='store_true',help='Production policy with private instance name for systemd bootstrap test');p.add_argument('--activity-testing',action='store_true',help='Private pixman diagnostic build; never package');a=p.parse_args();assert not (a.activity_testing and a.bootstrap_testing);a.source=a.source.resolve();a.prefix=a.prefix.resolve()
+ default_source=(ROOT/'.cache/test-runner/aqueous.git').resolve()
+ if not a.revision and a.source==default_source and not a.offline:
+  if not a.source.exists():subprocess.run(['git','init','--bare',str(a.source)],check=True,capture_output=True)
+  fetch=subprocess.run(['git','-C',str(a.source),'fetch','--depth=1',TARGET['source_url'],f'+refs/heads/{BRANCH}:refs/heads/{BRANCH}'],capture_output=True,text=True)
+  if fetch.returncode:raise SystemExit('Unable to fetch the latest Aqueous '+BRANCH+' commit: '+fetch.stderr.strip())
+ try:revision=a.revision or latest_revision(a.source,BRANCH)
+ except ValueError as error:raise SystemExit(str(error))
  assert a.prefix.is_relative_to(ROOT/'.cache'),'Use a private workspace cache prefix'
  work=a.prefix/'source';a.prefix.mkdir(parents=True,exist_ok=True)
+ if work.exists() and (not (work/'.pearl-revision').exists() or (work/'.pearl-revision').read_text()!=revision):shutil.rmtree(work)
  if not work.exists():
   data=subprocess.check_output(['git','-C',str(a.source),'archive',revision])
   with tempfile.TemporaryDirectory(dir=a.prefix) as temporary:

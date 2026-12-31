@@ -147,7 +147,7 @@ exit 0
             def a11y_pairs():
                 return {(node['name'], node['role']) for node in a11y_nodes() if node.get('showing') and node.get('name')}
 
-            # Page structure and truthful older-helper/older-compositor fallbacks.
+            # Page structure and live screen-reader status from the current Aqueous fixture.
             wait_for(lambda: 'available' in (controls().get('speech.status') or {}).get('text', '').lower())
             page = probe(s, ipc)
             assert page['heading'] == 'Accessibility', page
@@ -156,11 +156,13 @@ exit 0
             for field in ('accessibility.section.colorblind', 'accessibility.section.screen_reader', 'accessibility.section.speech', 'accessibility.section.osk'):
                 assert c.get(field, {}).get('visible'), (field, c.get(field))
             assert c['accessibility.color_filter']['visible'] and c['accessibility.color_filter_strength']['visible'], c
-            assert c['screen_reader.upgrade']['visible'] and 'does not expose' in c['screen_reader.upgrade']['text'], c['screen_reader.upgrade']
-            assert c['screen_reader.status']['text'] == 'Screen reader status unavailable with this compositor', c['screen_reader.status']
-            assert 'not reported' in c['screen_reader.secondary']['text'].lower(), c['screen_reader.secondary']
+            assert c.get('accessibility.screen_reader', {}).get('visible'), c.get('accessibility.screen_reader')
+            assert not c['screen_reader.upgrade']['visible'], c['screen_reader.upgrade']
+            assert c['screen_reader.status']['text'] == 'Orca unavailable or not installed', c['screen_reader.status']
+            assert 'Accessibility manager disabled' in c['screen_reader.secondary']['text'], c['screen_reader.secondary']
+            assert c['screen_reader.policy']['text'] == 'Policy: Off', c['screen_reader.policy']
             assert not (fake_bin / 'orca').exists() or not any(line.startswith('orca ') for line in event_lines())
-            checks['page-cards-colorblind-fields-and-older-backend-fallbacks'] = True
+            checks['page-cards-colorblind-fields-and-live-backend-status'] = True
 
             # The page exposes a real heading/card structure and named form
             # controls where the accessibility tree is enabled.
@@ -174,7 +176,7 @@ exit 0
                 assert (name, 'spin button') in pairs, (name, sorted(pairs))
             for name in ('Apply', 'Test speech', 'Reload', 'Open Orca preferences…'):
                 assert (name, 'button') in pairs, (name, sorted(pairs))
-            assert ('Screen reader status unavailable with this compositor', 'label') in pairs, sorted(pairs)
+            assert ('Orca unavailable or not installed', 'label') in pairs, sorted(pairs)
             assert not any(node['name'] == 'Full Pearl preferences JSON' for node in a11y_nodes())
             checks['accessibility-page-atspi-headings-controls-and-status'] = True
 

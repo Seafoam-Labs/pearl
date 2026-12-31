@@ -41,7 +41,7 @@ def parser():
             selection = cmd.add_mutually_exclusive_group(required=True)
             selection.add_argument('--group', choices=GROUPS)
             selection.add_argument('--suite', action='append')
-        cmd.add_argument('--aqueous-source', type=Path, help='Read-only Git source containing the pinned commit')
+        cmd.add_argument('--aqueous-source', type=Path, help='Read-only Git source; defaults to the shared cache, which preparation refreshes to the latest branch commit')
         cmd.add_argument('--aqueous-prefix', type=Path, help='Existing verified production fixture prefix')
         cmd.add_argument('--qt-prefix', type=Path, help='Existing QtEngine/Darkly installation prefix')
         cmd.add_argument('--offline', action='store_true', help='Disable dependency downloads; use prepared cache')
