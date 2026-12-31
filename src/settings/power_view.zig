@@ -15,6 +15,7 @@ const a = std.heap.c_allocator;
 const Connection = struct { obj: *object.Object, id: c_ulong };
 pub const Control = struct { id: []const u8, widget: *gtk.Widget };
 const Binding = struct { view: *View, index: usize };
+const profile_names = [_][]const u8{ "power-saver", "balanced", "performance" };
 const Action = struct { view: *View, button: *gtk.Button, id: []const u8, spec: ?ui.Control = null, caption: ?*gtk.Label = null };
 fn setCaption(action: *Action, text: [*:0]const u8) void {
     if (action.caption) |caption| caption.setText(text) else action.button.setLabel(text);
@@ -45,6 +46,10 @@ pub const View = struct {
     chart: *gtk.DrawingArea,
     modes: [3]*gtk.CheckButton = undefined,
     profile_bindings: [3]Binding = undefined,
+    profile_wanted: ?usize = null,
+    profile_sent: ?usize = null,
+    profile_timer: c_uint = 0,
+    profile_deadline: i64 = 0,
     mode_detail: *gtk.Label,
     brightness: *gtk.Scale,
     display_picker: *gtk.DropDown = undefined,
@@ -294,6 +299,13 @@ pub const View = struct {
         self.wanted = null;
         self.brightness_target = null;
         self.cancelCharge();
+        self.cancelProfile();
+    }
+    fn cancelProfile(self: *View) void {
+        if (self.profile_timer != 0) _ = glib.Source.remove(self.profile_timer);
+        self.profile_timer = 0;
+        self.profile_wanted = null;
+        self.profile_sent = null;
     }
     fn cancelCharge(self: *View) void {
         if (self.charge_timer != 0) _ = glib.Source.remove(self.charge_timer);
@@ -365,11 +377,10 @@ pub const View = struct {
         self.history_label.setText(if (span >= 60) @import("i18n").fmt(&buf, "Last {d} minutes · this session", .{@divTrunc(span, 60)}) else @import("i18n").dtr("pearl", "Collecting battery history…"));
         w.name(self.chart.as(gtk.Widget), self.history_label.getText());
         self.chart.as(gtk.Widget).queueDraw();
+        self.showProfile();
         for (self.modes, 0..) |mode, i| {
-            const active = std.mem.eql(u8, s.profile, ([_][]const u8{ "power-saver", "balanced", "performance" })[i]);
-            mode.setActive(@intFromBool(active));
-            mode.as(gtk.Widget).setSensitive(@intFromBool(s.profiles[i] and !s.profile_pending));
-            if (active) mode.as(gtk.Widget).addCssClass("power-selected") else mode.as(gtk.Widget).removeCssClass("power-selected");
+            // Stay sensitive while a mode is applied, to keep the keyboard focus.
+            mode.as(gtk.Widget).setSensitive(@intFromBool(s.profiles[i]));
             mode.as(gtk.Widget).setTooltipText(if (s.profiles[i]) null else @import("i18n").dtr("pearl", "This power mode is unavailable"));
         }
         self.mode_detail.setText(alloc.dupeSentinel(u8, if (s.profile_pending) @import("i18n").dtr("pearl", "Applying power mode…") else s.degraded, 0) catch "");
@@ -498,10 +509,46 @@ pub const View = struct {
     fn modeChanged(button: *gtk.CheckButton, binding: *Binding) callconv(.c) void {
         const self = binding.view;
         if (self.filling or button.getActive() == 0) return;
-        _ = self.send(.@"profile.set", .{ .generation = self.snapshot.profile_generation, .profile = ([_][]const u8{ "power-saver", "balanced", "performance" })[binding.index] });
+        self.profile_wanted = binding.index;
+        self.profile_deadline = glib.getMonotonicTime() + 5_000_000;
+        self.showProfile();
+        if (self.profile_timer != 0) _ = glib.Source.remove(self.profile_timer) else if (dispatchProfile(self) == 0) return;
+        self.profile_timer = glib.timeoutAdd(80, dispatchProfile, self);
+    }
+    fn showProfile(self: *View) void {
+        const filling = self.filling;
         self.filling = true;
-        defer self.filling = false;
-        for (self.modes, [_][]const u8{ "power-saver", "balanced", "performance" }) |mode, name| mode.setActive(@intFromBool(std.mem.eql(u8, self.snapshot.profile, name)));
+        defer self.filling = filling;
+        const profile = if (self.profile_wanted) |index| profile_names[index] else self.snapshot.profile;
+        for (self.modes, profile_names) |mode, name| {
+            const active = std.mem.eql(u8, profile, name);
+            mode.setActive(@intFromBool(active));
+            if (active) mode.as(gtk.Widget).addCssClass("power-selected") else mode.as(gtk.Widget).removeCssClass("power-selected");
+        }
+    }
+    fn dispatchProfile(data: ?*anyopaque) callconv(.c) c_int {
+        const self: *View = @ptrCast(@alignCast(data.?));
+        if (self.sendProfile()) return 1;
+        self.profile_timer = 0;
+        self.profile_wanted = null;
+        self.profile_sent = null;
+        self.showProfile();
+        return 0;
+    }
+    /// Whether the wanted mode still has to be sent or confirmed.
+    fn sendProfile(self: *View) bool {
+        const wanted = self.profile_wanted orelse return false;
+        if (!self.editor.online or self.editor.suspended or self.editor.state.locked or self.editor.view != self.lease or self.editor.target.page != .power or glib.getMonotonicTime() > self.profile_deadline) return false;
+        if (self.editor.live_command != null or self.snapshot.profile_pending) return true;
+        const err = self.editor.error_code.slice();
+        if (self.profile_sent != null and err.len > 0 and !std.mem.eql(u8, err, "Busy")) return false;
+        if (self.profile_sent == null or self.profile_sent.? == wanted) {
+            if (std.mem.eql(u8, self.snapshot.profile, profile_names[wanted])) return false;
+            if (self.profile_sent != null) return true;
+        }
+        if (!self.send(.@"profile.set", .{ .generation = self.snapshot.profile_generation, .profile = profile_names[wanted] })) return std.mem.eql(u8, self.editor.error_code.slice(), "Busy");
+        self.profile_sent = wanted;
+        return true;
     }
     fn sourceChanged(_: *object.Object, _: *object.ParamSpec, self: *View) callconv(.c) void {
         if (self.filling) return;

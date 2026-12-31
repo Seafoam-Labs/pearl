@@ -71,11 +71,8 @@ pub const View = struct {
         scroll.setPolicy(.never, .automatic);
         scroll.as(gtk.Widget).setVexpand(1);
         scroll.as(gtk.Widget).setHexpand(1);
-        const flow = gtk.FlowBox.new();
-        flow.setSelectionMode(.none);
-        flow.setHomogeneous(1);
+        const flow = w.flow(columns);
         flow.setMinChildrenPerLine(columns);
-        flow.setMaxChildrenPerLine(columns);
         flow.setColumnSpacing(10);
         flow.setRowSpacing(10);
         flow.as(gtk.Widget).setHalign(.fill);

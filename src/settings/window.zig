@@ -938,11 +938,11 @@ pub const Window = struct {
         const index = (if (self.narrow) navigation_count else @as(usize, 0)) + (nav.entryIndex(self.target) orelse 0);
         const button = self.links[index].button.as(gtk.Widget);
         var rect: @import("graphene1").Rect = undefined;
-        if (button.computeBounds(scroll.as(gtk.Widget), &rect) == 0) return;
-        const adjustment = scroll.getVadjustment();
+        // Rows keep their place in the viewport until the next layout, so
+        // measure in the list: two reveals in one frame must not add up.
+        if (button.computeBounds(button.getParent() orelse return, &rect) == 0) return;
         const top = rect.f_origin.f_y;
-        const bottom = top + rect.f_size.f_height;
-        if (top < 0) adjustment.setValue(adjustment.getValue() + top) else if (bottom > adjustment.getPageSize()) adjustment.setValue(adjustment.getValue() + bottom - adjustment.getPageSize());
+        scroll.getVadjustment().clampPage(top, top + rect.f_size.f_height);
     }
     fn compose(self: *Window, route: nav.Route, body: *gtk.Box) void {
         if (route == .overview) {
