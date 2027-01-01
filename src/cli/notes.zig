@@ -601,6 +601,14 @@ pub fn standaloneMutationArgv(
     return argv.toOwnedSlice(alloc);
 }
 
+fn expectArgvEqual(expected: []const []const u8, actual: []const []const u8) !void {
+    const t = std.testing;
+    try t.expectEqual(expected.len, actual.len);
+    for (expected, actual) |expected_arg, actual_arg| {
+        try t.expectEqualStrings(expected_arg, actual_arg);
+    }
+}
+
 test "control reply parsing and frame helpers keep the 8 KiB boundary" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
@@ -631,13 +639,13 @@ test "control reply parsing and frame helpers keep the 8 KiB boundary" {
     try t.expectEqual(protocol.Op.notes_new, staged_req.op);
     try t.expectEqualStrings("0123456789abcdef0123456789abcdef", staged_req.blob.?);
     const argv = try boardHelperArgv(alloc, "/usr/bin/pearl-notes", "note123", "/tmp/store");
-    try t.expectEqualSlices([]const u8, &.{ "/usr/bin/pearl-notes", "--board", "--open", "note123", "--store", "/tmp/store" }, argv);
+    try expectArgvEqual(&.{ "/usr/bin/pearl-notes", "--board", "--open", "note123", "--store", "/tmp/store" }, argv);
     const board_argv = try boardHelperArgv(alloc, "pearl-notes", null, "/tmp/store");
-    try t.expectEqualSlices([]const u8, &.{ "pearl-notes", "--board", "--store", "/tmp/store" }, board_argv);
+    try expectArgvEqual(&.{ "pearl-notes", "--board", "--store", "/tmp/store" }, board_argv);
     const mutation_argv = try standaloneMutationArgv(alloc, "pearl-notes", "/tmp/store", .{ .new = .{ .text = "hello", .color = .pink, .output = "DP-1" } }, null);
-    try t.expectEqualSlices([]const u8, &.{ "pearl-notes", "--new", "--store", "/tmp/store", "--color", "pink", "--output", "DP-1", "--text", "hello" }, mutation_argv);
+    try expectArgvEqual(&.{ "pearl-notes", "--new", "--store", "/tmp/store", "--color", "pink", "--output", "DP-1", "--text", "hello" }, mutation_argv);
     const import_argv = try standaloneMutationArgv(alloc, "pearl-notes", "/tmp/store", .{ .import_ = .{ .path = "/tmp/in.json" } }, "/tmp/in.json");
-    try t.expectEqualSlices([]const u8, &.{ "pearl-notes", "--import", "--store", "/tmp/store", "--file", "/tmp/in.json" }, import_argv);
+    try expectArgvEqual(&.{ "pearl-notes", "--import", "--store", "/tmp/store", "--file", "/tmp/in.json" }, import_argv);
     try t.expectError(error.InvalidRequest, standaloneMutationArgv(alloc, "pearl-notes", "/tmp/store", .{ .board = .{} }, null));
     try t.expectEqualStrings("{\"opened\":\"note\",\"id\":\"note123\"}", try openResultJson(alloc, "note123"));
     try t.expectEqualStrings("{\"opened\":\"board\"}", try openResultJson(alloc, null));
