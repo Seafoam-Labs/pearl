@@ -1596,7 +1596,6 @@ pub const Manager = struct {
     fn appsChanged(context: *anyopaque) void {
         const self: *Manager = @ptrCast(@alignCast(context));
         self.schedule();
-        if (self.running) if (self.popup) |p| if (p.launcher) |launcher| launcher.refresh();
     }
     fn refreshClocks(self: *Manager, zones_changed: bool) void {
         const now = glib.DateTime.newNowUtc() orelse return;
