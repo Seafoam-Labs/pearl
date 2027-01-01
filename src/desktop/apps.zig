@@ -7,6 +7,7 @@ const object = @import("gobject2");
 const gdk = @import("gdk4");
 const gtk = @import("gtk4");
 const icon_theme = @import("icon_theme.zig");
+const app_index = @import("app_index.zig");
 const log = std.log.scoped(.desktop);
 const a = std.heap.c_allocator;
 pub const Entry = struct {
@@ -22,11 +23,29 @@ pub const Entry = struct {
     /// in launcher lists.
     hidden: bool = false,
 };
+
+const IconIdentity = struct {
+    text: ?[:0]const u8 = null,
+    known: bool = true,
+};
+
+fn iconIdentity(alloc: std.mem.Allocator, info: *gio.AppInfo) !IconIdentity {
+    const icon = info.getIcon() orelse return .{};
+    const serialized = gio.Icon.toString(icon) orelse return .{ .known = false };
+    defer glib.free(serialized);
+    return .{ .text = try alloc.dupeSentinel(u8, std.mem.span(serialized), 0) };
+}
+
 pub const Catalog = struct {
     refs: std.atomic.Value(usize) = .init(1),
     arena: std.heap.ArenaAllocator,
     entries: std.ArrayList(Entry) = .empty,
+    comparison: std.ArrayList(app_index.Record) = .empty,
     truncated: bool = false,
+
+    fn view(self: *const Catalog) app_index.View {
+        return .{ .entries = self.comparison.items, .truncated = self.truncated };
+    }
     pub fn retain(self: *Catalog) *Catalog {
         _ = self.refs.fetchAdd(1, .monotonic);
         return self;
@@ -59,8 +78,42 @@ pub const Catalog = struct {
                 try keywords.appendSlice(alloc, std.mem.span(word));
             }
         }
-        const entry: Entry = .{ .info = info, .key = try std.fmt.allocPrintSentinel(alloc, "{d}:{s}{s}", .{ std.mem.span(id).len, std.mem.span(id), if (action) |v| std.mem.span(v) else "" }, 0), .id = try alloc.dupeSentinel(u8, std.mem.span(id), 0), .action = if (action) |v| try alloc.dupeSentinel(u8, std.mem.span(v), 0) else null, .name = try alloc.dupeSentinel(u8, title, 0), .detail = try alloc.dupeSentinel(u8, description, 0), .folded = try fold(alloc, title), .keywords = try fold(alloc, keywords.items), .hidden = hidden };
-        try self.entries.append(alloc, entry);
+        const entry: Entry = .{
+            .info = info,
+            .key = try std.fmt.allocPrintSentinel(alloc, "{d}:{s}{s}", .{ std.mem.span(id).len, std.mem.span(id), if (action) |v| std.mem.span(v) else "" }, 0),
+            .id = try alloc.dupeSentinel(u8, std.mem.span(id), 0),
+            .action = if (action) |v| try alloc.dupeSentinel(u8, std.mem.span(v), 0) else null,
+            .name = try alloc.dupeSentinel(u8, title, 0),
+            .detail = try alloc.dupeSentinel(u8, description, 0),
+            .folded = try fold(alloc, title),
+            .keywords = try fold(alloc, keywords.items),
+            .hidden = hidden,
+        };
+        const identity = try iconIdentity(alloc, info);
+        const source: ?[:0]const u8 = if (desktop.getFilename()) |path| try alloc.dupeSentinel(u8, std.mem.span(path), 0) else null;
+        const startup_wm_class: ?[:0]const u8 = if (desktop.getStartupWmClass()) |value| try alloc.dupeSentinel(u8, std.mem.span(value), 0) else null;
+        const user_local = if (source) |path| try @import("app_identity.zig").userDesktopFile(alloc, path, std.mem.span(glib.getUserDataDir())) else false;
+
+        // Reserve both views before publishing either one so an allocation
+        // failure cannot leave the live entries and comparison view divergent.
+        try self.entries.ensureUnusedCapacity(alloc, 1);
+        try self.comparison.ensureUnusedCapacity(alloc, 1);
+        self.entries.appendAssumeCapacity(entry);
+        self.comparison.appendAssumeCapacity(.{
+            .id = entry.id,
+            .key = entry.key,
+            .action = entry.action,
+            .name = entry.name,
+            .detail = entry.detail,
+            .folded = entry.folded,
+            .keywords = entry.keywords,
+            .hidden = entry.hidden,
+            .icon = identity.text,
+            .icon_known = identity.known,
+            .startup_wm_class = startup_wm_class,
+            .source = source,
+            .user_local = user_local,
+        });
         _ = info.as(object.Object).ref();
     }
 };
@@ -84,6 +137,8 @@ pub const Index = struct {
     stopping: bool = false,
     failed: bool = false,
     generation: u64 = 0,
+    icon_reloads: u64 = 0,
+    sync_requests: u64 = 0,
     debounce: c_uint = 0,
     cancel: ?*gio.Cancellable = null,
     pub fn lookup(self: *const Index, id: []const u8) ?Entry {
@@ -199,28 +254,37 @@ pub const Index = struct {
         self.pending = false;
         self.cancel.?.unref();
         self.cancel = null;
-        if (self.stopping) {
-            if (result) |c| c.release();
-        } else {
-            self.failed = result == null;
-            if (result) |c| {
+
+        const current: ?app_index.View = if (self.catalog) |old| old.view() else null;
+        const new: ?app_index.View = if (result) |c| c.view() else null;
+        const decision = app_index.decide(a, current, self.failed, new, self.stopping, self.dirty);
+        if (!self.stopping) self.failed = result == null;
+        if (result) |c| {
+            if (decision.publish) {
                 if (self.catalog) |old| old.release();
                 self.catalog = c;
                 self.generation += 1;
-                rescanIconTheme();
+                if (rescanIconTheme()) self.icon_reloads += 1;
                 log.info("event=app-index-ready entries={d} truncated={}", .{ c.entries.items.len, c.truncated });
-            }
-            self.changed(self.context);
-            if (self.dirty) {
-                self.dirty = false;
-                self.refresh();
+            } else {
+                if (decision.unchanged) log.info("event=app-index-unchanged entries={d} truncated={} generation={d}", .{ c.entries.items.len, c.truncated, self.generation });
+                c.release();
             }
         }
+        if (decision.notify) {
+            self.sync_requests += 1;
+            self.changed(self.context);
+        }
+        if (decision.scan_again) {
+            self.dirty = false;
+            self.refresh();
+        }
+        // Every exit, including stopping with dirty set, drops the scan hold.
         self.app.release();
     }
 };
 
-fn rescanIconTheme() void {
-    const display = gdk.Display.getDefault() orelse return;
-    icon_theme.reload(gtk.IconTheme.getForDisplay(display));
+fn rescanIconTheme() bool {
+    const display = gdk.Display.getDefault() orelse return false;
+    return icon_theme.reload(gtk.IconTheme.getForDisplay(display));
 }

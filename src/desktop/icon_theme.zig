@@ -5,10 +5,11 @@ const gtk = @import("gtk4");
 /// Reapply the existing search paths to force a reload on the next lookup.
 /// GTK's lazy mtime checks cover root-level writes; this also invalidates
 /// already-loaded nested directories without changing search/resource entries.
-pub fn reload(theme: *gtk.IconTheme) void {
-    const paths = theme.getSearchPath() orelse return;
+pub fn reload(theme: *gtk.IconTheme) bool {
+    const paths = theme.getSearchPath() orelse return false;
     defer glib.strfreev(@ptrCast(paths));
     theme.setSearchPath(@ptrCast(paths));
+    return true;
 }
 
 fn writeTestFile(dir: std.Io.Dir, path: []const u8, data: []const u8) !void {
@@ -31,7 +32,7 @@ fn expectVector(expected: anytype, actual: anytype) !void {
 }
 
 fn expectReload(theme: *gtk.IconTheme, search_paths: anytype, resource_paths: anytype) !void {
-    reload(theme);
+    try std.testing.expect(reload(theme));
     try std.testing.expect(theme.hasIcon("pearl-reload-alpha") != 0);
     try std.testing.expect(theme.hasIcon("pearl-reload-beta") != 0);
     const actual_search = theme.getSearchPath().?;
