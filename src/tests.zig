@@ -1,4 +1,5 @@
 test {
+    _ = @import("desktop/app_index.zig");
     _ = @import("desktop/icons/model.zig");
     _ = @import("desktop/icons/state.zig");
     _ = @import("desktop/icons/layout.zig");

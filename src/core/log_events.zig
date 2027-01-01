@@ -16,6 +16,7 @@ pub const events: []const Event = &.{
     .{ .name = "activity-auth-conversation-started", .scopes = &.{.services} },
     .{ .name = "activity-auth-presented", .scopes = &.{.services} },
     .{ .name = "app-index-ready", .scopes = &.{.desktop} },
+    .{ .name = "app-index-unchanged", .scopes = &.{.desktop} },
     .{ .name = "appearance", .scopes = &.{.gallery} },
     .{ .name = "appearance-rejected", .scopes = &.{.config} },
     .{ .name = "appearance-render-failed", .scopes = &.{.config} },

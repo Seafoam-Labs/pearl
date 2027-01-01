@@ -498,6 +498,18 @@ pub fn build(b: *std.Build) void {
     bindings_test.step.dependOn(&system_versions.step);
     b.step("test-bindings", "Test generated binding types and API coverage").dependOn(&b.addRunArtifact(bindings_test).step);
 
+    const icon_theme_module = createModule(b, .{ .root_source_file = b.path("src/desktop/icon_theme.zig"), .target = target, .optimize = optimize, .link_libc = true });
+    for ([_][]const u8{ "gtk4", "glib2" }) |name| icon_theme_module.addImport(name, bindings.module(name));
+    icon_theme_module.linkSystemLibrary("gtk4", .{ .use_pkg_config = .yes });
+    const icon_theme_test = b.addRunArtifact(b.addTest(.{ .root_module = icon_theme_module }));
+    icon_theme_test.setCwd(b.path("."));
+    const icon_theme_versions = b.addSystemCommand(&.{
+        "pkg-config",     "--print-errors",     "--exists",
+        "gtk4 >= 4.22.5", "glib-2.0 >= 2.88.3",
+    });
+    icon_theme_test.step.dependOn(&icon_theme_versions.step);
+    b.step("test-icon-theme-reload", "Test bounded icon-theme reloads and nested icon discovery").dependOn(&icon_theme_test.step);
+
     // Dev-only visual harness for the shared screensaver module; run it in a
     // nested compositor to compare modes without locking or idling.
     const saver_preview_module = gtkModule(b, bindings, target, optimize, "spikes/screensaver/main.zig", pulse_module);
