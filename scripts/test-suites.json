@@ -627,6 +627,27 @@
     "options": []
   },
   {
+    "id": "test-icon-theme-reload",
+    "description": "Verify bounded GTK icon-theme reloads and nested icon discovery",
+    "groups": [
+      "native"
+    ],
+    "cwd": ".",
+    "targets": [
+      "test-icon-theme-reload"
+    ],
+    "capabilities": [
+      "zig",
+      "native"
+    ],
+    "fixture": null,
+    "output": "none",
+    "timeout": 900,
+    "sources": [],
+    "args": [],
+    "options": []
+  },
+  {
     "id": "test-notification-filters",
     "description": "Verify notification Unicode matching and policy lifetime",
     "groups": [

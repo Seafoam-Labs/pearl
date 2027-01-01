@@ -6,6 +6,7 @@ const glib = @import("glib2");
 const object = @import("gobject2");
 const gdk = @import("gdk4");
 const gtk = @import("gtk4");
+const icon_theme = @import("icon_theme.zig");
 const log = std.log.scoped(.desktop);
 const a = std.heap.c_allocator;
 pub const Entry = struct {
@@ -219,21 +220,7 @@ pub const Index = struct {
     }
 };
 
-/// GTK4 scans icon directories once at init, so icons an app installs mid-session
-/// (Telegram's first launch writes its own) stay invisible to hasGicon. Re-adding
-/// the standard XDG icon roots forces the theme to rescan them.
 fn rescanIconTheme() void {
     const display = gdk.Display.getDefault() orelse return;
-    const theme = gtk.IconTheme.getForDisplay(display);
-    var buf: [std.fs.max_path_bytes]u8 = undefined;
-    if (std.fmt.bufPrintSentinel(&buf, "{s}/icons", .{std.mem.span(glib.getUserDataDir())}, 0)) |path| {
-        theme.addSearchPath(path);
-    } else |_| {}
-    const dirs: [*:null]const ?[*:0]const u8 = @ptrCast(glib.getSystemDataDirs());
-    var i: usize = 0;
-    while (dirs[i]) |dir| : (i += 1) {
-        if (std.fmt.bufPrintSentinel(&buf, "{s}/icons", .{std.mem.span(dir)}, 0)) |path| {
-            theme.addSearchPath(path);
-        } else |_| {}
-    }
+    icon_theme.reload(gtk.IconTheme.getForDisplay(display));
 }
