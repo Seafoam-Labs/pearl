@@ -20,8 +20,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  tests:
-    name: Unit tests
+  # The fast and installed-core unit suites run in parallel jobs: serialized in
+  # one 20-minute job, setup plus the fast group left the installed-core rebuild
+  # only a few minutes and the job cap killed it mid-compile (reported as a
+  # cancelled step, not a test failure).
+  fast:
+    name: Fast tests
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     steps:
@@ -51,15 +55,20 @@ jobs:
       - name: Verify pinned Zig version
         run: test "$(zig version)" = "$(cat .zigversion)"
 
+      # Cold Zig compiles dominate the job budget; the caches are
+      # content-addressed and the CI workspace path is stable across runs.
+      - name: Cache Zig builds
+        uses: actions/cache@v4
+        with:
+          key: zig-${{ runner.os }}-${{ hashFiles('**/*.zig', '**/build.zig.zon', '.zigversion', 'packaging/release.json', '!.zig-cache/**', '!zig-pkg/**') }}
+          restore-keys: zig-${{ runner.os }}-
+          path: |
+            .zig-cache
+            zig-pkg
+            ~/.cache/zig
+
       - name: Set up libpearl
         uses: ./.github/actions/setup-libpearl
-
-      # Neither the root build nor the fast test group compiles Phyto; build
-      # the app itself so a missing module in subprojects/phyto cannot merge
-      # without failing CI.
-      - name: Build Phyto
-        working-directory: subprojects/phyto
-        run: zig build -Dsystem-core=true -Doptimize=safe --search-prefix "$GITHUB_WORKSPACE/.ci-prefix"
 
       - name: Check suite inventory
         run: python3 scripts/test.py check-registry
@@ -70,11 +79,6 @@ jobs:
       - name: Run fast tests
         run: python3 scripts/test.py run --group fast --output .cache/ci-results
 
-      - name: Unit tests against the installed core
-        env:
-          LD_LIBRARY_PATH: ${{ github.workspace }}/.ci-prefix/lib
-        run: zig build test -Dsystem-core=true -Doptimize=safe --search-prefix "$GITHUB_WORKSPACE/.ci-prefix"
-
       - name: Upload test evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -83,6 +87,58 @@ jobs:
           path: .cache/ci-results/
           include-hidden-files: true
           if-no-files-found: ignore
+
+  installed-core:
+    name: Unit tests (installed core)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Use tag version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: echo "PEARL_VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+
+      - name: Install test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends \
+            libglib2.0-dev glib-networking libgtk-4-dev libpng-dev libarchive-dev libcurl4-openssl-dev \
+            libwayland-dev libwayland-bin pkg-config python3 tzdata tzdata-legacy
+
+      - name: Set up Zig
+        uses: mlugg/setup-zig@v2
+
+      - name: Verify pinned Zig version
+        run: test "$(zig version)" = "$(cat .zigversion)"
+
+      - name: Cache Zig builds
+        uses: actions/cache@v4
+        with:
+          key: zig-${{ runner.os }}-${{ hashFiles('**/*.zig', '**/build.zig.zon', '.zigversion', 'packaging/release.json', '!.zig-cache/**', '!zig-pkg/**') }}
+          restore-keys: zig-${{ runner.os }}-
+          path: |
+            .zig-cache
+            zig-pkg
+            ~/.cache/zig
+
+      - name: Set up libpearl
+        uses: ./.github/actions/setup-libpearl
+
+      # Neither the root build nor the fast test group compiles Phyto; build
+      # the app itself so a missing module in subprojects/phyto cannot merge
+      # without failing CI.
+      - name: Build Phyto
+        working-directory: subprojects/phyto
+        run: zig build -Dsystem-core=true -Doptimize=safe --search-prefix "$GITHUB_WORKSPACE/.ci-prefix"
+
+      - name: Unit tests against the installed core
+        env:
+          LD_LIBRARY_PATH: ${{ github.workspace }}/.ci-prefix/lib
+        run: zig build test -Dsystem-core=true -Doptimize=safe --search-prefix "$GITHUB_WORKSPACE/.ci-prefix"
 
   integration:
     name: Native integration qualification

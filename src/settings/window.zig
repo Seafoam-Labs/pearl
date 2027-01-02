@@ -2150,9 +2150,26 @@ pub const Window = struct {
                 try controls.append(alloc, .{ .field = name, .focused = if (focus) |f| f == widget or f.isAncestor(widget) != 0 else false, .enabled = widget.isSensitive() != 0, .bounds = self.bounds(widget) });
             }
             try controls.append(alloc, .{ .field = "sync_borders", .focused = if (focus) |f| f == view.sync_borders.as(gtk.Widget) else false, .bounds = self.bounds(view.sync_borders.as(gtk.Widget)) });
-            for ([_]*gtk.Widget{ view.greeter_sync.choose.as(gtk.Widget), view.greeter_sync.current.as(gtk.Widget) }, [_][]const u8{ "greeter_sync", "greeter_sync.current" }) |widget, name| {
+            for ([_]*gtk.Widget{ view.login_editor.sync.as(gtk.Widget), view.greeter_sync.current.as(gtk.Widget) }, [_][]const u8{ "greeter_sync", "greeter_sync.current" }) |widget, name| {
                 try controls.append(alloc, .{ .field = name, .focused = if (focus) |f| f == widget else false, .enabled = widget.isSensitive() != 0, .visible = widget.getMapped() != 0, .bounds = self.bounds(widget) });
             }
+            for ([_]*gtk.Widget{ view.login_editor.apply.as(gtk.Widget), view.login_editor.choose.as(gtk.Widget), view.login_editor.opacity.as(gtk.Widget) }, [_][]const u8{ "login.apply", "login.choose_image", "login.opacity" }) |widget, name| {
+                try controls.append(alloc, .{ .field = name, .focused = if (focus) |f| f == widget else false, .enabled = widget.isSensitive() != 0, .visible = widget.getMapped() != 0, .bounds = self.bounds(widget) });
+            }
+            for ([_]*gtk.Widget{view.login_editor.follow_opacity.as(gtk.Widget)}, [_][]const u8{"login.follow_opacity"}) |widget, name| {
+                const toggle = object.ext.cast(gtk.Switch, widget).?;
+                try controls.append(alloc, .{ .field = name, .focused = if (focus) |f| f == widget else false, .enabled = widget.isSensitive() != 0, .visible = widget.getMapped() != 0, .selected = toggle.getActive() != 0, .bounds = self.bounds(widget) });
+            }
+            for ([_]*gtk.DropDown{ view.login_editor.background, view.login_editor.theme, view.login_editor.fit }, [_][]const u8{ "login.background", "login.theme", "login.fit" }) |dropdown, name| {
+                const widget = dropdown.as(gtk.Widget);
+                const list = object.ext.cast(gtk.StringList, dropdown.getModel().?).?;
+                try controls.append(alloc, .{ .field = name, .focused = if (focus) |f| f == widget else false, .enabled = widget.isSensitive() != 0, .visible = widget.getMapped() != 0, .text = std.mem.span(list.getString(dropdown.getSelected())), .bounds = self.bounds(widget) });
+            }
+            for ([_]*gtk.Entry{ view.login_editor.color, view.login_editor.gtk_name }, [_][]const u8{ "login.color", "login.gtk_name" }) |entry, name| {
+                const widget = entry.as(gtk.Widget);
+                try controls.append(alloc, .{ .field = name, .focused = if (focus) |f| f == widget else false, .enabled = widget.isSensitive() != 0, .visible = widget.getMapped() != 0, .text = std.mem.span(entry.as(gtk.Editable).getText()), .bounds = self.bounds(widget) });
+            }
+            try controls.append(alloc, .{ .field = "login.preview", .focused = false, .text = std.mem.span(view.login_editor.preview.status.getText()), .bounds = self.bounds(view.login_editor.preview.root.as(gtk.Widget)) });
             for ([_]*gtk.Widget{ view.slideshow_enabled.as(gtk.Widget), view.slideshow_folder.as(gtk.Widget), view.slideshow_choose.as(gtk.Widget), view.slideshow_interval.as(gtk.Widget), view.slideshow_order.as(gtk.Widget), view.slideshow_transition.as(gtk.Widget), view.slideshow_duration.as(gtk.Widget) }, [_][]const u8{ "slideshow_enabled", "slideshow_folder", "slideshow_choose", "slideshow_interval", "slideshow_order", "slideshow_transition", "slideshow_duration" }) |widget, name| {
                 try controls.append(alloc, .{ .field = name, .focused = if (focus) |f| f == widget or f.isAncestor(widget) != 0 else false, .enabled = widget.isSensitive() != 0, .bounds = self.bounds(widget) });
             }

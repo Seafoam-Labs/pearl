@@ -73,6 +73,7 @@ pub const events: []const Event = &.{
     .{ .name = "greeter-account", .scopes = &.{.greeter} },
     .{ .name = "greeter-active-output", .scopes = &.{.greeter} },
     .{ .name = "greeter-appearance-sync", .scopes = &.{.settings} },
+    .{ .name = "greeter-apply-draft", .scopes = &.{.settings} },
     .{ .name = "greeter-clock-format", .scopes = &.{.greeter} },
     .{ .name = "greeter-clock-shadow", .scopes = &.{.greeter} },
     .{ .name = "greeter-contrast", .scopes = &.{.greeter} },
