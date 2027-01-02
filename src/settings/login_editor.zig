@@ -24,7 +24,6 @@ pub const View = struct {
     buttons: *gtk.Box,
     background: *gtk.DropDown,
     choose: *gtk.Button,
-    file_label: *gtk.Label,
     image_row: *gtk.FlowBox,
     color: *gtk.Entry,
     color_row: *gtk.FlowBox,
@@ -56,14 +55,7 @@ pub const View = struct {
         const choose = w.wrappingButton(i18n.dtr("pearl", "Choose image…"));
         choose.as(gtk.Widget).addCssClass("settings-value");
         w.name(choose.as(gtk.Widget), i18n.dtr("pearl", "Choose image"));
-        const image_row = w.formLine(root, i18n.dtr("pearl", "Custom image"), null, blk: {
-            const row = w.row(8);
-            row.append(choose.as(gtk.Widget));
-            break :blk row.as(gtk.Widget);
-        });
-        const file_label = w.label("", "pearl-secondary");
-        file_label.setWrap(1);
-        root.append(file_label.as(gtk.Widget));
+        const image_row = w.formLine(root, i18n.dtr("pearl", "Custom image"), null, choose.as(gtk.Widget));
         const color = gtk.Entry.new();
         color.setMaxLength(7);
         color.as(gtk.Editable).setWidthChars(10);
@@ -112,7 +104,6 @@ pub const View = struct {
             .buttons = buttons,
             .background = background,
             .choose = choose,
-            .file_label = file_label,
             .image_row = image_row,
             .color = color,
             .color_row = color_row,
@@ -205,7 +196,6 @@ pub const View = struct {
         }
         self.draft.clock_12h = self.clock_12h.getActive() != 0;
         self.filling = false;
-        self.updateFileLabel();
         self.disclose();
         self.preview.update(p, self.draft, self.draft_palette);
     }
@@ -220,23 +210,12 @@ pub const View = struct {
     fn disclose(self: *View) void {
         const image = self.draft.background == .image;
         self.image_row.as(gtk.Widget).setVisible(@intFromBool(image));
-        self.file_label.as(gtk.Widget).setVisible(@intFromBool(image));
         self.fit_row.as(gtk.Widget).setVisible(@intFromBool(image));
         self.color_row.as(gtk.Widget).setVisible(@intFromBool(self.draft.background == .color));
         self.opacity_row.as(gtk.Widget).setVisible(@intFromBool(!self.draft.follow_opacity));
         self.gtk_row.as(gtk.Widget).setVisible(@intFromBool(self.draft.theme == .gtk));
         var buf: [16]u8 = undefined;
         self.opacity_percent.setText(std.mem.printSentinel(&buf, "{d}%", .{self.draft.opacity}, 0) catch "");
-    }
-    fn updateFileLabel(self: *View) void {
-        const path = if (self.draft.background == .follow) self.prefs.wallpaper.path else (self.draft.image_path orelse "");
-        if (path.len == 0) {
-            self.file_label.setText(i18n.dtr("pearl", "No image selected"));
-            return;
-        }
-        const name = a.dupeSentinel(u8, std.fs.path.basename(path), 0) catch return;
-        defer a.free(name);
-        self.file_label.setText(name);
     }
     fn previewUpdate(self: *View) void {
         self.preview.update(self.prefs, self.draft, self.draft_palette);
@@ -264,7 +243,6 @@ pub const View = struct {
             self.color.as(gtk.Editable).setText(std.mem.printSentinel(&buf, "{s}", .{self.draft.color orelse "#141218"}, 0) catch "");
             self.filling = false;
         }
-        self.updateFileLabel();
         self.disclose();
         self.previewUpdate();
     }
@@ -377,7 +355,6 @@ pub const View = struct {
         self.filling = true;
         self.background.setSelected(1);
         self.filling = false;
-        self.updateFileLabel();
         self.disclose();
         self.previewUpdate();
     }

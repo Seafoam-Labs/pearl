@@ -50,29 +50,30 @@ pub const View = struct {
         clockbox.append(date.as(gtk.Widget));
         clockbox.append(clock.as(gtk.Widget));
         root.addOverlay(clockbox.as(gtk.Widget));
-        const card = w.column(4);
+        // Schematic card, like the desktop mini-preview's sample surfaces: a
+        // frosted silhouette miniaturizing the real login card (avatar, name
+        // line, entry field, button), not literal credentials widgets.
+        const card = w.column(6);
         card.as(gtk.Widget).addCssClass("login-preview-card");
         card.as(gtk.Widget).setHalign(.center);
         card.as(gtk.Widget).setValign(.end);
         card.as(gtk.Widget).setMarginBottom(12);
-        const avatar = gtk.Image.newFromIconName("avatar-default-symbolic");
-        avatar.setPixelSize(18);
-        avatar.as(gtk.Widget).addCssClass("login-preview-avatar");
+        const avatar = w.label("", "login-preview-avatar");
+        avatar.as(gtk.Widget).setSizeRequest(22, 22);
         avatar.as(gtk.Widget).setHalign(.center);
         card.append(avatar.as(gtk.Widget));
-        const name = w.label(@import("i18n").dtr("pearl", "User"), "login-preview-name");
+        const name = w.label("", "login-preview-name");
+        name.as(gtk.Widget).setSizeRequest(46, 6);
         name.as(gtk.Widget).setHalign(.center);
         card.append(name.as(gtk.Widget));
-        const entry = gtk.Entry.new();
-        entry.setPlaceholderText(@import("i18n").dtr("pearl", "Password"));
-        entry.as(gtk.Editable).setWidthChars(10);
-        entry.as(gtk.Widget).setSensitive(0);
+        const entry = w.label("", "login-preview-entry");
+        entry.as(gtk.Widget).setSizeRequest(88, 18);
         entry.as(gtk.Widget).setHalign(.center);
         card.append(entry.as(gtk.Widget));
-        const button = gtk.Button.newWithLabel(@import("i18n").dtr("pearl", "Unlock"));
-        button.as(gtk.Widget).setSensitive(0);
-        button.as(gtk.Widget).setHalign(.center);
-        card.append(button.as(gtk.Widget));
+        const pill = w.label("", "login-preview-pill");
+        pill.as(gtk.Widget).setSizeRequest(52, 16);
+        pill.as(gtk.Widget).setHalign(.center);
+        card.append(pill.as(gtk.Widget));
         root.addOverlay(card.as(gtk.Widget));
         const layout = w.column(8);
         layout.append(root.as(gtk.Widget));
@@ -148,8 +149,10 @@ pub const View = struct {
         if (native) {
             self.provider.loadFromString(
                 \\.settings-window .appearance-login-preview { background: @theme_bg_color; }
-                \\.settings-window .appearance-login-preview .login-preview-card { background: @theme_bg_color; color: @theme_fg_color; box-shadow: none; }
-                \\.settings-window .appearance-login-preview .login-preview-clock, .settings-window .appearance-login-preview .login-preview-date, .settings-window .appearance-login-preview .login-preview-name { color: @theme_fg_color; text-shadow: none; }
+                \\.settings-window .appearance-login-preview .login-preview-card { background: @theme_bg_color; box-shadow: none; }
+                \\.settings-window .appearance-login-preview .login-preview-avatar, .settings-window .appearance-login-preview .login-preview-name, .settings-window .appearance-login-preview .login-preview-pill { background: @theme_fg_color; }
+                \\.settings-window .appearance-login-preview .login-preview-entry { background: alpha(@theme_fg_color, 0.25); }
+                \\.settings-window .appearance-login-preview .login-preview-clock, .settings-window .appearance-login-preview .login-preview-date { color: @theme_fg_color; text-shadow: none; }
             );
             self.status.setText(if (skwd)
                 @import("i18n").dtr("pearl", "skwd-wall-v2 paints the login screen · Pearl fallback shown here.")
@@ -158,16 +161,18 @@ pub const View = struct {
             return;
         }
         const colors = if (draft.theme == .follow) (palette orelse (if (light) theme.light else theme.dark)) else (if (light) theme.light else theme.dark);
-        const background: []const u8 = if (gradient) "linear-gradient(155deg, #211a2b, #9576b5)" else if (color) |value| (if (prefs.hex(value)) value else "#141218") else "#141218";
+        // The surface fallback also paints contain letterbox bands, so the
+        // clock band keeps palette contrast instead of sitting on black.
+        const background: []const u8 = if (gradient) "linear-gradient(155deg, #211a2b, #9576b5)" else if (color) |value| (if (prefs.hex(value)) value else "$surface$") else "$surface$";
         const template = std.fmt.allocPrint(a,
             \\.settings-window .$scope {{ background: {s}; }}
-            \\.settings-window .$scope .login-preview-clock {{ font-size: 26px; font-weight: 700; letter-spacing: -0.02em; color: $text$; text-shadow: 0 2px 13px alpha($surface$, 0.55); }}
-            \\.settings-window .$scope .login-preview-date {{ font-size: 10px; font-weight: 600; color: $text$; text-shadow: 0 1px 7px alpha($surface$, 0.75); }}
-            \\.settings-window .$scope .login-preview-card {{ background: alpha($container$, {d:.2}); color: $text$; border-radius: 14px; padding: 10px 14px; box-shadow: 0 8px 24px rgb(0 0 0 / 12%); }}
-            \\.settings-window .$scope .login-preview-name {{ font-size: 11px; font-weight: 600; color: $text$; }}
-            \\.settings-window .$scope .login-preview-avatar {{ background: $high$; color: $secondary$; border-radius: 999px; padding: 3px; }}
-            \\.settings-window .$scope .login-preview-card entry {{ min-height: 20px; padding: 2px 8px; font-size: 10px; }}
-            \\.settings-window .$scope .login-preview-card button {{ min-height: 20px; padding: 2px 10px; font-size: 10px; }}
+            \\.settings-window .$scope .login-preview-clock {{ font-size: 26px; font-weight: 700; letter-spacing: -0.02em; color: $text$; text-shadow: 0 2px 13px alpha($surface$, 0.75); }}
+            \\.settings-window .$scope .login-preview-date {{ font-size: 10px; font-weight: 600; color: $text$; text-shadow: 0 1px 7px alpha($surface$, 0.9); }}
+            \\.settings-window .$scope .login-preview-card {{ background: alpha($container$, {d:.2}); border-radius: 14px; padding: 12px 16px; box-shadow: 0 8px 24px rgb(0 0 0 / 12%); }}
+            \\.settings-window .$scope .login-preview-avatar {{ background: $secondary$; border-radius: 999px; }}
+            \\.settings-window .$scope .login-preview-name {{ background: $secondary$; border-radius: 999px; }}
+            \\.settings-window .$scope .login-preview-entry {{ background: $high$; border-radius: 8px; }}
+            \\.settings-window .$scope .login-preview-pill {{ background: $primary$; border-radius: 999px; }}
         , .{ background, @as(f32, @floatFromInt(opacity)) / 100 }) catch return;
         defer a.free(template);
         const css = theme.scopedCss(a, template, "appearance-login-preview", colors) catch return;

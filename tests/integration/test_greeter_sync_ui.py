@@ -123,6 +123,13 @@ def main():
         assert synced['gtk_theme'] is None
         assert synced['surface_opacity'] is not None and 5 <= synced['surface_opacity'] <= 45
         assert json.loads(peer.document('committed')) == original
+        # Background source: image shows the scaled card schematic over the
+        # wallpaper.
+        click(s, ipc, 'login.background')
+        keys(s, 'Home', 'Down', 'Return')
+        time.sleep(.3)
+        click(s, ipc, 'login.preview')
+        capture(s, 'settings-login-image', output['name'])
         # Background source: solid color writes wallpaper_color, no image.
         click(s, ipc, 'login.background')
         keys(s, 'Home', 'Down', 'Down', 'Return')
