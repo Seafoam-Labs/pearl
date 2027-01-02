@@ -95,11 +95,11 @@ msgstr ""
 msgid ", minimized"
 msgstr ""
 
-#: src/desktop/bar.zig:798
+#: src/desktop/bar.zig:805
 msgid "-"
 msgstr ""
 
-#: src/desktop/bar.zig:794
+#: src/desktop/bar.zig:801
 msgid "..."
 msgstr ""
 
@@ -791,7 +791,7 @@ msgstr ""
 msgid "Application themes"
 msgstr ""
 
-#: src/desktop/bar.zig:486 src/settings/autostart_view.zig:54 src/settings/sound_view.zig:363
+#: src/desktop/bar.zig:493 src/settings/autostart_view.zig:54 src/settings/sound_view.zig:363
 msgid "Applications"
 msgstr ""
 
@@ -1036,7 +1036,7 @@ msgstr ""
 msgid "Attachment too large"
 msgstr ""
 
-#: src/desktop/bar.zig:771 src/desktop/services.zig:145
+#: src/desktop/bar.zig:778 src/desktop/services.zig:145
 msgid "Audio unavailable"
 msgstr ""
 
@@ -1132,7 +1132,7 @@ msgstr ""
 msgid "Back"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:4024 src/ui/surfaces/manager.zig:4029
+#: src/ui/surfaces/manager.zig:4025 src/ui/surfaces/manager.zig:4030
 msgid "Back to control center"
 msgstr ""
 
@@ -1314,11 +1314,11 @@ msgstr ""
 msgid "Bluetooth PIN or passkey"
 msgstr ""
 
-#: src/desktop/bar.zig:841
+#: src/desktop/bar.zig:848
 msgid "Bluetooth off"
 msgstr ""
 
-#: src/desktop/bar.zig:841
+#: src/desktop/bar.zig:848
 msgid "Bluetooth on"
 msgstr ""
 
@@ -1326,7 +1326,7 @@ msgstr ""
 msgid "Bluetooth pairing"
 msgstr ""
 
-#: src/desktop/bar.zig:841
+#: src/desktop/bar.zig:848
 msgid "Bluetooth unavailable"
 msgstr ""
 
@@ -1931,7 +1931,7 @@ msgstr ""
 msgid "Clipboard"
 msgstr ""
 
-#: src/desktop/bar.zig:494 src/desktop/clipboard_capture.zig:110
+#: src/desktop/bar.zig:501 src/desktop/clipboard_capture.zig:110
 msgid "Clipboard & capture"
 msgstr ""
 
@@ -2257,7 +2257,7 @@ msgstr ""
 msgid "Connect to a Pearl session to change your password."
 msgstr ""
 
-#: src/ui/i18n.zig:18 src/desktop/bar.zig:828 src/ui/components/kdeconnect.zig:86 src/ui/components/network.zig:303 src/ui/components/network.zig:495
+#: src/ui/i18n.zig:18 src/desktop/bar.zig:835 src/ui/components/kdeconnect.zig:86 src/ui/components/network.zig:303 src/ui/components/network.zig:495
 msgid "Connected"
 msgstr ""
 
@@ -2289,7 +2289,7 @@ msgstr ""
 msgid "Connecting to your Pearl session…"
 msgstr ""
 
-#: src/desktop/bar.zig:828 src/ui/components/kdeconnect.zig:87 src/ui/components/network.zig:303 src/ui/components/network.zig:501
+#: src/desktop/bar.zig:835 src/ui/components/kdeconnect.zig:87 src/ui/components/network.zig:303 src/ui/components/network.zig:501
 msgid "Connecting…"
 msgstr ""
 
@@ -2334,7 +2334,7 @@ msgctxt "aqueous.blur.contrast.description"
 msgid "Contrast applied to the blurred backdrop; 1 is neutral."
 msgstr ""
 
-#: src/ui/i18n.zig:13 src/ui/surfaces/manager.zig:4024
+#: src/ui/i18n.zig:13 src/ui/surfaces/manager.zig:4025
 msgid "Control center"
 msgstr ""
 
@@ -2604,7 +2604,7 @@ msgctxt "aqueous.desktop.cursor.theme.label"
 msgid "Cursor theme"
 msgstr ""
 
-#: src/desktop/bar.zig:797 src/settings/power_view.zig:251 src/settings/preference_pages.zig:397 src/settings/scheduler_view.zig:184
+#: src/desktop/bar.zig:804 src/settings/power_view.zig:251 src/settings/preference_pages.zig:397 src/settings/scheduler_view.zig:184
 msgid "Custom"
 msgstr ""
 
@@ -2668,19 +2668,19 @@ msgstr ""
 msgid "Custom: {0} seconds"
 msgstr ""
 
-#: src/desktop/bar.zig:490
+#: src/desktop/bar.zig:497
 msgid "Cycle windows"
 msgstr ""
 
-#: src/desktop/bar.zig:723
+#: src/desktop/bar.zig:730
 msgid "Cycle windows across all workspaces and displays"
 msgstr ""
 
-#: src/desktop/bar.zig:723
+#: src/desktop/bar.zig:730
 msgid "Cycle windows on this workspace"
 msgstr ""
 
-#: src/desktop/bar.zig:723
+#: src/desktop/bar.zig:730
 msgid "Cycle windows requires updated Aqueous"
 msgstr ""
 
@@ -2726,7 +2726,7 @@ msgstr ""
 msgid "December"
 msgstr ""
 
-#: src/desktop/bar.zig:793 src/services/scheduling.zig:330
+#: src/desktop/bar.zig:800 src/services/scheduling.zig:330
 msgid "Default"
 msgstr ""
 
@@ -2823,7 +2823,7 @@ msgstr ""
 msgid "Design review"
 msgstr ""
 
-#: src/desktop/bar.zig:863 src/desktop/bar.zig:864 src/desktop/settings_navigation.zig:88
+#: src/desktop/bar.zig:870 src/desktop/bar.zig:871 src/desktop/settings_navigation.zig:88
 msgid "Desktop"
 msgstr ""
 
@@ -2992,7 +2992,7 @@ msgstr ""
 msgid "Discovery starts when you choose Find devices."
 msgstr ""
 
-#: src/desktop/notifications.zig:80 src/ui/components/network.zig:116 src/ui/surfaces/manager.zig:3865
+#: src/desktop/notifications.zig:80 src/ui/components/network.zig:116 src/ui/surfaces/manager.zig:3866
 msgid "Dismiss"
 msgstr ""
 
@@ -3344,7 +3344,7 @@ msgstr ""
 msgid "Embedding model license"
 msgstr ""
 
-#: src/desktop/bar.zig:495 src/desktop/emoji.zig:110 src/ui/surfaces/osk.zig:262 src/ui/surfaces/osk.zig:337
+#: src/desktop/bar.zig:502 src/desktop/emoji.zig:110 src/ui/surfaces/osk.zig:262 src/ui/surfaces/osk.zig:337
 msgid "Emoji"
 msgstr ""
 
@@ -3623,7 +3623,7 @@ msgstr ""
 msgid "Fahrenheit (°F)"
 msgstr ""
 
-#: src/desktop/bar.zig:796
+#: src/desktop/bar.zig:803
 msgid "Failed"
 msgstr ""
 
@@ -3641,7 +3641,7 @@ msgstr ""
 msgid "February"
 msgstr ""
 
-#: src/desktop/bar.zig:856 src/desktop/weather_view.zig:35
+#: src/desktop/bar.zig:863 src/desktop/weather_view.zig:35
 msgid "Fetching weather…"
 msgstr ""
 
@@ -4115,7 +4115,7 @@ msgstr ""
 msgid "Hide over fullscreen windows"
 msgstr ""
 
-#: src/desktop/bar.zig:737
+#: src/desktop/bar.zig:744
 msgid "Hide pinboard"
 msgstr ""
 
@@ -4601,7 +4601,7 @@ msgstr ""
 msgid "Layout behavior"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:4012
+#: src/ui/surfaces/manager.zig:4013
 msgid "Layout change unavailable"
 msgstr ""
 
@@ -5104,7 +5104,7 @@ msgstr ""
 msgid "Meadow"
 msgstr ""
 
-#: src/desktop/bar.zig:464
+#: src/desktop/bar.zig:471
 msgid "Media"
 msgstr ""
 
@@ -5311,7 +5311,7 @@ msgstr ""
 msgid "Mute"
 msgstr ""
 
-#: src/desktop/bar.zig:765 src/ui/surfaces/osd.zig:19 src/ui/surfaces/osd.zig:81
+#: src/desktop/bar.zig:772 src/ui/surfaces/osd.zig:19 src/ui/surfaces/osd.zig:81
 msgid "Muted"
 msgstr ""
 
@@ -5373,7 +5373,7 @@ msgstr ""
 msgid "Network settings"
 msgstr ""
 
-#: src/desktop/bar.zig:828
+#: src/desktop/bar.zig:835
 msgid "Network unavailable"
 msgstr ""
 
@@ -5446,7 +5446,7 @@ msgstr ""
 msgid "Next week"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:2362
+#: src/ui/surfaces/manager.zig:2363
 msgid "Next window"
 msgstr ""
 
@@ -5602,11 +5602,11 @@ msgstr ""
 msgid "No open applications"
 msgstr ""
 
-#: src/desktop/bar.zig:723
+#: src/desktop/bar.zig:730
 msgid "No open windows"
 msgstr ""
 
-#: src/desktop/bar.zig:723
+#: src/desktop/bar.zig:730
 msgid "No open windows on this workspace"
 msgstr ""
 
@@ -5775,7 +5775,7 @@ msgstr ""
 msgid "Notification is no longer available"
 msgstr ""
 
-#: src/desktop/bar.zig:464 src/desktop/notifications.zig:28 src/desktop/settings_navigation.zig:40
+#: src/desktop/bar.zig:471 src/desktop/notifications.zig:28 src/desktop/settings_navigation.zig:40
 msgid "Notifications"
 msgstr ""
 
@@ -5820,7 +5820,7 @@ msgstr ""
 msgid "October"
 msgstr ""
 
-#: src/ui/i18n.zig:22 src/desktop/bar.zig:826 src/settings/editor.zig:954 src/settings/power_view.zig:134 src/settings/power_view.zig:234 src/settings/preferences_view.zig:632 src/settings/preferences_view.zig:633
+#: src/ui/i18n.zig:22 src/desktop/bar.zig:833 src/settings/editor.zig:954 src/settings/power_view.zig:134 src/settings/power_view.zig:234 src/settings/preferences_view.zig:632 src/settings/preferences_view.zig:633
 msgid "Off"
 msgstr ""
 
@@ -5840,7 +5840,7 @@ msgstr ""
 msgid "Offline · showing cached repository metadata"
 msgstr ""
 
-#: src/ui/i18n.zig:23 src/desktop/bar.zig:826 src/settings/preferences_view.zig:632 src/settings/preferences_view.zig:633
+#: src/ui/i18n.zig:23 src/desktop/bar.zig:833 src/settings/preferences_view.zig:632 src/settings/preferences_view.zig:633
 msgid "On"
 msgstr ""
 
@@ -5901,7 +5901,7 @@ msgstr ""
 msgid "Only when a fullscreen app is running"
 msgstr ""
 
-#: src/desktop/bar.zig:723
+#: src/desktop/bar.zig:730
 msgid "Only window on this workspace"
 msgstr ""
 
@@ -5923,7 +5923,7 @@ msgctxt "aqueous.opacity.unfocused.description"
 msgid "Opacity of unfocused windows."
 msgstr ""
 
-#: src/desktop/icons/view.zig:488 src/notes/ui/board.zig:580 src/portal/notification.zig:456 src/ui/surfaces/manager.zig:3862
+#: src/desktop/icons/view.zig:488 src/notes/ui/board.zig:580 src/portal/notification.zig:456 src/ui/surfaces/manager.zig:3863
 msgid "Open"
 msgstr ""
 
@@ -5931,11 +5931,11 @@ msgstr ""
 msgid "Open Advanced"
 msgstr ""
 
-#: src/desktop/bar.zig:841
+#: src/desktop/bar.zig:848
 msgid "Open Bluetooth controls"
 msgstr ""
 
-#: src/desktop/bar.zig:804
+#: src/desktop/bar.zig:811
 msgid "Open CPU scheduler profiles"
 msgstr ""
 
@@ -5947,7 +5947,7 @@ msgstr ""
 msgid "Open KDE Connect on your phone and keep both devices on the same network."
 msgstr ""
 
-#: src/desktop/bar.zig:828
+#: src/desktop/bar.zig:835
 msgid "Open Network controls"
 msgstr ""
 
@@ -5955,11 +5955,11 @@ msgstr ""
 msgid "Open Orca preferences…"
 msgstr ""
 
-#: src/desktop/bar.zig:786
+#: src/desktop/bar.zig:793
 msgid "Open Power controls"
 msgstr ""
 
-#: src/desktop/bar.zig:771
+#: src/desktop/bar.zig:778
 msgid "Open Sound controls"
 msgstr ""
 
@@ -6009,7 +6009,7 @@ msgstr ""
 msgid "Open notes board"
 msgstr ""
 
-#: src/desktop/bar.zig:497
+#: src/desktop/bar.zig:504
 msgid "Open settings Overview"
 msgstr ""
 
@@ -6017,7 +6017,7 @@ msgstr ""
 msgid "Open terminal"
 msgstr ""
 
-#: src/desktop/bar.zig:845
+#: src/desktop/bar.zig:852
 msgid "Open weather forecast"
 msgstr ""
 
@@ -6150,7 +6150,7 @@ msgstr ""
 msgid "Overrides a system entry"
 msgstr ""
 
-#: src/desktop/bar.zig:491 src/desktop/settings_navigation.zig:31
+#: src/desktop/bar.zig:498 src/desktop/settings_navigation.zig:31
 msgid "Overview"
 msgstr ""
 
@@ -6295,7 +6295,7 @@ msgstr ""
 msgid "Peach"
 msgstr ""
 
-#: src/core/application.zig:184 src/desktop/settings.zig:495 src/settings/preferences_view.zig:679 src/ui/surfaces/manager.zig:2114
+#: src/core/application.zig:184 src/desktop/settings.zig:495 src/settings/preferences_view.zig:679 src/ui/surfaces/manager.zig:2115
 msgid "Pearl"
 msgstr ""
 
@@ -6484,7 +6484,7 @@ msgctxt "aqueous.layout.options.scrolling.allow_overscroll.description"
 msgid "Permit edge columns beyond the centered bound."
 msgstr ""
 
-#: src/desktop/bar.zig:493 src/desktop/kdeconnect_view.zig:726 src/desktop/settings_navigation.zig:34
+#: src/desktop/bar.zig:500 src/desktop/kdeconnect_view.zig:726 src/desktop/settings_navigation.zig:34
 msgid "Phone Connection"
 msgstr ""
 
@@ -6540,11 +6540,11 @@ msgstr ""
 msgid "Pin to pinboard"
 msgstr ""
 
-#: src/desktop/bar.zig:492 src/desktop/bar.zig:734
+#: src/desktop/bar.zig:499 src/desktop/bar.zig:741
 msgid "Pinboard"
 msgstr ""
 
-#: src/desktop/bar.zig:735
+#: src/desktop/bar.zig:742
 msgid "Pinboard · no window pinned"
 msgstr ""
 
@@ -6864,7 +6864,7 @@ msgstr ""
 msgid "Previous rules"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:2361
+#: src/ui/surfaces/manager.zig:2362
 msgid "Previous window"
 msgstr ""
 
@@ -7395,7 +7395,7 @@ msgstr ""
 msgid "Resolving retires the pending record and unblocks writes. The configuration may already contain the interrupted save; review the current settings before applying again. Your draft is retained."
 msgstr ""
 
-#: src/desktop/bar.zig:445 src/desktop/resource_view.zig:247
+#: src/desktop/bar.zig:452 src/desktop/resource_view.zig:247
 msgid "Resource monitor"
 msgstr ""
 
@@ -8907,11 +8907,11 @@ msgstr ""
 msgid "Show more ({0} remaining)"
 msgstr ""
 
-#: src/desktop/bar.zig:583
+#: src/desktop/bar.zig:590
 msgid "Show onscreen keyboard"
 msgstr ""
 
-#: src/desktop/bar.zig:736
+#: src/desktop/bar.zig:743
 msgid "Show pinboard"
 msgstr ""
 
@@ -9023,7 +9023,7 @@ msgstr ""
 msgid "Snap zone"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:3864
+#: src/ui/surfaces/manager.zig:3865
 msgid "Snooze 1 h"
 msgstr ""
 
@@ -9031,7 +9031,7 @@ msgstr ""
 msgid "Snooze 1 hour"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:3863
+#: src/ui/surfaces/manager.zig:3864
 msgid "Snooze 10 min"
 msgstr ""
 
@@ -9274,7 +9274,7 @@ msgstr ""
 msgid "Stop the current answer?"
 msgstr ""
 
-#: src/desktop/bar.zig:795
+#: src/desktop/bar.zig:802
 msgid "Stopped"
 msgstr ""
 
@@ -9341,7 +9341,7 @@ msgstr ""
 msgid "Switch dark / light"
 msgstr ""
 
-#: src/desktop/bar.zig:575 src/ui/surfaces/osk.zig:91 src/ui/surfaces/osk.zig:92
+#: src/desktop/bar.zig:582 src/ui/surfaces/osk.zig:91 src/ui/surfaces/osk.zig:92
 msgid "Switch keyboard layout"
 msgstr ""
 
@@ -9349,11 +9349,11 @@ msgstr ""
 msgid "Switch the bar off on displays you do not want it on. One display always keeps its bar."
 msgstr ""
 
-#: src/desktop/bar.zig:270
+#: src/desktop/bar.zig:277
 msgid "Switch to the dark theme"
 msgstr ""
 
-#: src/desktop/bar.zig:270
+#: src/desktop/bar.zig:277
 msgid "Switch to the light theme"
 msgstr ""
 
@@ -9654,11 +9654,11 @@ msgstr ""
 msgid "The default profiles could not be restored."
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:2083
+#: src/ui/surfaces/manager.zig:2084
 msgid "The desktop action could not be completed."
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:2079
+#: src/ui/surfaces/manager.zig:2080
 msgid "The desktop action could not be confirmed."
 msgstr ""
 
@@ -10635,7 +10635,7 @@ msgstr ""
 msgid "Waits for pending Aqueous edits. Turning off keeps the last colors; GTK mode pauses synchronization."
 msgstr ""
 
-#: src/desktop/bar.zig:496 src/desktop/settings.zig:83 src/desktop/wallpapers.zig:63
+#: src/desktop/bar.zig:503 src/desktop/settings.zig:83 src/desktop/wallpapers.zig:63
 msgid "Wallpaper"
 msgstr ""
 
@@ -10679,7 +10679,7 @@ msgstr ""
 msgid "Weak signal"
 msgstr ""
 
-#: src/desktop/bar.zig:482 src/desktop/weather_policy.zig:154
+#: src/desktop/bar.zig:489 src/desktop/weather_policy.zig:154
 msgid "Weather"
 msgstr ""
 
@@ -10687,7 +10687,7 @@ msgstr ""
 msgid "Weather location search"
 msgstr ""
 
-#: src/desktop/bar.zig:856 src/desktop/weather_view.zig:35
+#: src/desktop/bar.zig:863 src/desktop/weather_view.zig:35
 msgid "Weather unavailable"
 msgstr ""
 
@@ -10730,7 +10730,7 @@ msgctxt "aqueous.decoration.renderer.description"
 msgid "Who draws server-side window decorations: the compositor's built-in borders, or the Pearl shell's themed titlebars. Pearl must be running for shell rendering; otherwise borders remain."
 msgstr ""
 
-#: src/ui/i18n.zig:17 src/desktop/bar.zig:826 src/desktop/connectivity.zig:79 src/ui/components/kdeconnect.zig:100 src/ui/components/network.zig:89 src/ui/components/network.zig:92
+#: src/ui/i18n.zig:17 src/desktop/bar.zig:833 src/desktop/connectivity.zig:79 src/ui/components/kdeconnect.zig:100 src/ui/components/network.zig:89 src/ui/components/network.zig:92
 msgid "Wi-Fi"
 msgstr ""
 
@@ -10742,11 +10742,11 @@ msgstr ""
 msgid "Wi-Fi is turned off. Turn it on to find nearby networks."
 msgstr ""
 
-#: src/desktop/bar.zig:828
+#: src/desktop/bar.zig:835
 msgid "Wi-Fi off"
 msgstr ""
 
-#: src/desktop/bar.zig:828
+#: src/desktop/bar.zig:835
 msgid "Wi-Fi on"
 msgstr ""
 
@@ -10848,7 +10848,7 @@ msgstr ""
 msgid "Working…"
 msgstr ""
 
-#: src/ui/surfaces/manager.zig:2450
+#: src/ui/surfaces/manager.zig:2451
 msgid "Workspace"
 msgstr ""
 
@@ -11082,7 +11082,7 @@ msgctxt "aqueous.desktop.font.width.option"
 msgid "condensed"
 msgstr ""
 
-#: src/desktop/bar.zig:841
+#: src/desktop/bar.zig:848
 msgid "connected"
 msgstr ""
 
@@ -12609,7 +12609,7 @@ msgstr ""
 msgid "{0}: {1}"
 msgstr ""
 
-#: src/desktop/bar.zig:765 src/desktop/bar.zig:777 src/desktop/bar.zig:826 src/desktop/bar.zig:836 src/desktop/bar.zig:855 src/desktop/clock_view.zig:69 src/desktop/resource_view.zig:275
+#: src/desktop/bar.zig:772 src/desktop/bar.zig:784 src/desktop/bar.zig:833 src/desktop/bar.zig:843 src/desktop/bar.zig:862 src/desktop/clock_view.zig:69 src/desktop/resource_view.zig:275
 msgid "—"
 msgstr ""
 
@@ -12617,7 +12617,7 @@ msgstr ""
 msgid "• • •"
 msgstr ""
 
-#: src/desktop/bar.zig:826 src/desktop/bar.zig:855
+#: src/desktop/bar.zig:833 src/desktop/bar.zig:862
 msgid "…"
 msgstr ""
 
