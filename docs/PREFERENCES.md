@@ -713,6 +713,13 @@ even when the global mode is Small. Existing version-1 files remain valid. Older
 binaries reject the new field; remove it from global and output bar objects before
 downgrading. Removing and re-adding the widget retains its selected mode.
 
+`bar.tray_max_icons` accepts an integer from 0 to 32 (default 4). It controls how
+many system-tray icons are shown on the bar; any remaining ready icons move
+behind the overflow button. A value of 0 shows only the overflow button when a
+tray icon exists. Change it with **Bar & dock → Tray icons shown on the bar**.
+The same limit applies on horizontal, vertical and compact bars. A per-output
+`outputs[].bar` override uses its own value and defaults to 4 when omitted.
+
 Each override is a complete bar policy with its own schema defaults; it does
 not partially inherit the global bar object. Absent connectors retain their
 preferences for later hotplug. Widget groups require one launcher and reject

@@ -119,6 +119,7 @@ pub const Bar = struct {
     vertical: bool = false,
     compact: bool = false,
     running_apps_per_window: bool = false,
+    tray_max_icons: u8 = 4,
     length: i32 = 1280,
     thickness: i32 = 48,
     pub fn create(host: *gtk.Box, client: *Client, output: []const u8, tray_placement: @import("tray.zig").Placement, context: *anyopaque, action: @FieldType(Bar, "action"), audio: *@import("../services/audio.zig").Audio, power: *@import("../services/power.zig").Power, network: *@import("../services/network.zig").Network, bluetooth: *@import("../services/bluetooth.zig").Bluetooth, session: *@import("../services/session.zig").Session, plugins: ?*@import("../plugins/manager.zig").Manager, tasks: *const @import("task_model.zig").Snapshot, app_index: *@import("apps.zig").Index, scheduling: *@import("../services/scheduling.zig").Service, weather: ?*@import("../services/weather.zig").Service, notes_service: ?*@import("../notes/service.zig").Service) !*Bar {
@@ -250,6 +251,12 @@ pub const Bar = struct {
         self.media_art = enabled;
         self.syncMediaArt();
         self.update();
+    }
+    pub fn setTrayMaxIcons(self: *Bar, limit: u8) void {
+        const bounded = @min(limit, 32);
+        if (self.tray_max_icons == bounded) return;
+        self.tray_max_icons = bounded;
+        self.fit();
     }
     fn syncMediaArt(self: *Bar) void {
         const want = self.media_art and self.media_icon != null;
@@ -632,7 +639,7 @@ pub const Bar = struct {
         self.fitTasks();
     }
     fn fit(self: *Bar) void {
-        if (self.tray) |tray| tray.setLimit(if (self.compact or self.vertical) 2 else 4);
+        if (self.tray) |tray| tray.setLimit(@as(usize, self.tray_max_icons));
         if (self.media_label) |label| label.as(gtk.Widget).setVisible(@intFromBool(!self.compact and !self.vertical));
         if (self.widgets[@backingInt(policy.Item.title)]) |v| v.setVisible(@intFromBool(!self.compact and !self.vertical));
         if (self.widgets[@backingInt(policy.Item.overview)]) |v| v.setVisible(@intFromBool(!self.compact));

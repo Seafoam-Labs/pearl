@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """T09 protocol conversations on private session buses and headless Aqueous."""
-import argparse,hashlib,json,os,re,sys,time,zlib,struct
+import argparse,copy,hashlib,json,os,re,sys,time,zlib,struct
 from pathlib import Path
 from types import SimpleNamespace
 ROOT=Path(__file__).resolve().parents[2];sys.path.insert(0,str(ROOT/'scripts'))
@@ -245,6 +245,23 @@ def main():
             command(fixture,own_tray=True);command(fixture,register=True)
             live=await_state(s,args.ctl,lambda v:v['tray']['count']==5 and all(i['ready'] for i in v['tray']['items']))
             traygen=next(i['generation'] for i in live['tray']['items'] if 'org.test.PearlTray/' in i['registration'])
+            from test_preferences import apply,settled
+            def tray_parts():
+                layout=ctl(s,args.ctl,'aqueous','status','--text','test-bar-layout:'+output['id'])['result']
+                return next(v['parts'] for v in layout['items'] if v['name']=='tray')
+            def chooser_count():
+                start=len(pearl.lines)
+                ctl(s,args.ctl,'tray','toggle','--output',output['id'])
+                line=wait_for(lambda:next((x for x in pearl.lines[start:] if 'event=tray-choices visible=' in x),None))
+                ctl(s,args.ctl,'popup','hide');wait_for(lambda:status(s,args.ctl)['popup'] is None)
+                return int(line.rsplit('=',1)[1])
+            baseline=settled(s,args.ctl)['preferences']
+            for limit,parts,choices in ((0,1,5),(2,3,3),(5,5,0)):
+                candidate=copy.deepcopy(baseline);candidate['bar']['tray_max_icons']=limit;apply(s,args.ctl,candidate)
+                wait_for(lambda n=parts:len(tray_parts())==n)
+                assert chooser_count()==choices,(limit,parts,choices)
+            apply(s,args.ctl,baseline);wait_for(lambda:len(tray_parts())==5)
+            checks['tray-icon-limit-controls-visible-icons-and-overflow']=True
             ctl(s,args.ctl,'tray','toggle','--output',output['id'])
             focus_target(s,pearl,f'tray-choice-{traygen}')
             wait_for(lambda:any('event=tray-choices visible=1' in line for line in pearl.lines))
