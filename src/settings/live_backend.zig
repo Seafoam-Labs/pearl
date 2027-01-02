@@ -5,6 +5,7 @@ const p = @import("editor_protocol.zig");
 const ui = @import("live_protocol.zig");
 const nav = @import("../desktop/settings_navigation.zig");
 const Owner = @import("../services/view_ownership.zig").Owner;
+const speech_runtime = @import("../services/speech.zig");
 const a = std.heap.c_allocator;
 pub const Scope = struct {
     media: bool = false,
@@ -16,7 +17,7 @@ pub const Scope = struct {
     power_confirmation: ?struct { serial: u64, reboot: bool, deadline: i64 } = null,
     bluetooth_service_confirmation: ?struct { serial: u64, deadline: i64 } = null,
 };
-pub const Pending = enum { none, audio, network, scan, bluetooth, kdeconnect, kdeconnect_firewall, discovery, brightness, charge, profile, power, media, lifecycle, layout };
+pub const Pending = enum { none, audio, network, scan, bluetooth, kdeconnect, kdeconnect_firewall, discovery, brightness, charge, profile, power, media, lifecycle, layout, speech };
 pub const Live = struct {
     preferences: ?*@import("../config/service.zig").Service = null,
     night_light: ?*@import("../services/night_light.zig").NightLight = null,
@@ -34,6 +35,12 @@ pub const Live = struct {
     launcher_icon_retry: ?*const fn (*anyopaque, @import("../desktop/launcher_icon_policy.zig").Config) anyerror!void = null,
     layout_action: ?*const fn (*anyopaque, ui.Layout) anyerror!void = null,
     password: ?*@import("../services/password.zig").Service = null,
+    speech: ?*speech_runtime.Service = null,
+    speech_test_pending: bool = false,
+    accessibility_context: ?*anyopaque = null,
+    accessibility_session: ?*const fn (*anyopaque) ?*const @import("../aqueous/entities.zig").Session = null,
+    accessibility_orca_available: ?*const fn (*anyopaque) ?bool = null,
+    accessibility_orca_preferences: ?*const fn (*anyopaque) anyerror!void = null,
     pub fn release(self: *Live, scope: *Scope) void {
         const previous = scope.*;
         scope.* = .{};
@@ -64,6 +71,7 @@ pub const Live = struct {
         return switch (pending) {
             .none => false,
             .layout => if (self.layout) |layout| layout.manager != null else false,
+            .speech => if (self.speech) |service| service.busy() else false,
             .audio => self.audio.active != null or self.audio.queue.len > 0 or self.audio.feedback != null,
             .network => self.network.pending,
             .scan => self.network.scan_pending,
@@ -93,8 +101,121 @@ pub const Live = struct {
             .brightness, .charge, .profile, .power => self.power.err,
             .lifecycle => self.lifecycle.err,
             .media => self.session.media.err,
+            .speech => self.speechFailureMessage(),
             .none => null,
         };
+    }
+    fn speechFailureMessage(self: *Live) ?[]const u8 {
+        const service = self.speech orelse return null;
+        const diagnostic = service.failure() orelse return null;
+        return diagnostic.message;
+    }
+    pub fn failureError(self: *Live, pending: Pending) ?anyerror {
+        if (pending == .speech) {
+            const service = self.speech orelse return error.SpeechUnavailable;
+            const diagnostic = service.failure();
+            if (service.reloadRequired()) {
+                if (diagnostic) |problem| {
+                    if (problem.code == .reload_required) return error.SpeechReloadRequired;
+                }
+                return error.SpeechConfigConflict;
+            }
+            const problem = diagnostic orelse return null;
+            return switch (problem.code) {
+                .config_conflict => error.SpeechConfigConflict,
+                .reload_required => error.SpeechReloadRequired,
+                .unavailable => error.SpeechUnavailable,
+                else => error.SpeechServiceFailed,
+            };
+        }
+        return if (self.failure(pending) != null) error.ServiceFailed else null;
+    }
+    fn speechSnapshot(self: *Live, alloc: std.mem.Allocator) !ui.SpeechSnapshot {
+        const service = self.speech orelse return .{
+            .install_hint = speech_runtime.install_hint_text,
+            .error_code = "SpeechUnavailable",
+            .error_message = "Speech Dispatcher is unavailable.",
+        };
+        if (self.speech_test_pending and !service.busy()) self.speech_test_pending = false;
+        var result: ui.SpeechSnapshot = .{
+            .install_hint = speech_runtime.install_hint_text,
+            .pending = service.busy(),
+            .conflict = service.reloadRequired(),
+            .reload_required = service.reloadRequired(),
+        };
+        if (service.snapshot()) |snapshot| {
+            result.available = snapshot.available;
+            result.install_hint = snapshot.install_hint;
+            result.config_path = snapshot.source_path;
+            result.source = switch (snapshot.source_kind) {
+                .user => .user,
+                .system_read_only => .system_read_only,
+                .missing => .missing,
+            };
+            result.read_only = snapshot.isReadOnly();
+            result.revision = try std.fmt.allocPrint(alloc, "{d}", .{snapshot.revision.source_len});
+            result.digest = snapshot.digest[0..];
+            for (std.enums.values(speech_runtime.Directive)) |directive| {
+                if (snapshot.get(directive)) |value| result.values[directive.index()] = ui.SpeechValue.fromPolicy(value);
+            }
+        }
+        if (service.queryResult(.modules)) |query| {
+            if (query.success()) result.modules = try speech_runtime.policy.parseOptionLines(alloc, query.stdout);
+        }
+        if (service.queryResult(.languages)) |query| {
+            if (query.success()) result.languages = try speech_runtime.policy.parseOptionLines(alloc, query.stdout);
+        }
+        if (service.failure()) |diagnostic| {
+            if (service.reloadRequired() and diagnostic.code != .reload_required) {
+                result.error_code = "SpeechConfigConflict";
+            } else {
+                result.error_code = speechFailureCode(diagnostic.code);
+            }
+            result.error_message = diagnostic.message;
+            if (diagnostic.code == .config_conflict) result.conflict = true;
+            if (diagnostic.code == .reload_required) result.reload_required = true;
+        }
+        if (result.conflict) result.reload_required = true;
+        if (result.error_code == null and result.conflict) {
+            result.error_code = "SpeechConfigConflict";
+            result.error_message = "The speech configuration changed elsewhere. Reload to review the current file.";
+        } else if (result.error_code == null and result.reload_required) {
+            result.error_code = "SpeechReloadRequired";
+            result.error_message = "Reload the speech configuration before making another change.";
+        }
+        if (self.speech_test_pending) {
+            result.@"test".status = .pending;
+        } else if (service.lastTest()) |test_result| {
+            const succeeded = test_result.success();
+            result.@"test".status = if (succeeded) .succeeded else .failed;
+            if (!succeeded) {
+                result.@"test".error_code = "SpeechTestFailed";
+                result.@"test".message = "The speech test failed.";
+                if (service.failure()) |diagnostic| switch (diagnostic.code) {
+                    .command_failed, .command_timeout, .output_limit, .spawn_failed, .cancelled => {
+                        result.@"test".error_code = speechFailureCode(diagnostic.code);
+                        result.@"test".message = try speechFailureDetail(alloc, diagnostic.message, diagnostic.detail);
+                    },
+                    else => {},
+                };
+            }
+        }
+        return result;
+    }
+    fn accessibilitySession(self: *Live) ?*const @import("../aqueous/entities.zig").Session {
+        const get = self.accessibility_session orelse return null;
+        const context = self.accessibility_context orelse return null;
+        return get(context);
+    }
+    pub fn accessibilityStatus(self: *Live) ui.ScreenReaderStatus {
+        const session = self.accessibilitySession();
+        var status = ui.screenReaderStatus(session);
+        status.orca_available = null;
+        if (session == null or session.?.locked) return status;
+        const probe = self.accessibility_orca_available orelse return status;
+        const context = self.accessibility_context orelse return status;
+        status.orca_available = probe(context);
+        return status;
     }
     pub fn perform(self: *Live, scope: *Scope, route: nav.Route, revision: u64, op: ui.Op, params: std.json.Value, alloc: std.mem.Allocator) !Pending {
         switch (op) {
@@ -351,10 +472,85 @@ pub const Live = struct {
                 try self.session.media.act(try p.number(v.generation), std.meta.stringToEnum(@import("../services/mpris.zig").Action, @tagName(v.action)).?, v.position orelse 0);
                 return .media;
             },
+            .@"accessibility.action" => {
+                if (route != .accessibility) return error.WrongPage;
+                const v = try p.fields(ui.AccessibilityAction, alloc, params);
+                if (v.action != .orca_preferences) return error.InvalidRequest;
+                const session = self.accessibilitySession() orelse return error.OrcaSessionUnavailable;
+                if (session.locked) return error.Locked;
+                const probe = self.accessibility_orca_available orelse return error.OrcaAvailabilityUnknown;
+                const context = self.accessibility_context orelse return error.OrcaAvailabilityUnknown;
+                const available = probe(context) orelse return error.OrcaAvailabilityUnknown;
+                if (!available) return error.OrcaUnavailable;
+                const launch = self.accessibility_orca_preferences orelse return error.OrcaUnavailable;
+                try launch(context);
+                return .none;
+            },
+            .@"speech.action" => {
+                if (route != .accessibility) return error.WrongPage;
+                const v = try p.fields(ui.SpeechAction, alloc, params);
+                const service = self.speech orelse return error.SpeechUnavailable;
+                switch (v.action) {
+                    .set => {
+                        const expected = try speechRevision(v);
+                        var updates: [speech_runtime.policy.directive_count]speech_runtime.Update = undefined;
+                        const converted = try speechUpdates(v.updates, &updates);
+                        service.setExpected(expected, converted) catch |err| return speechError(err);
+                        return .speech;
+                    },
+                    .@"test" => {
+                        if (v.updates.len != 0) return error.InvalidRequest;
+                        if (service.reloadRequired()) return error.SpeechReloadRequired;
+                        const expected = try speechRevision(v);
+                        const current = service.snapshot() orelse return error.SpeechUnavailable;
+                        if (!current.revision.eql(expected)) {
+                            // setExpected rejects before enqueueing when the
+                            // revision differs; an empty update set therefore
+                            // latches the conflict without writing a file.
+                            service.setExpected(expected, &.{}) catch |err| return speechError(err);
+                            return error.SpeechConfigConflict;
+                        }
+                        if (!current.available or !current.spd_say_found) return error.SpeechUnavailable;
+                        self.speech_test_pending = true;
+                        service.testSpeech() catch |err| {
+                            self.speech_test_pending = false;
+                            return speechError(err);
+                        };
+                        return .speech;
+                    },
+                    .reload => {
+                        if (v.updates.len != 0) return error.InvalidRequest;
+                        _ = try p.number(v.revision);
+                        if (v.digest.len != 0) _ = try p.hash(v.digest);
+                        service.reload() catch |err| return speechError(err);
+                        return .speech;
+                    },
+                    .query_options => {
+                        if (v.updates.len != 0) return error.InvalidRequest;
+                        if (service.reloadRequired()) return error.SpeechReloadRequired;
+                        const current = service.snapshot() orelse return error.SpeechUnavailable;
+                        if (!current.available or !current.spd_say_found) return error.SpeechUnavailable;
+                        service.queryModules() catch |err| return speechError(err);
+                        service.queryLanguages() catch |err| return speechError(err);
+                        return .speech;
+                    },
+                }
+            },
             else => return error.Unsupported,
         }
     }
     pub fn page(self: *Live, alloc: std.mem.Allocator, scope: *Scope, route: nav.Route, _: u64, offset: usize) !ui.Page {
+        if (route == .accessibility) {
+            const status = self.accessibilityStatus();
+            return .{
+                .accessibility = status,
+                .speech = try self.speechSnapshot(alloc),
+                .summary = status.label,
+                .pending = self.busy(.speech),
+                .rows = &.{},
+                .offset = p.num(0),
+            };
+        }
         // Settings drives scheduler profiles through its own service.
         if (route == .system) return .{ .summary = "Scheduler profiles", .rows = &.{}, .offset = p.num(0) };
         if (route == .bar) {
@@ -703,6 +899,73 @@ pub const Live = struct {
         return .{ .kdeconnect = kdeconnect, .power = power_snapshot, .sound = sound_snapshot, .network = network, .notification_header = if (route == .notifications and rows.items.len > 0) rows.items[0] else null, .summary = summary, .pending = pending, .truncated = truncated, .rows = rows.items[first..end], .offset = p.num(page_offset), .next_offset = page_next, .prompt = prompt };
     }
 };
+
+fn speechRevision(v: ui.SpeechAction) !speech_runtime.Revision {
+    const source_len = try p.number(v.revision);
+    const encoded = try p.hash(v.digest);
+    var digest: [32]u8 = undefined;
+    _ = std.fmt.hexToBytes(&digest, &encoded) catch return error.InvalidDigest;
+    return .{
+        .digest = digest,
+        .source_len = std.math.cast(usize, source_len) orelse return error.InvalidRequest,
+    };
+}
+
+fn speechUpdates(input: []const ui.SpeechUpdate, output: *[speech_runtime.policy.directive_count]speech_runtime.Update) ![]const speech_runtime.Update {
+    if (input.len == 0 or input.len > speech_runtime.policy.directive_count) return error.InvalidRequest;
+    var seen: [speech_runtime.policy.directive_count]bool = @splat(false);
+    for (input, 0..) |update, i| {
+        const at = update.directive.index();
+        if (seen[at]) return error.DuplicateUpdate;
+        seen[at] = true;
+        output[i] = try update.toPolicy();
+    }
+    return output[0..input.len];
+}
+
+fn speechError(err: anyerror) anyerror {
+    return switch (err) {
+        error.ConfigConflict, error.Conflict => error.SpeechConfigConflict,
+        error.ReloadRequired => error.SpeechReloadRequired,
+        error.Unavailable => error.SpeechUnavailable,
+        else => err,
+    };
+}
+
+fn speechFailureDetail(alloc: std.mem.Allocator, message: []const u8, detail: []const u8) ![]const u8 {
+    const trimmed = std.mem.trim(u8, detail, " \t\r\n");
+    if (trimmed.len == 0) return message;
+    var end = @min(trimmed.len, 512);
+    while (end > 0 and !std.unicode.utf8ValidateSlice(trimmed[0..end])) end -= 1;
+    if (end == 0) return message;
+    return std.fmt.allocPrint(alloc, "{s}: {s}{s}", .{ message, trimmed[0..end], if (end < trimmed.len) "…" else "" });
+}
+
+fn speechFailureCode(code: speech_runtime.FailureCode) []const u8 {
+    return switch (code) {
+        .unavailable => "SpeechUnavailable",
+        .invalid_path => "SpeechInvalidPath",
+        .symlink_rejected => "SpeechSymlinkRejected",
+        .unsafe_permissions => "SpeechUnsafePermissions",
+        .invalid_config => "SpeechInvalidConfig",
+        .source_too_large => "SpeechSourceTooLarge",
+        .config_conflict => "SpeechConfigConflict",
+        .reload_required => "SpeechReloadRequired",
+        .busy => "SpeechBusy",
+        .stopped => "SpeechStopped",
+        .cancelled => "SpeechCancelled",
+        .read_failed => "SpeechReadFailed",
+        .write_failed => "SpeechWriteFailed",
+        .read_only => "SpeechReadOnly",
+        .command_failed => "SpeechCommandFailed",
+        .command_timeout => "SpeechCommandTimeout",
+        .output_limit => "SpeechOutputLimit",
+        .spawn_failed => "SpeechSpawnFailed",
+        .reload_failed => "SpeechReloadFailed",
+        .user_session_unavailable => "SpeechUserSessionUnavailable",
+    };
+}
+
 fn json(alloc: std.mem.Allocator, value: anytype) !std.json.Value {
     return std.json.parseFromSliceLeaky(std.json.Value, alloc, try std.json.Stringify.valueAlloc(alloc, value, .{}), .{});
 }

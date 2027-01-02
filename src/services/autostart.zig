@@ -159,11 +159,13 @@ pub const Service = struct {
 
     /// Launches every qualifying entry once per login session. The caller
     /// guarantees this runs only for a verified, unlocked session start; the
-    /// session marker additionally suppresses a restarted shell in the same
-    /// session so entries are not launched twice.
-    pub fn launch(self: *Service, display: *gdk.Display, session: []const u8) void {
+    /// login-session marker additionally suppresses a restarted shell or
+    /// compositor in the same session so entries are not launched twice.
+    pub fn launch(self: *Service, display: *gdk.Display, login_session: []const u8) void {
         const runtime = if (glib.getenv("XDG_RUNTIME_DIR")) |raw| std.mem.span(raw) else "";
-        if (!session_marker.claim(runtime, session)) {
+        var boot_buffer: [session_marker.boot_id_max]u8 = undefined;
+        const boot_id = session_marker.bootId(&boot_buffer);
+        if (!session_marker.claim(runtime, boot_id, login_session)) {
             log.info("event=autostart-run entries={d} launched=0 reason=session-already-launched", .{self.entries.len});
             return;
         }

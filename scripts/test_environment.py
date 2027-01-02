@@ -14,6 +14,7 @@ import urllib.request
 
 from test_process import atomic_json, execute, sha
 from test_suites import ROOT
+from aqueous_target import latest_revision
 
 PACKAGES = {
     'glib': ['glib-2.0'],
@@ -71,6 +72,7 @@ class Environment:
         self.args, self.root = args, root
         self.cache = root / '.cache/test-runner'
         self.target = json.loads((root / 'scripts/aqueous-target.json').read_text())
+        self.branch = self.target.get('branch') or self.target.get('ref') or 'master'
         self.version = (root / '.zigversion').read_text().strip()
         self.downloads = json.loads((root / 'scripts/test-downloads.json').read_text())
         self.env = dict(os.environ)
@@ -222,10 +224,17 @@ class Environment:
 
     def validate_prefix(self, variant):
         prefix = self.prefix(variant)
+        external = variant == 'production' and bool(self.args.aqueous_prefix)
         try:
             meta = json.loads((prefix / 'metadata.json').read_text())
-            if meta.get('status') != 'passed' or meta.get('revision') != self.target['revision']:
+            revision = meta.get('revision')
+            if meta.get('status') != 'passed' or not revision:
                 raise ValueError('revision/status mismatch')
+            recorded = self.prepared.get(variant, {})
+            if not external:
+                expected = (recorded.get('inputs') or {}).get('revision')
+                if not expected or revision != expected:
+                    raise ValueError('prepared revision mismatch')
             if bool(meta.get('input_activity_testing')) != (variant == 'activity'):
                 raise ValueError('diagnostic build variant mismatch')
             library = Path(meta['patched_wlroots_pkgconfig'])
@@ -237,7 +246,7 @@ class Environment:
             for name in ('aqueous', 'aqueousctl', 'aqueous-config'):
                 if sha(prefix / 'bin' / name) != meta['binary_sha256'][name]:
                     raise ValueError(f'{name} hash mismatch')
-            if (prefix / 'source/.pearl-revision').read_text() != self.target['revision']:
+            if (prefix / 'source/.pearl-revision').read_text() != revision:
                 raise ValueError('input fixture source mismatch')
             helper = meta.get('helper', {})
             version_tuple = lambda value: tuple(int(part) for part in value.split('.'))
@@ -246,19 +255,18 @@ class Environment:
             required = {'protected_collection_apply_v1', 'display_declaration_mutations_v1'}
             if not required <= set(helper.get('capabilities', [])):
                 raise ValueError('helper lacks required collection/display capabilities')
-            recorded = self.prepared.get(variant, {})
-            if not (variant == 'production' and self.args.aqueous_prefix) and recorded.get('inputs') != self.fixture_inputs(variant):
+            if not external and recorded.get('inputs') != self.fixture_inputs(variant, revision):
                 raise ValueError('prepared toolchain, libraries, or builder changed')
             return []
         except (OSError, ValueError, KeyError) as error:
             return [f'{variant} Aqueous fixture is unavailable or incompatible at {prefix}: {error}. Run prepare.']
 
-    def fixture_inputs(self, variant):
+    def fixture_inputs(self, variant, revision):
         libraries = {}
         for expression in PACKAGES['native'] + PACKAGES['aqueous-build']:
             name = expression.split()[0]
             _, libraries[name] = capture(['pkg-config', '--modversion', name], self.env)
-        return dict(revision=self.target['revision'], zig=self.version, variant=variant,
+        return dict(revision=revision, zig=self.version, variant=variant,
                     machine=platform.machine(), libraries=libraries,
                     builder=sha(self.root / 'scripts/build-aqueous-master.py'),
                     preparer=sha(Path(__file__)))
@@ -353,32 +361,42 @@ class Environment:
                                     '--dest', str(self.cache / 'wheels')], f'python-download-{i}', logdir)
                 self.run_setup(command, f'python-dependencies-{i}', logdir)
         if variants:
-            source = self.args.aqueous_source
+            source = None
+            revision = None
+            needs_build = any(v != 'production' or not self.args.aqueous_prefix for v in variants)
+            if needs_build:
+                if self.args.aqueous_source:
+                    source = self.args.aqueous_source.resolve()
+                else:
+                    source = self.cache / 'aqueous.git'
+                    if not source.exists():
+                        if self.args.offline:
+                            raise PrerequisiteError('Offline mode needs --aqueous-source or a prepared Git cache.')
+                        self.run_setup(['git', 'init', '--bare', str(source)], 'aqueous-git-init', logdir)
+            # An offline run or an explicit local checkout uses its own latest
+            # commit. The shared cache always refreshes the configured branch
+            # online so preparation tracks the latest Aqueous commit.
+            if source and not self.args.offline and not self.args.aqueous_source:
+                self.run_setup(['git', '-C', str(source), 'fetch', '--depth=1', self.target['source_url'],
+                                f'+refs/heads/{self.branch}:refs/heads/{self.branch}'], 'aqueous-fetch', logdir)
             if source:
-                source = source.resolve()
-            elif any(v != 'production' or not self.args.aqueous_prefix for v in variants):
-                source = self.cache / 'aqueous.git'
-                if not source.exists():
-                    if self.args.offline:
-                        raise PrerequisiteError('Offline mode needs --aqueous-source or a prepared Git cache.')
-                    self.run_setup(['git', 'init', '--bare', str(source)], 'aqueous-git-init', logdir)
-            code, _ = capture(['git', '-C', source, 'cat-file', '-e', self.target['revision'] + '^{commit}']) if source else (0, '')
-            if code:
-                if self.args.offline or self.args.aqueous_source:
-                    raise PrerequisiteError(f'{source} does not contain pinned commit {self.target["revision"]}. Fetch it first.')
-                self.run_setup(['git', '-C', source, 'fetch', '--depth=1', self.target['source_url'], self.target['revision']], 'aqueous-fetch', logdir)
+                try:
+                    revision = latest_revision(source, self.branch)
+                except ValueError as error:
+                    raise PrerequisiteError(f'{error}. Fetch the latest Aqueous commit first.') from error
             for variant in variants:
                 if variant == 'production' and self.args.aqueous_prefix:
                     errors = self.validate_prefix(variant)
                     if errors:
                         raise PrerequisiteError('\n'.join(errors))
                     continue
-                inputs = self.fixture_inputs(variant)
+                inputs = self.fixture_inputs(variant, revision)
                 key = hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest()[:20]
                 prefix = self.cache / 'aqueous' / (variant + '-' + key)
                 self.prepared[variant] = dict(prefix=str(prefix), inputs=inputs)
                 if self.validate_prefix(variant):
-                    command = [self.python, 'scripts/build-aqueous-master.py', '--source', str(source), '--prefix', str(prefix), '--jobs', str(self.args.jobs)]
+                    command = [self.python, 'scripts/build-aqueous-master.py', '--source', str(source),
+                               '--prefix', str(prefix), '--revision', revision, '--jobs', str(self.args.jobs)]
                     if self.args.offline:
                         command.append('--offline')
                     if variant != 'production':

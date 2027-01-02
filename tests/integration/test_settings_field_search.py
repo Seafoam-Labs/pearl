@@ -34,6 +34,11 @@ def main():
             peer = Peer(s, ipc)
             wait_for(lambda: probe(s, ipc)['connected'] and probe(s, ipc)['editor']['ready'])
             ready(s, ipc); aq_ready(s, ipc, peer)
+            accessibility_page = peer.enter('accessibility')
+            assert accessibility_page['available'], accessibility_page
+            assert accessibility_page['live']['accessibility'] is not None, accessibility_page
+            assert len(accessibility_page['live']['speech']['values']) == 7, accessibility_page
+            peer.enter('appearance')
             time.sleep(.3)
 
             def search(text):
@@ -81,6 +86,37 @@ def main():
             assert v['page'] == 'aqueous' and v['section'] == 'input', (v['page'], v['section'])
             capture(s, 'search-aqueous-field', output['name'])
             checks['aqueous-field-result-reveals-section'] = True
+
+            # Accessibility cards are searchable and retain their live control routes.
+            v = search('speech rate')
+            speech_hit = next(r for r in v['search_results'] if r['id'] == 'speech.rate')
+            assert speech_hit['route'] == 'accessibility' and speech_hit['section'] is None, speech_hit
+            v = activate(v, 'speech.rate')
+            assert v['page'] == 'accessibility', v['page']
+            checks['speech-search-lands-on-accessibility'] = True
+
+            v = search('onscreen keyboard')
+            osk_hit = next(r for r in v['search_results'] if r['id'] == 'osk.enabled')
+            assert osk_hit['route'] == 'accessibility' and osk_hit['section'] is None, osk_hit
+            v = activate(v, 'osk.enabled')
+            assert v['page'] == 'accessibility', v['page']
+            assert any(c['field'] == 'accessibility.section.osk' for c in v['controls']), v['controls']
+            checks['osk-search-lands-on-accessibility-not-system'] = True
+
+            v = search('screen reader status')
+            reader_hit = next(r for r in v['search_results'] if r['id'] == 'screen_reader.status')
+            assert reader_hit['route'] == 'accessibility' and reader_hit['section'] is None, reader_hit
+            v = activate(v, 'screen_reader.status')
+            assert v['page'] == 'accessibility', v['page']
+            checks['screen-reader-search-lands-on-accessibility'] = True
+
+            v = search('deuteranopia')
+            filter_hit = next(r for r in v['search_results'] if r['id'] == 'accessibility.color_filter')
+            assert filter_hit['route'] == 'accessibility' and filter_hit['section'] is None, filter_hit
+            v = activate(v, 'accessibility.color_filter')
+            assert v['page'] == 'accessibility', v['page']
+            assert any(c['field'] == 'accessibility.color_filter' and c['visible'] for c in v['controls']), v['controls']
+            checks['colorblind-search-lands-on-accessibility'] = True
 
             # A query with no matches yields no results; clearing restores navigation.
             v = search('zzz-no-such-setting')

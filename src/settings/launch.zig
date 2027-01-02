@@ -85,13 +85,48 @@ pub fn available() bool {
     a.free(result);
     return true;
 }
+pub fn orcaAvailable() ?bool {
+    const program = orcaProgram() catch |err| {
+        if (err == error.OrcaUnavailable) return false;
+        return null;
+    };
+    a.free(program);
+    return true;
+}
+
+fn orcaProgram() ![:0]u8 {
+    const found = glib.findProgramInPath("orca") orelse return error.OrcaUnavailable;
+    defer glib.free(found);
+    if (std.c.access(found, std.c.X_OK) != 0 or glib.fileTest(found, .{ .is_regular = true }) == 0) return error.OrcaUnavailable;
+    return a.dupeSentinel(u8, std.mem.span(found), 0);
+}
+
+pub fn openOrcaPreferences(context: *gio.AppLaunchContext) !void {
+    if (@import("build_options").test_hooks) return error.Unsupported;
+    context.setenv("PEARL_SESSION_LANGUAGES", @import("i18n").sessionLanguages());
+    const program = try orcaProgram();
+    defer a.free(program);
+    const argv = [_:null]?[*:0]const u8{ program, "--setup" };
+    launchFixed(context, program, "Orca Preferences", &argv, null) catch |err| {
+        if (err == error.SettingsLaunchFailed) return error.OrcaLaunchFailed;
+        return err;
+    };
+}
+
 pub fn open(target: nav.Target, context: *gio.AppLaunchContext, activation: ?[]const u8) !void {
     context.setenv("PEARL_SESSION_LANGUAGES", @import("i18n").sessionLanguages());
     try target.validate();
     const program = try path();
     defer a.free(program);
+    const section = if (target.section) |value| try a.dupeSentinel(u8, value, 0) else null;
+    defer if (section) |value| a.free(value);
+    const argv = [_:null]?[*:0]const u8{ program, "--page", target.page.id(), if (section != null) "--section" else null, if (section) |value| value.ptr else null };
+    try launchFixed(context, program, "Pearl Settings", &argv, activation);
+}
+
+fn launchFixed(context: *gio.AppLaunchContext, program: [:0]const u8, name: [:0]const u8, argv: anytype, activation: ?[]const u8) !void {
     // AppInfo is used only to obtain native activation context, never to spawn.
-    const info = try activationInfo(program, "Pearl Settings");
+    const info = try activationInfo(program, name);
     defer info.unref();
     const generated = if (activation == null) context.getStartupNotifyId(info.as(gio.AppInfo), null) else null;
     defer if (generated) |token| glib.free(token);
@@ -108,16 +143,13 @@ pub fn open(target: nav.Target, context: *gio.AppLaunchContext, activation: ?[]c
     errdefer if (startup) |value| context.launchFailed(value);
     const environment = context.getEnvironment();
     defer glib.strfreev(@ptrCast(environment));
-    const section = if (target.section) |value| try a.dupeSentinel(u8, value, 0) else null;
-    defer if (section) |value| a.free(value);
-    const argv = [_:null]?[*:0]const u8{ program, "--page", target.page.id(), if (section != null) "--section" else null, if (section) |value| value.ptr else null };
     var actions: c.posix_spawn_file_actions_t = undefined;
     if (c.posix_spawn_file_actions_init(&actions) != 0) return error.SettingsLaunchFailed;
     defer _ = c.posix_spawn_file_actions_destroy(&actions);
     // Shell service connections must never leak into the independent frontend.
     if (c.posix_spawn_file_actions_addclosefrom_np(&actions, 3) != 0) return error.SettingsLaunchFailed;
     var pid: c.pid_t = 0;
-    if (c.posix_spawn(&pid, program, &actions, null, @ptrCast(@constCast(&argv)), @ptrCast(environment)) != 0) return error.SettingsLaunchFailed;
+    if (c.posix_spawn(&pid, program, &actions, null, @ptrCast(@constCast(argv)), @ptrCast(environment)) != 0) return error.SettingsLaunchFailed;
     _ = glib.childWatchAdd(pid, reaped, null);
 }
 fn reaped(pid: glib.Pid, _: c_int, _: ?*anyopaque) callconv(.c) void {

@@ -440,6 +440,8 @@ ZIG_GLOBAL_CACHE_DIR="$PWD/.cache/zig" zig build test-single-window-centering \
 It verifies generated controls, real pointer edits, saved global values,
 inherited per-layout values, an explicit override, and live geometry after
 reload. Captured fields and results go to `artifacts/single-window-centering`.
-The pinned master fixtures and `scripts/aqueous-target.json` remain tied to their
-recorded commits; advance and recapture them after the Aqueous implementation
-has a published commit rather than assigning an existing commit to local edits.
+`scripts/aqueous-target.json` tracks the latest Aqueous `master` commit, so
+preparation builds current upstream. The captured master fixture bundle records
+the exact commit it was taken from in its provenance; recapture and commit it
+after changing the captured contracts rather than assigning an existing commit
+to local edits.

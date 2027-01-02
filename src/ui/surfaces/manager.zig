@@ -215,6 +215,8 @@ pub const Manager = struct {
     network: @import("../../services/network.zig").Network = undefined,
     bluetooth: @import("../../services/bluetooth.zig").Bluetooth = undefined,
     session_services: @import("../../services/session.zig").Session = undefined,
+    speech: @import("../../services/speech.zig").Service = undefined,
+    speech_ready: bool = false,
     kdeconnect: @import("../../services/kdeconnect.zig").KdeConnect = undefined,
     kdeconnect_started: bool = false,
     autostart: @import("../../services/autostart.zig").Service = undefined,
@@ -353,6 +355,29 @@ pub const Manager = struct {
         self.aqueous_settings = .{ .app = self.app.as(gio.Application), .context = self, .changed = aqueousSettingsChanged, .reload = aqueousReload, .can_reload = aqueousCanReload, .can_record = aqueousCanRecord, .identify_outputs = identifyDisplays, .peer_pid = aqueousPeerPid };
         self.aqueous_settings.start();
         self.services_started = true;
+        var speech_options: @import("../../services/speech.zig").Options = .{
+            .app = self.app.as(gio.Application),
+            .context = self,
+            .changed = speechChanged,
+        };
+        if (@import("build_options").test_hooks) {
+            if (glib.getenv("PEARL_TEST_SPEECH_DISPATCHER")) |value| speech_options.executables.speech_dispatcher = std.mem.span(value);
+            if (glib.getenv("PEARL_TEST_SPEECH_SPD_SAY")) |value| speech_options.executables.spd_say = std.mem.span(value);
+            if (glib.getenv("PEARL_TEST_SPEECH_SYSTEMCTL")) |value| speech_options.systemctl_path = std.mem.span(value);
+            if (glib.getenv("PEARL_TEST_SPEECH_SYSTEM_CONFIG")) |value| speech_options.system_config_path = std.mem.span(value);
+        }
+        if (@import("../../services/speech.zig").Service.init(a, speech_options)) |service| {
+            self.speech = service;
+            self.speech_ready = true;
+            self.speech.start() catch |err| {
+                log.warn("speech-start-failed error={s}", .{@errorName(err)});
+                self.speech.stop();
+                self.speech.deinit();
+                self.speech_ready = false;
+            };
+        } else |err| {
+            log.warn("speech-init-failed error={s}", .{@errorName(err)});
+        }
         self.night_light.start();
         self.night_light.configure(self.preferences.prefs().night_light);
         self.weather = .{ .app = self.app.as(gio.Application), .context = self, .changed = weatherChanged };
@@ -474,6 +499,11 @@ pub const Manager = struct {
             if (self.kdeconnect_started) {
                 self.kdeconnect.deinit();
                 self.kdeconnect_started = false;
+            }
+            if (self.speech_ready) {
+                self.speech.stop();
+                self.speech.deinit();
+                self.speech_ready = false;
             }
             self.session_services.stop();
             self.autostart.stop();
@@ -1218,6 +1248,38 @@ pub const Manager = struct {
         const self: *Manager = @ptrCast(@alignCast(context));
         self.servicesChanged();
     }
+    fn speechChanged(context: ?*anyopaque) void {
+        const self: *Manager = @ptrCast(@alignCast(context.?));
+        self.servicesChanged();
+    }
+    pub fn settingsAccessibilitySession(context: *anyopaque) ?*const @import("../../aqueous/entities.zig").Session {
+        const self: *Manager = @ptrCast(@alignCast(context));
+        return self.client.model.get(.session, "session");
+    }
+    fn checkSettingsSession(self: *Manager) !void {
+        if (self.client.availability != .ready) return error.Unavailable;
+        const display_session = self.effects.display_session orelse return error.Unavailable;
+        if (!std.mem.eql(u8, &display_session, self.client.model.session)) return error.Unavailable;
+        const session = self.client.model.get(.session, "session") orelse return error.Unavailable;
+        const gate = self.lifecycle.gate;
+        if (session.locked or gate.locked or gate.requesting or gate.preparing) return error.Locked;
+    }
+    pub fn settingsOrcaAvailable(context: *anyopaque) ?bool {
+        const self: *Manager = @ptrCast(@alignCast(context));
+        self.checkSettingsSession() catch return null;
+        return @import("../../settings/launch.zig").orcaAvailable();
+    }
+    pub fn settingsOrcaPreferences(context: *anyopaque) anyerror!void {
+        const self: *Manager = @ptrCast(@alignCast(context));
+        if (@import("build_options").test_hooks) return error.Unsupported;
+        try self.checkSettingsSession();
+        const available = @import("../../settings/launch.zig").orcaAvailable() orelse return error.OrcaAvailabilityUnknown;
+        if (!available) return error.OrcaUnavailable;
+        const launch_context = self.display.getAppLaunchContext();
+        defer launch_context.unref();
+        launch_context.setTimestamp(0);
+        try @import("../../settings/launch.zig").openOrcaPreferences(launch_context.as(gio.AppLaunchContext));
+    }
     fn schedulingChanged(context: *anyopaque) void {
         const self: *Manager = @ptrCast(@alignCast(context));
         self.servicesChanged();
@@ -1534,7 +1596,6 @@ pub const Manager = struct {
     fn appsChanged(context: *anyopaque) void {
         const self: *Manager = @ptrCast(@alignCast(context));
         self.schedule();
-        if (self.running) if (self.popup) |p| if (p.launcher) |launcher| launcher.refresh();
     }
     fn refreshClocks(self: *Manager, zones_changed: bool) void {
         const now = glib.DateTime.newNowUtc() orelse return;
@@ -1664,10 +1725,51 @@ pub const Manager = struct {
         if (self.notes_desktop) |desk| desk.reapplyGeometry();
         self.schedule();
     }
-    fn monitorsChanged(_: *gio.ListModel, _: c_uint, _: c_uint, _: c_uint, self: *Manager) callconv(.c) void {
+    fn monitorsChanged(_: *gio.ListModel, position: c_uint, removed: c_uint, _: c_uint, self: *Manager) callconv(.c) void {
+        // GDK removes a disconnected output from its monitor model before it
+        // emits GdkMonitor::invalidate. gtk4-layer-shell reacts to that signal
+        // from a connect_after handler by remapping every window on the monitor
+        // with no requested output, and Aqueous then assigns those windows to
+        // another output. Retire the removed monitors' outputs while the model
+        // change is still being delivered, before the invalidation and remap.
+        if (removed != 0) {
+            const first: usize = @min(position, self.monitor_watches.items.len);
+            const end: usize = @min(first + removed, self.monitor_watches.items.len);
+            var i: usize = 0;
+            while (i < self.outputs.items.len) {
+                const monitor = self.outputs.items[i].monitor;
+                var gone = false;
+                for (self.monitor_watches.items[first..end]) |watch| {
+                    if (watch.monitor == monitor) {
+                        gone = true;
+                        break;
+                    }
+                }
+                if (gone) self.retireOutput(i) else i += 1;
+            }
+        }
         self.watchMonitors();
         if (self.notes_desktop) |desk| desk.reapplyGeometry();
         self.schedule();
+    }
+    /// Remove one output and every surface that belongs to it. Used by the
+    /// normal model sweep and by monitor removal, which must destroy the
+    /// layer-shell windows before gtk4-layer-shell remaps them onto another output.
+    fn retireOutput(self: *Manager, index: usize) void {
+        const o = self.outputs.items[index];
+        if (self.capture.target) |target| if (std.mem.eql(u8, target.name.slice(), o.connector)) self.capture.cancel();
+        if (self.popup != null and self.popup.?.output == o) {
+            log.info("event=popup-close-reason reason=output-removed", .{});
+            self.hidePopup();
+        }
+        self.hideIdentifiers();
+        if ((self.osd != null and self.osd.?.output == o) or self.osd_pending_output == o) self.hideOsd();
+        if (self.osk != null and self.osk.?.output == o) self.hideOsk();
+        if (self.notification != null and self.notification.?.output == o) self.hideNotifications();
+        if (self.switcher != null and self.switcher.?.output == o) self.hideSwitcher();
+        if (o.wallpaper) |surface| self.closeCropFor(surface.window);
+        _ = self.outputs.orderedRemove(index);
+        o.destroy();
     }
     fn syncIdle(data: ?*anyopaque) callconv(.c) c_int {
         const self: *Manager = @ptrCast(@alignCast(data.?));
@@ -1753,13 +1855,24 @@ pub const Manager = struct {
         }
         // Autostart runs once per login session, after the compositor session
         // is verified and unlocked; a session that starts locked defers to the
-        // first unlocked sync. The service claims a session-scoped marker so a
-        // shell restarted within the same session does not launch again.
+        // first unlocked sync. The service claims a login-session marker so a
+        // shell or compositor restarted within the same login does not launch
+        // entries again.
         if (!self.autostart_launched) {
             const locked = if (self.client.model.get(.session, "session")) |session| session.locked else true;
             if (!locked) {
-                self.autostart_launched = true;
-                self.autostart.launch(self.display, self.client.model.session);
+                switch (self.lifecycle.loginSession()) {
+                    .resolved => |login_session| {
+                        self.autostart_launched = true;
+                        self.autostart.launch(self.display, login_session);
+                    },
+                    .pending => {},
+                    .unavailable => {
+                        self.autostart_launched = true;
+                        log.warn("event=autostart-session-fallback reason=login-session-unavailable", .{});
+                        self.autostart.launch(self.display, self.client.model.session);
+                    },
+                }
             }
         }
         try self.tasks.update(&self.client.model, &self.index, self.preferences.prefs().application_launchers, self.preferences.prefs().pinned_apps);
@@ -1838,6 +1951,7 @@ pub const Manager = struct {
                 o.bar.?.bar.?.running_apps_per_window = pref.running_apps_per_window;
                 o.bar.?.bar.?.setResourceMode(pref.resource_mode);
                 o.bar.?.bar.?.setMediaArt(pref.media_art);
+                o.bar.?.bar.?.setTrayMaxIcons(pref.tray_max_icons);
                 if (o.bar.?.bar.?.islands != pref.islands) if (o.bar.?.autohide) |controller| controller.clearGesture();
                 o.bar.?.bar.?.setIslands(pref.islands);
                 const content_hash = try self.barContentHash(pref);
@@ -1925,21 +2039,8 @@ pub const Manager = struct {
         }
         var i: usize = 0;
         while (i < self.outputs.items.len) {
-            const o = self.outputs.items[i];
-            if (!o.seen) {
-                if (self.capture.target) |target| if (std.mem.eql(u8, target.name.slice(), o.connector)) self.capture.cancel();
-                if (self.popup != null and self.popup.?.output == o) {
-                    log.info("event=popup-close-reason reason=output-removed", .{});
-                    self.hidePopup();
-                }
-                self.hideIdentifiers();
-                if ((self.osd != null and self.osd.?.output == o) or self.osd_pending_output == o) self.hideOsd();
-                if (self.osk != null and self.osk.?.output == o) self.hideOsk();
-                if (self.notification != null and self.notification.?.output == o) self.hideNotifications();
-                if (self.switcher != null and self.switcher.?.output == o) self.hideSwitcher();
-                if (o.wallpaper) |surface| self.closeCropFor(surface.window);
-                _ = self.outputs.orderedRemove(i);
-                o.destroy();
+            if (!self.outputs.items[i].seen) {
+                self.retireOutput(i);
             } else i += 1;
         }
         try self.syncDesktop();
@@ -3482,7 +3583,7 @@ pub const Manager = struct {
         const Item = struct { keyboard: []const u8, title: []const u8, groups: Groups, id: []const u8, connector: []const u8, scale: f64, bounds: Rect, usable: Rect, bar_edge: Edge, bar_size: u16, bar_mode: BarVisibility.Mode, bar_visible: bool, bar_visibility_reason: BarVisibility.Reason, bar_sensor_visible: bool, bar_exclusive_zone: i32, frames: [4]u16, islands: bool, island_rects: [3]?Rect, background_surface: []const u8, background_layer: []const u8, dock: struct { reason: @import("../../desktop/dock_policy.zig").Reason, groups: usize, truncated: bool, rect: Rect, edge: Edge, sensor_layer: []const u8 } };
         var items: std.ArrayList(Item) = .empty;
         for (self.outputs.items) |o| try items.append(alloc, .{ .keyboard = if (o.bar.?.bar.?.keyboard) |label| std.mem.span(label.getText()) else "", .title = if (o.bar.?.bar.?.title) |label| titlePreview(std.mem.span(label.getText())) else "", .groups = .{ .left = o.bar.?.bar.?.groups[0], .center = o.bar.?.bar.?.groups[1], .right = o.bar.?.bar.?.groups[2] }, .id = o.id, .connector = o.connector, .scale = o.scale, .bounds = o.bounds, .usable = o.usable, .bar_edge = o.reservations.bar_edge, .bar_size = o.reservations.bar_size, .bar_mode = if (o.bar.?.autohide) |c| c.state.mode else .always, .bar_visible = o.bar.?.window.as(gtk.Widget).getVisible() != 0, .bar_visibility_reason = if (o.bar.?.autohide) |c| c.state.reason else .always, .bar_sensor_visible = if (o.bar.?.autohide) |c| c.sensor.as(gtk.Widget).getVisible() != 0 else false, .bar_exclusive_zone = layer.getExclusiveZone(o.bar.?.window), .frames = o.reservations.frames, .islands = o.bar.?.bar.?.islands, .island_rects = o.bar.?.effects.last_shapes, .background_surface = if (o.wallpaper) |s| @tagName(s.kind) else "none", .background_layer = if (o.wallpaper) |s| @tagName(layer.getLayer(s.window)) else "", .dock = .{ .reason = o.dock.?.reason, .groups = o.dock.?.count, .truncated = o.dock.?.truncated, .rect = o.dock.?.rect, .edge = o.dock.?.config.edge, .sensor_layer = if (o.dock.?.sensor) |s| @tagName(layer.getLayer(s)) else "" } });
-        return std.json.Stringify.valueAlloc(alloc, .{ .background = self.preferences.backgroundStatus(alloc) catch null, .services = try self.serviceStatus(alloc, null), .apps = .{ .ready = self.index.catalog != null, .truncated = if (self.index.catalog) |c| c.truncated else false, .count = if (self.index.catalog) |c| c.entries.items.len else 0, .generation = self.index.generation }, .layout = .{ .available = self.layout.?.global != null, .pending = self.layout.?.manager != null, .output = self.layout.?.output[0..self.layout.?.output_len], .value = self.layout.?.value[0..self.layout.?.value_len], .workspace = self.layout.?.workspace, .err = self.layout.?.err }, .session = self.client.model.session, .availability = self.client.availability, .graphics = .{ .renderer = if (self.outputs.items.len > 0) rendererName(self.outputs.items[0].bar.?.window) else "unrealized", .gpu_agreement = "unverified" }, .blur = self.effects.available, .outputs = items.items, .popup = if (self.popup) |s| @as(?struct { output: []const u8, rect: Rect, pane: Bar.Pane, page: ?navigation.Route, results: usize, latency_us: i64 }, .{ .output = s.output.id, .rect = self.popup_rect.?, .pane = self.pane, .page = self.settings_page, .results = if (s.launcher) |l| l.count else 0, .latency_us = if (s.launcher) |l| l.latency_us else 0 }) else null, .notification = self.notification != null, .media_views = self.session_services.media.viewers, .artwork = self.session_services.media.art.image != null, .artwork_pending = self.session_services.media.art.job != null, .identifying = self.identifiers.items.len, .osd = self.osd != null, .osk = if (self.osk) |s| @as(?struct { output: []const u8, rect: Rect, keyboard_mode: []const u8, pinned: bool, mods: u32 }, .{ .output = s.output.id, .rect = oskRect(s), .keyboard_mode = @tagName(layer.getKeyboardMode(s.window)), .pinned = self.osk_pinned, .mods = if (s.osk) |view| view.modifiers() else 0 }) else null, .osd_text = self.osd_text.slice(), .osd_detail = self.osdStatus(), .window_switcher = if (self.switcher) |surface| @as(?struct { output: []const u8, keyboard_mode: []const u8, text: []const u8, serial: u64, rect: Rect }, .{ .output = surface.output.id, .keyboard_mode = @tagName(layer.getKeyboardMode(surface.window)), .text = surface.switcher_spoken orelse "", .serial = self.switcher_serial, .rect = .{ .x = surface.output.usable.x + @divTrunc(surface.output.usable.width - surface.window.as(gtk.Widget).getWidth(), 2), .y = surface.output.usable.y + surface.output.usable.height - layer.getMargin(surface.window, .bottom) - surface.window.as(gtk.Widget).getHeight(), .width = surface.window.as(gtk.Widget).getWidth(), .height = surface.window.as(gtk.Widget).getHeight() } }) else null }, .{});
+        return std.json.Stringify.valueAlloc(alloc, .{ .background = self.preferences.backgroundStatus(alloc) catch null, .services = try self.serviceStatus(alloc, null), .apps = .{ .ready = self.index.catalog != null, .truncated = if (self.index.catalog) |c| c.truncated else false, .count = if (self.index.catalog) |c| c.entries.items.len else 0, .generation = self.index.generation, .icon_reloads = self.index.icon_reloads, .sync_requests = self.index.sync_requests }, .layout = .{ .available = self.layout.?.global != null, .pending = self.layout.?.manager != null, .output = self.layout.?.output[0..self.layout.?.output_len], .value = self.layout.?.value[0..self.layout.?.value_len], .workspace = self.layout.?.workspace, .err = self.layout.?.err }, .session = self.client.model.session, .availability = self.client.availability, .graphics = .{ .renderer = if (self.outputs.items.len > 0) rendererName(self.outputs.items[0].bar.?.window) else "unrealized", .gpu_agreement = "unverified" }, .blur = self.effects.available, .outputs = items.items, .popup = if (self.popup) |s| @as(?struct { output: []const u8, rect: Rect, pane: Bar.Pane, page: ?navigation.Route, results: usize, latency_us: i64 }, .{ .output = s.output.id, .rect = self.popup_rect.?, .pane = self.pane, .page = self.settings_page, .results = if (s.launcher) |l| l.count else 0, .latency_us = if (s.launcher) |l| l.latency_us else 0 }) else null, .notification = self.notification != null, .media_views = self.session_services.media.viewers, .artwork = self.session_services.media.art.image != null, .artwork_pending = self.session_services.media.art.job != null, .identifying = self.identifiers.items.len, .osd = self.osd != null, .osk = if (self.osk) |s| @as(?struct { output: []const u8, rect: Rect, keyboard_mode: []const u8, pinned: bool, mods: u32 }, .{ .output = s.output.id, .rect = oskRect(s), .keyboard_mode = @tagName(layer.getKeyboardMode(s.window)), .pinned = self.osk_pinned, .mods = if (s.osk) |view| view.modifiers() else 0 }) else null, .osd_text = self.osd_text.slice(), .osd_detail = self.osdStatus(), .window_switcher = if (self.switcher) |surface| @as(?struct { output: []const u8, keyboard_mode: []const u8, text: []const u8, serial: u64, rect: Rect }, .{ .output = surface.output.id, .keyboard_mode = @tagName(layer.getKeyboardMode(surface.window)), .text = surface.switcher_spoken orelse "", .serial = self.switcher_serial, .rect = .{ .x = surface.output.usable.x + @divTrunc(surface.output.usable.width - surface.window.as(gtk.Widget).getWidth(), 2), .y = surface.output.usable.y + surface.output.usable.height - layer.getMargin(surface.window, .bottom) - surface.window.as(gtk.Widget).getHeight(), .width = surface.window.as(gtk.Widget).getWidth(), .height = surface.window.as(gtk.Widget).getHeight() } }) else null }, .{});
     }
 };
 /// Drops a surface's cached override wallpaper, so the texture lives exactly

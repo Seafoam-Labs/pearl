@@ -81,7 +81,7 @@ pub const Backend = struct {
             }
             if (entry.job != null and entry.job == self.service.completed_job) self.complete(entry, self.service.completed_error);
             if (entry.live_pending != .none) if (self.live) |*live| {
-                if (!live.busy(entry.live_pending)) self.complete(entry, if (live.failure(entry.live_pending) != null) error.ServiceFailed else null);
+                if (!live.busy(entry.live_pending)) self.complete(entry, live.failureError(entry.live_pending));
             };
         };
     }
@@ -147,7 +147,7 @@ pub const Backend = struct {
     fn envelope(self: *Backend, peer: *Peer, alloc: std.mem.Allocator) ![]const u8 {
         const target = peer.target orelse return error.NoView;
         const kde_available = if (self.live) |live| live.kdeconnect != null else false;
-        const available = (target.page != .aqueous or self.aqueous != null) and (target.page != .kdeconnect or kde_available);
+        const available = (target.page != .aqueous or self.aqueous != null) and (target.page != .kdeconnect or kde_available) and (target.page != .accessibility or self.live != null);
         const state = try self.snapshot(alloc);
         const metadata = try std.json.Stringify.valueAlloc(alloc, .{ .page = target.page, .view = p.num(peer.view), .revision = p.num(self.revision), .available = available and !self.locked(), .reason = @as(?[]const u8, if (self.locked()) "Locked" else if (!available) "Unavailable" else null) }, .{});
         const data = if (self.live) |*live| if (!self.locked()) try std.json.Stringify.valueAlloc(alloc, try live.page(alloc, &peer.scope, target.page, self.revision, 0), .{}) else "null" else "null";
@@ -360,7 +360,7 @@ pub const Backend = struct {
                 if (std.mem.eql(u8, v.action, "cancel")) service.cancel();
                 return std.json.Stringify.valueAlloc(alloc, service.statusSnapshot(), .{});
             },
-            .@"launcher-icon.retry", .@"night-light.action", .@"plugin.refresh", .@"plugin.action", .@"audio.set", .@"brightness.set", .@"charge-limit.set", .@"profile.set", .@"network.action", .@"network.editor", .@"bluetooth.action", .@"bluetooth.service", .@"kdeconnect.action", .@"kdeconnect.setting", .@"kdeconnect.firewall", .@"prompt.answer", .@"notifications.action", .@"lifecycle.action", .@"power.action", .@"media.action", .@"layout.get", .@"layout.set" => return self.liveMutate(peer, request, alloc),
+            .@"launcher-icon.retry", .@"night-light.action", .@"plugin.refresh", .@"plugin.action", .@"audio.set", .@"brightness.set", .@"charge-limit.set", .@"profile.set", .@"network.action", .@"network.editor", .@"bluetooth.action", .@"bluetooth.service", .@"kdeconnect.action", .@"kdeconnect.setting", .@"kdeconnect.firewall", .@"prompt.answer", .@"notifications.action", .@"lifecycle.action", .@"power.action", .@"media.action", .@"layout.get", .@"layout.set", .@"speech.action", .@"accessibility.action" => return self.liveMutate(peer, request, alloc),
             .@"document.get" => {
                 const v = try p.fields(p.GetDocument, alloc, params);
                 if (peer.transfer != null) return error.TransferBusy;
@@ -458,7 +458,7 @@ pub const Backend = struct {
         try self.allowed(self.context);
         if (try p.number(view) != peer.view or peer.target == null) return error.StaleView;
         const canonical = switch (request.op) {
-            inline .@"launcher-icon.retry", .@"night-light.action", .@"plugin.refresh", .@"plugin.action", .@"audio.set", .@"brightness.set", .@"charge-limit.set", .@"profile.set", .@"network.action", .@"network.editor", .@"bluetooth.action", .@"bluetooth.service", .@"kdeconnect.action", .@"kdeconnect.setting", .@"kdeconnect.firewall", .@"prompt.answer", .@"notifications.action", .@"lifecycle.action", .@"power.action", .@"media.action", .@"layout.get", .@"layout.set" => |op| blk: {
+            inline .@"launcher-icon.retry", .@"night-light.action", .@"plugin.refresh", .@"plugin.action", .@"audio.set", .@"brightness.set", .@"charge-limit.set", .@"profile.set", .@"network.action", .@"network.editor", .@"bluetooth.action", .@"bluetooth.service", .@"kdeconnect.action", .@"kdeconnect.setting", .@"kdeconnect.firewall", .@"prompt.answer", .@"notifications.action", .@"lifecycle.action", .@"power.action", .@"media.action", .@"layout.get", .@"layout.set", .@"speech.action", .@"accessibility.action" => |op| blk: {
                 const T = switch (op) {
                     .@"launcher-icon.retry" => ui.LauncherIconRetry,
                     .@"night-light.action" => ui.NightLight,
@@ -481,6 +481,8 @@ pub const Backend = struct {
                     .@"power.action" => ui.Power,
                     .@"media.action" => ui.Media,
                     .@"layout.get", .@"layout.set" => ui.Layout,
+                    .@"speech.action" => ui.SpeechAction,
+                    .@"accessibility.action" => ui.AccessibilityAction,
                     else => unreachable,
                 };
                 break :blk try std.json.Stringify.valueAlloc(alloc, .{ .op = op, .params = try p.fields(T, alloc, params) }, .{});

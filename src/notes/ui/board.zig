@@ -71,6 +71,8 @@ pub const Board = struct {
     toolbar: *gtk.Box,
     search: *gtk.SearchEntry,
     flow: *gtk.FlowBox,
+    /// What the cards show. Rebuilding them drops the keyboard focus.
+    cards: ?u64 = null,
     count: *gtk.Label,
     hint: *gtk.Label,
     warning: *gtk.Label,
@@ -250,13 +252,8 @@ pub const Board = struct {
         content.as(gtk.Widget).setMarginBottom(16);
         content.as(gtk.Widget).setMarginStart(16);
         content.as(gtk.Widget).setMarginEnd(16);
-        const flow = gtk.FlowBox.new();
+        const flow = w.flow(3);
         flow.setHomogeneous(0);
-        flow.setMinChildrenPerLine(1);
-        flow.setMaxChildrenPerLine(3);
-        flow.setColumnSpacing(12);
-        flow.setRowSpacing(12);
-        flow.setSelectionMode(.none);
         flow.as(gtk.Widget).addCssClass("notes-flow");
         content.append(flow.as(gtk.Widget));
         const empty_box = gtk.Box.new(.vertical, 10);
@@ -412,16 +409,19 @@ pub const Board = struct {
         }
         self.undo_bar.as(gtk.Widget).setVisible(@intFromBool(self.service.core.undo != null));
 
-        self.flow.removeAll();
-
         var arena = std.heap.ArenaAllocator.init(a);
         defer arena.deinit();
         const alloc = arena.allocator();
         const query = self.query[0..self.query_len];
         const ordered = service_core.boardOrder(alloc, self.service.core.doc, self.filter, query) catch &[_]model.Note{};
 
-        for (ordered) |note| {
-            self.flow.insert(buildCard(self, note), -1);
+        const cards = cardsSignature(self, ordered);
+        if (self.cards != cards) {
+            self.cards = cards;
+            self.flow.removeAll();
+            for (ordered) |note| {
+                self.flow.insert(buildCard(self, note), -1);
+            }
         }
         self.flow.as(gtk.Widget).setVisible(@intFromBool(ordered.len > 0));
         if (ordered.len == 0) {
@@ -450,6 +450,21 @@ fn boardWidthTick(data: ?*anyopaque) callconv(.c) c_int {
     if (board.destroyed) return 0;
     board.updateNarrow();
     return 1;
+}
+
+fn cardsSignature(board: *const Board, notes: []const model.Note) u64 {
+    var hash = std.hash.Wyhash.init(@intFromBool(board.service.store_state != null));
+    for (notes) |note| {
+        var shown = note;
+        shown.geometry = .{};
+        shown.created_at = 0;
+        shown.updated_at = 0;
+        std.hash.autoHashStrat(&hash, shown, .DeepRecursive);
+        // The due time is shown in local time, which can change on its own.
+        var due_buf: [64]u8 = undefined;
+        if (note.reminder) |reminder| hash.update(common.formatDue(&due_buf, reminder.due_at));
+    }
+    return hash.final();
 }
 
 fn buildCard(board: *Board, note: model.Note) *gtk.Widget {

@@ -29,6 +29,7 @@ pub const Capabilities = struct {
     pearl_draft: bool = false,
     aqueous_draft: bool = false,
     live_controls: bool = false,
+    speech: bool = false,
     prompts: bool = false,
     display_preview: bool = false,
     community_themes: bool = false,
@@ -51,12 +52,13 @@ pub const Request = struct {
     id: []const u8,
     session: []const u8,
     display: []const u8,
-    op: enum { @"launcher-icon.retry", @"night-light.action", hello, ping, @"theme.asset", @"theme.start", @"theme.get", @"theme.cancel", @"qt.retry", @"qt.review", @"qt.reapply", @"background.retry", @"page.enter", @"page.leave", @"page.get", @"document.get", @"document.read", @"document.begin", @"document.write", @"document.finish", @"document.cancel", @"draft.discard", @"draft.merge", @"draft.validate", @"draft.apply", @"operation.get", @"frontend.close", @"list.get", @"plugin.refresh", @"plugin.action", @"audio.set", @"brightness.set", @"charge-limit.set", @"profile.set", @"power.settings", @"sound.hide", @"network.action", @"network.editor", @"bluetooth.action", @"bluetooth.service", @"kdeconnect.action", @"kdeconnect.setting", @"kdeconnect.firewall", @"prompt.answer", @"notifications.action", @"notifications.test", @"lifecycle.action", @"power.action", @"media.action", @"layout.get", @"layout.set", @"users.password", @"aqueous.get", @"aqueous.action" },
+    op: enum { @"launcher-icon.retry", @"night-light.action", hello, ping, @"theme.asset", @"theme.start", @"theme.get", @"theme.cancel", @"qt.retry", @"qt.review", @"qt.reapply", @"background.retry", @"page.enter", @"page.leave", @"page.get", @"document.get", @"document.read", @"document.begin", @"document.write", @"document.finish", @"document.cancel", @"draft.discard", @"draft.merge", @"draft.validate", @"draft.apply", @"operation.get", @"frontend.close", @"list.get", @"plugin.refresh", @"plugin.action", @"audio.set", @"brightness.set", @"charge-limit.set", @"profile.set", @"power.settings", @"sound.hide", @"network.action", @"network.editor", @"bluetooth.action", @"bluetooth.service", @"kdeconnect.action", @"kdeconnect.setting", @"kdeconnect.firewall", @"prompt.answer", @"notifications.action", @"notifications.test", @"lifecycle.action", @"power.action", @"media.action", @"layout.get", @"layout.set", @"users.password", @"aqueous.get", @"aqueous.action", @"speech.action", @"accessibility.action" },
     epoch: ?[]const u8 = null,
     params: ?std.json.Value = null,
 };
 pub fn parse(a: std.mem.Allocator, bytes: []const u8) !Request {
-    @import("../config/preferences.zig").boundedJson(bytes, (Limits{}).frame_bytes, 4) catch return error.InvalidRequest;
+    // Speech updates nest request -> params -> updates[] -> update -> value.
+    @import("../config/preferences.zig").boundedJson(bytes, (Limits{}).frame_bytes, 12) catch return error.InvalidRequest;
     const value = std.json.parseFromSliceLeaky(std.json.Value, a, bytes, .{}) catch |err| return if (err == error.OutOfMemory) error.OutOfMemory else error.InvalidRequest;
     if (value != .object) return error.InvalidRequest;
     for ([_][]const u8{ "settings", "id", "session", "display", "op" }) |key| if (!value.object.contains(key)) return error.InvalidRequest;
@@ -142,6 +144,29 @@ test "settings requires hello, isolates sessions and displays, and rejects repea
     try t.expectError(error.AlreadyInitialized, state.accept(r, r.session, r.display));
 }
 
+test "settings accepts nested speech update requests within the bounded frame" {
+    const t = std.testing;
+    var arena = std.heap.ArenaAllocator.init(t.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const request =
+        \\{"settings":1,"id":"1","session":"0123456789abcdef0123456789abcdef","display":"/tmp/wayland-1",
+        \\"op":"speech.action","epoch":"0123456789abcdef0123456789abcdef","params":{
+        \\"view":"1","operation":"0123456789abcdef0123456789abcdef","revision":"1",
+        \\"digest":"0000000000000000000000000000000000000000000000000000000000000000",
+        \\"action":"set","updates":[{"directive":"DefaultRate","value":{"number":25}}]}}
+    ;
+    const parsed = try parse(a, request);
+    try t.expect(parsed.op == .@"speech.action");
+    // Excess nesting is still rejected before allocating a DOM.
+    const deep = try std.mem.concat(a, u8, &.{
+        "{\"settings\":1,\"id\":\"2\",\"session\":\"0123456789abcdef0123456789abcdef\",\"display\":\"/tmp/wayland-1\",\"op\":\"speech.action\",\"epoch\":\"0123456789abcdef0123456789abcdef\",\"params\":{\"x\":",
+        @import("test_strings").string("[", 12),
+        @import("test_strings").string("]", 12),
+        "}}",
+    });
+    try t.expectError(error.InvalidRequest, parse(a, deep));
+}
 test "settings endpoint is distinct and document budgets cover existing complete models" {
     const t = std.testing;
     const path = try endpoint(t.allocator, "/tmp/r", "0123456789abcdef0123456789abcdef");

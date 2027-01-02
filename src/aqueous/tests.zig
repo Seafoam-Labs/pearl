@@ -27,6 +27,12 @@ fn replace(raw: []const u8, before: []const u8, after: []const u8) ![]u8 {
 fn rejects(raw: []const u8, expected: anyerror, op: ?c.Operation) !void {
     try t.expectError(expected, decode(raw, op));
 }
+fn decodedSession(d: *const c.Decoded) e.Session {
+    for (d.message.event.batch.upsert) |entity| {
+        if (entity == .session) return entity.session;
+    }
+    unreachable;
+}
 
 test "captured server envelopes decode with operation-specific results" {
     const cases = .{
@@ -775,4 +781,85 @@ test "layout order is optional and strictly typed" {
     var new = try decode(raw, .hello);
     defer new.deinit();
     try t.expect(new.message.response.result.hello.capabilities.window_order);
+}
+
+test "session accessibility fields decode additively with null defaults" {
+    const marker = "\"overview_window\":null";
+    const optional_fields = .{
+        "a11y_manager",
+        "a11y_monitoring_enabled",
+        "a11y_grab_active",
+        "a11y_watcher_count",
+        "a11y_pointer_requester_count",
+        "a11y_screen_reader",
+        "a11y_screen_reader_owner",
+    };
+
+    // This fixture predates the fields, so omission must remain compatible.
+    var legacy = try decode(f.desktop, null);
+    defer legacy.deinit();
+    const old_session = decodedSession(&legacy);
+    inline for (optional_fields) |name| try t.expect(@field(old_session, name) == null);
+
+    const valid_fields =
+        ",\"a11y_manager\":\"active\"" ++
+        ",\"a11y_monitoring_enabled\":true" ++
+        ",\"a11y_grab_active\":false" ++
+        ",\"a11y_watcher_count\":9223372036854775807" ++
+        ",\"a11y_pointer_requester_count\":0" ++
+        ",\"a11y_screen_reader\":\"enabled\"" ++
+        ",\"a11y_screen_reader_owner\":\"running\"";
+    const valid = try replace(f.desktop, marker, marker ++ valid_fields);
+    defer a.free(valid);
+    var current = try decode(valid, null);
+    defer current.deinit();
+    const session = decodedSession(&current);
+    try t.expectEqual(e.A11yManagerState.active, session.a11y_manager.?);
+    try t.expect(session.a11y_monitoring_enabled.?);
+    try t.expect(!session.a11y_grab_active.?);
+    try t.expectEqual(@as(u64, std.math.maxInt(i64)), session.a11y_watcher_count.?);
+    try t.expectEqual(@as(u64, 0), session.a11y_pointer_requester_count.?);
+    try t.expectEqual(e.A11yScreenReaderPolicy.enabled, session.a11y_screen_reader.?);
+    try t.expectEqual(e.A11yScreenReaderOwnerState.running, session.a11y_screen_reader_owner.?);
+
+    const null_fields =
+        ",\"a11y_manager\":null" ++
+        ",\"a11y_monitoring_enabled\":null" ++
+        ",\"a11y_grab_active\":null" ++
+        ",\"a11y_watcher_count\":null" ++
+        ",\"a11y_pointer_requester_count\":null" ++
+        ",\"a11y_screen_reader\":null" ++
+        ",\"a11y_screen_reader_owner\":null";
+    const nulls = try replace(f.desktop, marker, marker ++ null_fields);
+    defer a.free(nulls);
+    var explicit_nulls = try decode(nulls, null);
+    defer explicit_nulls.deinit();
+    const null_session = decodedSession(&explicit_nulls);
+    inline for (optional_fields) |name| try t.expect(@field(null_session, name) == null);
+}
+
+test "session accessibility fields reject invalid enums, types and counts" {
+    const marker = "\"overview_window\":null";
+    inline for (.{
+        .{ "\"a11y_manager\":\"unknown\"", error.InvalidEnum },
+        .{ "\"a11y_screen_reader\":\"on\"", error.InvalidEnum },
+        .{ "\"a11y_screen_reader_owner\":\"crashed\"", error.InvalidEnum },
+        .{ "\"a11y_manager\":1", error.InvalidType },
+        .{ "\"a11y_monitoring_enabled\":1", error.InvalidType },
+        .{ "\"a11y_grab_active\":\"false\"", error.InvalidType },
+        .{ "\"a11y_screen_reader\":true", error.InvalidType },
+        .{ "\"a11y_screen_reader_owner\":1", error.InvalidType },
+        .{ "\"a11y_watcher_count\":\"1\"", error.InvalidType },
+        .{ "\"a11y_pointer_requester_count\":1.5", error.InvalidType },
+        .{ "\"a11y_watcher_count\":-1", error.InvalidRange },
+        .{ "\"a11y_pointer_requester_count\":-1", error.InvalidRange },
+        // Values beyond JSON's signed 64-bit integer representation are
+        // rejected as the wrong JSON type before the u64 cast is reached.
+        .{ "\"a11y_watcher_count\":9223372036854775808", error.InvalidType },
+        .{ "\"a11y_pointer_requester_count\":9223372036854775808", error.InvalidType },
+    }) |case| {
+        const raw = try replace(f.desktop, marker, marker ++ "," ++ case[0]);
+        defer a.free(raw);
+        try rejects(raw, case[1], null);
+    }
 }

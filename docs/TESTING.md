@@ -72,8 +72,9 @@ python3 scripts/test.py run --group integration
 ```
 
 Preparation downloads the pinned Zig compiler if needed, creates a Python venv
-with access to system PyGObject, fetches the exact Aqueous commit, and builds
-patched wlroots plus matching compositor/helper binaries. It also fetches the
+with access to system PyGObject, fetches the latest Aqueous commit on the
+configured branch, and builds patched wlroots plus matching compositor/helper
+binaries. It also fetches the
 selected Zig dependency graphs. Dependencies and logs stay under `.cache/`.
 The first build takes substantially longer than subsequent runs. Preparation
 checks downloaded tool archives against `scripts/test-downloads.json`.
@@ -100,7 +101,7 @@ python3 scripts/test.py run --group fast
 | `greeter` | Private greeter protocol, UI, staging, and mock authentication cases. |
 | `qt` | Qt 5/6 consumers and sessions. Install QtEngine and Darkly for both Qt versions, plus Qt development tools. |
 | `plugins` | Wasm component host, discovery, UI, and input activity. Needs Rust with the `wasm32-wasip2` target and `rsvg-convert`; preparation downloads pinned component tools and Wasmtime. |
-| `upstream` | Pinned Aqueous adversarial tests and private upstream pam_fprintd tests; requires systemd/PAM headers and the compositor build tools. |
+| `upstream` | Aqueous adversarial tests and private upstream pam_fprintd tests; requires systemd/PAM headers and the compositor build tools. |
 | `apps` | Phyto, Dome, and Coral. Coral requires GtkSourceView 5, Enchant and dictionaries; Phyto cases need GVfs, Bubblewrap, Poppler, and FFmpeg. |
 | `extended` | Long-running and aggregate acceptance suites. Aggregate targets intentionally repeat constituent scenarios to produce their own acceptance reports. |
 | `release-regression` | The existing release matrix with safe and release stripping options. It is only part of release acceptance. |
@@ -168,8 +169,8 @@ rollback, and confirmed saves in a private headless desktop.
 
 ## Existing fixtures and offline use
 
-An existing Aqueous Git checkout can supply the pinned source without being
-modified. The pinned commit must exist in its object database:
+An existing Aqueous Git checkout can supply the source without being modified.
+Its current commit is recorded by the builder and used for the prepared fixture:
 
 ```sh
 python3 scripts/test.py prepare --group integration \
@@ -178,8 +179,8 @@ python3 scripts/test.py prepare --group integration \
 
 To use already built production fixtures, pass `--aqueous-prefix` to `doctor`,
 `prepare`, and `run`. The directory must contain `metadata.json`, matching binaries
-and wlroots, and the pinned extracted source used by input fixtures. It is not
-enough to point at `/usr` or an arbitrary compositor binary. Diagnostic plugin
+and wlroots, and the extracted source matching its recorded revision for input
+fixtures. It is not enough to point at `/usr` or an arbitrary compositor binary. Diagnostic plugin
 variants remain separate managed builds.
 
 ```sh

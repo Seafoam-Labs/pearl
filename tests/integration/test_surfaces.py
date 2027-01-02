@@ -246,8 +246,12 @@ def basic(args, checks):
             sample = (int(7*other['scale']), int(24*other['scale']))
             opacity_before = capture(s, 'bar-opacity-before-hotplug', other['connector']).getpixel(sample)
             ctl(s, args.ctl, 'popup', 'show', '--output', other['id'])
+            compositor_log = s.compositor.logfile
+            unowned_before = compositor_log.read_text().count('choosing the first output')
             s.run(['wlr-randr', '--output', other['connector'], '--off'])
             eventually_status(s, args.ctl, lambda v: len(v['outputs']) == 1 and v['popup'] is None)
+            time.sleep(.1)
+            assert compositor_log.read_text().count('choosing the first output') == unowned_before, 'disabled output remapped Pearl layer surfaces onto another output'
             s.run(['wlr-randr', '--output', other['connector'], '--on'])
             eventually_status(s, args.ctl, lambda v: len(v['outputs']) == 2)
             time.sleep(.2)

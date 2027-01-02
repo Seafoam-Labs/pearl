@@ -9,7 +9,7 @@ from test_settings_services import navigate, aq_ready, Peer
 from test_connectivity import FIX as CONNECTIVITY
 from test_services import FIX
 
-PAGES=('overview','appearance','network','bluetooth','sound','power','bar','notifications','system','aqueous','advanced')
+PAGES=('overview','appearance','network','bluetooth','sound','power','bar','notifications','system','accessibility','aqueous','advanced')
 REFERENCE_PAGES=('appearance','network','bluetooth','sound','power')
 
 def main():

@@ -17,7 +17,7 @@ pub const Hit = struct {
     label: [:0]const u8,
     breadcrumb: [:0]const u8,
     route: nav.Route,
-    /// Aqueous section id; null for Pearl hits and the shared Advanced page.
+    /// Aqueous section id; null for Pearl, shared Advanced, and external Accessibility hits.
     section: ?[:0]const u8 = null,
     kind: Kind,
 };
@@ -49,16 +49,29 @@ pub fn collectAqueous(alloc: std.mem.Allocator, snapshot: m.Value, needle_lower:
         const id = m.str(m.get(field, "id"));
         const label = map.fieldLabel(id, m.str(m.get(field, "label")));
         const description = i18n.aqueousField(id, .description, m.str(m.get(field, "description")));
-        if (!matches(needle_lower, id, label, description, "")) continue;
+        var option_match = false;
+        for (m.list(m.get(field, "options"))) |option| {
+            if (option == .string and nav.containsIgnoreCase(option.string, needle_lower)) {
+                option_match = true;
+                break;
+            }
+        }
+        if (!option_match and !matches(needle_lower, id, label, description, "")) continue;
         const spec = map.spec(map.group(field));
-        const advanced = std.mem.eql(u8, spec.page, "advanced");
-        const breadcrumb = try std.fmt.allocPrintSentinel(alloc, "{s} › {s}", .{ i18n.tr(sectionTitle(spec.page)), i18n.tr(spec.en) }, 0);
+        // The external Accessibility host owns these fields; the helper remains
+        // their authority regardless of the helper's storage category.
+        const accessibility = std.mem.startsWith(u8, id, "accessibility.");
+        const advanced = !accessibility and std.mem.eql(u8, spec.page, "advanced");
+        const breadcrumb = if (accessibility)
+            try alloc.dupeSentinel(u8, i18n.tr(nav.Route.accessibility.title()), 0)
+        else
+            try std.fmt.allocPrintSentinel(alloc, "{s} › {s}", .{ i18n.tr(sectionTitle(spec.page)), i18n.tr(spec.en) }, 0);
         try out.append(alloc, .{
             .id = try alloc.dupeSentinel(u8, id, 0),
             .label = try alloc.dupeSentinel(u8, label, 0),
             .breadcrumb = breadcrumb,
-            .route = if (advanced) .advanced else .aqueous,
-            .section = if (advanced) null else try alloc.dupeSentinel(u8, spec.page, 0),
+            .route = if (accessibility) .accessibility else if (advanced) .advanced else .aqueous,
+            .section = if (accessibility or advanced) null else try alloc.dupeSentinel(u8, spec.page, 0),
             .kind = .aqueous,
         });
     }
@@ -109,11 +122,23 @@ pub const pearl_manifest = [_]PearlEntry{
     .{ .id = "users.add", .label = "Add user", .description = "Create a new local account", .route = .users, .breadcrumb = "Users › Other users", .keywords = "add create account new user person" },
     .{ .id = "users.remove", .label = "Remove user", .description = "Remove an account and choose whether to keep its files", .route = .users, .breadcrumb = "Users › Other users", .keywords = "remove delete account user files" },
     .{ .id = "users.type", .label = "Account type", .description = "Standard or administrator", .route = .users, .breadcrumb = "Users › Other users", .keywords = "administrator admin standard type privilege account" },
-    .{ .id = "osk.enabled", .label = "Onscreen keyboard", .description = "Make the onscreen keyboard available and show its triggers", .route = .system, .breadcrumb = "System › Onscreen keyboard", .keywords = "osk onscreen on-screen keyboard virtual touch typing enable" },
-    .{ .id = "osk.auto_show", .label = "Auto-show onscreen keyboard", .description = "Show the keyboard when a text field gains focus", .route = .system, .breadcrumb = "System › Onscreen keyboard", .keywords = "osk onscreen keyboard auto show automatic focus text input typing" },
-    .{ .id = "osk.size", .label = "Onscreen keyboard size", .description = "Comfortable or compact keys", .route = .system, .breadcrumb = "System › Onscreen keyboard", .keywords = "osk onscreen keyboard size comfortable compact keys" },
-    .{ .id = "osk.number_row", .label = "Onscreen keyboard number row", .description = "Show a number row above the letters", .route = .system, .breadcrumb = "System › Onscreen keyboard", .keywords = "osk onscreen keyboard number row digits numbers" },
-    .{ .id = "osk.follow_layout", .label = "Onscreen keyboard follows layout", .description = "Mirror the active keyboard layout", .route = .system, .breadcrumb = "System › Onscreen keyboard", .keywords = "osk onscreen keyboard follow layout language mirror" },
+    .{ .id = "osk.enabled", .label = "Onscreen keyboard", .description = "Make the onscreen keyboard available and show its triggers", .route = .accessibility, .breadcrumb = "Accessibility › Onscreen keyboard", .keywords = "osk onscreen on-screen keyboard virtual touch typing enable" },
+    .{ .id = "osk.auto_show", .label = "Auto-show onscreen keyboard", .description = "Show the keyboard when a text field gains focus", .route = .accessibility, .breadcrumb = "Accessibility › Onscreen keyboard", .keywords = "osk onscreen keyboard auto show automatic focus text input typing" },
+    .{ .id = "osk.size", .label = "Onscreen keyboard size", .description = "Comfortable or compact keys", .route = .accessibility, .breadcrumb = "Accessibility › Onscreen keyboard", .keywords = "osk onscreen keyboard size comfortable compact keys" },
+    .{ .id = "osk.number_row", .label = "Onscreen keyboard number row", .description = "Show a number row above the letters", .route = .accessibility, .breadcrumb = "Accessibility › Onscreen keyboard", .keywords = "osk onscreen keyboard number row digits numbers" },
+    .{ .id = "osk.follow_layout", .label = "Onscreen keyboard follows layout", .description = "Mirror the active keyboard layout", .route = .accessibility, .breadcrumb = "Accessibility › Onscreen keyboard", .keywords = "osk onscreen keyboard follow layout language mirror" },
+    .{ .id = "screen_reader.status", .label = "Screen reader status", .description = "Read the Aqueous screen-reader owner and manager state", .route = .accessibility, .breadcrumb = "Accessibility › Screen reader", .keywords = "screen reader orca accessibility status running starting stopped" },
+    .{ .id = "screen_reader.orca_preferences", .label = "Open Orca preferences", .description = "Open Orca's own preferences when it is available", .route = .accessibility, .breadcrumb = "Accessibility › Screen reader", .keywords = "orca preferences screen reader setup voice" },
+    .{ .id = "speech.module", .label = "Speech output module", .description = "Speech Dispatcher output module used by text-to-speech clients", .route = .accessibility, .breadcrumb = "Accessibility › Speech", .keywords = "speech dispatcher module output tts synthesis" },
+    .{ .id = "speech.voice_type", .label = "Speech voice type", .description = "Default Speech Dispatcher voice type", .route = .accessibility, .breadcrumb = "Accessibility › Speech", .keywords = "speech voice type dispatcher tts synthesis" },
+    .{ .id = "speech.language", .label = "Speech language", .description = "Default Speech Dispatcher language", .route = .accessibility, .breadcrumb = "Accessibility › Speech", .keywords = "speech language dispatcher tts synthesis" },
+    .{ .id = "speech.rate", .label = "Speech rate", .description = "Default speaking rate from minus 100 to 100", .route = .accessibility, .breadcrumb = "Accessibility › Speech", .keywords = "speech rate speed dispatcher tts synthesis" },
+    .{ .id = "speech.pitch", .label = "Speech pitch", .description = "Default speaking pitch from minus 100 to 100", .route = .accessibility, .breadcrumb = "Accessibility › Speech", .keywords = "speech pitch dispatcher tts synthesis" },
+    .{ .id = "speech.pitch_range", .label = "Speech pitch range", .description = "Default pitch range from minus 100 to 100", .route = .accessibility, .breadcrumb = "Accessibility › Speech", .keywords = "speech pitch range dispatcher tts synthesis" },
+    .{ .id = "speech.volume", .label = "Speech volume", .description = "Default speech volume from minus 100 to 100", .route = .accessibility, .breadcrumb = "Accessibility › Speech", .keywords = "speech volume dispatcher tts synthesis" },
+    .{ .id = "speech.apply", .label = "Apply speech defaults", .description = "Apply revision-checked Speech Dispatcher defaults", .route = .accessibility, .breadcrumb = "Accessibility › Speech", .keywords = "speech apply save dispatcher defaults" },
+    .{ .id = "speech.test", .label = "Test speech", .description = "Speak a bounded Speech Dispatcher test phrase", .route = .accessibility, .breadcrumb = "Accessibility › Speech", .keywords = "speech test speak dispatcher tts synthesis" },
+    .{ .id = "speech.reload", .label = "Reload speech configuration", .description = "Reload Speech Dispatcher defaults after an external edit", .route = .accessibility, .breadcrumb = "Accessibility › Speech", .keywords = "speech reload refresh dispatcher conflict" },
 };
 
 /// Append every Pearl manifest entry matching the needle. Labels and
@@ -190,4 +215,66 @@ test "matches is case-insensitive across id label description and keywords" {
     try t.expect(matches("json", "raw", "Pearl preferences JSON", "", ""));
     try t.expect(!matches("missing", "bar.widget.launcher", "Launcher", "Open your applications", ""));
     try t.expect(!matches("", "raw", "Pearl preferences JSON", "", ""));
+}
+
+test "OSK manifest entries retain their IDs and target Accessibility" {
+    const t = std.testing;
+    const expected = [_][]const u8{ "osk.enabled", "osk.auto_show", "osk.size", "osk.number_row", "osk.follow_layout" };
+    var found: usize = 0;
+    for (expected) |id| {
+        var match: ?PearlEntry = null;
+        for (pearl_manifest) |entry| if (std.mem.eql(u8, entry.id, id)) {
+            match = entry;
+            break;
+        };
+        const entry = match orelse return error.MissingManifestEntry;
+        found += 1;
+        try t.expectEqual(nav.Route.accessibility, entry.route);
+        try t.expectEqualStrings("Accessibility › Onscreen keyboard", entry.breadcrumb);
+    }
+    try t.expectEqual(expected.len, found);
+}
+
+test "speech and screen reader manifest entries target their Accessibility controls" {
+    const t = std.testing;
+    const expected = [_][]const u8{ "screen_reader.status", "screen_reader.orca_preferences", "speech.module", "speech.voice_type", "speech.language", "speech.rate", "speech.pitch", "speech.pitch_range", "speech.volume", "speech.apply", "speech.test", "speech.reload" };
+    for (expected) |id| {
+        var found = false;
+        for (pearl_manifest) |entry| if (std.mem.eql(u8, entry.id, id)) {
+            found = true;
+            try t.expectEqual(nav.Route.accessibility, entry.route);
+            try t.expect(std.mem.startsWith(u8, entry.breadcrumb, "Accessibility"));
+            break;
+        };
+        try t.expect(found);
+    }
+}
+
+test "Aqueous accessibility fields search to Accessibility without a section" {
+    const t = std.testing;
+    var arena = std.heap.ArenaAllocator.init(t.allocator);
+    defer arena.deinit();
+    const alloc = arena.allocator();
+    const snapshot = try m.parse(alloc, "{\"fields\":[{\"id\":\"accessibility.color_filter\",\"category\":\"appearance\",\"label\":\"Colorblind filter\",\"description\":\"Daltonization filter\",\"options\":[\"off\",\"deuteranopia\"]},{\"id\":\"accessibility.screen_reader\",\"category\":\"appearance\",\"label\":\"Screen reader\",\"description\":\"Orca policy\"},{\"id\":\"decoration.corner_radius\",\"category\":\"appearance\",\"label\":\"Corner radius\",\"description\":\"Window corners\"}]}", 4096);
+    var hits: std.ArrayList(Hit) = .empty;
+    try collectAqueous(alloc, snapshot, "accessibility.", &hits);
+    try t.expectEqual(@as(usize, 2), hits.items.len);
+    for (hits.items) |hit| {
+        try t.expectEqual(nav.Route.accessibility, hit.route);
+        try t.expectEqualStrings("Accessibility", hit.breadcrumb);
+        try t.expect(hit.section == null);
+        try t.expectEqual(Kind.aqueous, hit.kind);
+    }
+
+    hits.clearRetainingCapacity();
+    try collectAqueous(alloc, snapshot, "deuteranopia", &hits);
+    try t.expectEqual(@as(usize, 1), hits.items.len);
+    try t.expectEqualStrings("accessibility.color_filter", hits.items[0].id);
+    try t.expectEqual(nav.Route.accessibility, hits.items[0].route);
+
+    hits.clearRetainingCapacity();
+    try collectAqueous(alloc, snapshot, "corner", &hits);
+    try t.expectEqual(@as(usize, 1), hits.items.len);
+    try t.expectEqual(nav.Route.aqueous, hits.items[0].route);
+    try t.expectEqualStrings("appearance", hits.items[0].section.?);
 }

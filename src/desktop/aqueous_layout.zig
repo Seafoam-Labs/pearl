@@ -172,8 +172,68 @@ pub fn For(comptime View: type) type {
             const spec = map.spec(id);
             return @import("i18n").tr(spec.en);
         }
+        fn hasExternalAccessibilityHost(view: *View) bool {
+            return view.accessibility_host != null or view.screen_reader_host != null;
+        }
+        fn legacyAccessibility(view: *View) bool {
+            return !hasExternalAccessibilityHost(view);
+        }
+        fn effectiveGroup(view: *View, field: m.Value) map.Group {
+            const id = map.group(field);
+            // With no external host, retain the former single Accessibility
+            // card in Aqueous Appearance, including fields added by new helpers.
+            if (legacyAccessibility(view) and map.isAccessibilityGroup(id)) return .accessibility;
+            return id;
+        }
+        fn groupPage(view: *View, id: map.Group) []const u8 {
+            if (!map.isAccessibilityGroup(id)) return map.spec(id).page;
+            if (legacyAccessibility(view)) return "appearance";
+            if (id == .screen_reader) {
+                if (view.screen_reader_host != null) return "screen_reader";
+                // Preserve the old single external host when only the
+                // Colorblind host was mounted.
+                if (view.accessibility_host != null) return "accessibility";
+                return "appearance";
+            }
+            if (id == .accessibility) {
+                if (view.accessibility_host != null) return "accessibility";
+                return "appearance";
+            }
+            // Unknown accessibility fields use any available external host as
+            // a visible fallback, or the legacy Appearance card with no hosts.
+            if (view.accessibility_host != null) return "accessibility";
+            if (view.screen_reader_host != null) return "screen_reader";
+            return "appearance";
+        }
+        /// The physical host category used while building the current layout.
+        pub fn renderPage(view: *View, field: m.Value) []const u8 {
+            return groupPage(view, effectiveGroup(view, field));
+        }
+        pub fn isExternalPage(view: *View, page_name: []const u8) bool {
+            return (std.mem.eql(u8, page_name, "accessibility") and view.accessibility_host != null) or
+                (std.mem.eql(u8, page_name, "screen_reader") and view.screen_reader_host != null);
+        }
+        /// The logical Settings route for issue and search reveal. Both external
+        /// Accessibility cards deliberately share Route.accessibility.
+        pub fn page(view: *View, field: m.Value) []const u8 {
+            const destination = renderPage(view, field);
+            if (isExternalPage(view, destination)) return "accessibility";
+            return destination;
+        }
+        fn isExternalHost(view: *View, host: *gtk.Box) bool {
+            return (view.accessibility_host != null and view.accessibility_host.? == host) or
+                (view.screen_reader_host != null and view.screen_reader_host.? == host);
+        }
         pub fn group(view: *View, host: *gtk.Box, id: map.Group) !*gtk.Box {
             if (view.layout.sections[@backingInt(id)]) |s| return s.body;
+            // The Settings page owns the outer card, heading and status rows.
+            // External hosts are field bodies, not nested Aqueous cards.
+            if (isExternalHost(view, host)) {
+                const external = try view.arena.allocator().create(Section);
+                external.* = .{ .state = &view.layout, .id = id, .box = host, .body = host };
+                view.layout.sections[@backingInt(id)] = external;
+                return host;
+            }
             const spec = map.spec(id);
             const s = try view.arena.allocator().create(Section);
             const box = w.column(12);
@@ -264,7 +324,8 @@ pub fn For(comptime View: type) type {
                 if (std.mem.eql(u8, m.str(m.get(field, "id")), "decoration.renderer")) decorations_unified = true;
             }
             for (std.enums.values(map.Group)) |id| {
-                if (!std.mem.eql(u8, map.spec(id).page, category)) continue;
+                if (legacyAccessibility(view) and map.isAccessibilityGroup(id) and id != .accessibility) continue;
+                if (!std.mem.eql(u8, groupPage(view, id), category)) continue;
                 var body: ?*gtk.Box = null;
                 if (id == .borders and decorations_unified) {
                     body = try group(view, scalar_host, id);
@@ -272,7 +333,8 @@ pub fn For(comptime View: type) type {
                     try view.decorationModeEditor(body.?, snapshot, draft);
                 }
                 for (m.list(m.get(snapshot, "fields"))) |field| {
-                    if (!std.mem.eql(u8, m.fieldCategory(field), category) or map.group(field) != id) continue;
+                    const field_group = effectiveGroup(view, field);
+                    if (!std.mem.eql(u8, groupPage(view, field_group), category) or field_group != id) continue;
                     const field_id = m.str(m.get(field, "id"));
                     // The derived "Window decorations" dropdown replaces these
                     // two separate editors; raw config still exposes them.
@@ -282,6 +344,10 @@ pub fn For(comptime View: type) type {
                         if (id == .borders or id == .spacing) try preview(view, body.?, id == .spacing);
                     }
                     try view.fieldEditor(body.?, field, draft, id);
+                }
+                if (body == null and !legacyAccessibility(view) and (id == .accessibility or id == .screen_reader)) {
+                    body = try group(view, scalar_host, id);
+                    body.?.append(w.label(@import("i18n").dtr("pearl", "This Aqueous helper does not expose this setting."), "pearl-secondary").as(gtk.Widget));
                 }
                 if (id == .borders and body != null) {
                     const link = w.wrappingButton(@import("i18n").dtr("pearl", "Border colors from Pearl Appearance…"));

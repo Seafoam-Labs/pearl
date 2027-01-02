@@ -169,7 +169,7 @@ pub const View = struct {
     desktop_size: *gtk.DropDown = undefined,
     desktop_arrangement: *gtk.DropDown = undefined,
     osk_section: Section = undefined,
-    /// Onscreen keyboard fields; the window places this box on System.
+    /// Onscreen keyboard fields; the window places this box on Accessibility.
     osk_host: *gtk.Box = undefined,
     osk_enabled: *gtk.Switch = undefined,
     osk_auto_show: *gtk.Switch = undefined,

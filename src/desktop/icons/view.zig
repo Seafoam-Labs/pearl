@@ -257,6 +257,7 @@ pub const View = struct {
             cell.as(gtk.Widget).setSizeRequest(self.grid.cell_width - 8, self.grid.cell_height - 8);
             w.name(cell.as(gtk.Widget), item.name);
             cell.as(gtk.Widget).setTooltipText(item.name);
+            _ = gtk.Widget.signals.query_tooltip.connect(cell.as(gtk.Widget), *View, queryTooltip, self, .{});
             const box = gtk.Box.new(.vertical, 6);
             const icon = if (item.info.getIcon()) |gicon| gtk.Image.newFromGicon(gicon) else gtk.Image.newFromIconName("text-x-generic");
             icon.setPixelSize(self.config.icon_size);
@@ -277,6 +278,12 @@ pub const View = struct {
             self.cells.append(a, cell.as(gtk.Widget)) catch {};
             self.cell_indices.append(a, i) catch {};
         }
+    }
+    // An open menu covers the names; their tooltips would cover the menu.
+    fn queryTooltip(cell: *gtk.Widget, _: c_int, _: c_int, _: c_int, _: *gtk.Tooltip, self: *View) callconv(.c) c_int {
+        const menu = self.menu orelse return 0;
+        if (menu.as(gtk.Widget).getVisible() != 0) object.signalStopEmissionByName(cell.as(object.Object), "query-tooltip");
+        return 0;
     }
     fn accessibleOpen(button: *gtk.Button, self: *View) callconv(.c) void {
         for (self.cells.items, 0..) |cell, visible_index| if (cell == button.as(gtk.Widget)) {
