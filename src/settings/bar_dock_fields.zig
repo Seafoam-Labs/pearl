@@ -15,6 +15,7 @@ pub const fields = [_]Spec{
     .{ .path = "bar.size", .label = "Bar size", .kind = .number, .min = 32, .max = 160 },
     .{ .path = "bar.radius", .label = "Bar corner radius", .kind = .number, .min = 0, .max = 48 },
     .{ .path = "bar.running_apps_per_window", .label = "One taskbar button per window", .kind = .toggle },
+    .{ .path = "bar.tray_max_icons", .label = "Tray icons shown on the bar", .kind = .number, .min = 0, .max = 32 },
     .{ .path = "bar.islands", .label = "Separate bar islands", .kind = .toggle },
     .{ .path = "bar.attached", .label = "Attach bar to screen edge", .kind = .toggle },
     .{ .path = "bar.offset", .label = "Bar end offset", .kind = .number, .min = 0, .max = 64 },
