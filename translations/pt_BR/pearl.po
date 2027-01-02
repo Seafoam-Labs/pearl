@@ -113,7 +113,7 @@ msgstr ""
 
 #: src/desktop/bar.zig:801
 msgid "..."
-msgstr ""
+msgstr "…"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.accessibility.color_filter_strength.description"
@@ -1041,7 +1041,7 @@ msgstr "O Aqueous não respondeu. Atualize e tente novamente."
 
 #: src/settings/accessibility_view.zig:133 src/settings/window.zig:1194
 msgid "Aqueous display color filtering"
-msgstr ""
+msgstr "Filtragem de cores de tela do Aqueous"
 
 #: src/desktop/aqueous_displays.zig:9
 msgid ""
@@ -1058,20 +1058,24 @@ msgid ""
 "hand off an existing reader and stops only the process it started. The "
 "optional Orca Preferences action only opens Orca's own setup UI and does not "
 "change that lifecycle."
-msgstr ""
+msgstr "O Aqueous é responsável pelo ciclo de vida do processo do leitor de"
+"tela. Ele usa orca --replace para assumir um leitor existente e para o"
+"processo que ele próprio iniciou. A ação opcional Preferências do Orca apenas"
+"abre a própria interface de configuração do Orca e não muda esse ciclo de"
+"vida."
 
 #: src/settings/accessibility_view.zig:170 src/settings/window.zig:1198
 msgid "Aqueous policy and live Orca owner status"
-msgstr ""
+msgstr "Política do Aqueous e status do dono do Orca ao vivo"
 
 #: src/settings/accessibility_view.zig:179
 #: src/settings/accessibility_view.zig:445
 msgid "Aqueous policy controls are not loaded yet."
-msgstr ""
+msgstr "Os controles de política do Aqueous ainda não foram carregados."
 
 #: src/config/aqueous_presentation.zig:64
 msgid "Aqueous screen-reader policy"
-msgstr ""
+msgstr "Política do leitor de tela do Aqueous"
 
 #: src/desktop/aqueous_settings.zig:157 src/desktop/panels.zig:401
 msgid "Aqueous settings"
@@ -1792,21 +1796,24 @@ msgctxt "aqueous.layout.center_single_window.description"
 msgid ""
 "Center a lone tile in tile, grid, rows and both dwindle layouts. Floating "
 "windows and dialogs do not count."
-msgstr ""
+msgstr "Centralize um tile único em tile, grid, rows e nos dois layouts"
+"dwindle. Janelas flutuantes e diálogos não contam."
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.dwindle.center_single_window.description"
 msgid ""
 "Center a lone tile in tile, grid, rows and both dwindle layouts. Floating "
 "windows and dialogs do not count."
-msgstr ""
+msgstr "Centralize um tile único em tile, grid, rows e nos dois layouts"
+"dwindle. Janelas flutuantes e diálogos não contam."
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.grid.center_single_window.description"
 msgid ""
 "Center a lone tile in tile, grid, rows and both dwindle layouts. Floating "
 "windows and dialogs do not count."
-msgstr ""
+msgstr "Centralize um tile único em tile, grid, rows e nos dois layouts"
+"dwindle. Janelas flutuantes e diálogos não contam."
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt ""
@@ -1814,21 +1821,24 @@ msgctxt ""
 msgid ""
 "Center a lone tile in tile, grid, rows and both dwindle layouts. Floating "
 "windows and dialogs do not count."
-msgstr ""
+msgstr "Centralize um tile único em tile, grid, rows e nos dois layouts"
+"dwindle. Janelas flutuantes e diálogos não contam."
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.rows.center_single_window.description"
 msgid ""
 "Center a lone tile in tile, grid, rows and both dwindle layouts. Floating "
 "windows and dialogs do not count."
-msgstr ""
+msgstr "Centralize um tile único em tile, grid, rows e nos dois layouts"
+"dwindle. Janelas flutuantes e diálogos não contam."
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.tile.center_single_window.description"
 msgid ""
 "Center a lone tile in tile, grid, rows and both dwindle layouts. Floating "
 "windows and dialogs do not count."
-msgstr ""
+msgstr "Centralize um tile único em tile, grid, rows e nos dois layouts"
+"dwindle. Janelas flutuantes e diálogos não contam."
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.scrolling.center_focused.label"
@@ -2270,7 +2280,7 @@ msgstr "Variante de cor"
 
 #: src/settings/accessibility_view.zig:436
 msgid "Colorblind controls are waiting for the Aqueous helper snapshot."
-msgstr ""
+msgstr "Os controles de daltonismo aguardam o snapshot do auxiliar do Aqueous."
 
 #: src/config/aqueous_presentation.zig:63
 #: src/settings/accessibility_view.zig:132
@@ -2311,7 +2321,7 @@ msgstr "Opções XKB separadas por vírgulas."
 
 #: src/settings/kdeconnect_view.zig:267
 msgid "Command allowlist (JSON array)"
-msgstr ""
+msgstr "Lista de comandos permitidos (array JSON)"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.actions.lock_screen.description"
@@ -2468,7 +2478,8 @@ msgstr "Configurar relógio…"
 #: src/settings/window.zig:569
 msgid ""
 "Configure color filters, keyboard, screen reader and speech accessibility."
-msgstr ""
+msgstr "Configure filtros de cores, teclado, leitor de tela e acessibilidade"
+"por voz."
 
 #: src/desktop/application_metadata.zig:8
 #: src/desktop/application_metadata.zig:12
@@ -2973,7 +2984,7 @@ msgstr "Senha atual"
 
 #: src/desktop/aqueous_display_setup.zig:540
 msgid "Cursor refresh limit (VRR)"
-msgstr ""
+msgstr "Limite de atualização do cursor (VRR)"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.desktop.cursor.size.label"
@@ -3779,7 +3790,9 @@ msgstr "Editores"
 msgid ""
 "Edits are applied only to the Speech Dispatcher user configuration. Apply is "
 "explicit; Pearl preferences and Aqueous TOML are not written."
-msgstr ""
+msgstr "As edições são aplicadas apenas à configuração de usuário do Speech"
+"Dispatcher. Aplicar é explícito; as preferências do Pearl e o TOML do Aqueous"
+"não são gravados."
 
 #: src/config/aqueous_presentation.zig:62
 msgid "Effect tuning"
@@ -3816,7 +3829,7 @@ msgstr "O emoji copiado aparecerá aqui"
 
 #: src/notes/ui/board.zig:528
 msgid "Empty note"
-msgstr ""
+msgstr "Nota vazia"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.input.mouse.middle_emulation.description"
@@ -3865,7 +3878,7 @@ msgstr "Ativar temas de aplicativos"
 
 #: src/settings/power_view.zig:167 src/settings/power_view.zig:183
 msgid "Enable battery charge limit"
-msgstr ""
+msgstr "Ativar limite de carga da bateria"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.opacity.enabled.description"
@@ -4883,7 +4896,8 @@ msgstr "Instale a configuração revisada do Starship e mantenha o backup"
 
 #: src/settings/accessibility_view.zig:650
 msgid "Install speech-dispatcher and spd-say to enable speech settings."
-msgstr ""
+msgstr "Instale speech-dispatcher e spd-say para ativar as configurações de"
+"voz."
 
 #: src/settings/greeter_sync.zig:458
 msgid "Install this GTK theme system-wide before syncing."
@@ -5088,7 +5102,7 @@ msgstr "Teclado"
 
 #: src/settings/plugins_view.zig:620
 msgid "Keyboard and mouse activity"
-msgstr ""
+msgstr "Atividade do teclado e do mouse"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.input.xkb_layout.label"
@@ -5153,7 +5167,7 @@ msgstr "Assistente do lançador"
 
 #: src/desktop/launcher_picker.zig:209
 msgid "Launcher choice unavailable. Reopen the picker and try again."
-msgstr ""
+msgstr "Escolha de lançador indisponível. Reabra o seletor e tente novamente."
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.actions.toggle_start_menu.label"
@@ -5187,7 +5201,7 @@ msgstr "Comportamento de layout"
 
 #: src/ui/surfaces/manager.zig:4013
 msgid "Layout change unavailable"
-msgstr ""
+msgstr "Mudança de layout indisponível"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.game_mode.remainder_layout.description"
@@ -5204,7 +5218,7 @@ msgstr "Espaçamento de layout"
 
 #: src/settings/presets_view.zig:40
 msgid "Layout presets"
-msgstr ""
+msgstr "Predefinições de layout"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.slots.primary.description"
@@ -5236,7 +5250,7 @@ msgstr "Atalhos de layout"
 
 #: src/desktop/panels.zig:716
 msgid "Layout unavailable. Refresh to retry."
-msgstr ""
+msgstr "Layout indisponível. Atualize para tentar novamente."
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.game_mode.fallback_layout.description"
@@ -5292,7 +5306,7 @@ msgstr "Super esquerdo"
 
 #: src/ui/surfaces/osk.zig:572
 msgid "Left arrow"
-msgstr ""
+msgstr "Seta para a esquerda"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.struts.left.label"
@@ -5312,7 +5326,7 @@ msgstr "Touchpad para canhotos"
 #: src/config/aqueous_presentation.zig:74
 #: src/desktop/aqueous_collections.zig:127
 msgid "Legacy snap zones"
-msgstr ""
+msgstr "Zonas de snap legadas"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.state.fullscreen_hides_bar.description"
@@ -5321,7 +5335,7 @@ msgstr "Permitir que janelas em tela cheia usem a área da barra."
 
 #: src/ui/surfaces/osk.zig:261 src/ui/surfaces/osk.zig:335
 msgid "Letters"
-msgstr ""
+msgstr "Letras"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.input.mouse.accel_profile.description"
@@ -5463,7 +5477,7 @@ msgstr "Bloquear e dormir"
 
 #: src/desktop/settings.zig:75
 msgid "Lock and suspend"
-msgstr ""
+msgstr "Bloquear e suspender"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.actions.lock_screen.label"
@@ -5542,7 +5556,7 @@ msgstr "Gerenciar aparência do Qt"
 
 #: src/settings/window.zig:571
 msgid "Manage accounts and your profile."
-msgstr ""
+msgstr "Gerencie contas e seu perfil."
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.desktop.cursor.managed.label"
@@ -5573,7 +5587,8 @@ msgstr "Gerenciar suas conexões e redes próximas."
 
 #: src/settings/accessibility_view.zig:454
 msgid "Manager, monitoring and owner details were not reported."
-msgstr ""
+msgstr "Detalhes do gerenciador, do monitoramento e do dono não foram"
+"reportados."
 
 #: src/settings/preferences_view.zig:407 src/settings/preferences_view.zig:432
 msgid "Manual"
@@ -5593,7 +5608,7 @@ msgstr "Março"
 
 #: src/config/aqueous_presentation.zig:71
 msgid "Master area, per-layout options and inheritance"
-msgstr ""
+msgstr "Área master, opções por layout e herança"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.master_count.label"
@@ -5647,7 +5662,7 @@ msgstr "Esquema Matugen"
 
 #: src/desktop/window_menu.zig:102
 msgid "Maximize"
-msgstr ""
+msgstr "Maximizar"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.state.maximize_full_output.label"
@@ -5770,7 +5785,7 @@ msgstr "Mensagem"
 #: src/desktop/kdeconnect_messaging.zig:882
 #: src/desktop/kdeconnect_messaging.zig:921 src/desktop/kdeconnect_view.zig:659
 msgid "Messages"
-msgstr ""
+msgstr "Mensagens"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.input.mouse.middle_emulation.label"
@@ -5837,7 +5852,7 @@ msgstr "Modificado"
 
 #: src/ui/surfaces/osk.zig:557
 msgid "Modifier"
-msgstr ""
+msgstr "Modificador"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.monocle.show_borders.label"
@@ -5850,7 +5865,7 @@ msgstr "Mais"
 
 #: src/config/aqueous_presentation.zig:65
 msgid "More accessibility settings"
-msgstr ""
+msgstr "Mais configurações de acessibilidade"
 
 #: src/desktop/running_apps.zig:331
 msgid "More applications"
@@ -5870,7 +5885,7 @@ msgstr "Mais itens"
 
 #: src/desktop/tray.zig:95 src/desktop/tray.zig:119
 msgid "More tray items"
-msgstr ""
+msgstr "Mais itens da bandeja"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.input.mouse.accel_profile.label"
@@ -5906,7 +5921,7 @@ msgstr "Mover para depois"
 
 #: src/desktop/aqueous_display_editor.zig:229
 msgid "Move members to selected parent"
-msgstr ""
+msgstr "Mover membros para o pai selecionado"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.input.mouse_follows_focus.label"
@@ -5964,7 +5979,7 @@ msgstr "Nome"
 
 #: src/config/aqueous_presentation.zig:73
 msgid "Named layouts, default selection and ordered zones"
-msgstr ""
+msgstr "Layouts nomeados, seleção padrão e zonas ordenadas"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.display.fallback_profile.description"
@@ -5973,7 +5988,7 @@ msgstr "Perfil nomeado usado após uma transação de saída rejeitada."
 
 #: src/desktop/aqueous_snap_layouts.zig:155
 msgid "Named snap layouts"
-msgstr ""
+msgstr "Layouts de snap nomeados"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.input.touchpad.natural_scroll.label"
@@ -6043,7 +6058,7 @@ msgstr "Novas notificações aparecerão aqui."
 
 #: src/services/password.zig:133 src/settings/users_view.zig:869
 msgid "New password"
-msgstr ""
+msgstr "Nova senha"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.scrolling.new_window_position.label"
@@ -6133,205 +6148,211 @@ msgstr "Sem dispositivos de áudio"
 
 #: src/desktop/services.zig:280
 msgid "No battery reported"
-msgstr ""
+msgstr "Nenhuma bateria reportada"
 
 #: src/desktop/clipboard_capture.zig:147
 msgid "No capturable windows"
-msgstr ""
+msgstr "Nenhuma janela capturable"
 
 #: src/desktop/kdeconnect_messaging.zig:537
 #: src/desktop/kdeconnect_messaging.zig:772
 msgid "No confirmation from phone"
-msgstr ""
+msgstr "Nenhuma confirmação do telefone"
 
 #: src/desktop/aqueous_display_setup.zig:456
 msgid "No connected displays. Add a virtual display to get started."
-msgstr ""
+msgstr "Não há telas conectadas. Adicione uma tela virtual para começar."
 
 #: src/desktop/aqueous_display_setup.zig:456
 msgid "No connected displays. Refresh after reconnecting to Aqueous."
-msgstr ""
+msgstr "Não há telas conectadas. Atualize após reconectar ao Aqueous."
 
 #: src/desktop/kdeconnect_messaging.zig:826
 msgid "No conversations"
-msgstr ""
+msgstr "Nenhuma conversa"
 
 #: src/settings/sound_view.zig:319
 msgid "No default input device"
-msgstr ""
+msgstr "Nenhum dispositivo de entrada padrão"
 
 #: src/settings/sound_view.zig:319
 msgid "No default output device"
-msgstr ""
+msgstr "Nenhum dispositivo de saída padrão"
 
 #: src/desktop/kdeconnect_view.zig:597 src/settings/kdeconnect_view.zig:355
 msgid "No devices discovered"
-msgstr ""
+msgstr "Nenhum dispositivo descoberto"
 
 #: src/settings/notification_filters_view.zig:210
 msgid "No filters yet. Add a filter to hide matching notifications."
-msgstr ""
+msgstr "Nenhum filtro ainda. Adicione um filtro para ocultar notificações"
+"correspondentes."
 
 #: src/settings/kdeconnect_view.zig:319
 msgid "No firewall changes have been made."
-msgstr ""
+msgstr "Nenhuma alteração do firewall foi feita."
 
 #: src/settings/preferences_view.zig:305
 msgid "No folder selected"
-msgstr ""
+msgstr "Nenhuma pasta selecionada"
 
 #: src/desktop/resource_view.zig:255
 msgid "No graphs selected. Enable them in Settings → Bar & dock."
-msgstr ""
+msgstr "Nenhum gráfico selecionado. Ative-os em Configurações → Barra e dock."
 
 #: src/desktop/settings.zig:102 src/settings/preferences_view.zig:292
 #: src/settings/preferences_view.zig:649
 msgid "No image selected"
-msgstr ""
+msgstr "Nenhuma imagem selecionada"
 
 #: src/ui/components/network.zig:463
 msgid "No internet connection"
-msgstr ""
+msgstr "Sem conexão com a Internet"
 
 #: src/settings/application_launchers_view.zig:65
 msgid "No launcher choices saved."
-msgstr ""
+msgstr "Nenhuma escolha de lançador salva."
 
 #: src/ui/i18n.zig:32
 msgid "No matches"
-msgstr ""
+msgstr "Nenhuma correspondência"
 
 #: src/desktop/launcher.zig:514
 msgid "No matches. Try another name."
-msgstr ""
+msgstr "Nenhuma correspondência. Tente outro nome."
 
 #: src/settings/autostart_view.zig:268
 msgid "No matching applications."
-msgstr ""
+msgstr "Nenhum aplicativo correspondente."
 
 #: src/desktop/emoji.zig:294
 msgid "No matching emoji"
-msgstr ""
+msgstr "Nenhum emoji correspondente"
 
 #: src/desktop/clipboard_capture.zig:432
 msgid "No matching entries"
-msgstr ""
+msgstr "Nenhuma entrada correspondente"
 
 #: src/settings/plugins_view.zig:218
 msgid ""
 "No matching plugins on this page. Clear your search or choose another filter "
 "or page."
-msgstr ""
+msgstr "Nenhum plugin correspondente nesta página. Limpe sua busca ou escolha"
+"outro filtro ou página."
 
 #: src/settings/window.zig:672
 msgid "No matching settings"
-msgstr ""
+msgstr "Não há configurações correspondentes"
 
 #: src/desktop/aqueous_layout.zig:448
 msgid "No matching shortcuts. Clear the search to see all actions."
-msgstr ""
+msgstr "Nenhum atalho correspondente. Limpe a busca para ver todas as ações."
 
 #: src/desktop/kdeconnect_messaging.zig:577
 #: src/desktop/kdeconnect_messaging.zig:782
 msgid "No messages"
-msgstr ""
+msgstr "Nenhuma mensagem"
 
 #: src/notes/ui/board.zig:438
 msgid "No notes in this view."
-msgstr ""
+msgstr "Nenhuma nota nesta visualização."
 
 #: src/notes/ui/board.zig:434
 msgid "No notes match your search."
-msgstr ""
+msgstr "Nenhuma nota corresponde à sua busca."
 
 #: src/notes/ui/board.zig:430
 msgid "No notes yet. Create one to get started."
-msgstr ""
+msgstr "Nenhuma nota ainda. Crie uma para começar."
 
 #: src/desktop/running_apps.zig:340
 msgid "No open applications"
-msgstr ""
+msgstr "Nenhum aplicativo aberto"
 
 #: src/desktop/bar.zig:730
 msgid "No open windows"
-msgstr ""
+msgstr "Nenhuma janela aberta"
 
 #: src/desktop/bar.zig:730
 msgid "No open windows on this workspace"
-msgstr ""
+msgstr "Nenhuma janela aberta nesta área de trabalho"
 
 #: src/settings/users_view.zig:437
 msgid "No other accounts."
-msgstr ""
+msgstr "Nenhuma outra conta."
 
 #: src/settings/bar_view.zig:1014
 msgid "No places match that search."
-msgstr ""
+msgstr "Nenhum lugar corresponde à essa busca."
 
 #: src/settings/plugins_view.zig:218
 msgid ""
 "No plugins on this page. Install a complete package in a plugin folder, then "
 "refresh. Use First page to return to the start."
-msgstr ""
+msgstr "Nenhum plugin nesta página. Instale um pacote completo em uma pasta de"
+"plugins e depois atualize. Use \"Primeira página\" para voltar ao início."
 
 #: src/portal/print.zig:532
 msgid "No printers found. Check the printer connection and CUPS service."
-msgstr ""
+msgstr "Nenhuma impressora encontrada. Verifique a conexão da impressora e o"
+"serviço CUPS."
 
 #: src/ui/components/network.zig:142
 msgid "No saved networks"
-msgstr ""
+msgstr "Nenhuma rede salva"
 
 #: src/settings/scheduler_view.zig:431
 msgid "No sched_ext schedulers are installed."
-msgstr ""
+msgstr "Nenhum agendador sched_ext está instalado."
 
 #: src/settings/accessibility_view.zig:816
 msgid "No speech changes to apply."
-msgstr ""
+msgstr "Nenhuma alteração de voz para aplicar."
 
 #: src/settings/accessibility_view.zig:213
 #: src/settings/accessibility_view.zig:669
 msgid "No speech test has run."
-msgstr ""
+msgstr "Nenhum teste de voz foi executado."
 
 #: src/settings/autostart_view.zig:121
 msgid "No startup applications. Add one to start it when you log in."
-msgstr ""
+msgstr "Nenhum aplicativo de inicialização. Adicione um para iniciá-lo quando"
+"você fizer login."
 
 #: src/desktop/brightness_controls.zig:124
 msgid "No supported display brightness controls"
-msgstr ""
+msgstr "Nenhum controle de brilho de tela suportado"
 
 #: src/settings/themes_view.zig:426
 msgid "No themes installed. Choose Community · refresh to browse themes."
-msgstr ""
+msgstr "Nenhum tema instalado. Escolha Comunidade · atualizar para navegar"
+"pelos temas."
 
 #: src/settings/bar_view.zig:681
 msgid "No time zones match your search."
-msgstr ""
+msgstr "Nenhum fuso horário corresponde à sua busca."
 
 #: src/settings/bar_view.zig:367
 msgid "No widgets here yet"
-msgstr ""
+msgstr "Nenhum widget aqui ainda"
 
 #: src/settings/bar_view.zig:682
 msgid "No widgets match your search."
-msgstr ""
+msgstr "Nenhum widget corresponde à sua busca."
 
 #: src/desktop/running_apps.zig:328
 msgid "No windows remain. Choose another application."
-msgstr ""
+msgstr "Nenhuma janela restante. Escolha outro aplicativo."
 
 #: src/settings/preferences_view.zig:314
 msgid "None"
-msgstr ""
+msgstr "Nenhum"
 
 #: src/desktop/aqueous_settings.zig:664
 #: src/settings/notification_filters_view.zig:100
 #: src/settings/notification_filters_view.zig:391
 msgid "Normal"
-msgstr ""
+msgstr "Normal"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.border_normal.label"
@@ -6340,31 +6361,33 @@ msgstr ""
 
 #: src/config/aqueous_presentation.zig:74
 msgid "Normalized geometry and source inventory"
-msgstr ""
+msgstr "Geometria normalizada e inventário de origem"
 
 #: src/settings/assistant_view.zig:358
 msgid "Not checked for this draft. Check the runtime and model before use."
-msgstr ""
+msgstr "Não verificado para este rascunho. Verifique o tempo de execução e o"
+"modelo antes de usar."
 
 #: src/settings/sound_view.zig:351
 msgid "Not connected"
-msgstr ""
+msgstr "Não conectado"
 
 #: src/ui/components/network.zig:500
 msgid "Not in range"
-msgstr ""
+msgstr "Fora do alcance"
 
 #: src/settings/semantic_view.zig:481
 msgid "Not indexed. Add folders and run Index now."
-msgstr ""
+msgstr "Não indexado. Adicione pastas e execute \"Indexar agora\"."
 
 #: src/settings/semantic_view.zig:481
 msgid "Not indexed. Download the embedding model, add folders, then Index now."
-msgstr ""
+msgstr "Não indexado. Baixe o modelo de embeddings, adicione pastas e depois"
+"\"Indexar agora\"."
 
 #: src/desktop/scheduling.zig:117 src/settings/scheduler_view.zig:156
 msgid "Not installed"
-msgstr ""
+msgstr "Não instalado"
 
 #: src/notes/ui/editor.zig:462
 #, fuzzy
@@ -6383,7 +6406,7 @@ msgstr "Editar cores"
 
 #: src/notes/ui/board.zig:212 src/notes/ui/editor.zig:476
 msgid "Note deleted"
-msgstr ""
+msgstr "Nota excluída"
 
 #: src/notes/ui/board.zig:499
 #, fuzzy
@@ -6392,11 +6415,11 @@ msgstr "Copiar imagem"
 
 #: src/notes/ui/board.zig:965 src/notes/ui/desktop.zig:135
 msgid "Note not found"
-msgstr ""
+msgstr "Nota não encontrada"
 
 #: src/notes/error_text.zig:8
 msgid "Notes are busy in another session"
-msgstr ""
+msgstr "As notas estão em uso em outra sessão"
 
 #: src/notes/error_text.zig:17 src/notes/ui/board.zig:957
 #: src/notes/ui/editor.zig:948
@@ -6412,18 +6435,22 @@ msgstr "Adaptador indisponível"
 #: src/notes/ui/board.zig:405
 msgid ""
 "Notes were recovered from a backup. Check recent notes for anything missing."
-msgstr ""
+msgstr "As notas foram recuperadas de um backup. Verifique as notas recentes"
+"em busca de algo ausente."
 
 #: src/settings/semantic_view.zig:105
 msgid ""
 "Nothing is indexed until you add a folder. The first index pass starts "
 "automatically once enabling is saved; Index now re-runs it. Hidden files, "
 "symlinks and common cache directories are skipped."
-msgstr ""
+msgstr "Nada é indexado até você adicionar uma pasta. A primeira passada de"
+"indexação começa automaticamente quando a ativação é salva; \"Indexar agora\" a"
+"executa novamente. Arquivos ocultos, symlinks e diretórios de cache comuns"
+"são ignorados."
 
 #: src/desktop/media.zig:127
 msgid "Nothing playing"
-msgstr ""
+msgstr "Nada em reprodução"
 
 #: src/desktop/kdeconnect_messaging.zig:661
 #, fuzzy
@@ -6432,7 +6459,7 @@ msgstr "Adicionar filtro de notificações"
 
 #: src/settings/notification_filters_view.zig:65
 msgid "Notification filters"
-msgstr ""
+msgstr "Filtros de notificações"
 
 #: src/settings/kdeconnect_view.zig:266
 #, fuzzy
@@ -6447,7 +6474,7 @@ msgstr "Notificações em repouso indisponíveis"
 #: src/desktop/bar.zig:471 src/desktop/notifications.zig:28
 #: src/desktop/settings_navigation.zig:40
 msgid "Notifications"
-msgstr ""
+msgstr "Notificações"
 
 #: src/settings/kdeconnect_view.zig:265
 #, fuzzy
@@ -6456,15 +6483,15 @@ msgstr "Comandos de ação"
 
 #: src/desktop/calendar.zig:21
 msgid "November"
-msgstr ""
+msgstr "Novembro"
 
 #: src/desktop/weather_view.zig:82
 msgid "Now"
-msgstr ""
+msgstr "Agora"
 
 #: src/desktop/media.zig:29
 msgid "Now playing"
-msgstr ""
+msgstr "Reproduzindo agora"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.master_count.description"
@@ -6474,15 +6501,15 @@ msgstr ""
 #: src/settings/accessibility_view.zig:282
 #: src/settings/preferences_view.zig:421
 msgid "Number row"
-msgstr ""
+msgstr "Linha de números"
 
 #: src/notes/ui/editor.zig:237 src/notes/ui/editor.zig:238
 msgid "Numbered list"
-msgstr ""
+msgstr "Lista numerada"
 
 #: src/desktop/emoji.zig:54
 msgid "Objects"
-msgstr ""
+msgstr "Objetos"
 
 #: src/settings/power_view.zig:234
 msgid "Ocean Fall"
@@ -6490,63 +6517,63 @@ msgstr ""
 
 #: src/desktop/calendar.zig:21
 msgid "October"
-msgstr ""
+msgstr "Outubro"
 
 #: src/ui/i18n.zig:22 src/desktop/bar.zig:833 src/settings/editor.zig:954
 #: src/settings/power_view.zig:134 src/settings/power_view.zig:234
 #: src/settings/preferences_view.zig:632 src/settings/preferences_view.zig:633
 msgid "Off"
-msgstr ""
+msgstr "Desligado"
 
 #: src/settings/assistant_view.zig:363
 msgid "Off · Configure the assistant before enabling it"
-msgstr ""
+msgstr "Desligado · Configure o assistente antes de ativá-lo"
 
 #: src/settings/preferences_view.zig:635
 msgid "Off · warmer screen colors on supported displays"
-msgstr ""
+msgstr "Desligado · cores de tela mais quentes em telas compatíveis"
 
 #: src/desktop/aqueous_settings.zig:605
 msgid "Off — applications draw their own"
-msgstr ""
+msgstr "Desligado — aplicativos desenham as próprias"
 
 #: src/settings/themes_view.zig:439
 msgid "Offline · showing cached repository metadata"
-msgstr ""
+msgstr "Offline · exibindo metadados de repositório em cache"
 
 #: src/ui/i18n.zig:23 src/desktop/bar.zig:833
 #: src/settings/preferences_view.zig:632 src/settings/preferences_view.zig:633
 msgid "On"
-msgstr ""
+msgstr "Ligado"
 
 #: src/desktop/text.zig:11 src/settings/power_view.zig:133
 #: src/settings/power_view.zig:370
 msgid "On battery"
-msgstr ""
+msgstr "Na bateria"
 
 #: src/ui/i18n.zig:41
 msgid "On your calendar"
-msgstr ""
+msgstr "No seu calendário"
 
 #: src/ui/components/network.zig:373
 msgid "On · Connected"
-msgstr ""
+msgstr "Ligado · Conectado"
 
 #: src/ui/components/network.zig:373
 msgid "On · Not connected"
-msgstr ""
+msgstr "Ligado · Não conectado"
 
 #: src/settings/assistant_view.zig:363
 msgid "On · Open with Super + Space"
-msgstr ""
+msgstr "Ligado · Abrir com Super + Espaço"
 
 #: src/settings/window.zig:1142 src/ui/components/network.zig:233
 msgid "On · Wireless connections"
-msgstr ""
+msgstr "Ligado · Conexões sem fio"
 
 #: src/settings/preferences_view.zig:635
 msgid "On · warmer screen colors"
-msgstr ""
+msgstr "Ligado · cores de tela mais quentes"
 
 #: src/desktop/application_metadata.zig:16
 #: src/desktop/application_metadata.zig:20
@@ -6563,34 +6590,36 @@ msgstr "Configurações avançadas"
 msgid ""
 "On-screen keyboard preferences are unavailable in this preview. Open "
 "Settings with a Pearl session to edit them."
-msgstr ""
+msgstr "As preferências do teclado em tela não estão disponíveis nesta prévia."
+"Abra as Configurações com uma sessão do Pearl para editá-las."
 
 #: src/settings/preferences_view.zig:339
 msgid ""
 "One configuration for Qt 5 and Qt 6 in this account. Turning it off restores "
 "previous values you have not changed elsewhere."
-msgstr ""
+msgstr "Uma configuração para Qt 5 e Qt 6 nesta conta. Desativá-la restaura os"
+"valores anteriores que você não mudou em outro lugar."
 
 #: src/desktop/settings.zig:141
 msgid "One taskbar button per window"
-msgstr ""
+msgstr "Um botão na barra de tarefas por janela"
 
 #: src/desktop/aqueous_settings.zig:949
 msgid "Only virtual displays can be removed here."
-msgstr ""
+msgstr "Apenas telas virtuais podem ser removidas aqui."
 
 #: src/desktop/aqueous_display_setup.zig:536
 msgid "Only when a fullscreen app is running"
-msgstr ""
+msgstr "Somente quando um app em tela cheia está em execução"
 
 #: src/desktop/bar.zig:730
 msgid "Only window on this workspace"
-msgstr ""
+msgstr "Única janela nesta área de trabalho"
 
 #: src/desktop/panels.zig:337 src/desktop/panels.zig:339
 #: src/settings/preferences_view.zig:414
 msgid "Onscreen keyboard"
-msgstr ""
+msgstr "Teclado em tela"
 
 #: src/ui/surfaces/osk.zig:98
 #, fuzzy
@@ -6610,32 +6639,33 @@ msgstr ""
 #: src/desktop/icons/view.zig:488 src/notes/ui/board.zig:580
 #: src/portal/notification.zig:456 src/ui/surfaces/manager.zig:3863
 msgid "Open"
-msgstr ""
+msgstr "Abrir"
 
 #: src/settings/bar_view.zig:437
 msgid "Open Advanced"
-msgstr ""
+msgstr "Abrir Avançado"
 
 #: src/desktop/bar.zig:848
 msgid "Open Bluetooth controls"
-msgstr ""
+msgstr "Abrir controles do Bluetooth"
 
 #: src/desktop/bar.zig:811
 msgid "Open CPU scheduler profiles"
-msgstr ""
+msgstr "Abrir perfis do agendador de CPU"
 
 #: src/desktop/icons/view.zig:499
 msgid "Open Desktop folder"
-msgstr ""
+msgstr "Abrir a área de trabalho"
 
 #: src/desktop/kdeconnect_view.zig:598 src/settings/kdeconnect_view.zig:356
 msgid ""
 "Open KDE Connect on your phone and keep both devices on the same network."
-msgstr ""
+msgstr "Abra o KDE Connect no seu telefone e mantenha os dois dispositivos na"
+"mesma rede."
 
 #: src/desktop/bar.zig:835
 msgid "Open Network controls"
-msgstr ""
+msgstr "Abrir controles de rede"
 
 #: src/settings/accessibility_view.zig:185
 #, fuzzy
@@ -6644,35 +6674,35 @@ msgstr "Carregando preferências do Pearl…"
 
 #: src/desktop/bar.zig:793
 msgid "Open Power controls"
-msgstr ""
+msgstr "Abrir controles de energia"
 
 #: src/desktop/bar.zig:778
 msgid "Open Sound controls"
-msgstr ""
+msgstr "Abrir controles de som"
 
 #: src/desktop/media.zig:128
 msgid "Open a media player to get started"
-msgstr ""
+msgstr "Abra um reprodutor de mídia para começar"
 
 #: src/settings/assistant_tools_view.zig:48
 msgid "Open apps"
-msgstr ""
+msgstr "Abrir aplicativos"
 
 #: src/settings/palette_editor.zig:58
 msgid "Open file"
-msgstr ""
+msgstr "Abrir arquivo"
 
 #: src/settings/kdeconnect_view.zig:199 src/settings/kdeconnect_view.zig:274
 msgid "Open firewall ports"
-msgstr ""
+msgstr "Abrir portas do firewall"
 
 #: src/desktop/clock_view.zig:65 src/desktop/clock_view.zig:71
 msgid "Open local calendar"
-msgstr ""
+msgstr "Abrir calendário local"
 
 #: src/ui/components/network.zig:488
 msgid "Open network"
-msgstr ""
+msgstr "Abrir rede"
 
 #: src/settings/window.zig:1147
 msgid "Open network · Good signal"
