@@ -6706,7 +6706,7 @@ msgstr "Abrir rede"
 
 #: src/settings/window.zig:1147
 msgid "Open network · Good signal"
-msgstr ""
+msgstr "Abrir rede · Bom sinal"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.dwindle.split_focused.description"
@@ -6724,33 +6724,33 @@ msgstr ""
 
 #: src/notes/ui/board.zig:540
 msgid "Open note"
-msgstr ""
+msgstr "Abrir nota"
 
 #: src/notes/ui/bar_widget.zig:167
 msgid "Open notes board"
-msgstr ""
+msgstr "Abrir quadro de notas"
 
 #: src/desktop/bar.zig:504
 msgid "Open settings Overview"
-msgstr ""
+msgstr "Abrir Visão geral das configurações"
 
 #: src/config/aqueous_presentation.zig:442
 #: src/config/aqueous_presentation.zig:443
 #: src/config/aqueous_presentation.zig:444
 msgid "Open terminal"
-msgstr ""
+msgstr "Abrir terminal"
 
 #: src/desktop/bar.zig:852
 msgid "Open weather forecast"
-msgstr ""
+msgstr "Abrir previsão do tempo"
 
 #: src/ui/components/network.zig:472
 msgid "Open your browser to sign in to this network."
-msgstr ""
+msgstr "Abra seu navegador para entrar nesta rede."
 
 #: src/desktop/launcher.zig:732
 msgid "Opening Assistant…"
-msgstr ""
+msgstr "Abrindo Assistente…"
 
 #: src/settings/accessibility_view.zig:499
 #, fuzzy
@@ -6759,31 +6759,31 @@ msgstr "Carregando preferências do Pearl…"
 
 #: src/desktop/settings.zig:121 src/desktop/settings.zig:132
 msgid "Open…"
-msgstr ""
+msgstr "Abrir…"
 
 #: src/settings/themes_view.zig:460
 msgid "Operation complete."
-msgstr ""
+msgstr "Operação concluída."
 
 #: src/settings/assistant_view.zig:735
 msgid "Operation complete. Apply saves your configuration selection."
-msgstr ""
+msgstr "Operação concluída. \"Aplicar\" salva sua seleção de configuração."
 
 #: src/config/aqueous_presentation.zig:99
 msgid "Operation details"
-msgstr ""
+msgstr "Detalhes da operação"
 
 #: src/settings/window.zig:559
 msgid "Optional local answers with your chosen search engines."
-msgstr ""
+msgstr "Respostas locais opcionais com seus mecanismos de busca escolhidos."
 
 #: src/settings/plugins_view.zig:614
 msgid "Optional permissions"
-msgstr ""
+msgstr "Permissões opcionais"
 
 #: src/settings/scheduler_view.zig:425
 msgid "Options"
-msgstr ""
+msgstr "Opções"
 
 #: src/settings/scheduler_view.zig:427
 msgid ""
@@ -6791,13 +6791,17 @@ msgid ""
 "example --slice-us 1600. Run the scheduler with --help in a terminal to list "
 "them. Without options it starts with its own defaults. Saving asks for an "
 "administrator password."
-msgstr ""
+msgstr "As opções são passadas ao agendador como digitadas, separadas por"
+"espaços, por exemplo --slice-us 1600. Execute o agendador com --help em um"
+"terminal para listá-las. Sem opções ele inicia com seus próprios padrões."
+"Salvar solicita a senha do administrador."
 
 #: src/settings/scheduler_view.zig:461
 msgid ""
 "Options may contain only letters, digits and - _ = . , : / +, separated by "
 "spaces, at most 256 characters each."
-msgstr ""
+msgstr "As opções podem conter apenas letras, dígitos e - _ = . , : / +,"
+"separadas por espaços, no máximo 256 caracteres cada."
 
 #: src/settings/accessibility_view.zig:519
 #, fuzzy
@@ -6806,11 +6810,11 @@ msgstr "Adaptador indisponível"
 
 #: src/settings/accessibility_view.zig:523
 msgid "Orca preferences availability is not known."
-msgstr ""
+msgstr "A disponibilidade das preferências do Orca não é conhecida."
 
 #: src/settings/accessibility_view.zig:527
 msgid "Orca preferences availability is not reported."
-msgstr ""
+msgstr "A disponibilidade das preferências do Orca não foi reportada."
 
 #: src/settings/accessibility_view.zig:510
 #, fuzzy
@@ -6819,27 +6823,27 @@ msgstr "As cores da tela não puderam ser atualizadas."
 
 #: src/settings/accessibility_view.zig:503
 msgid "Orca preferences launch requested."
-msgstr ""
+msgstr "Iniciar as preferências do Orca foi solicitado."
 
 #: src/settings/preferences_view.zig:313
 msgid "Order"
-msgstr ""
+msgstr "Ordem"
 
 #: src/desktop/aqueous_display_setup.zig:560
 msgid "Orientation"
-msgstr ""
+msgstr "Orientação"
 
 #: src/desktop/emoji.zig:57 src/settings/profiles_view.zig:77
 msgid "Other"
-msgstr ""
+msgstr "Outro"
 
 #: src/settings/users_view.zig:405
 msgid "Other users"
-msgstr ""
+msgstr "Outros usuários"
 
 #: src/desktop/launcher.zig:358
 msgid "Other workspace"
-msgstr ""
+msgstr "Outra área de trabalho"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.gaps_outer.label"
@@ -6848,108 +6852,112 @@ msgstr ""
 
 #: src/desktop/services.zig:145 src/settings/sound_view.zig:310
 msgid "Output"
-msgstr ""
+msgstr "Saída"
 
 #: src/desktop/clipboard_capture.zig:138
 msgid ""
 "Output crop includes visible overlapping windows. Coordinates are local to "
 "this output."
-msgstr ""
+msgstr "O recorte de saída inclui janelas visíveis sobrepostas. As coordenadas"
+"são locais desta saída."
 
 #: src/settings/sound_view.zig:351
 msgid "Output device"
-msgstr ""
+msgstr "Dispositivo de saída"
 
 #: src/settings/accessibility_view.zig:216
 msgid "Output module"
-msgstr ""
+msgstr "Módulo de saída"
 
 #: src/desktop/clipboard_capture.zig:140
 msgid "Output region in logical pixels"
-msgstr ""
+msgstr "Região de saída em pixels lógicos"
 
 #: src/ui/surfaces/osd.zig:67 src/ui/surfaces/osd.zig:78
 #: src/ui/surfaces/osd.zig:94
 msgid "Output volume"
-msgstr ""
+msgstr "Volume de saída"
 
 #: src/desktop/launcher.zig:568
 msgid "Outside the function's real-number domain"
-msgstr ""
+msgstr "Fora do domínio de números reais da função"
 
 #: src/desktop/weather_policy.zig:142
 msgid "Overcast"
-msgstr ""
+msgstr "Céu encoberto"
 
 #: src/settings/autostart_view.zig:164
 msgid "Overrides a system entry"
-msgstr ""
+msgstr "Sobrescreve uma entrada do sistema"
 
 #: src/desktop/bar.zig:498 src/desktop/settings_navigation.zig:31
 msgid "Overview"
-msgstr ""
+msgstr "Visão geral"
 
 #: src/desktop/settings.zig:281 src/settings/preferences_view.zig:1108
 msgid "PNG and JPEG images"
-msgstr ""
+msgstr "Imagens PNG e JPEG"
 
 #: src/desktop/clipboard_capture.zig:404
 msgid "PNG image"
-msgstr ""
+msgstr "Imagem PNG"
 
 #: src/settings/plugins_view.zig:496
 msgid "Package artwork"
-msgstr ""
+msgstr "Arte do pacote"
 
 #: src/settings/palette_editor.zig:266
 msgid "Package exported."
-msgstr ""
+msgstr "Pacote exportado."
 
 #: src/settings/assistant_view.zig:729 src/settings/semantic_view.zig:441
 msgid ""
 "Package manager unavailable. Devario requires /usr/bin/shelly; Arch "
 "requires /usr/bin/pacman and /usr/bin/sudo."
-msgstr ""
+msgstr "Gerenciador de pacotes indisponível. Devario requer /usr/bin/shelly;"
+"Arch requer /usr/bin/pacman e /usr/bin/sudo."
 
 #: src/settings/plugins_view.zig:313
 msgid "Package missing. Preferences are retained; you can still disable it."
-msgstr ""
+msgstr "Pacote ausente. As preferências são mantidas; você ainda pode"
+"desativá-lo."
 
 #: src/settings/plugins_view.zig:313
 msgid "Package unavailable. See diagnostics before trying again."
-msgstr ""
+msgstr "Pacote indisponível. Veja os diagnósticos antes de tentar novamente."
 
 #: src/desktop/aqueous_snap_layouts.zig:167
 msgid "Padding"
-msgstr ""
+msgstr "Espaçamento"
 
 #: src/settings/window.zig:1216
 msgid "Page composition preview"
-msgstr ""
+msgstr "Prévia da composição da página"
 
 #: src/portal/print.zig:681
 msgid "Page ranges"
-msgstr ""
+msgstr "Intervalos de páginas"
 
 #: src/desktop/kdeconnect_view.zig:656 src/settings/kdeconnect_view.zig:415
 msgid "Pair"
-msgstr ""
+msgstr "Parear"
 
 #: src/settings/window.zig:562
 msgid "Pair phones and manage connected phones, messages and sharing."
-msgstr ""
+msgstr "Pareie telefones e gerencie telefones conectados, mensagens e"
+"compartilhamento."
 
 #: src/settings/window.zig:1159
 msgid "Paired · Not connected"
-msgstr ""
+msgstr "Pareado · Não conectado"
 
 #: src/desktop/kdeconnect_view.zig:365
 msgid "Pairing accepted"
-msgstr ""
+msgstr "Pareamento aceito"
 
 #: src/desktop/kdeconnect_view.zig:365
 msgid "Pairing rejected"
-msgstr ""
+msgstr "Pareamento rejeitado"
 
 #: src/desktop/kdeconnect_view.zig:264
 #, fuzzy
@@ -6959,11 +6967,11 @@ msgstr "Cancelar solicitação"
 #: src/desktop/kdeconnect_view.zig:265 src/desktop/kdeconnect_view.zig:325
 #: src/desktop/kdeconnect_view.zig:327
 msgid "Pairing request from device"
-msgstr ""
+msgstr "Solicitação de pareamento do dispositivo"
 
 #: src/desktop/kdeconnect_view.zig:361
 msgid "Pairing request is no longer pending"
-msgstr ""
+msgstr "A solicitação de pareamento não está mais pendente"
 
 #: src/ui/components/kdeconnect.zig:88
 #, fuzzy
@@ -6972,29 +6980,30 @@ msgstr "Ativando…"
 
 #: src/desktop/connectivity.zig:302
 msgid "Pair…"
-msgstr ""
+msgstr "Parear…"
 
 #: src/settings/palette_editor.zig:74
 msgid "Palette JSON"
-msgstr ""
+msgstr "JSON da paleta"
 
 #: src/settings/palette_editor.zig:279
 msgid ""
 "Palette file saved or loaded. Select it in the palette list to use it; "
 "active local palettes update on Save."
-msgstr ""
+msgstr "Arquivo de paleta salvo ou carregado. Selecione-o na lista de paletas"
+"para usá-lo; as paletas locais ativas são atualizadas em \"Salvar\"."
 
 #: src/settings/palette_editor.zig:85
 msgid "Palette preview"
-msgstr ""
+msgstr "Prévia da paleta"
 
 #: src/theme/palette_preview.zig:72
 msgid "Palette sample"
-msgstr ""
+msgstr "Amostra da paleta"
 
 #: src/settings/palette_editor.zig:59
 msgid "Palette variant"
-msgstr ""
+msgstr "Variante da paleta"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.scrolling.follow_new_windows.description"
@@ -7003,40 +7012,41 @@ msgstr ""
 
 #: src/desktop/weather_policy.zig:141
 msgid "Partly cloudy"
-msgstr ""
+msgstr "Parcialmente nublado"
 
 #: src/settings/users_view.zig:394 src/settings/users_view.zig:945
 #: src/settings/window.zig:1186 src/ui/auth/prompt_view.zig:16
 msgid "Password"
-msgstr ""
+msgstr "Senha"
 
 #: src/settings/window.zig:1487
 msgid "Password change cancelled."
-msgstr ""
+msgstr "Alteração de senha cancelada."
 
 #: src/settings/window.zig:1485
 msgid "Password changed."
-msgstr ""
+msgstr "Senha alterada."
 
 #: src/settings/live_view.zig:760
 msgid "Password, PIN or passkey"
-msgstr ""
+msgstr "Senha, PIN ou chave de acesso"
 
 #: src/desktop/media.zig:143
 msgid "Pause"
-msgstr ""
+msgstr "Pausar"
 
 #: src/settings/live_view.zig:484
 msgid "Pause automatic dimming, locking and sleep until you turn this off."
-msgstr ""
+msgstr "Pause o escurecimento, o bloqueio e a suspensão automáticos até você"
+"desativar isto."
 
 #: src/desktop/lifecycle.zig:109
 msgid "Pause automatic idle"
-msgstr ""
+msgstr "Pausar a inatividade automática"
 
 #: src/notes/ui/common.zig:75
 msgid "Peach"
-msgstr ""
+msgstr "Pêssego"
 
 #: src/core/application.zig:184 src/desktop/settings.zig:495
 #: src/settings/preferences_view.zig:679 src/ui/surfaces/manager.zig:2115
@@ -7050,7 +7060,7 @@ msgstr ""
 
 #: src/desktop/launcher.zig:416
 msgid "Pearl Assistant · This session"
-msgstr ""
+msgstr "Assistente do Pearl · Esta sessão"
 
 #: src/desktop/application_metadata.zig:15
 msgctxt "desktop.agent.git.name"
@@ -7064,99 +7074,105 @@ msgstr ""
 
 #: src/settings/window.zig:286 src/settings/window.zig:696
 msgid "Pearl Settings"
-msgstr ""
+msgstr "Configurações do Pearl"
 
 #: src/desktop/application_metadata.zig:7
 msgctxt "desktop.settings.name"
 msgid "Pearl Settings"
-msgstr ""
+msgstr "Configurações do Pearl"
 
 #: src/settings/preferences_view.zig:1338
 msgid "Pearl appearance"
-msgstr ""
+msgstr "Aparência do Pearl"
 
 #: src/desktop/bar_autohide.zig:40
 msgid "Pearl bar reveal"
-msgstr ""
+msgstr "Revelar a barra do Pearl"
 
 #: src/desktop/aqueous_settings.zig:1261
 msgid ""
 "Pearl could not determine whether the interrupted save reached the "
 "configuration."
-msgstr ""
+msgstr "O Pearl não pôde determinar se a gravação interrompida chegou à"
+"configuração."
 
 #: src/desktop/dock.zig:173
 msgid "Pearl dock"
-msgstr ""
+msgstr "Dock do Pearl"
 
 #: src/desktop/dock.zig:173
 msgid "Pearl dock reveal"
-msgstr ""
+msgstr "Revelar o dock do Pearl"
 
 #: src/settings/window.zig:1119
 msgid "Pearl interface text"
-msgstr ""
+msgstr "Texto da interface do Pearl"
 
 #: src/settings/window.zig:1653
 msgid ""
 "Pearl is busy. Your changes are retained; try again when the current work "
 "completes."
-msgstr ""
+msgstr "O Pearl está ocupado. Suas alterações são mantidas; tente novamente"
+"quando o trabalho atual terminar."
 
 #: src/settings/semantic_view.zig:427
 msgid "Pearl is not running. Start Pearl to index and search."
-msgstr ""
+msgstr "O Pearl não está em execução. Inicie o Pearl para indexar e buscar."
 
 #: src/settings/semantic_view.zig:432
 msgid "Pearl must be running to control the index. Start Pearl and retry."
-msgstr ""
+msgstr "O Pearl precisa estar em execução para controlar o índice. Inicie o"
+"Pearl e tente novamente."
 
 #: src/theme/palette_preview.zig:55
 msgid "Pearl palette preview"
-msgstr ""
+msgstr "Prévia da paleta do Pearl"
 
 #: src/plugins/overlay.zig:33
 msgid "Pearl plugin"
-msgstr ""
+msgstr "Plugin do Pearl"
 
 #: src/settings/window.zig:337
 msgid "Pearl preferences"
-msgstr ""
+msgstr "Preferências do Pearl"
 
 #: src/settings/window.zig:1595
 msgid ""
 "Pearl preferences and compositor accessibility settings save independently."
-msgstr ""
+msgstr "As preferências do Pearl e as configurações de acessibilidade do"
+"compositor são salvas independentemente."
 
 #: src/settings/window.zig:1304
 msgid "Pearl preferences are managed by your session."
-msgstr ""
+msgstr "As preferências do Pearl são gerenciadas pela sua sessão."
 
 #: src/settings/window.zig:1535
 msgid "Pearl preferences · All changes are applied explicitly."
-msgstr ""
+msgstr "Preferências do Pearl · Todas as alterações são aplicadas"
+"explicitamente."
 
 #: src/settings/window.zig:1535
 msgid ""
 "Pearl preferences · Draft retained in this session. Apply saves all Pearl "
 "changes."
-msgstr ""
+msgstr "Preferências do Pearl · Rascunho mantido nesta sessão. \"Aplicar\""
+"salva todas as alterações do Pearl."
 
 #: src/settings/window.zig:1535
 msgid "Pearl preferences · Preparing settings…"
-msgstr ""
+msgstr "Preferências do Pearl · Preparando configurações…"
 
 #: src/settings/window.zig:1304
 msgid "Pearl preferences · Preview only"
-msgstr ""
+msgstr "Preferências do Pearl · Somente prévia"
 
 #: src/settings/window.zig:1535
 msgid "Pearl preferences · Retaining draft…"
-msgstr ""
+msgstr "Preferências do Pearl · Mantendo rascunho…"
 
 #: src/settings/about_view.zig:120
 msgid "Pearl project"
-msgstr ""
+msgstr "Projeto Pearl"
 
 #: src/settings/kdeconnect_view.zig:264
 msgid ""
@@ -7164,19 +7180,24 @@ msgid ""
 "periodically. Add a phone's IP or IP:port when it is on another Wi-Fi "
 "network, VLAN or subnet and the router allows Phone Connection traffic, for "
 "example [\"192.168.1.50\"] or [\"192.168.2.50:1716\"]"
-msgstr ""
+msgstr "O Pearl envia a descoberta diretamente para esses endereços em"
+"\"Atualizar\" e periodicamente. Adicione o IP de um telefone ou IP:porta"
+"quando ele estiver em outra rede Wi-Fi, VLAN ou sub-rede e o roteador"
+"permitir tráfego do Phone Connection, por exemplo [\"192.168.1.50\"] ou"
+"[\"192.168.2.50:1716\"]"
 
 #: src/settings/window.zig:1499
 msgid "Pearl session unavailable. Start Pearl, then choose Retry."
-msgstr ""
+msgstr "Sessão do Pearl indisponível. Inicie o Pearl e escolha \"Tentar"
+"novamente\"."
 
 #: src/desktop/panels.zig:401 src/desktop/settings.zig:64
 msgid "Pearl settings"
-msgstr ""
+msgstr "Configurações do Pearl"
 
 #: src/settings/about_view.zig:100 src/settings/window.zig:1210
 msgid "Pearl shell"
-msgstr ""
+msgstr "Shell do Pearl"
 
 #: src/settings/accessibility_view.zig:145 src/settings/window.zig:1196
 #, fuzzy
@@ -7187,60 +7208,64 @@ msgstr "JSON completo de preferências do Pearl"
 msgid ""
 "Pearl switches back to this profile when a scheduler fails, so it cannot be "
 "changed."
-msgstr ""
+msgstr "O Pearl volta a este perfil quando um agendador falha, então ele não"
+"pode ser alterado."
 
 #: src/desktop/aqueous_settings.zig:608
 msgid "Pearl titlebars — all capable apps"
-msgstr ""
+msgstr "Barras de título do Pearl — todos os apps compatíveis"
 
 #: src/desktop/aqueous_settings.zig:607
 msgid "Pearl titlebars — apps that request them"
-msgstr ""
+msgstr "Barras de título do Pearl — apps que as solicitam"
 
 #: src/services/polkit.zig:208
 msgid "Pearl · Authentication"
-msgstr ""
+msgstr "Pearl · Autenticação"
 
 #: src/services/password.zig:120
 msgid "Pearl · Change password"
-msgstr ""
+msgstr "Pearl · Alterar senha"
 
 #: src/ui/i18n.zig:3
 msgid "Pearl · Component gallery"
-msgstr ""
+msgstr "Pearl · Galeria de componentes"
 
 #: src/core/application.zig:184
 msgid "Pearl · Demo gallery"
-msgstr ""
+msgstr "Pearl · Galeria de demonstrações"
 
 #: src/desktop/settings.zig:76
 msgid ""
 "Pearl's native lock screen uses your shell theme. Zero disables an automatic "
 "timeout. Suspend must follow the lock timeout; Pearl waits for verified lock "
 "acquisition."
-msgstr ""
+msgstr "A tela de bloqueio nativa do Pearl usa o tema do seu shell. Zero"
+"desativa um tempo limite automático. A suspensão deve seguir o tempo limite"
+"do bloqueio; o Pearl aguarda a aquisição verificada do bloqueio."
 
 #: src/desktop/emoji.zig:49
 msgid "People & Body"
-msgstr ""
+msgstr "Pessoas e corpo"
 
 #: src/settings/kdeconnect_view.zig:204
 msgid "Per-device indicators"
-msgstr ""
+msgstr "Indicadores por dispositivo"
 
 #: src/settings/accessibility_view.zig:141
 msgid ""
 "Per-display overrides remain in Displays / Advanced output configuration and "
 "are not duplicated here."
-msgstr ""
+msgstr "As substituições por tela permanecem em Telas / Configuração avançada"
+"de saída e não são duplicadas aqui."
 
 #: src/desktop/services.zig:244 src/settings/power_view.zig:192
 msgid "Performance"
-msgstr ""
+msgstr "Desempenho"
 
 #: src/settings/power_view.zig:193
 msgid "Performance when you need it"
-msgstr ""
+msgstr "Desempenho quando você precisa"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.scrolling.allow_overscroll.description"
@@ -7260,15 +7285,15 @@ msgstr "Conexão indisponível"
 
 #: src/desktop/kdeconnect_view.zig:708
 msgid "Phone Connection is not active in this session."
-msgstr ""
+msgstr "O Phone Connection não está ativo nesta sessão."
 
 #: src/desktop/kdeconnect_view.zig:677
 msgid "Phone Connection is running"
-msgstr ""
+msgstr "O Phone Connection está em execução"
 
 #: src/desktop/kdeconnect_view.zig:707
 msgid "Phone Connection is stopped"
-msgstr ""
+msgstr "O Phone Connection está parado"
 
 #: src/desktop/kdeconnect_view.zig:692 src/ui/components/kdeconnect.zig:112
 #, fuzzy
@@ -7300,19 +7325,20 @@ msgstr "Escolha uma rede para se conectar"
 msgid ""
 "Pin applications using their dock action menu. Per-output dock overrides and "
 "pinned desktop IDs are available in Advanced."
-msgstr ""
+msgstr "Fixe aplicativos usando o menu de ações do dock. As substituições de"
+"dock por saída e os IDs de desktop fixados estão disponíveis em \"Avançado\"."
 
 #: src/notes/ui/editor.zig:124 src/notes/ui/editor.zig:125
 msgid "Pin note"
-msgstr ""
+msgstr "Fixar nota"
 
 #: src/desktop/launcher.zig:654
 msgid "Pin to dock"
-msgstr ""
+msgstr "Fixar ao dock"
 
 #: src/desktop/dock.zig:892
 msgid "Pin to pinboard"
-msgstr ""
+msgstr "Fixar ao pinboard"
 
 #: src/desktop/bar.zig:499 src/desktop/bar.zig:741
 msgid "Pinboard"
@@ -7320,15 +7346,15 @@ msgstr ""
 
 #: src/desktop/bar.zig:742
 msgid "Pinboard · no window pinned"
-msgstr ""
+msgstr "Pinboard · nenhuma janela fixada"
 
 #: src/notes/ui/board.zig:196 src/notes/ui/board.zig:548
 msgid "Pinned"
-msgstr ""
+msgstr "Fixadas"
 
 #: src/desktop/launcher.zig:688
 msgid "Pinned to dock"
-msgstr ""
+msgstr "Fixado ao dock"
 
 #: src/settings/power_view.zig:234
 msgid "Pipes"
@@ -7336,7 +7362,7 @@ msgstr ""
 
 #: src/settings/accessibility_view.zig:220
 msgid "Pitch"
-msgstr ""
+msgstr "Tom"
 
 #: src/settings/accessibility_view.zig:221
 #, fuzzy
@@ -7395,51 +7421,52 @@ msgstr ""
 
 #: src/desktop/aqueous_display_setup.zig:564
 msgid "Place this display"
-msgstr ""
+msgstr "Posicionar esta tela"
 
 #: src/settings/plugins_view.zig:429
 msgid "Placement"
-msgstr ""
+msgstr "Posicionamento"
 
 #: src/desktop/aqueous_displays.zig:89
 msgid "Placement preview · logical output geometry"
-msgstr ""
+msgstr "Prévia de posicionamento · geometria lógica de saída"
 
 #: src/settings/plugins_view.zig:456
 msgid "Placement: Bar"
-msgstr ""
+msgstr "Posicionamento: barra"
 
 #: src/desktop/media.zig:70 src/desktop/media.zig:143
 msgid "Play"
-msgstr ""
+msgstr "Reproduzir"
 
 #: src/desktop/media.zig:47
 msgid "Playback position"
-msgstr ""
+msgstr "Posição de reprodução"
 
 #: src/settings/window.zig:1136
 msgid "Playing audio"
-msgstr ""
+msgstr "Reproduzindo áudio"
 
 #: src/ui/components/network.zig:392
 msgid "Please wait before refreshing again."
-msgstr ""
+msgstr "Aguarde antes de atualizar novamente."
 
 #: src/settings/power_view.zig:133
 msgid "Plugged in"
-msgstr ""
+msgstr "Conectado à tomada"
 
 #: src/desktop/text.zig:10
 msgid "Plugged in, not charging"
-msgstr ""
+msgstr "Conectado à tomada, não carregando"
 
 #: src/settings/bar_view.zig:516
 msgid "Plugin discovery unavailable. Existing placements are retained."
-msgstr ""
+msgstr "Descoberta de plugins indisponível. Os posicionamentos existentes são"
+"mantidos."
 
 #: src/settings/bar_view.zig:514
 msgid "Plugin widget"
-msgstr ""
+msgstr "Widget de plugin"
 
 #: src/desktop/settings_navigation.zig:48 src/settings/kdeconnect_view.zig:443
 msgid "Plugins"
@@ -7459,7 +7486,7 @@ msgstr ""
 
 #: src/config/aqueous_presentation.zig:77
 msgid "Pointer and touchpad"
-msgstr ""
+msgstr "Ponteiro e touchpad"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.float.snap_threshold.description"
@@ -7468,7 +7495,7 @@ msgstr ""
 
 #: src/config/aqueous_presentation.zig:78
 msgid "Pointer focus, new windows and raising"
-msgstr ""
+msgstr "Foco do ponteiro, novas janelas e elevação"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.input.pointer_acceleration_factor.label"
@@ -7482,15 +7509,15 @@ msgstr ""
 
 #: src/settings/accessibility_view.zig:455
 msgid "Policy: not reported"
-msgstr ""
+msgstr "Política: não reportada"
 
 #: src/desktop/settings.zig:149
 msgid "Popup placement"
-msgstr ""
+msgstr "Posicionamento de pop-ups"
 
 #: src/desktop/settings.zig:148
 msgid "Popups"
-msgstr ""
+msgstr "Pop-ups"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.desktop.font.weight.description"
@@ -7509,15 +7536,15 @@ msgstr ""
 
 #: src/desktop/aqueous_display_setup.zig:561
 msgid "Position"
-msgstr ""
+msgstr "Posição"
 
 #: src/desktop/panels.zig:262
 msgid "Power"
-msgstr ""
+msgstr "Energia"
 
 #: src/desktop/settings_navigation.zig:36
 msgid "Power & session"
-msgstr ""
+msgstr "Energia e sessão"
 
 #: src/settings/power_view.zig:189
 msgid "Power mode"
