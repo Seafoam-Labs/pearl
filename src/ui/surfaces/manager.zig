@@ -1839,12 +1839,14 @@ pub const Manager = struct {
         self.syncAqueousOutputs();
         if (self.decorations) |*decorations| {
             const live_palette = if (self.preferences.live) |live| live.palette else @import("libpearl").theme.dark;
+            const decoration_theme = @import("../../config/decoration_theme.zig");
             const prefs = self.preferences.prefs();
             decorations.sync(&self.client.model, live_palette, .{
                 .font = prefs.font,
                 .font_size_px = prefs.font_size,
                 .corner_radius = self.decorationCornerRadius(),
                 .shadows = !prefs.reduced_motion,
+                .border = decoration_theme.settings(self.aqueous_settings.value(), live_palette),
             });
         }
         if (self.window_menu) |menu| {
