@@ -534,7 +534,9 @@ test "window decoration fields decode additively and default on older compositor
         \\"always_below":false,"snapped":false,"fixed_position":false,
         \\"can_minimize":true,"can_maximize":true,"can_activate":true,
         \\"decoration":{"capability":"xdg-decoration","requested":"server-side","effective":"server-side","configure_pending":false},
-        \\"ssd_renderer":"shell"}
+        \\"ssd_renderer":"shell",
+        \\"urgent":true,
+        \\"decoration_border":{"width":2,"edges":{"top":true,"right":true,"bottom":true,"left":false},"color":"0xFFD0BCFF"}}
     , .{});
     defer parsed.deinit();
     const window = try e.read(e.Window, a, parsed.value);
@@ -542,11 +544,18 @@ test "window decoration fields decode additively and default on older compositor
     try t.expectEqualStrings("xdg-decoration", window.decoration.?.capability);
     try t.expectEqualStrings("server-side", window.decoration.?.effective);
     try t.expect(!window.decoration.?.configure_pending);
+    try t.expect(window.urgent.?);
+    try t.expectEqual(@as(u32, 2), window.decoration_border.?.width);
+    try t.expect(window.decoration_border.?.edges.top);
+    try t.expect(!window.decoration_border.?.edges.left);
+    try t.expectEqualStrings("0xFFD0BCFF", window.decoration_border.?.color);
     // Cloning preserves the additive fields for the owned model.
     var arena = std.heap.ArenaAllocator.init(a);
     defer arena.deinit();
     const owned = try e.clone(e.Window, arena.allocator(), window);
     try t.expectEqualStrings("shell", owned.ssd_renderer.?);
+    try t.expect(owned.urgent.?);
+    try t.expectEqualStrings("0xFFD0BCFF", owned.decoration_border.?.color);
     // Older compositors omit the fields entirely.
     const legacy = try std.json.parseFromSlice(std.json.Value, a,
         \\{"kind":"window","id":"7","backend":"xdg","app_id":null,"class":null,
@@ -561,6 +570,7 @@ test "window decoration fields decode additively and default on older compositor
     defer legacy.deinit();
     const old = try e.read(e.Window, a, legacy.value);
     try t.expect(old.ssd_renderer == null and old.decoration == null);
+    try t.expect(old.urgent == null and old.decoration_border == null);
 }
 
 test "invalid snapshot identities and graph references preserve the accepted snapshot" {

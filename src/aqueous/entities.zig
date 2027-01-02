@@ -32,6 +32,18 @@ pub const DecorationState = struct {
     configure_pending: bool,
     override: ?[]const u8 = null,
 };
+pub const DecorationBorderEdges = struct {
+    top: bool = false,
+    right: bool = false,
+    bottom: bool = false,
+    left: bool = false,
+};
+/// Border resolved for the placement before shell decoration suppression.
+pub const DecorationBorder = struct {
+    width: u32,
+    edges: DecorationBorderEdges,
+    color: []const u8,
+};
 pub const Window = struct {
     id: []const u8,
     backend: enum { xdg, xwayland },
@@ -69,6 +81,10 @@ pub const Window = struct {
     ssd_renderer: ?[]const u8 = null,
     /// Interactive operation state ("none", "move", "resize"); additive.
     operation: ?[]const u8 = null,
+    /// Attention state from standard client urgency signals; additive.
+    urgent: ?bool = null,
+    /// Resolved decoration border; additive for older compositors.
+    decoration_border: ?DecorationBorder = null,
 };
 pub const FocusKind = enum { window, shell_surface, layer_surface, override_redirect, lock_surface, none };
 pub const Seat = struct {

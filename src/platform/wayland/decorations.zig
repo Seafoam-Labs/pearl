@@ -21,6 +21,7 @@ const aq = @import("wayland").client.aqueous;
 const wp = @import("wayland").client.wp;
 const entities = @import("../../aqueous/entities.zig");
 const Model = @import("../../aqueous/reducer.zig").Model;
+const dtheme = @import("../../config/decoration_theme.zig");
 const theme = @import("libpearl").theme;
 const log = std.log.scoped(.platform);
 const a = std.heap.c_allocator;
@@ -42,6 +43,8 @@ pub const Options = struct {
     font_size_px: u8 = 14,
     corner_radius: i32 = 15,
     shadows: bool = true,
+    /// Committed Aqueous border settings; null falls back to the live palette.
+    border: ?dtheme.Settings = null,
 };
 
 const bar_height: i32 = 32;
@@ -66,21 +69,19 @@ const edge_right: u32 = 8;
 
 const Region = enum { none, title, minimize, maximize, close };
 
-const Rgb = struct { r: f64, g: f64, b: f64 };
-
-fn hex(text: []const u8) Rgb {
-    const fallback: Rgb = .{ .r = 0, .g = 0, .b = 0 };
-    if (text.len != 7 or text[0] != '#') return fallback;
-    const value = std.fmt.parseInt(u24, text[1..7], 16) catch return fallback;
-    return .{
-        .r = @as(f64, @floatFromInt((value >> 16) & 0xff)) / 255.0,
-        .g = @as(f64, @floatFromInt((value >> 8) & 0xff)) / 255.0,
-        .b = @as(f64, @floatFromInt(value & 0xff)) / 255.0,
-    };
+fn colorOf(text: []const u8) dtheme.Color {
+    return dtheme.parseColor(text) orelse dtheme.Color.black;
 }
 
-fn setSource(cr: *cairo.Context, color: Rgb) void {
-    cairo.Context.setSourceRgb(cr, color.r, color.g, color.b);
+fn setSource(cr: *cairo.Context, color: dtheme.Color) void {
+    const channels = color.channels();
+    cairo.Context.setSourceRgba(cr, channels[0], channels[1], channels[2], channels[3]);
+}
+
+fn fillRect(cr: *cairo.Context, rect: dtheme.RectI) void {
+    if (rect.width <= 0 or rect.height <= 0) return;
+    cairo.Context.rectangle(cr, @floatFromInt(rect.x), @floatFromInt(rect.y), @floatFromInt(rect.width), @floatFromInt(rect.height));
+    cairo.Context.fill(cr);
 }
 
 fn roundedRect(cr: *cairo.Context, x: f64, y: f64, w: f64, h: f64, r: f64) void {
@@ -156,7 +157,10 @@ const Bar = struct {
     title: []u8 = &.{},
     icon_revision: []u8 = &.{},
     focused: bool = false,
+    urgent: bool = false,
     maximized: bool = false,
+    style: dtheme.Effective = .{},
+    frame_border_width: i32 = -1,
     minimized: bool = false,
     can_minimize: bool = true,
     can_maximize: bool = true,
@@ -201,20 +205,27 @@ const Bar = struct {
         a.destroy(self);
     }
 
+    fn metrics(self: *const Bar) dtheme.FrameMetrics {
+        return dtheme.frameMetrics(self.width, self.content_height, bar_height, grip, self.owner.options.corner_radius, self.style.width);
+    }
+
     fn resize(self: *Bar, width: i32, content_height: i32, scale: i32) !void {
-        const size_changed = self.width != width or self.content_height != content_height or self.scale != scale;
+        const border_changed = self.frame_border_width != self.style.width;
+        const size_changed = self.width != width or self.content_height != content_height or self.scale != scale or border_changed;
         self.width = width;
         self.content_height = content_height;
         self.scale = scale;
+        self.frame_border_width = self.style.width;
         if (size_changed) {
+            const m = self.metrics();
             self.surface.setBufferScale(scale);
-            if (self.decoration) |decoration| decoration.setOffset(0, -bar_height);
+            if (self.decoration) |above| above.setOffset(0, -bar_height);
             try self.shm.resize(self.owner.shm.?, width * scale, bar_height * scale);
             self.dirty = true;
             if (self.frame_surface) |surface| {
                 surface.setBufferScale(scale);
-                if (self.frame_decoration) |decoration| decoration.setOffset(-grip, -bar_height);
-                try self.frame_shm.resize(self.owner.shm.?, (width + 2 * grip) * scale, (bar_height + content_height + grip) * scale);
+                if (self.frame_decoration) |below| below.setOffset(m.offset_x, m.offset_y);
+                try self.frame_shm.resize(self.owner.shm.?, m.buffer_width * scale, m.buffer_height * scale);
                 self.updateFrameInput();
                 self.frame_dirty = true;
             }
@@ -228,11 +239,10 @@ const Bar = struct {
         const compositor = self.owner.compositor orelse return;
         const region = compositor.createRegion() catch return;
         defer region.destroy();
-        const fw = self.width + 2 * grip;
-        const fh = bar_height + self.content_height + grip;
-        region.add(0, 0, fw, fh);
-        region.subtract(grip, bar_height, self.width, self.content_height);
-        region.subtract(grip, 0, self.width, bar_height);
+        const m = self.metrics();
+        region.add(0, 0, m.buffer_width, m.buffer_height);
+        region.subtract(m.content.x, m.content.y, m.content.width, m.content.height);
+        region.subtract(m.titlebar.x, m.titlebar.y, m.titlebar.width, m.titlebar.height);
         surface.setInputRegion(region);
     }
 
@@ -274,16 +284,7 @@ const Bar = struct {
 
     /// Resize edges for a frame-local position (only the grip ring is input).
     fn edgesAt(self: *const Bar, x: f64, y: f64) u32 {
-        var edges: u32 = 0;
-        const g: f64 = @floatFromInt(grip);
-        const w: f64 = @floatFromInt(self.width);
-        const h: f64 = @floatFromInt(self.content_height);
-        const bh: f64 = @floatFromInt(bar_height);
-        if (x < g) edges |= edge_left;
-        if (x >= g + w) edges |= edge_right;
-        if (y < bh) edges |= edge_top;
-        if (y >= bh + h) edges |= edge_bottom;
-        return edges;
+        return dtheme.edgeHit(self.metrics(), x, y);
     }
 
     fn beginSync(self: *Bar) void {
@@ -316,9 +317,25 @@ const Bar = struct {
         const palette = self.owner.palette;
         // Background with rounded top corners matching compositor rounding.
         const radius: f64 = @floatFromInt(@max(0, @min(self.owner.options.corner_radius, @divTrunc(self.width, 2), bar_height)));
-        setSource(cr, hex(if (self.focused) palette.container else palette.surface));
+        const base = colorOf(if (self.focused) palette.container else palette.surface);
+        const fill = dtheme.titlebarFill(base, self.style.color, self.focused, self.urgent);
+        setSource(cr, fill);
         roundedRect(cr, 0, 0, w, h, radius);
         cairo.Context.fill(cr);
+        const accent = dtheme.accentThickness(self.style.width);
+        if (accent > 0 and self.style.color.a > 0) {
+            cairo.Context.save(cr);
+            roundedRect(cr, 0, 0, w, h, radius);
+            cairo.Context.clip(cr);
+            setSource(cr, self.style.color);
+            cairo.Context.rectangle(cr, 0, h - @as(f64, @floatFromInt(accent)), w, @as(f64, @floatFromInt(accent)));
+            cairo.Context.fill(cr);
+            cairo.Context.restore(cr);
+        }
+        const preferred = colorOf(if (self.focused) palette.text else palette.secondary);
+        const title_color = dtheme.readable(preferred, fill, palette);
+        const hover_fill = colorOf(palette.high);
+        const hover_color = dtheme.readable(preferred, hover_fill, palette);
         // App icon (borrowed from the session cache for this draw only).
         var title_x: f64 = @floatFromInt(pad_x);
         if (self.owner.icon) |lookup| {
@@ -358,7 +375,7 @@ const Bar = struct {
             layout.setWidth(@intFromFloat(title_w * @as(f64, pango.SCALE)));
             var text_h: c_int = 0;
             layout.getPixelSize(null, &text_h);
-            setSource(cr, hex(if (self.focused) palette.text else palette.secondary));
+            setSource(cr, title_color);
             cairo.Context.moveTo(cr, title_x, @max(0, (h - @as(f64, @floatFromInt(text_h))) / 2));
             pango_cairo_show_layout(cr, layout);
         }
@@ -369,11 +386,11 @@ const Bar = struct {
             const cx = self.buttonCenter(i);
             const hovered = self.hover == region;
             if (hovered) {
-                setSource(cr, hex(if (region == .close) palette.error_container else palette.high));
+                setSource(cr, colorOf(if (region == .close) palette.error_container else palette.high));
                 cairo.Context.arc(cr, cx, top + size / 2, size / 2, 0, 2 * std.math.pi);
                 cairo.Context.fill(cr);
             }
-            const glyph = hex(if (region == .close and hovered) palette.error_color else if (self.focused) palette.text else palette.secondary);
+            const glyph = if (region == .close and hovered) colorOf(palette.error_color) else if (hovered) hover_color else title_color;
             setSource(cr, glyph);
             cairo.Context.setLineWidth(cr, 1.4);
             const cy = top + size / 2;
@@ -432,21 +449,39 @@ const Bar = struct {
         cairo.Context.setOperator(cr, .clear);
         cairo.Context.paint(cr);
         cairo.Context.restore(cr);
+        const m = self.metrics();
         if (self.owner.options.shadows and !self.maximized) {
             // Soft shadow: layered rounded rects expanding from the content
             // rect. The window covers the interior, leaving only the halo.
-            const g: f64 = @floatFromInt(grip);
-            const bh: f64 = @floatFromInt(bar_height);
-            const w: f64 = @floatFromInt(self.width);
-            const h: f64 = @floatFromInt(self.content_height);
+            const cx: f64 = @floatFromInt(m.content.x);
+            const cy: f64 = @floatFromInt(m.content.y);
+            const w: f64 = @floatFromInt(m.content.width);
+            const h: f64 = @floatFromInt(m.content.height);
             const base_radius: f64 = @floatFromInt(@max(0, self.owner.options.corner_radius));
             var layer: i32 = 5;
             while (layer >= 1) : (layer -= 1) {
                 const expand: f64 = @as(f64, @floatFromInt(layer)) * 1.2;
                 const alpha = 0.05 + @as(f64, @floatFromInt(5 - layer)) * 0.025;
                 cairo.Context.setSourceRgba(cr, 0, 0, 0, alpha);
-                roundedRect(cr, g - expand, bh - expand, w + expand * 2, h + expand * 2, base_radius + expand);
+                roundedRect(cr, cx - expand, cy - expand, w + expand * 2, h + expand * 2, base_radius + expand);
                 cairo.Context.fill(cr);
+            }
+        }
+        if (self.style.ring and m.border_width > 0 and self.style.edges.any() and self.style.color.a > 0) {
+            setSource(cr, self.style.color);
+            if (dtheme.useRounded(m, self.style.edges)) {
+                cairo.Context.save(cr);
+                cairo.Context.setFillRule(cr, .even_odd);
+                roundedRect(cr, @floatFromInt(m.ring_outer.x), @floatFromInt(m.ring_outer.y), @floatFromInt(m.ring_outer.width), @floatFromInt(m.ring_outer.height), @floatFromInt(m.outer_radius));
+                roundedRect(cr, @floatFromInt(m.ring_inner.x), @floatFromInt(m.ring_inner.y), @floatFromInt(m.ring_inner.width), @floatFromInt(m.ring_inner.height), @floatFromInt(m.inner_radius));
+                cairo.Context.fill(cr);
+                cairo.Context.restore(cr);
+            } else {
+                const rects = dtheme.edgeRects(m, self.style.edges);
+                if (self.style.edges.top) fillRect(cr, rects.top);
+                if (self.style.edges.right) fillRect(cr, rects.right);
+                if (self.style.edges.bottom) fillRect(cr, rects.bottom);
+                if (self.style.edges.left) fillRect(cr, rects.left);
             }
         }
         surface.attach(buffer, 0, 0);
@@ -913,6 +948,24 @@ pub const Decorations = struct {
         }
         const b = bar.?;
         b.seen = true;
+        const urgent = window.urgent orelse false;
+        const settings_value = self.options.border orelse dtheme.fallbackSettings(self.palette);
+        const raw: ?dtheme.RawBorder = if (window.decoration_border) |border| .{
+            .width = border.width,
+            .edges = .{ .top = border.edges.top, .right = border.edges.right, .bottom = border.edges.bottom, .left = border.edges.left },
+            .color = border.color,
+        } else null;
+        var style = dtheme.resolve(raw, window.focused, urgent, settings_value);
+        // Older Aqueous does not reserve border width around maximized shell
+        // windows, so only the per-window state path draws the outward ring.
+        if (raw == null and window.maximized) style.ring = false;
+        const style_changed = !std.meta.eql(b.style, style) or b.urgent != urgent;
+        b.style = style;
+        b.urgent = urgent;
+        if (style_changed) {
+            b.dirty = true;
+            b.frame_dirty = true;
+        }
         // Frame surface (shadow + grips), created once per bar.
         if (b.frame_surface == null) {
             if (self.compositor) |compositor| {
@@ -925,6 +978,7 @@ pub const Decorations = struct {
                         if (decoration) |fd| {
                             b.frame_surface = fs;
                             b.frame_decoration = fd;
+                            b.frame_border_width = -1;
                             self.pending.append(a, .{ .request_id = request_id, .bar = b, .frame = true }) catch {
                                 fd.destroy();
                                 fs.destroy();
@@ -975,6 +1029,7 @@ pub const Decorations = struct {
         if (b.focused != window.focused or b.maximized != window.maximized or b.minimized != window.minimized or
             b.can_minimize != window.can_minimize or b.can_maximize != window.can_maximize)
         {
+            const focus_change = b.focused != window.focused;
             const shadow_change = b.maximized != window.maximized;
             b.focused = window.focused;
             b.maximized = window.maximized;
@@ -982,7 +1037,7 @@ pub const Decorations = struct {
             b.can_minimize = window.can_minimize;
             b.can_maximize = window.can_maximize;
             b.dirty = true;
-            if (shadow_change) b.frame_dirty = true;
+            if (shadow_change or focus_change) b.frame_dirty = true;
         }
         if (force) {
             b.dirty = true;
@@ -993,12 +1048,13 @@ pub const Decorations = struct {
     }
 };
 
-test "hex palette parsing" {
-    const color = hex("#d0bcff");
-    try std.testing.expectApproxEqAbs(@as(f64, 0xd0) / 255.0, color.r, 0.001);
-    try std.testing.expectApproxEqAbs(@as(f64, 0xbc) / 255.0, color.g, 0.001);
-    try std.testing.expectApproxEqAbs(@as(f64, 0xff) / 255.0, color.b, 0.001);
-    try std.testing.expectEqual(Rgb{ .r = 0, .g = 0, .b = 0 }, hex("invalid"));
+test "decoration color parsing matches palette roles" {
+    const color = dtheme.parseColor("#d0bcff").?;
+    try std.testing.expectEqual(@as(u8, 0xd0), color.r);
+    try std.testing.expectEqual(@as(u8, 0xbc), color.g);
+    try std.testing.expectEqual(@as(u8, 0xff), color.b);
+    try std.testing.expectEqual(@as(u8, 255), color.a);
+    try std.testing.expect(dtheme.parseColor("invalid") == null);
 }
 
 test "title bar keeps only buttons the window can use" {

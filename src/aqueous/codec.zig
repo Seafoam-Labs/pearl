@@ -92,6 +92,8 @@ pub const Capabilities = struct {
     icon_metadata: bool = false,
     icon_fetch: bool = false,
     window_order: bool = false,
+    decoration_border: bool = false,
+    window_urgency: bool = false,
     config_reload: bool = false,
 };
 pub const Hello = struct {

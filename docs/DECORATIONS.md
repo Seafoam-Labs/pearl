@@ -51,15 +51,45 @@ is not running, the compositor falls back to its own borders automatically.
 - Each decorated window owns two raw `wl_surface`s on GTK's borrowed display
   connection (`src/platform/wayland/decorations.zig`), double-buffered
   `wl_shm`, painted with Cairo + Pango from the live Material palette, desktop
-  font and the compositor's `decoration.corner_radius`:
+  font, the compositor's `decoration.corner_radius` and the resolved Aqueous
+  border style:
   - an **above-placement titlebar**: app icon (session icon cache), ellipsized
     title, minimize/maximize/close buttons with hover states (close uses the
-    error palette);
+    error palette). The palette base is tinted by the resolved border color
+    (about 16% focused, 8% unfocused, 20% urgent, scaled by the color's alpha)
+    with a bottom accent line in the exact border color (thickness clamped to
+    0–3 logical pixels) and contrast-checked title/button foregrounds;
   - a **below-placement frame**: soft shadow (disabled for maximized windows
-    and under reduced motion) plus invisible resize grips. Its input region
-    excludes the window content and the titlebar, so shadows never steal
-    clicks. Grip presses send `window_interactive_resize`; cursor shapes come
-    from `wp_cursor_shape_manager_v1`.
+    and under reduced motion), a border ring and invisible resize grips. Its
+    input region excludes the window content and the titlebar, so shadows never
+    steal clicks. The ring matches the effective border width and enabled edges,
+    with outer radius `corner_radius + width` and inner radius
+    `corner_radius`; full edges use a rounded ring and partial edges use square
+    edge rects. Grip presses send `window_interactive_resize`; cursor shapes
+    come from `wp_cursor_shape_manager_v1`.
+- Decoration colors come from Aqueous's committed shell state:
+  `decoration_border` (width, edges, resolved state color) and `urgent`.
+  Focused windows use the focused border color, unfocused urgent windows use
+  the urgent color, and other unfocused windows use the normal color; focused
+  wins over urgent. Layouts that suppress borders publish width `0` while
+  keeping their resolved color for titlebar tinting. Aqueous reserves the
+  border width in addition to shell titlebar extents for maximized windows so
+  the ring stays on the output.
+- **Window urgency** follows standard client attention signals (XWayland
+  demands-attention or ICCCM urgency hints, deferred `xdg_activation` requests)
+  while unfocused and clears on focus, workspace activation, unmap or close.
+  Compositor borders and shell decorations both select the urgent color for
+  unfocused urgent windows.
+- **Older Aqueous fallback:** when `decoration_border`/`urgent` are absent, the
+  shell reads committed `layout.border_focused`, `layout.border_normal`,
+  `layout.border_urgent` and `layout.border_width` from the settings snapshot
+  (palette fallbacks `primary`, `outline`, `error_color`; default width 2),
+  applies focused > urgent > normal, and skips the outward ring on maximized
+  windows. Draft values are never used.
+- The separate `theme.sync_borders` preference (**Window borders follow Pearl
+  theme**) only decides whether Aqueous's border color fields follow the Pearl
+  palette; decorations always mirror whatever committed border colors are in
+  effect, including manual Aqueous edits.
 - Title drag sends `window_interactive_move` with the press serial;
   double-click toggles maximize; right-click opens the window menu
   (`src/desktop/window_menu.zig`, a layer-shell overlay at the pointer with

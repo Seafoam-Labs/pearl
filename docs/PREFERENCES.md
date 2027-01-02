@@ -384,6 +384,18 @@ The setting defaults off (`theme.sync_borders` in preferences JSON). GTK mode
 pauses synchronization; disabling it keeps the last colors for manual editing in
 **Window appearance**. Border width is unaffected.
 
+Pearl-drawn window decorations mirror the same committed border colors, width
+and edge visibility as Aqueous borders. Focused titlebars are tinted with the
+focused border color and carry a thin bottom accent in that color; unfocused
+and urgent windows follow the normal and urgent border colors respectively.
+Unfocused urgent windows use the urgent border color in both compositor borders
+and shell decorations. Manual border color changes in **Window appearance**
+therefore update Pearl titlebars and frames too, without needing theme
+synchronization. With an older Aqueous that does not publish resolved
+`decoration_border`/`urgent` state, decorations fall back to the committed
+`layout.border_*` fields in the settings snapshot; unapplied drafts never affect
+live decorations.
+
 Synchronization waits for pending Aqueous drafts and active operations, then
 refreshes and saves only changed border colors through the normal Aqueous
 transaction. Errors remain visible in Aqueous settings for review and retry;
