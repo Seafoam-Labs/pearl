@@ -9,10 +9,18 @@ import uuid
 from pathlib import Path
 from PIL import Image
 from test_settings_app import (ROOT, APP_ID, PrivateSession, IPC, wait_for, ctl, capture,
-                               clean, request, probe, windows, click_widget, keys, resize)
+                               clean, request, probe, windows, click_widget, keys, resize, FRAME_WARNINGS)
 from pearl_session import fixture_prefix, fixture_source
 from wayland_test_input import configure_output, pointer_move, pointer_scroll, press_keys, type_text as send_text
 from settings_editor import EditorPeer
+
+# Benign on this machine: the private session bus has no UDisks2, so opening a
+# native file chooser emits a GVFS-RemoteVolumeMonitor-WARNING, and the
+# compositor emits gdk_frame_timings Gdk-WARNINGs. Settings runs with
+# fatal-criticals and these are allowlisted at teardown, like other suites.
+ENV_WARNINGS = ('GVFS-RemoteVolumeMonitor-WARNING',
+                'gdk_frame_timings_presented() called on discarded frame')
+ALLOWED_WARNINGS = FRAME_WARNINGS + ENV_WARNINGS
 
 
 def settled(peer):
@@ -137,7 +145,7 @@ def main():
             # GTK setup, which has its own real-Matugen session coverage.
             legacy = Path(s.env['XDG_CONFIG_HOME'])/'pearl/last-good.json'
             legacy.parent.mkdir(parents=True, exist_ok=True); legacy.write_text('{}')
-            shell = s.child('pearl', [args.pearl], G_DEBUG='fatal-warnings'); shell.expect('event=control-ready')
+            shell = s.child('pearl', [args.pearl], G_DEBUG='fatal-criticals'); shell.expect('event=control-ready')
             peer = EditorPeer(s, ipc); other = EditorPeer(s, ipc)
             initial = settled(peer)
             original = json.loads(peer.document('committed'))
@@ -180,7 +188,7 @@ def main():
             peer.action('discard')
             passed('shared-cas-and-canonical-operation-deduplication')
 
-            app = s.child('settings', [args.settings, '--page', 'appearance'], G_DEBUG='fatal-warnings')
+            app = s.child('settings', [args.settings, '--page', 'appearance'], G_DEBUG='fatal-criticals')
             app.expect('event=settings-window-created'); ready(s, ipc)
             assert not probe(s, ipc)['fixture']
             fields = {c['field'] for c in probe(s, ipc)['controls']}
@@ -244,9 +252,9 @@ def main():
             wait_for(lambda: probe(s, ipc)['page'] == 'sound')
             assert peer.document() == '{"font_size":' and not peer.state()['valid']
             assert not probe(s, ipc)['editor']['can_apply']
-            app.stop(); clean(app)
+            app.stop(); clean(app, allowed_warnings=ALLOWED_WARNINGS)
             assert shell.proc.poll() is None and not path.exists()
-            app = s.child('settings-reopen', [args.settings, '--page', 'advanced'], G_DEBUG='fatal-warnings')
+            app = s.child('settings-reopen', [args.settings, '--page', 'advanced'], G_DEBUG='fatal-criticals')
             app.expect('event=settings-window-created'); ready(s, ipc)
             assert probe(s, ipc)['editor']['bytes'] == len('{"font_size":')
             capture(s, 'advanced-invalid-retained')
@@ -372,9 +380,9 @@ def main():
             # Closing immediately after typing flushes the candidate. Reopening
             # retains it; Discard is explicit and never rewrites the saved file.
             raw(s, ipc, '{"font_size":21}')
-            before = path.read_bytes(); app.stop(); clean(app)
+            before = path.read_bytes(); app.stop(); clean(app, allowed_warnings=ALLOWED_WARNINGS)
             assert peer.document() == '{"font_size":21}' and path.read_bytes() == before
-            app = s.child('settings-final', [args.settings, '--page','appearance'],G_DEBUG='fatal-warnings')
+            app = s.child('settings-final', [args.settings, '--page','appearance'],G_DEBUG='fatal-criticals')
             app.expect('event=settings-window-created'); ready(s, ipc)
             click(s, ipc, 'discard'); wait_for(lambda: not peer.state()['dirty'])
             assert path.read_bytes() == before
@@ -389,12 +397,12 @@ def main():
                 wait_for(lambda: probe(s, ipc)['style'] == ('gtk' if theme_mode == 'gtk' else variant))
                 request(s, ipc, page='appearance'); ready(s, ipc)
                 capture(s, 'appearance-real-' + theme_mode)
-            app.stop(); clean(app)
+            app.stop(); clean(app, allowed_warnings=ALLOWED_WARNINGS)
             styled['font_size'] = 24; styled['theme'].update(mode='static', variant='dark')
             peer.keep(json.dumps(styled)); assert peer.action('apply')['state'] == 'succeeded'
             resize(s, rules, 480, 700)
             ipc.call('command', action='session.reload', fields={})
-            app = s.child('settings-narrow',[args.settings,'--page','appearance'],G_DEBUG='fatal-warnings')
+            app = s.child('settings-narrow',[args.settings,'--page','appearance'],G_DEBUG='fatal-criticals')
             app.expect('event=settings-window-created'); ready(s, ipc)
             time.sleep(.3); capture(s, 'appearance-real-narrow-initial')
             v = probe(s, ipc); assert v['narrow'] and v['width'] <= 480, v
@@ -403,23 +411,23 @@ def main():
             assert peer.state()['dirty']
             capture(s, 'appearance-real-narrow-large-text')
             click(s, ipc, 'discard'); wait_for(lambda: not peer.state()['dirty'])
-            app.stop(); clean(app)
+            app.stop(); clean(app, allowed_warnings=ALLOWED_WARNINGS)
             resize(s, rules, 1040, 760)
             ipc.call('command', action='session.reload', fields={})
-            app = s.child('settings-recovery',[args.settings,'--page','advanced'],G_DEBUG='fatal-warnings')
+            app = s.child('settings-recovery',[args.settings,'--page','advanced'],G_DEBUG='fatal-criticals')
             app.expect('event=settings-window-created'); ready(s, ipc)
             passed('real-light-native-and-narrow-large-text-controls')
 
             # Backend loss retains the frontend copy and requires explicit review
             # after reconnect, rather than automatically replaying any mutation.
             raw(s, ipc, '{"font_size":22}'); ready(s, ipc)
-            peer.close(); other.close(); shell.stop(); clean(shell)
+            peer.close(); other.close(); shell.stop(); clean(shell, allowed_warnings=ALLOWED_WARNINGS)
             wait_for(lambda: not probe(s, ipc)['editor']['online'])
             app.proc.send_signal(__import__('signal').SIGTERM)
             wait_for(lambda: probe(s, ipc)['editor']['close_dialog'])
             capture(s, 'unavailable-close-retention')
             keys(s, 'Escape')
-            shell = s.child('pearl-restarted', [args.pearl],G_DEBUG='fatal-warnings'); shell.expect('event=control-ready')
+            shell = s.child('pearl-restarted', [args.pearl],G_DEBUG='fatal-criticals'); shell.expect('event=control-ready')
             click_widget(s, ipc, probe(s, ipc)['retry_bounds'])
             wait_for(lambda: probe(s, ipc)['editor']['online'] and probe(s, ipc)['editor']['ready'], 15)
             assert probe(s, ipc)['editor']['recovery'] and not probe(s, ipc)['editor']['can_apply']
@@ -437,8 +445,8 @@ def main():
             wait_for(lambda: not probe(s, ipc)['editor']['recovery'])
             assert not peer.state()['dirty']
             passed('backend-restart-and-close-failure-never-replay-local-candidate')
-            app.stop(); clean(app)
-            peer.close(); shell.stop(); clean(shell)
+            app.stop(); clean(app, allowed_warnings=ALLOWED_WARNINGS)
+            peer.close(); shell.stop(); clean(shell, allowed_warnings=ALLOWED_WARNINGS)
         report['status'] = 'passed'
     finally:
         (args.output/'results.json').write_text(json.dumps(report, indent=2)+'\n')

@@ -23,7 +23,21 @@ pub const Layering = struct {
     prepare: *const fn (context: *anyopaque, picker: *gtk.Window, parent: *gtk.Window) void,
     restore: *const fn (context: *anyopaque, parent: *gtk.Window) void,
 };
+/// A login-screen appearance draft. `follow` sources copy the desktop draft
+/// at apply time (the historical sync behavior); the rest override it.
+pub const Draft = struct {
+    background: enum { follow, image, color, gradient } = .follow,
+    image_path: ?[]const u8 = null,
+    color: ?[]const u8 = null,
+    fit: enum { cover, contain } = .cover,
+    follow_opacity: bool = true,
+    opacity: u8 = 86,
+    clock_12h: bool = false,
+    theme: enum { follow, dark, light, gtk } = .follow,
+    gtk_name: ?[]const u8 = null,
+};
 pub const View = struct {
+    root: *gtk.Box,
     choose: *gtk.Button,
     current: *gtk.Button,
     hint: *gtk.Label,
@@ -58,7 +72,7 @@ pub const View = struct {
         const status = w.label(@import("i18n").dtr("pearl", "Copies this background and theme. Administrator authentication is required."), "pearl-secondary");
         status.setWrap(1);
         box.append(status.as(gtk.Widget));
-        self.* = .{ .choose = choose, .current = current, .hint = hint, .status = status, .context = context, .get = get, .layering = layering };
+        self.* = .{ .root = box, .choose = choose, .current = current, .hint = hint, .status = status, .context = context, .get = get, .layering = layering };
         if (glib.fileTest(helper(), .{ .is_executable = true }) == 0) {
             self.helper_ok = false;
             choose.as(gtk.Widget).setSensitive(0);
@@ -145,10 +159,18 @@ pub const View = struct {
         if (@import("build_options").test_hooks) log.info("event=greeter-sync-now", .{});
         self.start(null);
     }
+    /// Authenticated apply of an editor draft through the same writer.
+    pub fn applyDraft(self: *View, draft: Draft) void {
+        if (@import("build_options").test_hooks) log.info("event=greeter-apply-draft", .{});
+        self.startWith(null, draft);
+    }
     pub fn skwdStillSyncAvailable(self: *const View) bool {
         return self.provider == .skwd_wall_v2;
     }
     fn start(self: *View, override: ?[]const u8) void {
+        self.startWith(override, null);
+    }
+    fn startWith(self: *View, override: ?[]const u8, draft: ?Draft) void {
         if (self.job != null) return;
         const job = a.create(Job) catch return;
         job.* = .{ .owner = self, .arena = .init(a), .cancel = gio.Cancellable.new() };
@@ -158,6 +180,22 @@ pub const View = struct {
                 job.destroy();
                 return;
             };
+        }
+        if (draft) |value| {
+            var copy = value;
+            if (value.image_path) |path| copy.image_path = alloc.dupe(u8, path) catch {
+                job.destroy();
+                return;
+            };
+            if (value.color) |color| copy.color = alloc.dupe(u8, color) catch {
+                job.destroy();
+                return;
+            };
+            if (value.gtk_name) |name| copy.gtk_name = alloc.dupe(u8, name) catch {
+                job.destroy();
+                return;
+            };
+            job.draft = copy;
         }
         job.prefs = self.get(self.context, alloc) catch {
             self.status.setText(@import("i18n").dtr("pearl", "Correct the invalid appearance settings before syncing."));
@@ -266,6 +304,7 @@ const Job = struct {
     cancel: *gio.Cancellable,
     prefs: model.Preferences = .{},
     override: ?[:0]u8 = null,
+    draft: ?Draft = null,
     runtime_dir: []const u8 = "",
     skwd_used: bool = false,
     skwd_fallback: bool = false,
@@ -296,26 +335,42 @@ const Job = struct {
     fn run(self: *Job) !void {
         const alloc = self.arena.allocator();
         const prefs = self.prefs;
+        const draft = self.draft;
+        const draft_theme: ?@FieldType(Draft, "theme") = if (draft) |d| d.theme else null;
+        const independent_theme = draft_theme != null and draft_theme.? != .follow;
+        const desktop_theme: @FieldType(writer.Request, "theme") = if (prefs.theme.mode == .gtk) .gtk else if (prefs.theme.variant == .light) .material_light else .material_dark;
+        const draft_background: ?@FieldType(Draft, "background") = if (draft) |d| d.background else null;
+        const follow_background = draft_background == null or draft_background.? == .follow;
         var request: writer.Request = .{
-            .theme = if (prefs.theme.mode == .gtk) .gtk else if (prefs.theme.variant == .light) .material_light else .material_dark,
-            .gtk_theme = if (prefs.theme.mode == .gtk and prefs.theme.gtk_name.len != 0) prefs.theme.gtk_name else null,
+            .theme = if (draft_theme) |t| switch (t) {
+                .follow => desktop_theme,
+                .dark => .material_dark,
+                .light => .material_light,
+                .gtk => .gtk,
+            } else desktop_theme,
+            .gtk_theme = if (draft_theme) |t| (if (t == .gtk) draft.?.gtk_name else null) else if (prefs.theme.mode == .gtk and prefs.theme.gtk_name.len != 0) prefs.theme.gtk_name else null,
             .wallpaper_fit = if (prefs.wallpaper.mode == .contain) .contain else .cover,
-            .wallpaper_color = if (prefs.wallpaper.mode == .gradient) null else prefs.wallpaper.color,
+            .wallpaper_color = if (draft) |d| switch (d.background) {
+                .color => d.color,
+                .gradient => null,
+                .follow, .image => if (prefs.wallpaper.mode == .gradient) null else prefs.wallpaper.color,
+            } else if (prefs.wallpaper.mode == .gradient) null else prefs.wallpaper.color,
         };
         // The greeter's frost matches the bar's custom opacity; automatic stays
-        // theme-owned on both sides.
-        request.surface_opacity = if (prefs.bar.background_opacity.mode == .custom) prefs.bar.background_opacity.percent else null;
-        request.clock_12h = prefs.login.clock_12h;
-        if (request.gtk_theme) |name| {
+        // theme-owned on both sides. An editor draft may pin its own percent.
+        request.surface_opacity = if (draft) |d| (if (d.follow_opacity) (if (prefs.bar.background_opacity.mode == .custom) prefs.bar.background_opacity.percent else null) else d.opacity) else if (prefs.bar.background_opacity.mode == .custom) prefs.bar.background_opacity.percent else null;
+        request.clock_12h = if (draft) |d| d.clock_12h else prefs.login.clock_12h;
+        if (!independent_theme) if (request.gtk_theme) |name| {
             if (self.gtk_dark) request.gtk_theme = try std.fmt.allocPrint(alloc, "{s}:dark", .{name});
-        }
+        };
         // Mirror the shell's own palette gate: dynamic mode derives the desktop
         // colors from wallpaper/seed regardless of the matugen application
         // toggle, which only gates per-app theming. The palette is always
-        // Pearl-owned, even when the synced still comes from skwd.
-        const palette_wanted = request.theme != .gtk and prefs.theme.mode == .dynamic;
-        const manual = self.override != null;
-        const skwd_selected = !manual and prefs.background.provider == .skwd_wall_v2;
+        // Pearl-owned, even when the synced still comes from skwd. An
+        // independent login theme keeps the stock Material pair instead.
+        const palette_wanted = request.theme != .gtk and prefs.theme.mode == .dynamic and (draft_theme == null or draft_theme.? == .follow);
+        const manual = self.override != null or (draft_background != null and draft_background.? == .image);
+        const skwd_selected = !manual and follow_background and prefs.background.provider == .skwd_wall_v2;
         var skwd_bytes: ?[]const u8 = null;
         if (skwd_selected) {
             if (still_manifest.currentStill(alloc, self.runtime_dir)) |current| {
@@ -334,9 +389,10 @@ const Job = struct {
                 log.warn("event=greeter-skwd-fallback reason={s}", .{@errorName(err)});
             }
         }
-        const pearl_image_wanted = manual or prefs.wallpaper.mode == .cover or prefs.wallpaper.mode == .contain;
+        const pearl_image_wanted = manual or (follow_background and (prefs.wallpaper.mode == .cover or prefs.wallpaper.mode == .contain));
         const wants_image = skwd_bytes != null or pearl_image_wanted;
-        const pearl_path: []const u8 = self.override orelse prefs.wallpaper.path;
+        const draft_path: ?[]const u8 = if (draft) |d| (if (d.background == .image) d.image_path else null) else null;
+        const pearl_path: []const u8 = self.override orelse draft_path orelse prefs.wallpaper.path;
         var pearl_bytes: ?[]u8 = null;
         defer if (pearl_bytes) |bytes| a.free(bytes);
         if ((wants_image and skwd_bytes == null) or (palette_wanted and prefs.theme.source == .wallpaper)) {
@@ -369,6 +425,11 @@ const Job = struct {
             request.wallpaper_origin = "pearl";
             request.wallpaper_kind = "color";
         }
+        // An explicit editor fit wins over the desktop/skwd-derived fit only
+        // for a custom image; other sources keep their derived fit.
+        if (draft) |d| if (d.background == .image) {
+            request.wallpaper_fit = if (d.fit == .contain) .contain else .cover;
+        };
         if (palette_wanted) {
             // Reuse the shell's matugen cache; the greeter never runs matugen.
             const cache = try std.fmt.allocPrintSentinel(alloc, "{s}/pearl/matugen", .{std.mem.span(glib.getUserCacheDir())}, 0);

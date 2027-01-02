@@ -184,6 +184,7 @@ pub const View = struct {
     themes: *@import("themes_view.zig").View = undefined,
     profiles: *@import("profiles_view.zig").View = undefined,
     greeter_sync: *@import("greeter_sync.zig").View = undefined,
+    login_editor: *@import("login_editor.zig").View = undefined,
     share_section: Section = undefined,
     share_export: *gtk.Button = undefined,
     share_import: *gtk.Button = undefined,
@@ -473,10 +474,21 @@ pub const View = struct {
         _ = gtk.Button.signals.clicked.connect(self.share_export, *View, shareExport, self, .{});
         _ = gtk.Button.signals.clicked.connect(self.share_import, *View, shareImport, self, .{});
         self.profiles = try @import("profiles_view.zig").View.create(self.profiles_section.body, editor);
-        self.login_section = Section.create(apps_group, @import("i18n").dtr("pearl", "Login screen"), @import("i18n").dtr("pearl", "Copy appearance with administrator authentication"));
+        self.login_section = Section.create(apps_group, @import("i18n").dtr("pearl", "Login screen"), @import("i18n").dtr("pearl", "Preview and edit the login screen appearance"));
         self.greeter_sync = try @import("greeter_sync.zig").View.create(self.login_section.body, self, syncPreferences, null);
         self.clock_12h = gtk.Switch.new();
-        w.formRow(self.login_section.body, @import("i18n").dtr("pearl", "12-hour clock"), @import("i18n").dtr("pearl", "Show a small AM/PM beside the login screen time"), self.clock_12h.as(gtk.Widget));
+        self.login_editor = try @import("login_editor.zig").View.create(self.login_section.body, self.greeter_sync, self.clock_12h);
+        // The editor owns the image choice and apply actions; the sync view
+        // keeps only its skwd still shortcut, hosted in the editor's row.
+        self.greeter_sync.choose.as(gtk.Widget).setVisible(0);
+        const skwd_sync = self.greeter_sync.current.as(gtk.Widget);
+        // GTK4 boxes own their children's only ref: hold one across the move
+        // or remove finalizes the button before append sees it.
+        _ = skwd_sync.ref();
+        if (skwd_sync.getParent()) |parent| object.ext.cast(gtk.Box, parent).?.remove(skwd_sync);
+        self.login_editor.buttons.append(skwd_sync);
+        skwd_sync.unref();
+        self.greeter_sync.root.as(gtk.Widget).setVisible(0);
         // The section header shows this status; the body keeps only the action.
         self.greeter_sync.status.as(gtk.Widget).setVisible(0);
         host.reorderChildAfter(message.as(gtk.Widget), null);
@@ -518,6 +530,7 @@ pub const View = struct {
         self.language_arena.deinit();
         self.themes.destroy();
         self.profiles.destroy();
+        self.login_editor.destroy();
         self.greeter_sync.destroy();
         self.closePicker();
         self.closeFolderPicker();
@@ -621,6 +634,7 @@ pub const View = struct {
         if (self.raw_invalid) return;
         const p = self.prefs;
         self.greeter_sync.setProvider(p.background.provider);
+        self.login_editor.refresh(p);
         // The card previews whichever display is selected, so its override (or
         // the global default) drives the mock desktop and the summary below.
         var preview_prefs = p;
@@ -732,6 +746,7 @@ pub const View = struct {
     fn previewPalette(context: *anyopaque, palette: ?@import("libpearl").theme.Palette) void {
         const self: *View = @ptrCast(@alignCast(context));
         self.desktop_preview.palette(palette, self.prefs.theme.mode == .gtk);
+        self.login_editor.palette(palette);
     }
     fn fill(self: *View, prefs: model.Preferences) void {
         var language_index: ?usize = null;
@@ -1026,10 +1041,9 @@ pub const View = struct {
     fn clock12hToggled(_: *object.Object, _: *object.ParamSpec, self: *View) callconv(.c) void {
         if (@import("build_options").test_hooks) log.info("event=settings-clock-12h-toggled active={}", .{self.clock_12h.getActive() != 0});
         if (self.filling or !self.editor.editable()) return;
+        // Draft-only: the login editor preview updates through the form save;
+        // the greeter config changes on its authenticated Apply action.
         self.saveForm();
-        // The greeter config is administrator-owned: saving the toggle runs
-        // the authenticated sync with the current wallpaper, no picker.
-        self.greeter_sync.syncNow();
     }
     fn spun(_: *gtk.SpinButton, self: *View) callconv(.c) void {
         self.saveForm();
