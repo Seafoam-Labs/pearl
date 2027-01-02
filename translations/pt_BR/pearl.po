@@ -7548,50 +7548,53 @@ msgstr "Energia e sessão"
 
 #: src/settings/power_view.zig:189
 msgid "Power mode"
-msgstr ""
+msgstr "Modo de energia"
 
 #: src/settings/live_view.zig:462
 msgid "Power off"
-msgstr ""
+msgstr "Desligar"
 
 #: src/desktop/services.zig:408
 msgid "Power off after confirmation"
-msgstr ""
+msgstr "Desligar após confirmação"
 
 #: src/desktop/services.zig:408
 msgid "Power off is unavailable or requires permission"
-msgstr ""
+msgstr "Desligar está indisponível ou requer permissão"
 
 #: src/settings/live_view.zig:449
 msgid "Power off this computer? Unsaved work in open apps may be lost."
-msgstr ""
+msgstr "Desligar este computador? Trabalhos não salvos em aplicativos abertos"
+"podem ser perdidos."
 
 #: src/desktop/services.zig:351 src/desktop/services.zig:376
 #: src/desktop/services.zig:411 src/settings/live_view.zig:415
 msgid "Power off…"
-msgstr ""
+msgstr "Desligar…"
 
 #: src/desktop/services.zig:290
 msgid "Power profile"
-msgstr ""
+msgstr "Perfil de energia"
 
 #: src/desktop/services.zig:290
 msgid "Power profiles unavailable"
-msgstr ""
+msgstr "Perfis de energia indisponíveis"
 
 #: src/desktop/services.zig:244 src/settings/power_view.zig:192
 msgid "Power saver"
-msgstr ""
+msgstr "Economia de energia"
 
 #: src/settings/window.zig:1651
 msgid "Power settings are still saving. Wait for completion, then try again."
-msgstr ""
+msgstr "As configurações de energia ainda estão sendo salvas. Aguarde a"
+"conclusão e tente novamente."
 
 #: src/settings/window.zig:1650
 msgid ""
 "Power settings changed in another editor. Review the retained draft in "
 "Advanced, then try again."
-msgstr ""
+msgstr "As configurações de energia foram alteradas em outro editor. Revise o"
+"rascunho mantido em \"Avançado\" e tente novamente."
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.scrolling.prefer_vertical_on_portrait.label"
@@ -7605,85 +7608,90 @@ msgstr ""
 
 #: src/desktop/launcher_picker.zig:209
 msgid "Preferences changed. Reopen the picker to review the current choice."
-msgstr ""
+msgstr "As preferências foram alteradas. Reabra o seletor para revisar a"
+"escolha atual."
 
 #: src/settings/window.zig:1662
 msgid ""
 "Preferences could not be saved. Your draft and working settings are retained."
-msgstr ""
+msgstr "As preferências não puderam ser salvas. Seu rascunho e as"
+"configurações em uso são mantidos."
 
 #: src/settings/window.zig:1538
 msgid ""
 "Preferences were saved. An export needs attention; your changes remain "
 "applied."
-msgstr ""
+msgstr "As preferências foram salvas. Uma exportação precisa de atenção; suas"
+"alterações permanecem aplicadas."
 
 #: src/settings/users_view.zig:788
 msgid "Preparing profile picture…"
-msgstr ""
+msgstr "Preparando foto de perfil…"
 
 #: src/desktop/aqueous_settings.zig:528
 msgid "Preserved value"
-msgstr ""
+msgstr "Valor preservado"
 
 #: src/desktop/aqueous_settings.zig:1473
 msgid "Press a shortcut. Escape cancels; recording ends after 30 seconds."
-msgstr ""
+msgstr "Pressione um atalho. Escape cancela; a gravação termina após 30"
+"segundos."
 
 #: src/settings/users_view.zig:813
 msgid "Prevents login without deleting the account."
-msgstr ""
+msgstr "Impede o login sem excluir a conta."
 
 #: src/settings/themes_view.zig:314
 msgid "Preview"
-msgstr ""
+msgstr "Prévia"
 
 #: src/settings/themes_view.zig:82
 msgid "Preview current draft"
-msgstr ""
+msgstr "Prévia do rascunho atual"
 
 #: src/settings/window.zig:1304
 msgid "Preview only · Sample devices"
-msgstr ""
+msgstr "Somente prévia · Dispositivos de exemplo"
 
 #: src/settings/themes_view.zig:457
 msgid ""
 "Preview only · committed appearance is unchanged. To select a package, "
 "choose Use theme, then Apply & save."
-msgstr ""
+msgstr "Somente prévia · a aparência confirmada não é alterada. Para"
+"selecionar um pacote, escolha \"Usar tema\" e depois \"Aplicar e salvar\"."
 
 #: src/settings/accessibility_view.zig:269
 msgid "Preview only — no OSK preferences are mounted."
-msgstr ""
+msgstr "Somente prévia — nenhuma preferência de teclado em tela está montada."
 
 #: src/desktop/media.zig:69
 msgid "Previous"
-msgstr ""
+msgstr "Anterior"
 
 #: src/settings/live_view.zig:326
 msgid "Previous items"
-msgstr ""
+msgstr "Itens anteriores"
 
 #: src/desktop/calendar.zig:69
 msgid "Previous month"
-msgstr ""
+msgstr "Mês anterior"
 
 #: src/desktop/wallpapers.zig:83
 msgid "Previous page"
-msgstr ""
+msgstr "Página anterior"
 
 #: src/settings/window_rules_view.zig:258
 msgid "Previous rules"
-msgstr ""
+msgstr "Regras anteriores"
 
 #: src/ui/surfaces/manager.zig:2362
 msgid "Previous window"
-msgstr ""
+msgstr "Janela anterior"
 
 #: src/desktop/aqueous_display_setup.zig:179
 #: src/desktop/aqueous_display_setup.zig:542
 msgid "Primary display"
-msgstr ""
+msgstr "Tela principal"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.slots.primary.label"
@@ -7692,36 +7700,36 @@ msgstr ""
 
 #: src/config/aqueous_presentation.zig:85
 msgid "Primary, secondary, tertiary and quaternary"
-msgstr ""
+msgstr "Primário, secundário, terciário e quaternário"
 
 #: src/portal/print.zig:652
 msgid "Print in color"
-msgstr ""
+msgstr "Imprimir em cores"
 
 #: src/portal/print.zig:514
 msgid "Print to file…"
-msgstr ""
+msgstr "Imprimir para arquivo…"
 
 #: src/portal/print.zig:420
 msgid "Printer capabilities are unavailable. Choose another destination."
-msgstr ""
+msgstr "Os recursos da impressora estão indisponíveis. Escolha outro destino."
 
 #: src/settings/power_view.zig:193
 msgid "Prioritize speed"
-msgstr ""
+msgstr "Priorizar velocidade"
 
 #: src/settings/about_view.zig:91 src/settings/window.zig:1207
 msgid "Processor"
-msgstr ""
+msgstr "Processador"
 
 #: src/settings/users_view.zig:668
 msgid "Profile color"
-msgstr ""
+msgstr "Cor do perfil"
 
 #: src/settings/users_view.zig:378 src/settings/users_view.zig:661
 #: src/settings/users_view.zig:703 src/settings/window.zig:1185
 msgid "Profile picture"
-msgstr ""
+msgstr "Foto de perfil"
 
 #: src/settings/scheduler_view.zig:224
 msgid ""
@@ -7729,11 +7737,14 @@ msgid ""
 "Changes apply to every user of this computer and ask for an administrator "
 "password. Choosing a profile does not. Restore defaults returns to the "
 "profiles that came with scx."
-msgstr ""
+msgstr "Os perfis são os do catálogo do agendador scx, compartilhados com"
+"scxcli e scxtui. As alterações se aplicam a todos os usuários deste"
+"computador e solicitam a senha do administrador. Escolher um perfil não."
+"Restaurar padrões retorna aos perfis que vieram com o scx."
 
 #: src/settings/about_view.zig:103
 msgid "Project & support"
-msgstr ""
+msgstr "Projeto e suporte"
 
 #: src/settings/power_view.zig:234
 msgid "Qix"
@@ -7741,27 +7752,27 @@ msgstr ""
 
 #: src/desktop/settings.zig:123
 msgid "Qt appearance"
-msgstr ""
+msgstr "Aparência do Qt"
 
 #: src/settings/preferences_view.zig:336
 msgid "Qt applications"
-msgstr ""
+msgstr "Aplicativos Qt"
 
 #: src/settings/preferences_view.zig:342
 msgid "Qt colors"
-msgstr ""
+msgstr "Cores do Qt"
 
 #: src/settings/preferences_view.zig:344
 msgid "Qt icon theme"
-msgstr ""
+msgstr "Tema de ícones do Qt"
 
 #: src/settings/preferences_view.zig:642
 msgid "Qt needs attention · expand to review status"
-msgstr ""
+msgstr "O Qt precisa de atenção · expanda para revisar o status"
 
 #: src/settings/preferences_view.zig:336 src/settings/preferences_view.zig:642
 msgid "QtEngine + Darkly · shared Qt 5 and Qt 6 configuration"
-msgstr ""
+msgstr "QtEngine + Darkly · configuração compartilhada do Qt 5 e Qt 6"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.layout.options.scrolling.snap_to_columns.description"
@@ -7775,24 +7786,24 @@ msgstr ""
 
 #: src/desktop/panels.zig:716
 msgid "Querying the active workspace"
-msgstr ""
+msgstr "Consultando a área de trabalho ativa"
 
 #: src/desktop/kdeconnect_messaging.zig:539
 #: src/desktop/kdeconnect_messaging.zig:772
 msgid "Queued"
-msgstr ""
+msgstr "Na fila"
 
 #: src/desktop/kdeconnect_messaging.zig:396
 msgid "Queued for the phone"
-msgstr ""
+msgstr "Na fila para o telefone"
 
 #: src/desktop/weather_policy.zig:146
 msgid "Rain"
-msgstr ""
+msgstr "Chuva"
 
 #: src/desktop/weather_policy.zig:150
 msgid "Rain showers"
-msgstr ""
+msgstr "Pancadas de chuva"
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.input.raise_on_focus.description"
@@ -7806,60 +7817,67 @@ msgstr ""
 
 #: src/settings/preferences_view.zig:313 src/settings/preferences_view.zig:314
 msgid "Random"
-msgstr ""
+msgstr "Aleatório"
 
 #: src/settings/accessibility_view.zig:219
 msgid "Rate"
-msgstr ""
+msgstr "Taxa"
 
 #: src/config/aqueous_presentation.zig:97
 msgid "Raw configuration"
-msgstr ""
+msgstr "Configuração bruta"
 
 #: src/desktop/aqueous_settings.zig:410
 msgid ""
 "Raw edits are retained as you type, including invalid TOML. A file cannot "
 "have both raw and structured edits; resolve overlaps in the request below."
-msgstr ""
+msgstr "As edições brutas são mantidas conforme você digita, incluindo TOML"
+"inválido. Um arquivo não pode ter edições brutas e estruturadas ao mesmo"
+"tempo; resolva as sobreposições na solicitação abaixo."
 
 #: src/settings/assistant_tools_view.zig:298
 msgid "Read"
-msgstr ""
+msgstr "Leitura"
 
 #: src/settings/assistant_view.zig:229
 msgid "Read search result pages"
-msgstr ""
+msgstr "Ler páginas de resultados de busca"
 
 #: src/settings/live_view.zig:583
 msgid "Read the current layout"
-msgstr ""
+msgstr "Ler o layout atual"
 
 #: src/settings/plugins_view.zig:631
 msgid ""
 "Read the output refresh rate and adaptive-sync state. No window titles, "
 "application identity or input data are exposed."
-msgstr ""
+msgstr "Lê a taxa de atualização da saída e o estado da sincronização"
+"adaptativa. Nenhum título de janela, identidade de aplicativo ou dados de"
+"entrada são expostos."
 
 #: src/settings/users_view.zig:306
 msgid ""
 "Read-only list from the local account database. The accounts service is "
 "unavailable, so accounts cannot be changed here."
-msgstr ""
+msgstr "Lista somente leitura do banco de dados local de contas. O serviço de"
+"contas está indisponível, então as contas não podem ser alteradas aqui."
 
 #: src/settings/window.zig:1792
 msgid ""
 "Read-only saved settings. Your draft stays in Advanced. Copy values from "
 "here to resolve overlapping changes, or discard the draft to start from the "
 "saved settings."
-msgstr ""
+msgstr "Configurações salvas somente leitura. Seu rascunho permanece em"
+"\"Avançado\". Copie valores daqui para resolver alterações sobrepostas, ou"
+"descarte o rascunho para começar a partir das configurações salvas."
 
 #: src/portal/print.zig:486
 msgid "Reading printer capabilities…"
-msgstr ""
+msgstr "Lendo recursos da impressora…"
 
 #: src/desktop/aqueous_layout.zig:396 src/desktop/aqueous_settings.zig:183
 msgid "Rebase draft"
-msgstr ""
+msgstr "Rebase do rascunho"
 
 #: src/settings/kdeconnect_view.zig:259 src/settings/kdeconnect_view.zig:279
 #, fuzzy
@@ -7870,175 +7888,177 @@ msgstr "Área de transferência"
 msgid ""
 "Receive coarse activity notifications. No typed text, key identities or "
 "pointer positions are exposed."
-msgstr ""
+msgstr "Recebe notificações de atividade grosseiras. Nenhum texto digitado,"
+"identidade de tecla ou posição do ponteiro é exposto."
 
 #: src/desktop/kdeconnect_messaging.zig:525
 msgid "Received"
-msgstr ""
+msgstr "Recebido"
 
 #: src/desktop/kdeconnect_messaging.zig:588
 msgid "Received attachment"
-msgstr ""
+msgstr "Anexo recebido"
 
 #: src/desktop/emoji.zig:122
 msgid "Recent"
-msgstr ""
+msgstr "Recente"
 
 #: src/desktop/kdeconnect_messaging.zig:937
 msgid "Recipient"
-msgstr ""
+msgstr "Destinatário"
 
 #: src/desktop/kdeconnect_messaging.zig:1009
 msgid "Recipient number"
-msgstr ""
+msgstr "Número do destinatário"
 
 #: src/desktop/aqueous_display_setup.zig:297
 msgid "Reconcile display"
-msgstr ""
+msgstr "Reconciliar tela"
 
 #: src/desktop/aqueous_settings.zig:1322
 msgid "Record custom shortcut"
-msgstr ""
+msgstr "Gravar atalho personalizado"
 
 #: src/desktop/aqueous_settings.zig:566
 msgid "Record shortcut"
-msgstr ""
+msgstr "Gravar atalho"
 
 #: src/desktop/aqueous_layout.zig:378
 msgid "Recording waits for Aqueous to inhibit shortcuts. Escape cancels."
-msgstr ""
+msgstr "A gravação aguarda o Aqueous inibir atalhos. Escape cancela."
 
 #: src/settings/power_view.zig:233
 msgid "Reduce brightness before the screen turns off"
-msgstr ""
+msgstr "Reduza o brilho antes da tela desligar"
 
 #: src/ui/i18n.zig:10 src/desktop/settings.zig:119
 msgid "Reduce motion"
-msgstr ""
+msgstr "Reduzir movimento"
 
 #: src/settings/power_view.zig:375
 msgid "Reduced"
-msgstr ""
+msgstr "Reduzido"
 
 #: src/settings/preferences_view.zig:330
 msgid "Reduced motion"
-msgstr ""
+msgstr "Movimento reduzido"
 
 #: src/desktop/aqueous_display_setup.zig:215
 #: src/desktop/aqueous_display_setup.zig:533
 msgid "Reduces tearing by matching the refresh rate to the content."
-msgstr ""
+msgstr "Reduz o rasgo ao ajustar a taxa de atualização ao conteúdo."
 
 #: src/desktop/launcher.zig:515
 msgid "Refine your search for more results"
-msgstr ""
+msgstr "Aperfeiçoe sua busca para mais resultados"
 
 #: src/desktop/aqueous_settings.zig:179 src/desktop/kdeconnect_view.zig:715
 #: src/desktop/kdeconnect_view.zig:758 src/ui/components/network.zig:122
 #: src/ui/components/network.zig:390 src/ui/components/network.zig:392
 msgid "Refresh"
-msgstr ""
+msgstr "Atualizar"
 
 #: src/settings/profiles_view.zig:112
 msgid "Refresh Pywalfox from committed colors"
-msgstr ""
+msgstr "Atualizar o Pywalfox a partir das cores confirmadas"
 
 #: src/settings/profiles_view.zig:124
 msgid "Refresh application profiles"
-msgstr ""
+msgstr "Atualizar perfis de aplicativos"
 
 #: src/desktop/kdeconnect_messaging.zig:892
 msgid "Refresh conversations"
-msgstr ""
+msgstr "Atualizar conversas"
 
 #: src/settings/kdeconnect_view.zig:200 src/settings/kdeconnect_view.zig:275
 msgid "Refresh discovery"
-msgstr ""
+msgstr "Atualizar descoberta"
 
 #: src/desktop/panels.zig:361
 msgid "Refresh layout"
-msgstr ""
+msgstr "Atualizar layout"
 
 #: src/settings/plugins_view.zig:141
 msgid "Refresh plugins"
-msgstr ""
+msgstr "Atualizar plugins"
 
 #: src/desktop/aqueous_display_setup.zig:555
 msgid "Refresh rate"
-msgstr ""
+msgstr "Taxa de atualização"
 
 #: src/settings/plugins_view.zig:454
 msgid ""
 "Refresh rate and adaptive-sync state only. No window or application identity "
 "is exposed."
-msgstr ""
+msgstr "Somente taxa de atualização e estado da sincronização adaptativa."
+"Nenhuma identidade de janela ou aplicativo é exposta."
 
 #: src/desktop/aqueous_layout.zig:394
 msgid "Refresh status"
-msgstr ""
+msgstr "Atualizar status"
 
 #: src/ui/components/network.zig:371
 msgid "Refresh to look for nearby networks."
-msgstr ""
+msgstr "Atualize para procurar redes próximas."
 
 #: src/settings/profiles_view.zig:120
 msgid "Refresh, retry and Starship review"
-msgstr ""
+msgstr "Atualizar, tentar novamente e revisar o Starship"
 
 #: src/desktop/kdeconnect_messaging.zig:203
 #: src/desktop/kdeconnect_messaging.zig:409
 msgid "Refreshing conversations"
-msgstr ""
+msgstr "Atualizando conversas"
 
 #: src/desktop/kdeconnect_messaging.zig:405
 msgid "Refreshing messages"
-msgstr ""
+msgstr "Atualizando mensagens"
 
 #: src/ui/components/network.zig:390 src/ui/components/network.zig:392
 msgid "Refreshing…"
-msgstr ""
+msgstr "Atualizando…"
 
 #: src/desktop/kdeconnect_view.zig:294 src/desktop/kdeconnect_view.zig:654
 #: src/settings/kdeconnect_view.zig:413
 msgid "Reject"
-msgstr ""
+msgstr "Rejeitar"
 
 #: src/desktop/aqueous_display_setup.zig:302
 #: src/settings/accessibility_view.zig:229
 msgid "Reload"
-msgstr ""
+msgstr "Recarregar"
 
 #: src/ui/i18n.zig:42
 msgid "Reload preview"
-msgstr ""
+msgstr "Recarregar prévia"
 
 #: src/config/aqueous_presentation.zig:90
 msgid "Remainder layout, fallback and spacing"
-msgstr ""
+msgstr "Layout de restante, reserva e espaçamento"
 
 #: src/notes/ui/editor.zig:159
 msgid "Remind me"
-msgstr ""
+msgstr "Lembrar-me"
 
 #: src/notes/ui/board.zig:559 src/notes/ui/common.zig:83
 #: src/notes/ui/common.zig:85 src/notes/ui/common.zig:94
 #: src/notes/ui/common.zig:96 src/notes/ui/editor.zig:154
 #: src/notes/ui/editor.zig:155 src/notes/ui/editor.zig:492
 msgid "Reminder"
-msgstr ""
+msgstr "Lembrança"
 
 #: src/notes/ui/editor.zig:176
 msgid "Reminder date and time"
-msgstr ""
+msgstr "Data e hora da lembrança"
 
 #: src/notes/service.zig:475 src/notes/ui/board.zig:557
 #: src/notes/ui/editor.zig:493
 msgid "Reminder due"
-msgstr ""
+msgstr "Lembrança vencida"
 
 #: src/notes/ui/board.zig:196
 msgid "Reminders"
-msgstr ""
+msgstr "Lembranças"
 
 #: src/settings/assistant_tools_view.zig:173
 #: src/settings/assistant_tools_view.zig:174
@@ -8046,19 +8066,19 @@ msgstr ""
 #: src/settings/notification_filters_view.zig:377
 #: src/settings/semantic_view.zig:243 src/settings/window_rules_view.zig:580
 msgid "Remove"
-msgstr ""
+msgstr "Remover"
 
 #: src/settings/users_view.zig:891
 msgid "Remove account"
-msgstr ""
+msgstr "Remover conta"
 
 #: src/settings/application_launchers_view.zig:76
 msgid "Remove choice"
-msgstr ""
+msgstr "Remover escolha"
 
 #: src/settings/notification_filters_view.zig:378
 msgid "Remove condition"
-msgstr ""
+msgstr "Remover condição"
 
 #: src/desktop/aqueous_settings.zig:980
 #, fuzzy
@@ -8067,7 +8087,7 @@ msgstr "Manter telas"
 
 #: src/settings/semantic_view.zig:102
 msgid "Remove embedding download"
-msgstr ""
+msgstr "Remover download de embeddings"
 
 #: src/notes/ui/editor.zig:905 src/notes/ui/editor.zig:906
 #, fuzzy
@@ -8076,68 +8096,68 @@ msgstr "Copiar imagem"
 
 #: src/settings/themes_view.zig:321
 msgid "Remove installed package"
-msgstr ""
+msgstr "Remover pacote instalado"
 
 #: src/notes/ui/editor.zig:167
 msgid "Remove reminder"
-msgstr ""
+msgstr "Remover lembrança"
 
 #: src/settings/themes_view.zig:100
 msgid "Remove repository"
-msgstr ""
+msgstr "Remover repositório"
 
 #: src/settings/assistant_view.zig:212
 msgid "Remove saved key now"
-msgstr ""
+msgstr "Remover chave salva agora"
 
 #: src/settings/assistant_view.zig:132
 msgid "Remove selected download"
-msgstr ""
+msgstr "Remover download selecionado"
 
 #: src/settings/assistant_view.zig:189
 msgid "Remove this engine"
-msgstr ""
+msgstr "Remover este mecanismo"
 
 #: src/desktop/connectivity.zig:305
 msgid "Remove trust"
-msgstr ""
+msgstr "Remover confiança"
 
 #: src/settings/users_view.zig:902
 msgid "Remove user"
-msgstr ""
+msgstr "Remover usuário"
 
 #: src/settings/users_view.zig:825
 msgid "Remove user…"
-msgstr ""
+msgstr "Remover usuário…"
 
 #: src/desktop/aqueous_display_setup.zig:545
 #: src/desktop/aqueous_display_setup.zig:546
 msgid "Remove virtual display"
-msgstr ""
+msgstr "Remover tela virtual"
 
 #: src/desktop/aqueous_settings.zig:968 src/desktop/aqueous_settings.zig:974
 msgid "Remove virtual display?"
-msgstr ""
+msgstr "Remover tela virtual?"
 
 #: src/desktop/icons/view.zig:547
 msgid "Rename"
-msgstr ""
+msgstr "Renomear"
 
 #: src/desktop/icons/view.zig:489
 msgid "Rename…"
-msgstr ""
+msgstr "Renomear…"
 
 #: src/settings/preferences_view.zig:1496
 msgid "Rendering draft colors…"
-msgstr ""
+msgstr "Renderizando cores do rascunho…"
 
 #: src/settings/bar_view.zig:91
 msgid "Repair draft in Advanced"
-msgstr ""
+msgstr "Reparar rascunho em \"Avançado\""
 
 #: src/settings/notification_filters_view.zig:168
 msgid "Repair the invalid draft in Advanced before editing filters."
-msgstr ""
+msgstr "Repare o rascunho inválido em \"Avançado\" antes de editar filtros."
 
 #: tests/fixtures/aqueous-master/snapshot.json
 msgctxt "aqueous.input.repeat_delay.label"
@@ -8153,52 +8173,53 @@ msgstr ""
 msgid ""
 "Replace every Pearl preference with its default value. Aqueous compositor "
 "settings are not changed."
-msgstr ""
+msgstr "Substitui cada preferência do Pearl pelo seu valor padrão. As"
+"configurações do compositor Aqueous não são alteradas."
 
 #: src/settings/preferences_view.zig:362
 msgid "Replace reviewed values with saved Qt settings"
-msgstr ""
+msgstr "Substituir valores revisados pelas configurações salvas do Qt"
 
 #: src/settings/plugins_view.zig:501
 msgid "Replacement PNGs in your artwork folder must be"
-msgstr ""
+msgstr "Os PNGs de substituição na sua pasta de arte devem ser"
 
 #: src/desktop/kdeconnect_messaging.zig:653 src/desktop/kdeconnect_view.zig:382
 #: src/ui/surfaces/manager.zig:1348
 msgid "Reply"
-msgstr ""
+msgstr "Responder"
 
 #: src/desktop/kdeconnect_view.zig:391 src/desktop/kdeconnect_view.zig:394
 msgid "Reply message"
-msgstr ""
+msgstr "Responder mensagem"
 
 #: src/desktop/kdeconnect_view.zig:451
 msgid "Reply sent"
-msgstr ""
+msgstr "Resposta enviada"
 
 #: src/settings/live_view.zig:176
 msgid "Request in progress…"
-msgstr ""
+msgstr "Solicitação em andamento…"
 
 #: src/desktop/kdeconnect_messaging.zig:359
 msgid "Requested attachment from phone"
-msgstr ""
+msgstr "Anexo solicitado do telefone"
 
 #: src/portal/backend.zig:536
 msgid "Requested by {0}"
-msgstr ""
+msgstr "Solicitado por {0}"
 
 #: src/desktop/kdeconnect_messaging.zig:422
 msgid "Requested older messages"
-msgstr ""
+msgstr "Mensagens mais antigas solicitadas"
 
 #: src/settings/themes_view.zig:294
 msgid "Requires an unsupported theme API"
-msgstr ""
+msgstr "Requer uma API de tema não suportada"
 
 #: src/desktop/wallpapers.zig:64
 msgid "Rescan folder"
-msgstr ""
+msgstr "Reindexar pasta"
 
 #: src/config/aqueous_presentation.zig:67
 msgid "Reserved space, fullscreen and bell"
